@@ -3,7 +3,7 @@
 //! 분류: Happy (01, 06) / Boundary (02, 05) / Validation (02, 05) / Business rule (03, 04, 06) /
 //! Concurrency·멱등 (03) / Performance (07: 쿼리 계획) / Compat (08: 저장한 검색 하위 호환, 09: 정렬 직렬화)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

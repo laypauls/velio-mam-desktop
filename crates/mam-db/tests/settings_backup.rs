@@ -3,9 +3,7 @@
 //! 분류: Happy (08 기본값·갱신·재시작 유지, 10 백업·보관) / Validation (09 잘못된 값·모르는 키) /
 //! External (11 쓰기 실패) / Boundary (목록 필터).
 
-#![recursion_limit = "256"] // 계약 JSON 리터럴이 커서 json! 기본 재귀 한도(128)를 넘는다
-
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 

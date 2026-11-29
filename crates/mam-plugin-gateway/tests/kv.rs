@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Business rule(교차 플러그인·전역/자산 독립·총량) / Boundary(키·값·limit) / Validation / Concurrency
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

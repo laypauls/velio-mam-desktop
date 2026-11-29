@@ -3,7 +3,7 @@
 //! 분류: Concurrency(02 멱등 재공급) / Validation(05 비활성·삭제 자산) / Business rule(06 종류 필터·내보내기 제외, 09 커서 초기화) /
 //! Boundary(07 backpressure). 피드는 `feed_tick()` 으로 스레드 없이 결정적으로 돈다. 실제 SQLite, provider 는 호출되지 않는 시험이 많다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_plugin_runtime::jobs::JobsTuning;

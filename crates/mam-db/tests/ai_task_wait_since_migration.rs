@@ -1,7 +1,7 @@
 //! V31 `ai_task_state.wait_since` 추가 (T-aiwait-01).
 //! 분류: Boundary (구 행 보존 - NULL) / Business rule (추가형 컬럼, 기본 NULL).
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, insert_asset, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

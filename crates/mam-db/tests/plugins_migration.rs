@@ -3,7 +3,7 @@
 //! 분류: Happy (빈 DB·재실행) / Business rule (V25 -> V26 jobs 보존, 자산 삭제 CASCADE, upsert 규칙) /
 //! Validation (CHECK·UNIQUE·FK 제약)
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, TestDb, count, insert_asset, insert_volume, jobs_columns, jobs_dump,

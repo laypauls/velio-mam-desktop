@@ -4,7 +4,7 @@
 //! Business rule(최신 revision 건너뜀·내보내기 거부).
 //! 실제 SQLite·실제 워커. 대기는 큐 condvar 뿐이다. 자산은 DB 에만 만든다(파일 없음 — 원본 보호는 T-pjob-01 이 본다).
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::time::Duration;
 

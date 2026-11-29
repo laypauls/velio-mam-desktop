@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MAM Desktop - asset identity, file state model, content hashing, reconcile"
 authors = []
 edition = "2024"
+autotests = false
 
 [dependencies]
 mam-db = { path = "../mam-db" }
@@ -50,3 +51,8 @@ tempfile = "3"
 # examples/search_e2e_bench.rs (P2-5 종단 지연 측정)
 mam-search = { path = "../mam-search" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"

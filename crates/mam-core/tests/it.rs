@@ -1,0 +1,134 @@
+//! 통합 테스트 단일 바이너리 — 크레이트의 `tests/*.rs` 를 모듈로 모아 실행 파일 1개로 링크한다.
+//!
+//! 새 `tests/<파일>.rs` 는 아래에 `mod <파일>;` 로 등록한다(`autotests = false` 라 미등록 파일은 조용히 실행되지 않는다 —
+//! `T-testreg-01` 가드가 잡는다). 프로세스 격리가 필요한 테스트만 `Cargo.toml` 의 `[[test]]` 예외로 둔다.
+
+// 공용 헬퍼 — 각 테스트 모듈은 `use crate::<이름>;` 로 가져온다
+#[path = "common/ai_env.rs"]
+mod ai_env;
+mod common;
+#[path = "common/faces_env.rs"]
+mod faces_env;
+#[path = "common/protect_env.rs"]
+mod protect_env;
+mod scene_support;
+mod subtitle_support;
+#[path = "../../test_registration.rs"]
+mod test_registration;
+
+// 테스트 모듈 — 파일 위치는 그대로(tests/<이름>.rs)
+mod ai_card_state;
+mod ai_jobs_backfill;
+mod ai_jobs_derivs_ready;
+mod ai_jobs_edit_requeue;
+mod ai_jobs_exec;
+mod ai_jobs_exec_edge;
+mod ai_jobs_exit_inflight;
+mod ai_jobs_external_safety;
+mod ai_jobs_failures;
+mod ai_jobs_frames;
+mod ai_jobs_history;
+mod ai_jobs_origin;
+mod ai_jobs_retry_after;
+mod ai_jobs_schedule;
+mod ai_jobs_store;
+mod ai_jobs_subscription_pause;
+mod ai_jobs_subtitle;
+mod ai_jobs_sweep;
+mod ai_jobs_wait_cap;
+mod ai_jobs_window_gate;
+mod ai_store_find;
+mod ai_store_save;
+mod ai_usage_auth_mode;
+mod assets;
+mod assets_detail;
+mod collection_order;
+mod detector_auto_select;
+mod eject_prepare;
+mod embedding;
+mod faces_delete;
+mod faces_edit;
+mod faces_filters;
+mod faces_groups;
+mod faces_hardening;
+mod faces_person_delete;
+mod faces_queue;
+mod faces_run;
+mod faces_threshold;
+mod folder_alias;
+mod folder_detection;
+mod folder_hidden;
+mod folder_media_types;
+mod folder_relocate;
+mod folder_relocate_guard;
+mod folder_removal;
+mod folder_removal_bench;
+mod folder_removal_scope;
+mod hash_edge_flow;
+mod hash_edge_reconcile;
+mod hash_edge_sig;
+mod hashing;
+mod ingest_scan;
+mod ingest_watch;
+mod io_guard;
+mod job_cancel;
+mod job_finish_twin;
+mod job_pause;
+mod jobs;
+mod known_volumes;
+mod legacy_cleanup;
+mod new_volume;
+mod ntfs_case_table;
+mod original_guard;
+mod os_identity;
+mod play_ranges;
+mod plugin_kind;
+mod plugin_tags_low;
+mod processing;
+mod processing_merge;
+mod processing_protocol;
+mod processing_shutdown;
+mod processing_transient;
+mod protect_auth;
+mod protect_move;
+mod protect_move_safety;
+mod protect_originals;
+mod protect_reset;
+mod query_service;
+mod reconcile_basic;
+mod reconcile_moves;
+mod reconcile_state;
+mod remote_ddp;
+mod remote_ses;
+mod rescan_policy;
+mod resilience_volume;
+mod resume;
+mod reuse;
+mod scan_io_guard;
+mod scan_lanes;
+mod scan_stall;
+mod scan_stall_bytes;
+mod scene_exec;
+mod scene_exec_auto;
+mod scene_exec_auto_off;
+mod scene_exec_jobs;
+mod scene_userdata;
+mod subtitle_decode;
+mod subtitle_discover;
+mod subtitle_misc;
+mod subtitle_parse;
+mod summary_hidden_scan;
+mod summary_total;
+mod system_dirs;
+mod user_data;
+mod user_metadata_defs;
+mod user_metadata_external;
+mod user_metadata_purge;
+mod user_metadata_values;
+mod user_rating;
+mod user_title;
+mod watch_health;
+mod watch_pending;
+mod watch_pending_options;
+mod watch_session_end;
+mod watch_subtree;

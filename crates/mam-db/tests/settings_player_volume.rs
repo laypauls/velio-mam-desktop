@@ -3,7 +3,7 @@
 //! 분류: Happy (기본값·왕복) / Boundary (0·100 경계, clamp) / Validation (비객체 거부) /
 //! Business rule (필드 단위 정규화, 음소거와 level 분리, 손상 저장값 읽기 복구).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

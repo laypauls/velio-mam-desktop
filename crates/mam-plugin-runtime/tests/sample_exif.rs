@@ -4,8 +4,8 @@
 //! 분류: Happy(설치·명령·provider 의 KV·태그 기록, 로케일 폴백) / Boundary(크기 정보 없는 자산, 범위 안의 없는 자산·영상 건너뜀) /
 //! Business rule(최소 권한 — kv.write 없이는 명령이 쓰지 못한다, 원본 폴더 불변). 대기는 채널·큐 condvar 뿐이다.
 
-mod common_integ;
-mod common_rt;
+use crate::common_integ;
+use crate::common_rt;
 
 use std::path::{Path, PathBuf};
 

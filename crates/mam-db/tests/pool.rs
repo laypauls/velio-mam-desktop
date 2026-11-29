@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (05 순서·읽기 풀) / Business rule (05b 우선순위) / Concurrency (06 WAL) / External (07 스레드 종료·패닉).
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::mpsc;

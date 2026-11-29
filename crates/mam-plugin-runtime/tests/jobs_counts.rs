@@ -4,7 +4,7 @@
 //! Business rule(다른 플러그인 행·done 행은 건드리지 않음, 반환값 = 되돌린 **자산 수**(중복 제거) — 작업 수가 아니다).
 //! 실제 SQLite·실제 워커. EXPLAIN QUERY PLAN 은 `mam-db` 의 `plugin_tasks_eqp.rs` (T-pjob-21).
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_plugin_runtime::jobs::PluginJobsError;

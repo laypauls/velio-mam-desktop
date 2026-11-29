@@ -2,9 +2,7 @@
 //! 분류: Happy / Boundary(500건 페이지) / Business rule(옵션 조합·종류별 정리) / Concurrency(멱등·두 번 실행) / External(꺼짐 거부).
 //! `stt` = 자막 (저장·교환 값은 `stt` 유지).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::*;

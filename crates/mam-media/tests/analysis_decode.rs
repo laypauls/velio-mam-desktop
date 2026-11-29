@@ -1,7 +1,7 @@
 //! T-face-45~46 - 분석용 디코딩 (긴 변 제한, 원본 무변경, 실패 경로).
 //! 분류: Happy / Boundary / External / 원본 보호.
 
-mod common;
+use crate::common;
 
 use common::no_tools;
 use image::{Rgb, RgbImage};

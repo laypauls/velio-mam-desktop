@@ -1,5 +1,5 @@
 //! 설치·업그레이드·재설치·다운그레이드 시험 — 분류: Happy / Validation / Business rule(fail-closed 권한) / External(디스크 실패).
-mod common_rt;
+use crate::common_rt;
 
 use std::fs;
 

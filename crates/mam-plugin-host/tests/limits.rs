@@ -1,5 +1,5 @@
 //! 자원 한도·타임아웃·폭주 시험. 분류: External(워커 폭주) / Boundary(한도) / Time(타임아웃) / Concurrency(재시작 후 정상)
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 

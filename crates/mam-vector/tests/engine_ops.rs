@@ -1,7 +1,7 @@
 //! T-vec-01~06: 모든 엔진 × 정밀도에 같은 계약을 적용한다.
 //! 분류: Happy / Boundary / Validation / Concurrency(멱등) / Business rule.
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_vector::{AnnIndex, Engine, FlatIndex, Quantization, VectorError, create_index};

@@ -1,7 +1,7 @@
 //! V28 `ai_task_state.origin` 추가 · V29 구 대기 행 백필 (T-aioff-09, 09b).
 //! 분류: Business rule (구 행 보존·백필 대상 구분) / Validation (CHECK 거부) / Boundary (STRICT·WITHOUT ROWID 테이블에 컬럼 추가).
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, insert_asset, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

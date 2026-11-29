@@ -3,7 +3,7 @@
 //! 분류: Time(일시정지·재개) / Business rule(작업 사이에서 Yielded, 시도 없음) / Concurrency+Regression(실행 중 쌍둥이 작업 + Yielded).
 //! 실제 SQLite·실제 워커·실제 `JobQueue`. 일시정지 시점은 provider 호출 훅으로 정확히 정한다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_core::jobs::{JobKind, JobOutcome};

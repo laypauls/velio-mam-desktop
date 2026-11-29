@@ -4,7 +4,7 @@
 //! External(`InvokeError` 별 처리: 재시도 vs 영구 실패). 모든 실패는 기록 전체 롤백 — KV·태그·revision 불변.
 //! 출력 검증은 실제 워커가 JSON 을 돌려주는 경로로, `InvokeError` 매핑은 주입(프로세스 없이)으로 확인한다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_core::jobs::JobOutcome;

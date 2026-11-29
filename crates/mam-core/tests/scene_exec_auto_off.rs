@@ -2,8 +2,7 @@
 //! 분류: Business rule (자동 출처만 폐기·수동 보존) / 게이트 ON (옵션 켬이면 그대로 실행) / Concurrency (재등록 멱등).
 //! 실제 SQLite + 임시 볼륨 + 실제 작업 실행기. FFmpeg 는 `scdet` 호출만 대역이라 호출 횟수로 "실행 안 함"을 단언한다.
 
-mod common;
-mod scene_support;
+use crate::scene_support;
 
 use mam_db::Priority;
 use mam_db::scene_cuts::{self, RequestOptions, SCENE_PRIORITY_USER, SceneState};

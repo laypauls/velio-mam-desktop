@@ -1,11 +1,7 @@
 //! T-face-105 ~ 110 - 후속 보강: 진행 현황 계수·우선순위 흡수·원본 변경 감지·묶기 커서 저장·복원 정합성.
 //! 분류: Business rule (done = 전체 − 나머지, 우선순위 승격) / External (디스크 변경·벡터 파일 손상) / Concurrency (재시작 뒤 이어하기).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::FaceEnv;
 use mam_core::faces::*;

@@ -2,7 +2,7 @@
 //! 쓰기 규칙(인물 지정 변경 + revision 증가 + Outbox 한 트랜잭션)은 SQL 로 모사한다.
 //! 분류: Happy (AND 필터) / Concurrency (증분 = 재구축) / Business rule (이름 비색인·빈 필터 = 필터 없음) / Time (분석기 버전 -> 재구축).
 
-mod common;
+use crate::common;
 
 use common::small;
 use mam_db::Clock;

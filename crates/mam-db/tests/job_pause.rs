@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (01 왕복) / Boundary (02 키 없음) / Validation (03 깨진 JSON -> 해제, 07 설정 계층에 비노출).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::job_pause::{JobPauseState, load_job_pause, save_job_pause};

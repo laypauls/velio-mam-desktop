@@ -1,9 +1,8 @@
 //! T-aij-auth-* - 외부 AI 사용량의 인증 방식(`ai_usage.auth_mode`) 기록·집계.
 //! 분류: Happy / Business rule(실제 과금 방식 우선) / Boundary(기존 NULL 행) / External(실패 경로)
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::StepFailure;

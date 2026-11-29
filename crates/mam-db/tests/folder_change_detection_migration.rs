@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기존 행 NULL, 재실행 no-op) / Validation (검증은 앱 몫 — 임의 텍스트 허용) / Business rule (구 컬럼 목록 호환)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, insert_volume, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

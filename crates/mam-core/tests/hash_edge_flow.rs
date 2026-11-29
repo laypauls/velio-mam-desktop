@@ -4,7 +4,7 @@
 //! External (해시 실패 재시도) / Boundary (백필 대상 판정)
 //! 실제 SQLite + 임시 볼륨 + 실제 작업 실행기(스레드). 해시 계산기는 호출 횟수를 세는 대역을 주입한다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::Arc;

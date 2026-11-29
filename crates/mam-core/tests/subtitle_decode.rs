@@ -1,7 +1,7 @@
 //! 인코딩 판별 테스트.
 //! 분류: T-sub-04 Happy / T-sub-05 Validation
 
-mod subtitle_support;
+use crate::subtitle_support;
 use subtitle_support::*;
 
 const TEXT: &str = "1\n00:00:01,000 --> 00:00:02,000\n안녕하세요 똠방각하\n\n";

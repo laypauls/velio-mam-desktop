@@ -1,7 +1,7 @@
 //! T-ai-01~04, 12, 13 - 모델 매니페스트·다운로드·검증.
 //! 분류: Happy / External / Business rule / Boundary / Validation. 네트워크는 로컬 스텁 서버만 쓴다.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

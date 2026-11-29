@@ -5,7 +5,7 @@
 //! 원자성 (43 대기열 + 커서 한 트랜잭션) / 비노출 (44) / 자동 선택 제외 (40).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 use std::sync::Arc;

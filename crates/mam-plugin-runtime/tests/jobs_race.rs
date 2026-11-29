@@ -3,7 +3,7 @@
 //! 분류: Concurrency(08 "작은 event_id 가 나중에 커밋되지 않는다", 10 제거 경합) / Business rule(10 꺼진 플러그인은 공급 안 함).
 //! 실제 SQLite 의 쓰기 스레드 하나 위에서 사용자 편집(High) 스레드들과 피드(Low)가 섞인다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

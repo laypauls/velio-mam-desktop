@@ -1,11 +1,7 @@
 //! T-face-133~135 - 인물만 삭제 (얼굴은 미분류로 풀림).
 //! 분류: Happy (행 삭제·얼굴 보존·outbox) / Business rule (user 지정도 auto 로, 다른 인물 불변, 거부 기록 정리, 재묶기) / Validation (없는 id·두 번째 삭제 = NotFound).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::FaceEnv;
 use mam_core::faces::*;

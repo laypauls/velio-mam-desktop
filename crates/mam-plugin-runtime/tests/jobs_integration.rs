@@ -5,8 +5,8 @@
 //! Business rule(비활성은 공급·실행하지 않고, 활성화 훅이 대기 작업을 다시 올린다).
 //! 실제 SQLite·실제 워커. 대기는 채널·큐 condvar·join 뿐이다.
 
-mod common_integ;
-mod common_rt;
+use crate::common_integ;
+use crate::common_rt;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

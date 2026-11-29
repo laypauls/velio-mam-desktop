@@ -1,5 +1,5 @@
 //! 크래시·차단기·프로토콜 위반 시험. 분류: External(프로세스 종료) / Time(가짜 시계) / Validation(깨진·거대 줄) / Business rule(10분 3회 비활성)
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

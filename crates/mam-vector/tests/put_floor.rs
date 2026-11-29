@@ -2,7 +2,7 @@
 //! 분류: Happy / Boundary / Business rule(리셋 뒤 재사용) / Concurrency(인스턴스 여럿).
 //! 손상 복구(꼬리 잘림 뒤 겹침 방지)는 `resilience_index.rs` 의 T-res-07d·07e 가 같은 코드 경로로 검증한다.
 
-mod common;
+use crate::common;
 
 use common::{DIM, dataset};
 use mam_vector::{EmbedStore, ModelKey, NewVector, VectorKind, VectorSource};

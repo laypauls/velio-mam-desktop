@@ -2,7 +2,7 @@
 //! 크기 상한 경계(L7). 실제 SQLite·임시 폴더.
 //!
 //! 분류: Validation / Business rule / Boundary(상한 ±1) / External(없는 데이터).
-mod common_rt;
+use crate::common_rt;
 
 use common_rt::{EN, Rt};
 use mam_plugin_runtime::{InstallChange, InstallError, ManifestError};

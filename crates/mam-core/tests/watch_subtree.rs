@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 폴더 + 주입 시계. 수정 시각을 보존하는 복사(탐색기·robocopy)는 파일 시각을 시계 기준 1시간 전으로 고정해 흉내 낸다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;

@@ -4,7 +4,7 @@
 //! 부분 인덱스는 SQLite 가 WHERE 절이 인덱스 조건을 함의함을 증명할 수 있어야 쓰이므로
 //! 쿼리 모양(리터럴 상태값 등)까지 계약으로 고정한다. 앱 쿼리를 바꾸면 이 테스트도 같이 본다.
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use rusqlite::Connection;

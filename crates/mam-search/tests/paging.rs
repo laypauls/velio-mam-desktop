@@ -2,7 +2,7 @@
 //! 분류: T-page-01 Happy(왕복) / 02 Happy(위치) / 03 Happy+Boundary(seek) / 04 Boundary(범위 밖) /
 //! 05 Validation / 06 Business rule(세대·지문) / 07 Business rule(필터·질의 + seek)
 
-mod common;
+use crate::common;
 
 use common::{doc, indexed};
 use mam_search::coordinator::{

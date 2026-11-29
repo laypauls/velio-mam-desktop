@@ -3,9 +3,8 @@
 //! 분류: T-persist-01 Concurrency / 02 External(크래시) / 03 Boundary(정리 상한) / 04 Business rule / 05 Validation.
 //! 실제 SQLite + 임시 디렉터리 인덱스.
 
-mod common;
-#[path = "common/resilience.rs"]
-mod res;
+use crate::common;
+use crate::res;
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};

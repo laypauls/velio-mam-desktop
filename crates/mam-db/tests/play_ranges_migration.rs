@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (V12 에서 업그레이드, 기존 행 보존, 재실행 no-op) / Validation (CHECK·FK·PK 제약) / Business rule (CASCADE)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

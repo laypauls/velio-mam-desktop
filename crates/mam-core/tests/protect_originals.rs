@@ -3,9 +3,8 @@
 //!
 //! 실제 휴지통을 쓰는 시험(`*_real_recycle_bin`)은 `mam-test-*.bin` 이름의 작은 파일을 사용자의 휴지통에 남긴다.
 
-mod common;
-#[path = "common/protect_env.rs"]
-mod protect_env;
+use crate::common;
+use crate::protect_env;
 
 use std::fs;
 use std::path::Path;

@@ -1,7 +1,7 @@
 //! T-cache-01~09: 활성 맵 캐시(`ActiveMapCache`)와 `active_candidates_cached`.
 //! 분류: Happy / Business rule / Boundary / Concurrency / External(리셋 통지). 실제 SQLite(마이그레이션 V6) + 임시 디렉터리.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -3,7 +3,7 @@
 //! 07 Has·Missing / 08 Business rule(필터 조합) / 09 Validation(구조 거부) / 10 Business rule(후보·id 수집 경로) /
 //! 11 Business rule(커서 지문) / 12 Happy(keyword 검색) / 13 Boundary(긴 keyword)
 
-mod common;
+use crate::common;
 
 use common::{doc, open_all, req};
 use mam_search::coordinator::{CoordRequest, Direction, SearchHandle, SortSpec};

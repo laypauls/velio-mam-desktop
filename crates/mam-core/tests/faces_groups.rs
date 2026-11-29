@@ -1,11 +1,7 @@
 //! T-face-61~65 - 자동 묶기·거부·사용자 판단·병합/분리/이동 (+ 색인 동기화).
 //! 분류: Business rule (임계값·거부·사용자 우선) / Boundary (1개는 인물이 아님) / Concurrency (재묶기 멱등) / 색인 동기화 (revision + outbox).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::FaceEnv;
 use mam_core::faces::*;

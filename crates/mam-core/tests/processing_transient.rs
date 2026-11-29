@@ -3,7 +3,7 @@
 //! 분류: External (14, 15) / Business rule (14, 15) / Boundary (16: 재시도 소진).
 //! 실제 SQLite + 임시 볼륨 + 실제 작업 실행기. ffmpeg/ffprobe 는 대역 실행기로 호출 횟수별 결과를 정한다.
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 use std::sync::Arc;

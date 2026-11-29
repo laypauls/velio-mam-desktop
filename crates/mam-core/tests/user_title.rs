@@ -4,7 +4,7 @@
 //! Validation (04 설정 꺼짐, 05 없는 자산, 06 제어 문자) / Concurrency·멱등 (07 같은 값 no-op) /
 //! Business rule (08 상세 반영, 09 원본 보호, 10 꺼진 뒤에도 저장값 보존)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

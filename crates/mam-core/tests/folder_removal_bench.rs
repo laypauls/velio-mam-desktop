@@ -4,7 +4,7 @@
 //! SQL 로 심고, 제거 소요 시간과 그 동안 읽기 질의(갤러리 첫 페이지 형태) 지연 P50/P95/P99 를 잰다. 데이터는 임시 폴더라 끝나면 지워진다.
 //! 환경변수 `MAM_BENCH_N` 으로 개수를 바꾼다.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

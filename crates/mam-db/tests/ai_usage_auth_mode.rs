@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Boundary(기존 행 NULL) / Business rule(추가형·구버전 INSERT 호환)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, applied_versions, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

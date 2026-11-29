@@ -1,7 +1,7 @@
 //! V32 얼굴 인식 스키마 (T-face-75 ~ 77).
 //! 분류: Business rule (추가형 — 기존 테이블 불변) / Validation (CHECK) / Boundary (cascade·번호 재사용 금지).
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, insert_asset, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

@@ -5,7 +5,7 @@
 //! 막힘은 `FileIdentityProvider` 가짜가 만든다 — 실제 네트워크 공유에 의존하지 않는다. 막힐 수 있는 볼륨 종류(네트워크)로 등록한다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::collections::HashSet;
 use std::fs;

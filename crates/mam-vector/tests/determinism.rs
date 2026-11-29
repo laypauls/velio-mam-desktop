@@ -1,7 +1,7 @@
 //! T-det-*: 같은 호출은 점수 비트와 순서가 항상 같아야 한다 — 스레드 수·분할·정렬·적재 방식과 무관.
 //! 분류: Happy / Boundary(정렬 오프셋, 동점) / Concurrency(스레드 수) / Business rule(동점은 id 오름차순).
 
-mod common;
+use crate::common;
 
 use common::Rng;
 use mam_vector::{

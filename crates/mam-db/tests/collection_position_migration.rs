@@ -3,7 +3,7 @@
 //! 분류: Happy (기존 행 순번 채움) / Boundary (빈 컬렉션·컬렉션 간 독립) / Business rule (구버전 INSERT 는 NULL 허용·재실행 no-op) /
 //! Performance 계약 (이웃 조회가 `idx_collection_assets_position` 사용)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

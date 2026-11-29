@@ -1,7 +1,7 @@
 //! 분석기·전처리 테스트.
 //! 분류: T-fts-01 Happy / T-fts-02 Boundary / T-fts-03 Happy / T-fts-04 Boundary(+Validation)
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_search::FilenameStrategy::{A, B, C};

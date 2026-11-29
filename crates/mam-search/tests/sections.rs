@@ -2,7 +2,7 @@
 //! 분류: T-sect-10 Happy+Time(월) / 11 Boundary(월 경계·시간대) / 12 Happy(이름 구간) / 13 Boundary(이름 가장자리) /
 //! 14 Business rule(필터·질의·방향) / 15 Boundary(구간 없는 정렬·빈 결과) / 16 Happy(제목)
 
-mod common;
+use crate::common;
 
 use chrono::{FixedOffset, TimeZone};
 use common::{doc, indexed};

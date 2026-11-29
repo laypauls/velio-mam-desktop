@@ -2,7 +2,7 @@
 //!
 //! 분류: Performance 계약 (EXPLAIN QUERY PLAN — 100만 건 실측은 P5). SEARCH 만 허용(SCAN 없음), 정렬 질의는 임시 B-tree 없음.
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use rusqlite::Connection;

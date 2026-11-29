@@ -1,11 +1,7 @@
 //! T-face-66~68 - 이름·입력 검증·조회 페이지.
 //! 분류: Validation (이름·id·개수) / Boundary (keyset·limit) / 색인 동기화 (이름 변경은 revision 없음).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::FaceEnv;
 use mam_core::faces::*;

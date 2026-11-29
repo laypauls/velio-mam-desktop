@@ -1,5 +1,5 @@
 //! 부팅 시험 — 분류: Happy / Validation(손상 설정은 닫힘) / Business rule(Broken·Incompatible 목록 유지) / External(크래시 잔여물·워커 없음).
-mod common_rt;
+use crate::common_rt;
 
 use std::ffi::OsString;
 use std::fs;

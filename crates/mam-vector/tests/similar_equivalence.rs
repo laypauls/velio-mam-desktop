@@ -2,9 +2,8 @@
 //! 분류: Happy / Business rule(제외·폐기 벡터) / Boundary(limit 1, 전체 이상, 제외 다수).
 //! 같은 커널·고정 누적 순서이므로 같은 자산 집합 + 점수 비트 동일로 비교한다.
 
-mod common;
-#[path = "../examples/common/legacy_similar.rs"]
-mod legacy_similar;
+use crate::common;
+use crate::legacy_similar;
 
 use common::{Rng, dataset};
 use legacy_similar::legacy_find_similar;

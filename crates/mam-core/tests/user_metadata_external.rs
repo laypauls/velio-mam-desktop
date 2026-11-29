@@ -1,7 +1,7 @@
 //! 외부 AI 전송용 사용자 필드 표시 값 (D5, 계획 11).
 //! 분류: Happy(타입별 표시 형식) / Boundary(값 없음) / Business rule(삭제 중 필드·선택지 제외, 선택지 이름·순서)
 
-mod common;
+use crate::common;
 
 use common::umeta::{Fx, fixture};
 use mam_core::userdata::{FieldValue, ValueType, load_external_user_fields};

@@ -4,7 +4,7 @@
 //! 부분 UNIQUE `uq_jobs_pending_asset` 은 running 행을 막지 않으므로 변경 피드가 실행 중 자산의 작업을 다시 올릴 수 있다.
 //! 예전에는 `finish` 가 행을 pending 으로 되돌리다 UNIQUE 위반으로 실패해 행이 영구히 `running` 으로 남았다.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

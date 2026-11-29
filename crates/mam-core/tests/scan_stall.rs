@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 폴더. 진행 상태(`ScanProgressCell`)를 직접 조작해 시계를 결정적으로 만든다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use common::env::Env;
 use mam_core::ingest::{STALL_LOG_EVERY_MS, StallEvent};

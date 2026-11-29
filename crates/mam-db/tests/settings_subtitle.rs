@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (01 기본값, 02 왕복) / Validation (03 잘못된 패치) / Business rule (04 손상 저장값은 기본값 + 경고)
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

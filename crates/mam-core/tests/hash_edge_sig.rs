@@ -4,7 +4,7 @@
 //! 분류: Boundary (0B / 4K / 8K-1 / 8K / 8K+1) / Business rule (sig 의 의미) / External (도중 변경·없는 파일) / Concurrency (취소)
 //! 임시 디렉터리의 실제 파일만 쓴다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::Path;

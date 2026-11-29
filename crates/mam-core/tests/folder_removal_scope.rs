@@ -4,7 +4,7 @@
 //! 25 즉시 숨김, 26 스키마 가드) / External (27 유형 정리 백업 실패) / Performance-plan (28 EXPLAIN QUERY PLAN).
 //! 실제 SQLite + 임시 디렉터리 볼륨.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 use std::fs;

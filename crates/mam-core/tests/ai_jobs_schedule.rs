@@ -1,9 +1,7 @@
 //! T-aij-11~14, 26~28 - 등록 함수(신규 자동·백그라운드 스윕·일괄·재시도·동의 철회), 시간대, 설정, 쿼리 계획.
 //! 분류: Business rule / Time / Boundary / Happy / Concurrency(배압).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::*;

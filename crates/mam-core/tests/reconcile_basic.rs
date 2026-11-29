@@ -4,7 +4,7 @@
 //! 실제 SQLite(마이그레이션 적용) + 임시 디렉터리 + 주입 시계. 파일 ID 는 실제 NTFS 값을 쓴다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::atomic::Ordering;

@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기존 행 hidden = 0 기본값, 재실행 no-op) / Validation (CHECK 0/1)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, insert_volume, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

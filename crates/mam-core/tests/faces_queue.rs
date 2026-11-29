@@ -1,11 +1,7 @@
 //! T-face-50~54, 126 - 얼굴 작업 등록: 스키마·꺼짐 0건·켜면 이미지만 등록·우선순위·저장·멱등 재처리·영상 상태 행 정리.
 //! 분류: Business rule (꺼짐·켜짐·이미지만·우선순위) / Concurrency (멱등).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::FaceEnv;
 use mam_core::faces::*;

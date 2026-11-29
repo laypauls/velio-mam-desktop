@@ -4,7 +4,7 @@
 //! `cargo build -p mam-plugin-worker`(현재 프로필)를 돌려 최신을 보장한다. `MAM_PLUGIN_WORKER_EXE` 로 직접 줄 수도 있다.
 //! 분류: Happy / Validation(JS 예외 코드) / Concurrency(철회) / Boundary(폭주) / External(쓰기 중 워커 종료)
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};

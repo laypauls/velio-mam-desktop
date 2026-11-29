@@ -1,9 +1,7 @@
 //! T-aij-32 ~ 34 - 외부 AI 응답 저장 안전성: 모델 출력 정제, 저장 실패에도 사용량 유지, 저장+완료 표시 원자성.
 //! 분류: Boundary / External / Business rule / Concurrency(재시도가 같은 응답을 잃지 않음)
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::{AiEnv, ok_external};
 use mam_core::ai_store::{KEYWORD_MAX_CHARS, KEYWORDS_MAX, load_analysis};

@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MAM Desktop - SQLite data model, migrations, path keys"
 authors = []
 edition = "2024"
+autotests = false
 
 [dependencies]
 # refinery 0.10 accepts rusqlite >=0.23, <=0.40 — 0.41 would not unify, so pin 0.40.
@@ -17,3 +18,8 @@ unicode-normalization = "0.1"
 
 [dev-dependencies]
 tempfile = "3"
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"

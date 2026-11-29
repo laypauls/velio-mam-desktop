@@ -3,7 +3,7 @@
 //! 분류: Happy (01 기본값, 02 왕복) / Validation (03 잘못된 패치, 04 모두 꺼짐 거부) /
 //! Boundary (05 하나만 켜짐) / Business rule (06 손상 저장값 대체, 07 한 트랜잭션)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, migrated_db, shipped_migrations};
 use mam_db::{

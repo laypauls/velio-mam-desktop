@@ -1,11 +1,7 @@
 //! T-face-127~131 - 자동 묶기 임계값 설정 (`faces.groupThreshold`).
 //! 분류: Business rule (기본값·앞으로만 적용·모두 삭제 시 유지) / Boundary (0.40·0.70·반올림) / Validation (범위 밖·NaN·잘못된 저장값) / Concurrency (재묶기 멱등).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::{DIM, FaceEnv, vec_of};
 use mam_core::faces::*;

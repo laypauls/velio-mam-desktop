@@ -2,9 +2,8 @@
 //! 분류: T-res-06 External / T-res-07 Boundary / T-res-11 Business rule. 실제 SQLite(마이그레이션) +
 //! 임시 디렉터리 raw/인덱스. 원본 보호: 시나리오 끝에 픽스처 원본 불변 단언.
 
-mod common;
-#[path = "common/resilience.rs"]
-mod res;
+use crate::common;
+use crate::res;
 
 use std::fs::OpenOptions;
 use std::io::Write;

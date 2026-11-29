@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Business rule(사용자 태그와 같은 tag_id, 출처 미기록) / Boundary(상한) / Validation(이름) / Time(마감) / External(강제 실패 롤백)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};

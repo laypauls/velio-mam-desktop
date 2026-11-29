@@ -1,9 +1,8 @@
 //! P2-9 비밀번호·인증 면제 시험 (T-prot-01~05).
 //! 분류: Happy / Validation / Time / Business rule
 
-mod common;
-#[path = "common/protect_env.rs"]
-mod protect_env;
+use crate::common;
+use crate::protect_env;
 
 use std::sync::Arc;
 

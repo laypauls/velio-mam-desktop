@@ -2,7 +2,7 @@
 //!
 //! 분류: Business rule(실행 중 바뀐 백업 폴더 보호) / Boundary(자산 수 원본 길이 상한) / Validation.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::fs;
 use std::path::PathBuf;

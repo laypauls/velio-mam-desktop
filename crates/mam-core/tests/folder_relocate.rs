@@ -3,7 +3,7 @@
 //! 분류: Happy (01) / Business rule (02, 03, 07, 09, 12) / External (12 — 옛 볼륨 오프라인).
 //! 실제 SQLite + 임시 디렉터리 볼륨 둘. 원본 보호: 시험 전후로 옛·새 폴더의 내용·수정 시각이 바뀌지 않았음을 단언한다.
 
-mod common;
+use crate::common;
 
 use std::cell::Cell;
 use std::fs;

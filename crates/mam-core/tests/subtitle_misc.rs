@@ -1,7 +1,7 @@
 //! to_srt, 언어 표, 원본 보호.
 //! 분류: T-sub-13 Happy / T-sub-14 Business rule / T-sub-16 원본 보호
 
-mod subtitle_support;
+use crate::subtitle_support;
 use std::collections::BTreeMap;
 use std::fs;
 use std::time::{Duration, SystemTime};

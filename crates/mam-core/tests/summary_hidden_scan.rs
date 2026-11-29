@@ -4,7 +4,7 @@
 //! Boundary (05 folder_id 없는 작업) / Time (06 숨김 해제 즉시 반영).
 //! 실제 SQLite(마이그레이션 적용) + 임시 디렉터리 볼륨. 스캔 진행 칸은 주입 시계로 직접 채운다.
 
-mod common;
+use crate::common;
 
 use common::env::Env;
 use mam_core::ingest::JobSummary;

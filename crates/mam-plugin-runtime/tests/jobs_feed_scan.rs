@@ -3,7 +3,7 @@
 //! 분류: Happy(스캔 끝나면 재개) / Boundary(대기·실행 두 상태, 계열 밖 종류·일시정지된 종류는 막지 않음, 배치 500) / Business rule(이미 올라간 plugin 작업은 계속).
 //! `feed_tick()` 으로 결정적으로 돈다 — 시계·sleep 없음. 실제 SQLite.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_core::jobs::JobKind;

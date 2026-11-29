@@ -3,7 +3,7 @@
 //! 분류: Happy / Boundary (기존 행 NULL) / Validation (CHECK 길이 32) / Business rule (구버전 INSERT 호환·재실행 no-op) /
 //! Performance 계약 (같은 크기·같은 edge_sig 조회가 부분 인덱스를 쓴다)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, migrated_db, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

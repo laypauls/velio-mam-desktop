@@ -4,7 +4,7 @@
 //! Business rule (40 요청 직후 숨김·이름 재사용·쓰기 거부·상한, 42 revision·outbox) /
 //! Concurrency·멱등 (44 대기 없음 재실행, 45 중단 후 재개)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

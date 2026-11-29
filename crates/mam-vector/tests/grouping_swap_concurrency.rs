@@ -1,7 +1,7 @@
 //! T-vec-10·11·12·13: 다중 프레임 묶기, 모델 교체, 동시성, 전수 비교 정답 검증.
 //! 분류: Business rule / Concurrency / Boundary / External failure.
 
-mod common;
+use crate::common;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

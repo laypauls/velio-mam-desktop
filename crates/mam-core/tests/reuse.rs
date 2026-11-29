@@ -3,7 +3,7 @@
 //! 분류: Happy (01) / Business rule (02, 03) / External (04, 05) / Validation (06, 07, 16) /
 //! Boundary (14) / Performance (15)
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::io;

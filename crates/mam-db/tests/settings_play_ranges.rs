@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (01 기본값, 02 왕복) / Validation (03 손상 저장값 대체, 04 잘못된 패치 거부·무저장)
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::settings;

@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Business rule(경로 미유출, 범위) / Boundary(상태·크기·예산) / External(파일 없음) / Validation
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_plugin_host::InvokeScope;

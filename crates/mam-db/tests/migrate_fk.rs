@@ -6,7 +6,7 @@
 //! 러너는 적용 구간에서만 foreign_keys = OFF 로 두고 끝나면 항상 ON 으로 복원한다.
 //! 마이그레이션 SQL 에는 PRAGMA 를 쓰지 않는다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, applied_versions, count, dir_entries, empty_db, insert_asset, insert_location,

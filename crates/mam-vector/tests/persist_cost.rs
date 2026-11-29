@@ -2,7 +2,7 @@
 //! 임시 디렉터리는 `MAM_PERSIST_DIR` (기본: 시스템 임시) 아래에 만들고 끝나면 지운다.
 //! 이전(제자리 `save_index`)과 이후(`save_index_version`)의 저장 시간, 새 버전을 View 로 여는 시간을 낸다.
 
-mod common;
+use crate::common;
 
 use std::time::Instant;
 

@@ -3,7 +3,7 @@
 //! 분류: Happy (V14 DB 에서 업그레이드) / Validation (CHECK·FK 제약, 'scene' 허용·'bogus' 거부) /
 //! Business rule (jobs 행·인덱스·열 정의 보존, CASCADE, 테이블 수)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, count, insert_volume, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

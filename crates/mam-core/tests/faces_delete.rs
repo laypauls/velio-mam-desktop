@@ -1,11 +1,7 @@
 //! T-face-69~72 - 모두 삭제·끄기(데이터 유지)·원본 연결 데이터 정리.
 //! 분류: Business rule (행 0·파일 0·꺼짐·재색인) / Concurrency (멱등) / 원본 보호 / 끄기 후 재켜기.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use faces_env::FaceEnv;
 use mam_core::faces::*;

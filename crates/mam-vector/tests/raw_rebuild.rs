@@ -1,7 +1,7 @@
 //! T-vec-09: 원시 임베딩 (a) SQLite BLOB / (b) 추가 전용 파일에서 인덱스를 재구축한다.
 //! 분류: Happy / External failure / Boundary / Business rule(원본 데이터 보존).
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_vector::raw::{self, RawFile};

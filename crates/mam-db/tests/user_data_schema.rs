@@ -2,7 +2,7 @@
 //!
 //! 분류: Validation (30 CHECK·UNIQUE) / Business rule (30 CASCADE 방향) / Business rule (31 추가형: 기존 데이터 보존)
 
-mod common;
+use crate::common;
 
 use common::{applied_versions, count, insert_asset, migrated_db};
 

@@ -4,8 +4,6 @@
 //! 실제 USB 탈착·NAS·드라이브 문자 변경은 장비가 없어 시험하지 않는다 (reconcile 시험의 가짜 provider 로 대체).
 #![cfg(windows)]
 
-mod common;
-
 use std::fs;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;

@@ -3,7 +3,7 @@
 //! 분류: Happy (01 02 04 05 06) / Boundary (03 맵에 없는 문서·02 NULL 등급, 06 seek 양쪽 절반, 10 부호·극값) /
 //! Business rule (07 질의·필터 동시 적용, 08 구간 없음) / Validation (09 맵 없음)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

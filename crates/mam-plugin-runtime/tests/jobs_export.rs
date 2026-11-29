@@ -4,7 +4,7 @@
 //! Business rule(원본 미디어 내용·수정 시각 불변, 임시 파일 `.mamtmp` 잔류 없음).
 //! 실제 SQLite·실제 워커·임시 폴더. 게이트 ON: 플러그인 활성 + `export.write` 허용.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::fs::{self, File, OpenOptions};
 use std::os::windows::fs::OpenOptionsExt;

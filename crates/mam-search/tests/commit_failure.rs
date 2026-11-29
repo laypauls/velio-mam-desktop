@@ -1,7 +1,7 @@
 //! commit 실패 복구 테스트 (`Directory` 래퍼로 I/O 오류를 결정적으로 주입).
 //! 분류: T-fts-20 External failure / Business rule(손실 없음) / T-fts-21 External failure(poison)
 
-mod common;
+use crate::common;
 
 use std::io;
 use std::path::{Path, PathBuf};

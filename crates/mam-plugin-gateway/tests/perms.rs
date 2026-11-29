@@ -2,7 +2,7 @@
 //!
 //! 분류: Validation(권한 부분집합, params) / Business rule(manifest ∩ granted, 실패 시 닫힘) / Concurrency(철회)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

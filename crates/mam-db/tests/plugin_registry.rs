@@ -3,7 +3,7 @@
 //! 분류: Happy (ensure 멱등·provider 키) / Validation (빈·`:` ID, UNIQUE, FK) / Business rule (삭제 후 같은 키 재사용, 레지스트리 행 유지) /
 //! Boundary (레지스트리에 없는 플러그인을 읽는 경로). 실제 SQLite 에 마이그레이션을 적용해 쓴다.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

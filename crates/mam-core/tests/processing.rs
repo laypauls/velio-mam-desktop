@@ -3,7 +3,7 @@
 //! 분류: Happy (01, 02) / External (03, 10) / Concurrency-멱등 (04) / Business rule (05, 06, 11, 12) / Concurrency-정지 (07).
 //! 실제 SQLite + 임시 볼륨 + 실제 작업 실행기(스레드). 외부 도구(ffmpeg/ffprobe)는 대역 실행기로 결과를 정한다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::Arc;

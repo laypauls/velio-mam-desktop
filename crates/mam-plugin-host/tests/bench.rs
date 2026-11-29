@@ -1,6 +1,6 @@
 //! 지연·콜드 시작 측정 (수동: `cargo test --release -p mam-plugin-host --test bench -- --ignored --nocapture`).
 //! 조건(하드웨어·친화도·빌드)은 보고에 함께 기록한다. 일반 `cargo test` 에서는 실행되지 않는다.
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 

@@ -32,6 +32,8 @@
 | `scripts/` | `dev-temp*.mjs`, `fetch-sidecars.ps1`, `build-player-worker.ps1`, `build-plugin-worker.ps1`, `dump-licenses.mjs`, `perf-e2e/` |
 
 - 각 crate 의 `tests/` 는 통합 테스트(실제 SQLite·임시 디렉터리), `examples/` 는 측정 도구(`cargo test` 에서 실행 안 됨)
+- 통합 테스트는 크레이트당 바이너리 1개(`tests/it.rs`, `autotests = false`) — 각 `tests/<파일>.rs` 는 `it.rs` 의 `mod <파일>;` 모듈이고 공용 헬퍼(`common` 등)는 `it.rs` 에서 1회 선언해 파일에서 `use crate::common;` 로 쓴다. 테스트 경로는 `<파일>::<테스트명>`
+- **새 `tests/*.rs` 는 `it.rs` 에 `mod` 로 등록한다** — 미등록 파일은 조용히 실행되지 않으며 `T-testreg-01` 가드가 실패시킨다. 프로세스 격리가 필요한 테스트(`mam-plugin-host` `orphan`, `mam-media` `tree_kill`·`scene_detect`, `mam-ai` `stt_tree_kill`)만 `Cargo.toml` 의 `[[test]]` 예외(`--test <이름>`)
 
 ## 명령
 
@@ -45,7 +47,7 @@ pnpm typecheck               # TypeScript 검사
 pnpm test                    # vitest 1회 실행 — 파일 지정: pnpm test src/lib/ipc.test.ts
 pnpm test:watch              # vitest watch
 
-cargo test --workspace       # Rust 테스트 (특정 crate·대상: cargo test -p <crate> --test <name>)
+cargo test --workspace       # Rust 테스트 (특정 crate·모듈: cargo test -p <crate> --test it -- <모듈>::)
 cargo fmt --all -- --check   # Rust 포맷 검사
 cargo clippy --workspace --all-targets -- -D warnings
 ```
@@ -93,7 +95,7 @@ rusqlite (bundled, backup) + refinery. 적용 이력은 `refinery_schema_history
 
 ```bash
 cargo test -p mam-db                      # DB 계층 전체 (단위 + 통합)
-cargo test -p mam-db --test migrate_apply --test migrate_guards   # 마이그레이션 러너만
+cargo test -p mam-db --test it -- migrate_apply:: migrate_guards:: # 마이그레이션 러너만
 cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 ```
 
@@ -103,9 +105,9 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 
 - tantivy + lindera(`embed-ko-dic`, 사전 Apache-2.0). **분석기·문서 필드를 바꾸면 `ANALYZER_VERSION` 을 올린다**(`mam-search.meta` 불일치 → SQLite 에서 재구축)
 - Outbox 워커 `mam_search::sync::SyncWorker`(SQLite 상태 기준, 최신 revision 만, 백오프는 호출자). 조정기 command `src-tauri/src/search_commands.rs`, 워커·필터 `search_service.rs`
-- 시험: `cargo test -p mam-search --test coordinator --test coordinator_sync`, `-p mam-core --test query_service`, `-p mam-desktop --lib search_service`(T-ipc-30~35), `pnpm test`(T-ui-ipc-40~42) — 측정: [measurements.md — 풀텍스트](docs/dev/measurements.md#풀텍스트-검색-p1-2-mam-search), [검색 동기화·조정기](docs/dev/measurements.md#검색-동기화조정기-p2-4p2-5), [종단 성능](docs/dev/measurements.md#종단-성능-113-p4--합성-라이브러리를-실제-앱에-적재)
+- 시험: `cargo test -p mam-search --test it -- coordinator:: coordinator_sync::`, `-p mam-core --test it -- query_service::`, `-p mam-desktop --lib search_service`(T-ipc-30~35), `pnpm test`(T-ui-ipc-40~42) — 측정: [measurements.md — 풀텍스트](docs/dev/measurements.md#풀텍스트-검색-p1-2-mam-search), [검색 동기화·조정기](docs/dev/measurements.md#검색-동기화조정기-p2-4p2-5), [종단 성능](docs/dev/measurements.md#종단-성능-113-p4--합성-라이브러리를-실제-앱에-적재)
 - 벡터(`crates/mam-vector`, `mam_core::embedding`): 엔진은 전수 비교 flat 하나. `mam-vector.meta` 불일치 → 새 세대 구축 후 `IndexRoot::activate`, **view(mmap) 핸들 해제 뒤** `retire`. `put` 을 거치지 않고 `embeddings` 를 바꾸는 새 경로는 `SearchService` 에서 `self.vectors.cache.invalidate_all()` 을 호출
-- 시험: `cargo test -p mam-vector --test embed_store`, `cargo test -p mam-core --test embedding` — 측정: [measurements.md — 벡터](docs/dev/measurements.md#벡터-p1-3-mam-vector)
+- 시험: `cargo test -p mam-vector --test it -- embed_store::`, `cargo test -p mam-core --test it -- embedding::` — 측정: [measurements.md — 벡터](docs/dev/measurements.md#벡터-p1-3-mam-vector)
 
 ### 자산 식별·수집 (`crates/mam-core`)
 
@@ -119,7 +121,7 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - FFmpeg 경로: 설정 → exe 옆 사이드카 → `PATH`. 개발 PC 의 GPL FFmpeg 는 **시험 전용**
 - 프로토콜: `http://mamthumb.localhost/<asset_id>/<320|1024|strip>`, `http://mammedia.localhost/<asset_id>` (어댑터 `src-tauri/src/protocols.rs`, 프론트 `src/lib/media-urls.ts`)
 - 장면전환(`mam_media::scene`): 명령·임계값을 바꾸면 `SCENE_DETECTOR_VERSION` 을 올린다 (설계 `docs/requests/2026-11/20261113-212724-architect-scene-cuts-design.md`)
-- 시험: `cargo test -p mam-core --test processing --test processing_protocol --test processing_merge`, `-p mam-media --test metadata_strip_wic`, `-p mam-db --test processing_schema` (ffmpeg·HEIF 코덱 없으면 SKIP) — 측정: [샘플·호환표](docs/dev/measurements.md#샘플-생성호환표-p1-5-mam-media)
+- 시험: `cargo test -p mam-core --test it -- processing:: processing_protocol:: processing_merge::`, `-p mam-media --test it -- metadata_strip_wic::`, `-p mam-db --test it -- processing_schema::` (ffmpeg·HEIF 코덱 없으면 SKIP) — 측정: [샘플·호환표](docs/dev/measurements.md#샘플-생성호환표-p1-5-mam-media)
 
 ### 로컬·외부 AI (`crates/mam-ai`, `src-tauri/src/ai/`)
 
@@ -145,13 +147,13 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - 묶기: 새 얼굴을 인물 대표 벡터와 코사인 0.50 이상일 때만 지정, 미분류끼리 2개 이상 맞으면 새 인물. `assign=user`·`face_rejects` 는 자동 묶기가 덮어쓰지 않는다
 - 검색: 인물 **id 만** Tantivy 에 색인(`person_id`, 분석기 버전 10 → 첫 실행에 자동 재구축), 필터 `SearchFilters.personIds`(AND). 이름은 색인·로그·외부 AI·플러그인 API 에 싣지 않는다(회귀 시험 T-face-85/86/88/91)
 - 얼굴 분석은 이미지만 대상이다(영상·음성은 등록하지 않고, 남은 대기 행은 `skipped`/`unsupported` 로 정리한다). 시작 시 `verify_vectors` 가 벡터 파일 밖을 가리키는 얼굴 행(복원된 DB·잘린 파일)을 지우고 다시 대기시킨다. 미분류 묶기 커서는 `faces.groupCursor`(설정 행)에 저장된다. 진행 현황 `done` 은 전체 − (대기·실패·건너뜀)으로 구한다
-- 시험: `cargo test -p mam-core --test faces_queue --test faces_groups --test faces_delete --test faces_filters --test faces_hardening`, `-p mam-search --test person_filter`, `-p mam-desktop --lib faces`. 실제 모델 시험(T-face-30~32·44·97·98)은 `MAM_AI_TEST_FACE_MODELS`(`yunet_2026may.onnx`·`sface_2021dec.onnx` 폴더), 얼굴 사진은 `MAM_AI_TEST_FACE_IMAGE`·`MAM_AI_TEST_LFW` 가 있을 때만 — 전처리 측정: `cargo run -p mam-ai --example bench_face_pre --release`
+- 시험: `cargo test -p mam-core --test it -- faces_queue:: faces_groups:: faces_delete:: faces_filters:: faces_hardening::`, `-p mam-search --test it -- person_filter::`, `-p mam-desktop --lib faces`. 실제 모델 시험(T-face-30~32·44·97·98)은 `MAM_AI_TEST_FACE_MODELS`(`yunet_2026may.onnx`·`sface_2021dec.onnx` 폴더), 얼굴 사진은 `MAM_AI_TEST_FACE_IMAGE`·`MAM_AI_TEST_LFW` 가 있을 때만 — 전처리 측정: `cargo run -p mam-ai --example bench_face_pre --release`
 
 ### 사용자 데이터·재활용 (`userdata`, `reuse`)
 
 - 변경은 한 트랜잭션에서 데이터 + 실제로 바뀐 자산의 `revision` + `search_outbox`
 - OS 부수효과(`ExportFs`·`Launcher`·`Clipboard`)는 trait 뒤 — 시험은 실제 창·클립보드를 건드리지 않는다
-- 시험: `cargo test -p mam-core --test user_data --test reuse`, `-p mam-db --test user_data_schema`, `-p mam-search`(T-sync-13~15)
+- 시험: `cargo test -p mam-core --test it -- user_data:: reuse::`, `-p mam-db --test it -- user_data_schema::`, `-p mam-search`(T-sync-13~15)
 
 #### 사용자 정의 메타데이터 필드 (`userdata::custom_fields`, V19)
 
@@ -159,14 +161,14 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - Tantivy 키는 `f{field_id}` — 필드 이름·선택지 이름·순서 변경은 재색인 없음. `number` 일치는 term 이 아니라 `[x, x]` 범위로 질의(정수처럼 보이는 f64 는 i64 term 으로 색인됨)
 - 필드·선택지 삭제는 즉시 `deleting_at` 표시(이름 재사용 가능) 후 `purge_pending_metadata_deletions()` 가 5,000 자산 단위 트랜잭션으로 정리 — 삭제 command 직후와 앱 시작 시(`mam-umeta-purge` 스레드) 실행. 새 읽기 경로는 `deleting_at` 이 있는 필드·선택지를 제외해야 한다
 - 검색 조건의 필드 존재·타입 검증은 `src-tauri/src/search_user_fields.rs`(서비스 계층) — `mam-search` 는 구조 검증만
-- 시험: `cargo test -p mam-core --test user_metadata_defs --test user_metadata_values --test user_metadata_purge`, `-p mam-db --test custom_metadata_migration`, `-p mam-search --test user_fields_filter --test user_fields_sync`, `-p mam-desktop --lib metadata_commands`(T-ipc-umeta-*), `pnpm test`(T-ui-umeta-*). PoC: `crates/mam-search/examples/umeta_poc/` (100만 건 합성, 실행 후 cargo target 디렉터리의 `bench-umeta` 약 0.8GB 삭제)
+- 시험: `cargo test -p mam-core --test it -- user_metadata_defs:: user_metadata_values:: user_metadata_purge::`, `-p mam-db --test it -- custom_metadata_migration::`, `-p mam-search --test it -- user_fields_filter:: user_fields_sync::`, `-p mam-desktop --lib metadata_commands`(T-ipc-umeta-*), `pnpm test`(T-ui-umeta-*). PoC: `crates/mam-search/examples/umeta_poc/` (100만 건 합성, 실행 후 cargo target 디렉터리의 `bench-umeta` 약 0.8GB 삭제)
 
 ### 보호·운영 (`mam-core::protect`, `src-tauri/src/{protection,protect_commands,reset,restore,backup_scheduler,tray}`)
 
 - 비밀번호 해시는 `mam_db::settings::{load_password_hash, swap_password_hash}` 로만. 초기화는 `database/`·`indexes/`·`cache/` 만 지운다(원본·백업·모델·로그 제외)
 - dev 에서 `app.restart()`(초기화·복원)는 CLI·Vite 까지 끝낸다 — 재시작된 PID 를 종료하고 `tauri dev` 를 다시 띄운다
 - 스모크: 관리 폴더에는 픽스처 사본만. 실제 휴지통 시험은 `MAM_TEST_REAL_RECYCLE_BIN=1` 일 때만
-- 시험: `cargo test -p mam-core --test protect_auth --test protect_originals --test protect_move --test protect_reset`, `cargo test -p mam-desktop --lib`(T-prot-12·16~25), `-p mam-db --test settings_backup`(T-prot-13)
+- 시험: `cargo test -p mam-core --test it -- protect_auth:: protect_originals:: protect_move:: protect_reset::`, `cargo test -p mam-desktop --lib`(T-prot-12·16~25), `-p mam-db --test it -- settings_backup::`(T-prot-13)
 
 ### 플레이어 (`crates/mam-player` + `crates/mam-player-worker`, libmpv 워커)
 

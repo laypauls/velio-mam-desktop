@@ -3,7 +3,7 @@
 //! 실기 USB·NAS 의 지연·부분 연결은 재현하지 못한다. 원본 보호: 시나리오 끝에 픽스처 원본의 내용·수정 시각 불변 단언.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::Arc;

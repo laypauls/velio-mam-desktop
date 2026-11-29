@@ -1,7 +1,7 @@
 //! 조정기 + SQLite 색인 워커 — 실제 SQLite(마이그레이션 적용) + 임시 디렉터리 Tantivy.
 //! 분류: T-coord-13 Business rule(폴더 범위 매핑·비활성 제외) / T-coord-14 Concurrency(재구축 중 검색·세대)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

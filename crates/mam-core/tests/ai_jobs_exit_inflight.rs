@@ -1,9 +1,7 @@
 //! T-aiexit-10~14 - 종료 중 진행 중인 외부 AI 요청: 응답·사용량 저장까지 기다리고, 정지 뒤에는 새 요청을 보내지 않는다.
 //! 분류: Business rule / Concurrency / External(오류·패닉) / Boundary(요청 없음).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

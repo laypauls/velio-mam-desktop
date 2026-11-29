@@ -4,7 +4,7 @@
 //! Validation (02 타입 CHECK, 03 값 컬럼 정확히 1개, 04 STRICT 타입 불일치, 05 중복 키) /
 //! Business rule (06 CASCADE, 07 인덱스 사용) / Concurrency·멱등 (08 재실행 no-op)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, applied_versions, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

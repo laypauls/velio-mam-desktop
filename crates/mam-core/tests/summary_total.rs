@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 디렉터리 볼륨. 캐시는 작업 generation 이 아니라 직접 SQL 변경 시에만 문제가 되므로,
 //! 값을 읽기 전 `jobs` 상태가 바뀌지 않는 경로는 `set_folder_hidden` 등 기존 API 로 generation 을 올린다.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

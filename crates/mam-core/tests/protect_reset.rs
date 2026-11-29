@@ -1,7 +1,7 @@
 //! P2-9 관리 데이터 초기화 시험 (T-prot-10, 11).
 //! 분류: Business rule / External
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::{Path, PathBuf};

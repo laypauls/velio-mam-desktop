@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Boundary / Business rule / Validation. FFmpeg 없이(`no_tools`) 동작해야 하는 경로만 다룬다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::{Path, PathBuf};

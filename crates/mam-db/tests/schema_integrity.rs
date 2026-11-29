@@ -2,7 +2,7 @@
 //!
 //! 분류: Validation / Boundary (해시 0, 1, 31, 32, 33, 33 바이트).
 
-mod common;
+use crate::common;
 
 use common::{T0, count, migrated_db};
 use rusqlite::Connection;

@@ -3,7 +3,7 @@
 //!
 //! 분류: Concurrency(두 경로 병렬) / Business rule(계량기 = DB 합계) / Boundary(첫 쓰기 전 계량기 없음)
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Barrier};
 use std::thread;

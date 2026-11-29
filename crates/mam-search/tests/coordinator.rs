@@ -2,7 +2,7 @@
 //! 분류: T-coord-01 Happy / 02 Business rule / 03 Business rule / 04 Happy / 05 Concurrency /
 //! 06 Validation / 07 Boundary / 08 Business rule
 
-mod common;
+use crate::common;
 
 use common::{doc, indexed};
 use mam_search::coordinator::{

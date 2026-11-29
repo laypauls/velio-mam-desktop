@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MAM Desktop - plugin host API gateway (permission checks, asset/kv/tag host functions, log sanitizer)"
 authors = []
 edition = "2024"
+autotests = false
 
 [dependencies]
 mam-plugin-host = { path = "../mam-plugin-host" }
@@ -27,3 +28,8 @@ mam-plugin-gateway = { path = ".", features = ["test-util"] }
 tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 rusqlite = { version = "0.40", features = ["bundled"] }
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"

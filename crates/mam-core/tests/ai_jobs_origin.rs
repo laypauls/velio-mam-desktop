@@ -1,9 +1,7 @@
 //! T-aioff-01~08 - 자동 옵션을 꺼도 이미 등록된 AI 작업이 계속되던 결함의 회귀 시험 (출처 기록·정리·실행 게이트).
 //! 분류: Happy / Boundary / Business rule / Concurrency(실행 중 보존·멱등).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::*;

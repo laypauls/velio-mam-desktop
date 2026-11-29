@@ -2,9 +2,7 @@
 //! 분류: Time (주입 시계로 30분 경계) / Boundary (상한 직전·직후) / Business rule (시도·이력 소모는 상한 뒤부터) /
 //! Concurrency (실패 후 새 대기 창).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::AiSettingsSource;

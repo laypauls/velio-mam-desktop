@@ -4,7 +4,7 @@
 //! External(provider 출력이 계약 밖 -> `BadOutput` = 명령에서 `plugin_error`). 경로 검증 위반은 provider 호출 전에 거부된다(호출 수 0).
 //! 실제 SQLite·실제 워커·임시 폴더.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::fs;
 use std::path::Path;

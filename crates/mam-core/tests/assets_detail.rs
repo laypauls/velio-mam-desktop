@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Boundary(위치·메타데이터 없음) / Business rule(경로 미노출, 오프라인·삭제는 데이터) / Validation(파일명 정제) / Performance-plan
 
-mod common;
+use crate::common;
 
 use common::env::Env;
 use common::purge::{exec, insert_assets};

@@ -3,7 +3,7 @@
 //! 분류: Happy (01 대상만 정리) / Business rule (01 보존 조건, 02 키셋 경계) / Boundary (03 후보 없음 -> 백업 없이 완료 표시) /
 //! External (04 백업 실패) / Concurrency-재개 (05 중단 뒤 재실행, 06 반복 실행). 실제 SQLite.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::{Arc, Mutex};

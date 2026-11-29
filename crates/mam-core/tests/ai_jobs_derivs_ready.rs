@@ -1,9 +1,7 @@
 //! T-aij-40~45 - 필요한 파생물(썸네일·프레임 스트립)이 아직 만들어지는 중이면 AI 작업은 시도·경고 없이 기다린다.
 //! 분류: Business rule(시도 비소모) / Time(not_before) / Concurrency(스윕·자동·수동 경로) / External(실패 파생물 대체).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::{AiSettingsSource, StepKind};

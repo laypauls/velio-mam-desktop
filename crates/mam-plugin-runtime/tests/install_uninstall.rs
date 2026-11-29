@@ -1,5 +1,5 @@
 //! 제거·동시성 시험 — 분류: Happy / Business rule(데이터 보존·삭제 순서) / Concurrency(진행 중 호출·Busy) / Boundary(배치 크기).
-mod common_rt;
+use crate::common_rt;
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};

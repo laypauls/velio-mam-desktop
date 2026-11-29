@@ -1,5 +1,5 @@
 //! 설치 전 점검(`inspect_dir`) 시험 — 분류: Happy / Validation / Business rule(변경 종류·추가 권한) / Boundary(크기 한도).
-mod common_rt;
+use crate::common_rt;
 
 use std::fs;
 use std::path::Path;

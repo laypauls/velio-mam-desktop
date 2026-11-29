@@ -1,7 +1,7 @@
 //! T-stt-04~06, 08 - 전사 저장 (revision + outbox 한 트랜잭션, 덮어쓰기, 롤백, 경계). 실제 SQLite + 마이그레이션 + 제안 DDL.
 //! 분류: Happy / Concurrency(멱등) / External(실패 롤백) / Boundary / Business rule.
 
-mod common;
+use crate::common;
 
 use common::{TestClock, TestDb, migrated_db};
 use mam_core::ai_store::{

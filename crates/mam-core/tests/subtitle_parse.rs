@@ -1,7 +1,7 @@
 //! 형식별 파서 테스트.
 //! 분류: T-sub-06 Happy / 07 Business rule / 08 Validation / 09 Happy+Validation / 10 Happy / 11 Boundary(큐 상한)
 
-mod subtitle_support;
+use crate::subtitle_support;
 use mam_core::subtitle::{Cue, MAX_CUES, ParsedTrack};
 use subtitle_support::*;
 

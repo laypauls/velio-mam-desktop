@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (01 최신 스키마) / Boundary (02 행이 있는 V19 DB 에서 적용) / Concurrency·멱등 (03 재실행 no-op)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, applied_versions, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};

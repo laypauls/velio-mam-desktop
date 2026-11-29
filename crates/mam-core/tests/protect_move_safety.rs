@@ -2,9 +2,8 @@
 //! 1회용 인증 소모 시점, DB 실패 보고. 임시 디렉터리 픽스처만 사용한다.
 //! 분류: Business rule / Concurrency(확인 이후 생성된 대상) / Validation / External
 
-mod common;
-#[path = "common/protect_env.rs"]
-mod protect_env;
+use crate::common;
+use crate::protect_env;
 
 use std::fs;
 use std::path::{Path, PathBuf};

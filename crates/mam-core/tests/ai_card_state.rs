@@ -3,7 +3,7 @@
 //! 분류: Happy (02, 03, 04) / Boundary (01, 07) / Business rule (05, 06, 08) / Contract (09: 직렬화) /
 //! Performance (10: 쿼리 계획)
 
-mod common;
+use crate::common;
 
 use std::sync::atomic::AtomicBool;
 

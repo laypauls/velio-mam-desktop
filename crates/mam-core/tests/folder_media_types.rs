@@ -5,7 +5,7 @@
 //! External (08 감시 이벤트) / Boundary (15 개수 집계·인덱스 계획, 16 이전 시 유지) / Concurrency (18 스캔 실행 취소).
 //! 실제 SQLite + 임시 디렉터리 볼륨. 스캔은 `scan_folder` 를 직접 호출한다 (작업 대기열 실행기를 띄우지 않는다).
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::atomic::AtomicBool;

@@ -2,9 +2,7 @@
 //! 다음 시간대 시작까지 미룬다 (시도 횟수 불변). 수동·신규 자동 출처와 시간대 꺼짐은 영향 없다.
 //! 분류: Time (주입 시계, 로컬 시각 22:13 → 시간대 01~05) / Business rule (출처별 정책) / 게이트 ON·OFF / Boundary (시작 시각).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::{AiSettingsSource, Schedule};

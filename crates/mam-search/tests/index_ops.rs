@@ -2,7 +2,7 @@
 //! 분류: T-fts-05 Happy / T-fts-06 Concurrency(멱등) / T-fts-07 Business rule /
 //!       T-fts-09 External failure
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_search::FilenameStrategy::A;

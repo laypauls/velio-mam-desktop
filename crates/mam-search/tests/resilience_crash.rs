@@ -2,9 +2,7 @@
 //! 분류: T-res-01 Concurrency(원자성) / T-res-02 External(commit 전 종료) / T-res-03 Concurrency(멱등·재개) /
 //! T-res-04 Business rule(역전 방지). 원본 보호: 시나리오 끝에 픽스처 원본 불변 단언.
 
-mod common;
-#[path = "common/resilience.rs"]
-mod res;
+use crate::res;
 
 use mam_search::sync::{RebuildReason, SyncConfig, load as sync_load};
 use mam_search::{SearchIndex, UpsertOutcome};

@@ -1,7 +1,7 @@
 //! T-perf-01·02: `FlatIndex::search_multi` (다중 질의 단일 순회) == 질의별 `search` 의 벡터별 최대 (점수는 비트까지 같다).
 //! 분류: Happy / Boundary / Validation.
 
-mod common;
+use crate::common;
 
 use std::collections::HashMap;
 

@@ -2,7 +2,7 @@
 //!
 //! 분류: Time(마감) / Business rule(취소된 쓰기는 실행되지 않음, Low 는 High 에 양보) / Concurrency(CAS 경합) / External(종료)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::mpsc;

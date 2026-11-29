@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 폴더 + 주입 시계. 파일 수정 시각은 주입 시계 기준으로 직접 정한다(픽스처만 만진다).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs::{self, OpenOptions};
 use std::sync::Arc;

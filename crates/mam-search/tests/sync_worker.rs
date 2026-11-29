@@ -3,7 +3,7 @@
 //! T-sync-06 External / T-sync-07 Business rule / T-sync-08 External / T-sync-09 Concurrency /
 //! T-sync-10 Boundary / T-sync-11 Business rule / T-sync-12 External(잠금)
 
-mod common;
+use crate::common;
 
 use std::io;
 use std::path::{Path, PathBuf};

@@ -4,7 +4,7 @@
 //! USB 탈착·NAS·드라이브 문자 변경은 실기 장비가 없어 가짜 `VolumeProvider` 와 임시 디렉터리로 흉내낸다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 

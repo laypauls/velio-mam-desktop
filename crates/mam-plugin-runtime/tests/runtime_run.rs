@@ -1,5 +1,5 @@
 //! 실행 경로 시험 — 분류: Happy / Validation(범위·대상) / Business rule(비활성·권한 철회·자동 비활성) / External(워커 결함) / Time(호출 타임아웃).
-mod common_rt;
+use crate::common_rt;
 
 use std::sync::Arc;
 use std::time::Duration;

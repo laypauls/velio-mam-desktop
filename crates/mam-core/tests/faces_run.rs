@@ -1,11 +1,7 @@
 //! T-face-56~60, 95 - 얼굴 작업 실행: 오프라인·모델 없음·실패 분류·끄기 경합·원본 무변경·조각 프로토콜.
 //! 분류: External (오프라인·모델·실패) / Concurrency (끄는 중 완료) / 원본 보호 / Validation (프로토콜 id).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
-#[path = "common/faces_env.rs"]
-mod faces_env;
+use crate::faces_env;
 
 use std::sync::atomic::Ordering;
 

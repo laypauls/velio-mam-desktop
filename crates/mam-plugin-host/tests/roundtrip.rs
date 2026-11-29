@@ -1,5 +1,5 @@
 //! 정상 경로·오류 전달 시험. 분류: Happy / Validation(미등록·async) / Business rule(플러그인 id 는 호스트가 정함)
-mod common;
+use crate::common;
 
 use common::*;
 use mam_plugin_host::{HostState, InvokeError, InvokeKind, InvokeScope, LogLevel};

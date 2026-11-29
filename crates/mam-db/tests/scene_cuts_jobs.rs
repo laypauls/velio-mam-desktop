@@ -3,8 +3,8 @@
 //! 분류: Business rule (요청 queued/skipped, 승격, 실행 중 작업) / Boundary (백필 1000 경계·0개) /
 //! Concurrency (멱등 — 같은 요청·배치 반복)
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use mam_db::SceneSensitivity;
 use mam_db::scene_cuts::{

@@ -2,7 +2,7 @@
 //!
 //! 분류: Validation(마스킹, 제어 문자) / Boundary(4 KiB, 버킷) / Business rule(필드 분리)
 
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 

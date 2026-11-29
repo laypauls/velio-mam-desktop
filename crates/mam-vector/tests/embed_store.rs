@@ -1,7 +1,7 @@
 //! P3-5 원시 임베딩 저장(T-emb-01~04)과 인덱스 세대(T-emb-05~08).
 //! 분류: Happy / Business rule / External / Boundary / Concurrency. 실제 SQLite(마이그레이션 V6) + 임시 디렉터리.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

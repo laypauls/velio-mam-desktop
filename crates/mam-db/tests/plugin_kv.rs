@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy(왕복·upsert) / Boundary(prefix·커서·유니코드) / Business rule(네임스페이스·전역/자산 독립) / Performance(EXPLAIN QUERY PLAN)
 
-mod common;
+use crate::common;
 
 use common::{insert_asset, migrated_db};
 use mam_db::plugin_kv::*;

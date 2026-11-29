@@ -2,9 +2,8 @@
 //! 분류: Business rule / Time / Boundary(알 수 없는 해제 시각, 시도 한도 초과 횟수) / Concurrency(재실행)
 //! 또 요청이 나가지 않은 CLI 실패는 사용량 행을 남기지 않고, 실제 과금 방식이 있으면 그것을 기록한다.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use ai_env::AiEnv;
 use common::env::T0;

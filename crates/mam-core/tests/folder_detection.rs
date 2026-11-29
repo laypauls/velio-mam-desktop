@@ -4,7 +4,7 @@
 //! Business rule (07 원본 보호, 08 이전 후 유지). 실제 SQLite + 수동 시계 + 가짜 볼륨.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

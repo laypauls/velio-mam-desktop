@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기본값·왕복) / Validation (잘못된 패치 거부) / Business rule (손상 저장값은 기본값 + 경고, 단일 키 로더)
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::scene_cuts::{load_scene_detect_auto, load_scene_sensitivity};

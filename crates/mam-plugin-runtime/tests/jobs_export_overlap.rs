@@ -5,7 +5,7 @@
 //! 대조군: 같은 플러그인이 겹치지 않는 폴더로는 내보낸다(거부 이유가 권한·비활성이 아님을 보인다).
 //! 단언: `invalid_input`, 파일이 생기지 않음, provider 호출 수 불변(TestInvoker 카운터), 원본 폴더 내용·수정 시각 불변.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::fs;
 use std::path::{Path, PathBuf};

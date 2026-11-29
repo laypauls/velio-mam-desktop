@@ -2,8 +2,8 @@
 //! 분류: Business rule (출처 기록·수동 보존·승격) / Validation (CHECK) / Boundary (구 행·편집이 있는 행·실행 중 작업) /
 //! Concurrency (정리 멱등) / 게이트 ON (true 유지) / 성능 (EXPLAIN).
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use common::{FixedClock, T0, TestDb, shipped_migrations};
 use mam_db::scene_cuts::{

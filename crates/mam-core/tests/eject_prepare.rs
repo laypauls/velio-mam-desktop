@@ -6,7 +6,7 @@
 //! 실제 SQLite + 가짜 볼륨(임시 폴더) + 수동 시계. 스레드 대기는 채널·상한 있는 `wait_until` (조건 대기 전용).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::PathBuf;
