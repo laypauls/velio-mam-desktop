@@ -79,7 +79,8 @@ fn t_prot_10_reset_wipes_db_indexes_cache_but_never_backups_or_originals() {
             w.paths.database_dir(),
             w.paths.root().join("indexes"),
             w.paths.cache(),
-            w.paths.plugins()
+            w.paths.plugins(),
+            w.paths.faces()
         ]
     );
     assert_eq!(report.removed, plan.delete);

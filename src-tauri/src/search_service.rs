@@ -40,6 +40,8 @@ const IDLE_POLL: Duration = Duration::from_secs(1);
 const ERROR_BACKOFF: Duration = Duration::from_secs(5);
 /// 태그 필터 최대 개수
 const MAX_TAG_FILTERS: usize = 50;
+/// 한 번에 거는 인물 필터 수 상한 (모든 인물이 나온 자산 — AND)
+const MAX_PERSON_FILTERS: usize = 50;
 
 /// 검색 실패 — command 경계에서 `CommandError` 로 바뀐다.
 #[derive(Debug)]
@@ -359,6 +361,16 @@ impl SearchService {
             .collect::<Result<_, _>>()?;
         tag_ids.sort_unstable();
         tag_ids.dedup();
+        if f.person_ids.len() > MAX_PERSON_FILTERS {
+            return Err(invalid("personIds"));
+        }
+        let mut person_ids: Vec<u64> = f
+            .person_ids
+            .iter()
+            .map(|p| u64::try_from(*p).map_err(|_| invalid("personIds")))
+            .collect::<Result<_, _>>()?;
+        person_ids.sort_unstable();
+        person_ids.dedup();
         let folder = match &f.folder {
             Some(scope) => Some(self.folder_filter(scope)?),
             None => None,
@@ -415,6 +427,7 @@ impl SearchService {
                 None => None,
             },
             tag_ids,
+            person_ids,
             search_title: false, // coord_request 가 설정으로 채운다
             captured_fallback: self.captured_fallback_enabled(),
             hidden_folder_ids,

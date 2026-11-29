@@ -5,6 +5,7 @@
 //!   실행 파일이 없으면 영상·음성 처리만 오류(`ToolNotFound`)가 되고 이미지 처리는 계속 동작한다.
 //! - 모든 실패는 자산 단위 오류([`MediaError`])로 돌려준다 — 패닉으로 번지지 않는다.
 
+pub mod analysis;
 pub mod error;
 pub mod format;
 pub mod frames;

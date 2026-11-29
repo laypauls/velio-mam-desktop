@@ -293,6 +293,7 @@ fn keyword(query: &str) -> SearchRequest {
             favorites_only: false,
             collection_id: None,
             tag_ids: vec![],
+            person_ids: vec![],
             rating_min: None,
             rating_max: None,
             user_fields: vec![],

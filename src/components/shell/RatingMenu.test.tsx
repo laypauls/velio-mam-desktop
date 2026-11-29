@@ -1,5 +1,6 @@
 // Categories: Happy (T-ui-rating-menu-01) / Business rule (T-ui-rating-menu-02..05)
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ApiProvider } from "@/lib/api"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -101,9 +102,9 @@ describe("sidebar rating menu", () => {
     const user = userEvent.setup()
     vi.spyOn(ipcMetadata, "listMetadataFields").mockResolvedValue([])
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ApiProvider api={createMockApi({ count: 5 })}>
         <FilterPopover />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     await user.click(screen.getByRole("button", { name: "필터" }))
     // Act

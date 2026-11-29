@@ -8,7 +8,7 @@ import { useToastError } from "./useUserData"
 export const LAYOUT_SAVE_DELAY_MS = 300
 
 const TABS: readonly DetailTab[] = ["info", "ai", "similar"]
-const SECTIONS: readonly SidebarSection[] = ["library", "rating", "folders", "tags", "collections"]
+const SECTIONS: readonly SidebarSection[] = ["library", "rating", "folders", "tags", "collections", "people"]
 
 /** 저장값(누락·깨진 필드 포함 가능)을 필드별로 기본값으로 보정한다. 폭은 최소 320 */
 export function normalizeLayout(raw: unknown): LayoutSettings {

@@ -7,6 +7,8 @@ mod commands;
 mod dev_seed;
 mod error;
 mod exit_run;
+mod faces;
+mod faces_commands;
 mod folder_detection_commands;
 mod ingest_commands;
 #[cfg(test)]
@@ -249,7 +251,7 @@ pub fn run() {
     let proc_env = ProcessingEnv::new(
         Arc::clone(&storage.pool),
         Arc::new(SystemClock),
-        media_tools,
+        Arc::clone(&media_tools),
         Arc::new(Blake3Hasher),
         paths.cache(),
     );
@@ -301,7 +303,28 @@ pub fn run() {
         fatal(native::STARTUP_FAILED, &paths.logs())
     });
     ai.load_persisted_keys();
-    ingest.register_executor(JobKind::Ai, Arc::new(ai.make_executor()));
+    // 7c-2. 얼굴 인식(기본 꺼짐): AI 실행기를 감싸 AI 단계 뒤에 얼굴 단계를 처리한다 (jobs.kind 는 'ai' 그대로 — 스키마 재생성 없음).
+    //       꺼져 있으면 단계가 아무 일도 하지 않고 모델도 받지 않는다
+    let faces = faces::FaceService::new(faces::FaceServiceDeps {
+        pool: Arc::clone(&storage.pool),
+        clock: Arc::new(SystemClock),
+        queue: Arc::clone(ingest.jobs()),
+        models: Arc::clone(&ai.models),
+        analyzer: faces::LocalFaceAnalyzer::new(
+            Arc::clone(&media_tools),
+            Arc::clone(ai.models.store()),
+        ),
+        sink: Arc::clone(&ai_sink) as _,
+        data_root: paths.root().to_path_buf(),
+        cache_root: paths.cache(),
+    });
+    ingest.register_executor(
+        JobKind::Ai,
+        Arc::new(mam_core::faces::FaceJobExecutor::new(
+            Arc::new(ai.make_executor()),
+            faces.step(),
+        )),
+    );
     // 7d. 장면전환점 검출 — 커밋 뒤 `scene://updated { assetId }` (setup 전 이벤트는 LateSink 가 버린다)
     let scene_sink = Arc::clone(&ai_sink);
     ingest.register_executor(
@@ -420,6 +443,7 @@ pub fn run() {
         Arc::clone(&query),
     );
     let ai_runner = AiRunner::start(Arc::clone(&ai));
+    let face_runner = faces::FaceRunner::start(Arc::clone(&faces));
     let query_embedder = Arc::new(ai::LocalQueryEmbedder::new(
         Arc::clone(&ai.embedders),
         Arc::clone(&ai.models),
@@ -474,6 +498,7 @@ pub fn run() {
         scheduler: Arc::clone(&scheduler),
         search: Arc::clone(&search),
         ai_runner: Arc::clone(&ai_runner),
+        face_runner: Arc::clone(&face_runner),
         ingest: Arc::clone(&ingest),
         ai_requests: ai.in_flight(),
         ai_service: Arc::clone(&ai),
@@ -503,6 +528,7 @@ pub fn run() {
         .manage(query)
         .manage(search)
         .manage(ai)
+        .manage(faces)
         .manage(protection)
         .manage(plugin_runtime)
         .manage(plugin_jobs)
@@ -662,6 +688,22 @@ pub fn run() {
             search_commands::list_recent_searches,
             search_commands::record_recent_search,
             search_commands::clear_recent_searches,
+            faces_commands::faces_get_status,
+            faces_commands::faces_set_enabled,
+            faces_commands::faces_set_group_threshold,
+            faces_commands::faces_set_notice_accepted,
+            faces_commands::faces_retry_failed,
+            faces_commands::persons_list,
+            faces_commands::persons_get,
+            faces_commands::person_faces,
+            faces_commands::asset_faces,
+            faces_commands::person_rename,
+            faces_commands::persons_merge,
+            faces_commands::person_delete,
+            faces_commands::faces_split,
+            faces_commands::faces_move,
+            faces_commands::face_reject,
+            faces_commands::faces_delete_all,
             ai_commands::get_ai_settings,
             ai_commands::update_ai_settings,
             ai_commands::give_ai_consent,

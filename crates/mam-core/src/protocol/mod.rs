@@ -65,7 +65,7 @@ pub(crate) fn parse_asset_id(s: &str) -> Option<i64> {
     s.parse::<i64>().ok().filter(|id| *id > 0)
 }
 
-/// `/<asset_id>/<size>` (size = `320` | `1024` | `strip`). 잘못된 id·크기는 400, 파일이 없으면 404.
+/// `/<asset_id>/<size>` (size = `320` | `1024` | `strip` | `face-<face_id>` 얼굴 조각). 잘못된 id·크기는 400, 파일이 없으면 404.
 /// 응답은 `Cache-Control: private, max-age=300` + `ETag`(크기-수정시각) 이고 `If-None-Match` 가 같으면 304.
 pub fn serve_thumb(
     cache_root: &Path,
@@ -80,6 +80,10 @@ pub fn serve_thumb(
         return ProtoResponse::error(400);
     };
     let path = match size {
+        s if s.starts_with("face-") => match s["face-".len()..].parse::<i64>() {
+            Ok(face_id) if face_id > 0 => crate::faces::crop_path(cache_root, asset_id, face_id),
+            _ => return ProtoResponse::error(400),
+        },
         "320" => thumbnail_path(cache_root, asset_id, ThumbSize::Small),
         "1024" => thumbnail_path(cache_root, asset_id, ThumbSize::Large),
         "strip" => strip_path(cache_root, asset_id),

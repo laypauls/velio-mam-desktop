@@ -1,5 +1,7 @@
 // Categories: Happy (T-ui-rating-20) / Boundary (T-ui-rating-21) / Validation (T-ui-rating-22) / Business rule (T-ui-rating-23)
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ApiProvider } from "@/lib/api"
+import { createMockApi } from "@/lib/api/mock"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -22,9 +24,9 @@ async function open() {
   Element.prototype.scrollIntoView ??= () => undefined
   const user = userEvent.setup()
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ApiProvider api={createMockApi({ count: 5 })}>
       <FilterPopover />
-    </QueryClientProvider>
+    </ApiProvider></QueryClientProvider>
   )
   await user.click(screen.getByRole("button", { name: "필터" }))
   const pick = async (trigger: string, option: string) => {

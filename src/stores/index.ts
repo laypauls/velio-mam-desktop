@@ -8,6 +8,7 @@ import { usePlayerVolumeStore } from "./playerVolume"
 import { useSubtitleStore } from "./subtitle"
 import { useUpdateStore } from "./update"
 import { useViewerNavStore } from "./viewerNav"
+import { usePersonLabels } from "./personLabels"
 import { useViewStore } from "./view"
 
 export { useActionsStore } from "./actions"
@@ -35,6 +36,7 @@ export { useSelectionStore } from "./selection"
 export { usePlayerVolumeStore } from "./playerVolume"
 export { useSubtitleStore } from "./subtitle"
 export { useViewStore } from "./view"
+export { usePersonLabels } from "./personLabels"
 export { useViewerNavStore } from "./viewerNav"
 export type { GalleryStepper } from "./viewerNav"
 
@@ -51,4 +53,5 @@ export function resetAllStores(): void {
   useSubtitleStore.setState(useSubtitleStore.getInitialState(), true)
   usePlayerVolumeStore.setState(usePlayerVolumeStore.getInitialState(), true)
   useViewerNavStore.setState(useViewerNavStore.getInitialState(), true)
+  usePersonLabels.setState(usePersonLabels.getInitialState(), true)
 }

@@ -1,5 +1,7 @@
 // Categories: Happy (T-ui-umeta-filter-01~07, 14) / Validation (T-ui-umeta-filter-08, 15) / Business rule (T-ui-umeta-filter-09~11, 14) / Boundary (T-ui-umeta-filter-14, 15)
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ApiProvider } from "@/lib/api"
+import { createMockApi } from "@/lib/api/mock"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { toast } from "sonner"
@@ -78,9 +80,9 @@ function Deleter({ fieldId, optionId }: { fieldId?: number; optionId?: number })
 async function openPopover(qc = makeClient()) {
   const user = userEvent.setup()
   render(
-    <QueryClientProvider client={qc}>
+    <QueryClientProvider client={qc}><ApiProvider api={createMockApi({ count: 5 })}>
       <FilterPopover />
-    </QueryClientProvider>
+    </ApiProvider></QueryClientProvider>
   )
   await user.click(screen.getByRole("button", { name: /^필터/ }))
   await user.click(await screen.findByRole("button", { name: /^사용자 메타데이터/ }))
@@ -296,9 +298,9 @@ describe("UserFieldFilters state", () => {
     // Act: 조건이 있으면 섹션이 처음부터 열려 있으므로 섹션 토글은 누르지 않는다
     const user = userEvent.setup()
     render(
-      <QueryClientProvider client={makeClient()}>
+      <QueryClientProvider client={makeClient()}><ApiProvider api={createMockApi({ count: 5 })}>
         <FilterPopover />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     await user.click(screen.getByRole("button", { name: "필터" }))
     // Assert: 조건이 있는 필드는 열려 있고 값이 채워진다
@@ -313,9 +315,9 @@ describe("UserFieldFilters state", () => {
     useSearchStore.getState().patchFilters({ userFields: [{ kind: "has", fieldId: 77 }, { kind: "has", fieldId: 2 }] })
     // Act
     render(
-      <QueryClientProvider client={makeClient()}>
+      <QueryClientProvider client={makeClient()}><ApiProvider api={createMockApi({ count: 5 })}>
         <Sync />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     // Assert
     await waitFor(() => expect(userFields()).toEqual([{ kind: "has", fieldId: 2 }]))
@@ -329,10 +331,10 @@ describe("UserFieldFilters state", () => {
     })
     const user = userEvent.setup()
     render(
-      <QueryClientProvider client={makeClient()}>
+      <QueryClientProvider client={makeClient()}><ApiProvider api={createMockApi({ count: 5 })}>
         <Observer />
         <Deleter fieldId={5} optionId={12} />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     await waitFor(() => expect(m.listMetadataFields).toHaveBeenCalled())
     // Act: 필드 삭제
@@ -351,9 +353,9 @@ describe("UserFieldFilters state", () => {
     useSearchStore.getState().patchFilters({ userFields: [{ kind: "bool", fieldId: 5, value: true }] })
     const qc = makeClient()
     render(
-      <QueryClientProvider client={qc}>
+      <QueryClientProvider client={qc}><ApiProvider api={createMockApi({ count: 5 })}>
         <Sync />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     await waitFor(() => expect(m.listMetadataFields).toHaveBeenCalledTimes(1))
     expect(userFields()).toHaveLength(1) // 목록에 있으면 유지
@@ -370,9 +372,9 @@ describe("UserFieldFilters state", () => {
     useSearchStore.getState().patchFilters({ userFields: [{ kind: "has", fieldId: 5 }] })
     // Act
     render(
-      <QueryClientProvider client={makeClient()}>
+      <QueryClientProvider client={makeClient()}><ApiProvider api={createMockApi({ count: 5 })}>
         <Sync />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     await waitFor(() => expect(m.listMetadataFields).toHaveBeenCalled())
     // Assert
@@ -387,9 +389,9 @@ describe("UserFieldFilters rendering", () => {
     server = []
     const user = userEvent.setup()
     render(
-      <QueryClientProvider client={makeClient()}>
+      <QueryClientProvider client={makeClient()}><ApiProvider api={createMockApi({ count: 5 })}>
         <FilterPopover />
-      </QueryClientProvider>
+      </ApiProvider></QueryClientProvider>
     )
     // Act
     await user.click(screen.getByRole("button", { name: /^필터/ }))

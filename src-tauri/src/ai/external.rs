@@ -266,3 +266,7 @@ mod tests;
 #[cfg(test)]
 #[path = "external_umeta_tests.rs"]
 mod umeta_tests;
+
+#[cfg(test)]
+#[path = "external_faces_tests.rs"]
+mod faces_tests;

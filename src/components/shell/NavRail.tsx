@@ -2,6 +2,7 @@ import { Settings } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import symbol from "@/assets/velio-symbol.svg"
 import { useSettings } from "@/hooks/useSettings"
+import { useFacesEnabled } from "@/hooks/useFaces"
 import { useProtectStore, useSearchStore } from "@/stores"
 import { selectPanelVisible, useViewStore, type SidebarTab } from "@/stores/view"
 import { RailButton } from "./RailButton"
@@ -15,6 +16,7 @@ import { effectiveSection, RAIL_SECTIONS, SIDEBAR_PANEL_ID, viewSection } from "
 export function NavRail() {
   const { t } = useTranslation()
   const ratingMenu = useSettings().data?.sidebarRatingMenu
+  const facesEnabled = useFacesEnabled()
   const tab = useViewStore((s) => s.sidebarTab)
   const panelVisible = useViewStore(selectPanelVisible)
   const toggleSidebar = useViewStore((s) => s.toggleSidebar)
@@ -22,11 +24,12 @@ export function NavRail() {
   const showSection = useViewStore((s) => s.showSection)
   const view = useSearchStore((s) => s.view)
   const tagsActive = useSearchStore((s) => s.filters.tagIds.length > 0)
+  const peopleActive = useSearchStore((s) => (s.filters.personIds?.length ?? 0) > 0)
   const settingsOpen = useProtectStore((s) => s.settingsOpen)
   const openSettings = useProtectStore((s) => s.openSettings)
   const closeSettings = useProtectStore((s) => s.closeSettings)
 
-  const section = effectiveSection(tab, ratingMenu)
+  const section = effectiveSection(tab, ratingMenu, facesEnabled)
   const viewOwner = viewSection(view)
   const onSection = (id: SidebarTab) => {
     if (settingsOpen) {
@@ -42,9 +45,9 @@ export function NavRail() {
           <img src={symbol} alt="" aria-hidden="true" className={panelVisible ? "size-6.5" : "size-6.5 opacity-70"} />
         </RailButton>
       </div>
-      {RAIL_SECTIONS.filter((s) => s.id !== "rating" || ratingMenu === true).map(({ id, icon }) => {
+      {RAIL_SECTIONS.filter((s) => (s.id !== "rating" || ratingMenu === true) && (s.id !== "people" || facesEnabled === true)).map(({ id, icon }) => {
         const active = !settingsOpen && id === section
-        const hasView = id === viewOwner || (id === "tags" && tagsActive)
+        const hasView = id === viewOwner || (id === "tags" && tagsActive) || (id === "people" && peopleActive)
         return (
           <RailButton
             key={id}

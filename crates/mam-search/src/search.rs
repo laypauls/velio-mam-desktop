@@ -52,6 +52,8 @@ pub struct Filters {
     pub collection_id: Option<u64>,
     /// 모든 태그를 가진 자산 (AND) (P2-5)
     pub tag_ids: Vec<u64>,
+    /// 모든 인물이 나온 자산 (AND) — 인물 id (얼굴 인식)
+    pub person_ids: Vec<u64>,
     /// 사용자 제목(`title`)도 키워드 검색 대상에 넣는다. 설정 `titleEditEnabled` 와 같은 값 — 꺼져 있으면(기본)
     /// 저장된 제목은 색인에 있어도 질의에 전혀 쓰이지 않는다 (재색인 없이 토글).
     pub search_title: bool,
@@ -203,6 +205,9 @@ pub(crate) fn filter_clauses(f: &Fields, flt: &Filters) -> Option<Vec<Box<dyn Qu
         }
         for t in &flt.tag_ids {
             out.push(term_u64(f.tag_id, *t));
+        }
+        for p in &flt.person_ids {
+            out.push(term_u64(f.person_id, *p));
         }
         for c in &flt.user_fields {
             out.push(c.to_query(f));

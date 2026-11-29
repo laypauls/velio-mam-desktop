@@ -11,6 +11,7 @@ import { useApi } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { useSearchStore } from "@/stores"
 import { SearchModeToggle } from "./SearchModeToggle"
+import { SearchPersonChips } from "./SearchPersonChips"
 import { SearchTagChips } from "./SearchTagChips"
 import { TagSuggest } from "./TagSuggest"
 import { MAX_TAG_CHIPS, useTagAutocomplete } from "./useTagAutocomplete"
@@ -25,6 +26,7 @@ export function SearchBox() {
   const qc = useQueryClient()
   const query = useSearchStore((s) => s.query)
   const filters = useSearchStore((s) => s.filters)
+  const personChips = useSearchStore((s) => s.filters.personIds?.length ?? 0)
   const setQuery = useSearchStore((s) => s.setQuery)
   const mode = useSearchStore((s) => s.mode)
   const [text, setText] = useState(query)
@@ -67,7 +69,7 @@ export function SearchBox() {
   const items = recent.data ?? []
   const showRecent = focused && text === "" && items.length > 0
   // 박스 안 어디든 포커스가 있거나, 검색어·태그 칩이 남아 있으면 확장
-  const expanded = focusWithin || text.trim() !== "" || tagAc.chips.length > 0
+  const expanded = focusWithin || text.trim() !== "" || tagAc.chips.length > 0 || personChips > 0
 
   return (
     // 폭 제한(평소 max-w-xs → 확장 max-w-xl)은 래퍼(TopBarSearch)가 `data-expanded` 를 보고 건다 — 필터 버튼이 함께 밀리도록
@@ -98,6 +100,7 @@ export function SearchBox() {
         )}
       >
         <SearchTagChips chips={tagAc.chips} onRemove={tagAc.removeChip} />
+        <SearchPersonChips />
         <Input
           ref={tagAc.inputRef}
           type="search"

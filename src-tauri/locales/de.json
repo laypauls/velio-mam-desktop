@@ -91,7 +91,8 @@
       "rating": "Bewertung",
       "folders": "Medienordner",
       "tags": "Tags",
-      "collections": "Sammlungen"
+      "collections": "Sammlungen",
+      "people": "Personen"
     },
     "settings": "Einstellungen",
     "currentView": "Aktuelle Ansicht"
@@ -971,6 +972,7 @@
       "protection": "Kennwort, kennwortfreie Zeit und das Verschieben/Löschen von Originalen einstellen.",
       "data": "Automatisches Backup und Wiederherstellung, Speicherort und Zurücksetzen der App-Daten verwalten.",
       "ai": "Zustimmung zur Übertragung an externe KI, Anbieter und Anmeldung, automatische und Stapelanalyse sowie Nutzung einstellen.",
+      "people": "Gesichtserkennung und das Gruppieren derselben Person einstellen.",
       "ai-local": "Auf diesem PC verarbeitete semantische Suche, Untertitel, Modelle und Kriterien für ähnliche Medien einstellen.",
       "licenses": "Hinweise und Lizenzen der von velio. verwendeten Open-Source-Komponenten. Die Lizenztexte liegen im englischen Original vor.",
       "resume": "Merkt sich die letzte Wiedergabeposition von Videos und Audio und setzt dort fort.",
@@ -1053,6 +1055,7 @@
       "folders": "Medienordner",
       "metadata": "Metadatenfelder",
       "ai": "Externe KI",
+      "people": "Personen",
       "aiLocal": "Lokale KI & Suche",
       "protection": "Schutz",
       "data": "Daten & Backup",
@@ -1917,6 +1920,131 @@
         "auth": "Authentifizierung"
       },
       "authMode": { "subscription": "Abonnement", "apiKey": "API-Schlüssel" }
+    }
+  },
+  "people": {
+    "section": "Personen",
+    "unnamed": "Ohne Namen",
+    "unnamedNumbered": "Ohne Namen #{{id}}",
+    "panel": {
+      "search": "Nach Namen suchen",
+      "unassigned": "Nicht zugeordnete Gesichter",
+      "empty": "Noch keine Personen gruppiert. Sie erscheinen hier, sobald die Gesichtsverarbeitung abgeschlossen ist.",
+      "noMatch": "Keine passenden Personen",
+      "error": "Die Personenliste konnte nicht geladen werden",
+      "list": "Personenliste",
+      "more": "Mehr anzeigen"
+    },
+    "picker": {
+      "search": "Person nach Namen suchen",
+      "list": "Personenauswahl"
+    },
+    "row": {
+      "menu": "Menü für {{name}}",
+      "rename": "Namen festlegen",
+      "faces": "Gesichter ansehen",
+      "merge": "Mit anderer Person zusammenführen",
+      "delete": "Löschen"
+    },
+    "filter": {
+      "label": "Personen",
+      "chips": "Ausgewählte Personen",
+      "remove": "Personenfilter entfernen: {{name}}",
+      "search": "Personen im Filter suchen",
+      "limit": "Es können höchstens {{max}} Personen gewählt werden",
+      "dropped": "{{count}} nicht mehr vorhandene Personenfilter entfernt"
+    },
+    "detail": {
+      "title": "Personen",
+      "filter": "{{name}} anzeigen",
+      "more": "+{{count}}",
+      "unassigned": "{{count}} nicht zugeordnete Gesichter"
+    },
+    "name": {
+      "label": "Name",
+      "save": "Speichern",
+      "title": "Namen festlegen",
+      "description": "Personennamen werden nur auf diesem PC gespeichert und nicht in den Suchindex aufgenommen. Leer lassen, um den Namen zu löschen."
+    },
+    "merge": {
+      "title": "{{name}} zusammenführen",
+      "description": "Die Gesichter dieser Person werden zur gewählten Person verschoben, und diese Person verschwindet. Originaldateien bleiben unverändert.",
+      "pick": "Person zum Zusammenführen wählen",
+      "confirm": "Mit {{name}} zusammenführen",
+      "done": "{{count}} Gesichter zusammengeführt"
+    },
+    "delete": {
+      "title": "„{{name}}“ löschen?",
+      "titleUnnamed": "Diese Person löschen?",
+      "description": "Die Angaben zur Person werden entfernt. Ihre {{count}} Gesichter werden wieder nicht zugeordnet und können durch die automatische Gruppierung erneut gruppiert werden. Originaldateien bleiben unberührt.",
+      "confirm": "Löschen",
+      "done": "Person gelöscht"
+    },
+    "faces": {
+      "title": "{{name}} · {{count}} Gesichter",
+      "titleUnassigned": "Nicht zugeordnete Gesichter · {{count}}",
+      "description": "Wählen Sie Gesichter aus, um sie in eine neue Person abzutrennen, Gesichter zu entfernen, die nicht zu dieser Person gehören, oder sie einer anderen Person zuzuordnen.",
+      "descriptionUnassigned": "Diese Gesichter sind noch keiner Person zugeordnet. Wählen Sie sie aus, um sie zu einer neuen Person zu gruppieren oder einer vorhandenen zuzuweisen.",
+      "grid": "Gesichterliste",
+      "cell": "Gesicht {{id}}",
+      "error": "Die Gesichter konnten nicht geladen werden",
+      "empty": "Keine Gesichter",
+      "selected": "{{count}} ausgewählt",
+      "split": "Als neue Person abtrennen",
+      "newPerson": "Als neue Person gruppieren",
+      "reject": "Nicht diese Person",
+      "assign": "Person zuweisen",
+      "move": "Zu anderer Person verschieben",
+      "splitDone": "{{count}} Gesichter als neue Person abgetrennt",
+      "rejectDone": "{{count}} Gesichter aus dieser Person entfernt",
+      "moveDone": "{{count}} Gesichter verschoben"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "Gesichtserkennung",
+      "title": "Gesichtserkennung · Personengruppierung",
+      "hint": "Wird nur auf diesem PC verarbeitet und nie nach außen gesendet. Standardmäßig aus.",
+      "models": "Modelle der Gesichtserkennung",
+      "progress": "Fortschritt der Gesichtsverarbeitung",
+      "pause": "Pausieren",
+      "resume": "Fortsetzen",
+      "totals": "{{faces}} Gesichter · {{persons}} Personen",
+      "skipped": "{{count}} übersprungen — offline oder Modell fehlt; sie werden automatisch erneut verarbeitet, sobald die Bedingung wieder erfüllt ist.",
+      "failed": "{{count}} fehlgeschlagen",
+      "retry": "Erneut versuchen",
+      "retried": "{{count}} fehlgeschlagene Elemente erneut eingereiht",
+      "groupTitle": "Automatisches Gruppieren",
+      "thresholdLabel": "Gruppierungsschwelle",
+      "thresholdLoose": "Locker",
+      "thresholdStrict": "Streng",
+      "thresholdHint": "Je strenger die Schwelle, desto seltener werden verschiedene Personen vermischt, aber dieselbe Person kann in mehrere Gruppen aufgeteilt werden.",
+      "thresholdScope": "Eine geänderte Schwelle gilt nur für Gesichter, die ab jetzt gruppiert werden.",
+      "keptData": "Auch im ausgeschalteten Zustand bleiben {{faces}} Gesichter · {{persons}} Personen erhalten. Beim erneuten Einschalten wird die Verarbeitung fortgesetzt."
+    },
+    "notice": {
+      "title": "Gesichtserkennung einschalten?",
+      "description": "Findet Gesichter in Fotos und gruppiert dieselbe Person.",
+      "local": "Gesichtsdaten werden nur auf diesem PC gespeichert und nie nach außen gesendet",
+      "others": "Auch die Gesichter anderer Personen auf Ihren Fotos werden verarbeitet",
+      "delete": "Unter Einstellungen > Personen können Sie jederzeit alles löschen",
+      "model": "Beim ersten Einschalten werden die Gesichtsmodelle (etwa {{size}}) heruntergeladen",
+      "enable": "Einschalten"
+    },
+    "disable": {
+      "title": "Gesichtserkennung ausschalten?",
+      "description": "Stoppt die ausstehende Gesichtsverarbeitung und blendet das Personenmenü und den Personenfilter aus. Bereits erstellte Gesichts- und Personendaten bleiben erhalten.",
+      "deleteData": "Personendaten ebenfalls löschen",
+      "confirm": "Ausschalten"
+    },
+    "deleteAll": {
+      "title": "Alle Personendaten löschen",
+      "hint": "Löscht Gesichtspositionen, Gesichtsdaten und Personennamen und schaltet die Gesichtserkennung aus. Originaldateien bleiben unverändert; frühere Sicherungen können sie noch enthalten.",
+      "button": "Alle löschen",
+      "confirmTitle": "Alle Personendaten löschen?",
+      "confirmBody": "Gesichtspositionen, Gesichtsdaten, Personennamen und Gruppen werden gelöscht, und die Gesichtserkennung wird ausgeschaltet. Dies kann nicht rückgängig gemacht werden. Originalmedien sind nicht betroffen; früher erstellte Sicherungen können noch Gesichtsdaten enthalten.",
+      "confirm": "Alle löschen",
+      "done": "{{faces}} Gesichter · {{persons}} Personen gelöscht"
     }
   },
   "metadata": {

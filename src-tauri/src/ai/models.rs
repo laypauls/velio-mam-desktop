@@ -67,7 +67,16 @@ pub fn purpose_of(spec: &ModelSpec) -> String {
         ModelKind::ClipTextEmbedding => "clip-text".into(),
         ModelKind::TextEmbedding => "e5".into(),
         ModelKind::Stt => spec.id.clone(),
+        ModelKind::FaceDetection => "face-detect".into(),
+        ModelKind::FaceEmbedding => "face-embed".into(),
     }
+}
+
+fn is_face_model(spec: &ModelSpec) -> bool {
+    matches!(
+        spec.kind,
+        ModelKind::FaceDetection | ModelKind::FaceEmbedding
+    )
 }
 
 fn code_of(e: &AiError) -> &'static str {
@@ -107,42 +116,53 @@ impl ModelService {
             .any(|id| self.is_ready(id))
     }
 
+    /// 설정 > AI 의 로컬 모델 목록. 얼굴 모델은 얼굴 인식을 켠 사용자에게만 의미가 있어 여기에 싣지 않는다 (`get` 으로 따로 본다).
     pub fn list(&self) -> Vec<LocalModel> {
         let live = self.live().clone();
         self.store
             .manifest()
             .models
             .iter()
-            .map(|spec| {
-                let ready = matches!(self.store.status(&spec.id), Ok(ModelStatus::Ready(_)));
-                // 받는 중인 작업이 끝났다고 알리기(ready 이벤트) 전에는 파일이 이미 놓였어도 Downloading 으로 보인다 —
-                // 목록이 Ready 인데 ready 이벤트가 아직 없는 순간(구독자와 목록 조회의 순서 역전)을 없앤다
-                let (state, progress, error_code) = match (ready, live.get(&spec.id)) {
-                    (true, None | Some(Live::Failed(_))) => (ModelState::Ready, None, None),
-                    (_, Some(Live::Downloading { done, total })) => (
-                        ModelState::Downloading,
-                        Some(if *total > 0 {
-                            *done as f64 / *total as f64
-                        } else {
-                            0.0
-                        }),
-                        None,
-                    ),
-                    (false, Some(Live::Failed(c))) => (ModelState::Failed, None, Some(c.clone())),
-                    (false, None) => (ModelState::Missing, None, None),
-                };
-                LocalModel {
-                    model_id: spec.id.clone(),
-                    name: spec.display_name.clone(),
-                    purpose: purpose_of(spec),
-                    size_bytes: spec.total_size(),
-                    license: spec.license.clone(),
-                    state,
-                    progress,
-                    error_code,
-                }
-            })
+            .filter(|spec| !is_face_model(spec))
+            .map(|spec| self.describe(spec, &live))
             .collect()
+    }
+
+    /// 모델 하나의 상태 (목록에 싣지 않는 얼굴 모델 포함). 알 수 없는 ID 는 `None`.
+    pub fn get(&self, model_id: &str) -> Option<LocalModel> {
+        let live = self.live().clone();
+        let spec = self.store.manifest().get(model_id).ok()?;
+        Some(self.describe(spec, &live))
+    }
+
+    fn describe(&self, spec: &ModelSpec, live: &HashMap<String, Live>) -> LocalModel {
+        let ready = matches!(self.store.status(&spec.id), Ok(ModelStatus::Ready(_)));
+        // 받는 중인 작업이 끝났다고 알리기(ready 이벤트) 전에는 파일이 이미 놓였어도 Downloading 으로 보인다 —
+        // 목록이 Ready 인데 ready 이벤트가 아직 없는 순간(구독자와 목록 조회의 순서 역전)을 없앤다
+        let (state, progress, error_code) = match (ready, live.get(&spec.id)) {
+            (true, None | Some(Live::Failed(_))) => (ModelState::Ready, None, None),
+            (_, Some(Live::Downloading { done, total })) => (
+                ModelState::Downloading,
+                Some(if *total > 0 {
+                    *done as f64 / *total as f64
+                } else {
+                    0.0
+                }),
+                None,
+            ),
+            (false, Some(Live::Failed(c))) => (ModelState::Failed, None, Some(c.clone())),
+            (false, None) => (ModelState::Missing, None, None),
+        };
+        LocalModel {
+            model_id: spec.id.clone(),
+            name: spec.display_name.clone(),
+            purpose: purpose_of(spec),
+            size_bytes: spec.total_size(),
+            license: spec.license.clone(),
+            state,
+            progress,
+            error_code,
+        }
     }
 
     /// 다운로드를 시작한다(이미 받는 중이거나 준비됐으면 아무것도 하지 않는다). 알 수 없는 ID 는 `NotFound`.

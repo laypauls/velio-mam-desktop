@@ -65,6 +65,13 @@ export const qk = {
   similar: (id: number) => ["similar", id] as const,
   /** 모든 자산의 유사 미디어 조회(설정 변경 시 일괄 무효화) */
   similarAll: ["similar"] as const,
+  /** 얼굴 인식 — 전체 접두(`faces://changed` 무효화용) + 상태·인물 목록·인물 얼굴·자산 얼굴 */
+  facesAll: ["faces"] as const,
+  facesStatus: ["faces", "status"] as const,
+  persons: (query: string) => ["faces", "persons", query] as const,
+  personFaces: (personId: number | null) => ["faces", "personFaces", personId] as const,
+  assetFaces: (assetId: number | null) => ["faces", "assetFaces", assetId] as const,
+  personRefs: (ids: readonly number[]) => ["faces", "personRefs", ids] as const,
   /** 설치된 플러그인 목록 (설정 > 플러그인) */
   plugins: ["plugins"] as const,
   /** 플러그인별 대기·실패 작업 수 — 작업 요약이 바뀌면 키 접미가 달라져 다시 받는다 */

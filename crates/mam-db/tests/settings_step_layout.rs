@@ -332,8 +332,11 @@ fn t_set_layout_12_sidebar_section_invalid_or_missing_falls_back_to_library() {
         assert_eq!(layout_json(&s)["sidebarSection"], json!("library"), "{bad}");
     }
     // 필드 누락(구버전 저장값) -> library
-    let s = settings::update(&mut db.conn, &patch(json!({"layout": {"detailOpen": false}})))
-        .unwrap();
+    let s = settings::update(
+        &mut db.conn,
+        &patch(json!({"layout": {"detailOpen": false}})),
+    )
+    .unwrap();
     assert_eq!(layout_json(&s)["sidebarSection"], json!("library"));
 }
 

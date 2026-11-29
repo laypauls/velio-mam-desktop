@@ -208,7 +208,7 @@ impl JobQueue {
         let now = self.clock.now_ms();
         let priority = new.priority.unwrap_or_else(|| kind.default_priority());
         let inserted = self.pool.write(Priority::Low, move |c| {
-            Ok(c.execute(
+            let n = c.execute(
                 "INSERT OR IGNORE INTO jobs
                    (kind, asset_id, folder_id, priority, not_before, created_at, updated_at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
@@ -220,7 +220,18 @@ impl JobQueue {
                     new.not_before,
                     now
                 ],
-            )?)
+            )?;
+            if n == 0 {
+                // 같은 대기 작업이 이미 있다 — 더 급한(숫자가 작은) 요청이 합쳐지면 그 작업의 우선순위를 올린다
+                // (예: 얼굴 전용 작업 55 에 AI 분석 50 이 합쳐질 때). 낮추지는 않는다
+                c.execute(
+                    "UPDATE jobs SET priority = ?4, updated_at = ?5
+                     WHERE kind = ?1 AND status = 'pending' AND priority > ?4
+                       AND asset_id IS ?2 AND folder_id IS ?3",
+                    params![kind.as_str(), new.asset_id, new.folder_id, priority, now],
+                )?;
+            }
+            Ok(n)
         })?;
         if inserted > 0 {
             self.notify();

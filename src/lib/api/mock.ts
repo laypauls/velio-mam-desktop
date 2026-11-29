@@ -11,6 +11,7 @@ import { isValidShortcut } from "@/lib/shortcut"
 import type { MockCtx, MockOptions } from "./mock-ctx"
 import { createMockAi } from "./mock-ai"
 import { generateDb, toSummary, touch, type MockDb, type Rec } from "./mock-data"
+import { createMockFaces } from "./mock-faces"
 import { createMockOps, folderViewOf } from "./mock-ops"
 import { createMockRemote } from "./mock-remote"
 import { createMockWatch } from "./mock-watch"
@@ -152,11 +153,18 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
   const { requireAuth, ...protect } = createMockProtect(ctx, onReset, backups)
 
   const remote = createMockRemote(ctx)
+  const ops = createMockOps(ctx)
+  const faces = createMockFaces(ctx, async () => {
+    const s = await ops.jobSummary()
+    return s.paused || s.pausedKinds.includes("ai")
+  })
   return {
     thumbUrl: (assetId: number, _size: ThumbSize) => mockThumbDataUrl(assetId),
     mediaUrl: (assetId: number) => mockThumbDataUrl(assetId),
+    faceUrl: (assetId: number, faceId: number) => mockThumbDataUrl(assetId * 31 + faceId),
     ...users,
-    ...createMockOps(ctx),
+    ...ops,
+    ...faces,
     ...createMockWatch(ctx, folderViewOf(ctx), remote),
     ...remote,
     ...createMockReuse(ctx),

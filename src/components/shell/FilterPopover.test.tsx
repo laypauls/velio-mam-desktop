@@ -1,5 +1,7 @@
 // Categories: Happy (T-ui-filter-01) / Validation (T-ui-filter-02) / Boundary (T-ui-filter-03)
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { ApiProvider } from "@/lib/api"
+import { createMockApi } from "@/lib/api/mock"
 import { fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -19,9 +21,9 @@ afterEach(() => vi.restoreAllMocks())
 async function open() {
   const user = userEvent.setup()
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ApiProvider api={createMockApi({ count: 5 })}>
       <FilterPopover />
-    </QueryClientProvider>
+    </ApiProvider></QueryClientProvider>
   )
   await user.click(screen.getByRole("button", { name: "필터" }))
   const field = (name: string) => screen.getByRole<HTMLInputElement>("spinbutton", { name })

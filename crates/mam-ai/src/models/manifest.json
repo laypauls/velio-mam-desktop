@@ -101,6 +101,39 @@
           "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b"
         }
       ]
+    },
+    {
+      "id": "yunet-2026may",
+      "kind": "face_detection",
+      "display_name": "YuNet face detector 2026may (ONNX fp32, dynamic input)",
+      "license": "MIT",
+      "license_url": "https://github.com/opencv/opencv_zoo/blob/main/models/face_detection_yunet/LICENSE",
+      "source_url": "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet",
+      "files": [
+        {
+          "path": "model.onnx",
+          "url": "https://github.com/opencv/opencv_zoo/raw/26cc381e4d2594bb9f47a26eb8fd96c94a13660d/models/face_detection_yunet/face_detection_yunet_2026may.onnx",
+          "size": 229738,
+          "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+        }
+      ]
+    },
+    {
+      "id": "sface-2021dec",
+      "kind": "face_embedding",
+      "display_name": "SFace face recognition 2021dec (ONNX fp32, 128-d)",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/opencv/opencv_zoo/blob/main/models/face_recognition_sface/LICENSE",
+      "source_url": "https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface",
+      "dimension": 128,
+      "files": [
+        {
+          "path": "model.onnx",
+          "url": "https://github.com/opencv/opencv_zoo/raw/ba91a3b91d00d76e86540d4013f944bd6b514e39/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+          "size": 38696353,
+          "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
+        }
+      ]
     }
   ]
 }

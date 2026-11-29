@@ -317,3 +317,30 @@ fn t_ai_12_manifest_rejects_unsafe_entries() {
     let m = Manifest::parse(&file("ok.bin", &ok_sha, "https://x/y")).unwrap();
     assert!(matches!(m.get("nope"), Err(AiError::UnknownModel(_))));
 }
+
+#[test]
+fn t_face_43_builtin_manifest_pins_the_two_face_models() {
+    // Arrange / Act
+    let m = Manifest::builtin().unwrap();
+    let det = m.get(mam_ai::models::ids::FACE_DETECT).unwrap();
+    let emb = m.get(mam_ai::models::ids::FACE_EMBED).unwrap();
+
+    // Assert: 크기·해시·라이선스·커밋 고정 URL (P0 측정에 쓴 파일과 같다)
+    assert_eq!(det.files[0].size, 229_738);
+    assert_eq!(
+        det.files[0].sha256,
+        "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+    );
+    assert_eq!(det.license, "MIT");
+    assert_eq!(emb.files[0].size, 38_696_353);
+    assert_eq!(
+        emb.files[0].sha256,
+        "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"
+    );
+    assert_eq!(emb.license, "Apache-2.0");
+    assert_eq!(emb.dimension, Some(128));
+    assert_eq!(emb.id, mam_ai::local::face::SFACE_MODEL_ID);
+    for f in [&det.files[0], &emb.files[0]] {
+        assert!(!f.url.contains("/raw/main/"), "URL must be commit-pinned");
+    }
+}

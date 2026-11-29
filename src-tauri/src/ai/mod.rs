@@ -28,7 +28,7 @@ mod stt;
 mod subtitle_tests;
 mod sysinfo;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use cli_open::ShellUrlOpener;
 pub use embed::{LocalEmbedders, LocalQueryEmbedder};

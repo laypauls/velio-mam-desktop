@@ -91,7 +91,8 @@
       "rating": "Classement",
       "folders": "Dossiers gérés",
       "tags": "Tags",
-      "collections": "Collections"
+      "collections": "Collections",
+      "people": "Personnes"
     },
     "settings": "Paramètres",
     "currentView": "Vue actuelle"
@@ -971,6 +972,7 @@
       "protection": "Mot de passe, durée de dispense d'authentification et activation du déplacement/suppression des originaux.",
       "data": "Sauvegarde automatique et restauration, emplacement et réinitialisation des données de gestion.",
       "ai": "Consentement à l'envoi vers une IA externe, fournisseurs et authentification, analyse automatique/groupée et utilisation.",
+      "people": "Configurer la reconnaissance faciale et le regroupement d'une même personne.",
       "ai-local": "Recherche sémantique, sous-titres, modèles et critères des médias similaires, traités sur ce PC.",
       "licenses": "Mentions et licences des composants open source utilisés par velio. Les textes des licences sont en anglais.",
       "resume": "Mémorise la dernière position de lecture des vidéos et des fichiers audio et reprend à cet endroit.",
@@ -1053,6 +1055,7 @@
       "folders": "Dossiers gérés",
       "metadata": "Champs de métadonnées",
       "ai": "IA externe",
+      "people": "Personnes",
       "aiLocal": "IA locale et recherche",
       "protection": "Protection",
       "data": "Données et sauvegarde",
@@ -1917,6 +1920,131 @@
         "auth": "Auth."
       },
       "authMode": { "subscription": "Abonnement", "apiKey": "Clé API" }
+    }
+  },
+  "people": {
+    "section": "Personnes",
+    "unnamed": "Sans nom",
+    "unnamedNumbered": "Sans nom n° {{id}}",
+    "panel": {
+      "search": "Rechercher par nom",
+      "unassigned": "Visages non attribués",
+      "empty": "Aucune personne regroupée pour l'instant. Elles apparaîtront ici une fois le traitement des visages terminé.",
+      "noMatch": "Aucune personne correspondante",
+      "error": "Impossible de charger la liste des personnes",
+      "list": "Liste des personnes",
+      "more": "Afficher plus"
+    },
+    "picker": {
+      "search": "Rechercher une personne par nom",
+      "list": "Personnes disponibles"
+    },
+    "row": {
+      "menu": "Menu de {{name}}",
+      "rename": "Définir le nom",
+      "faces": "Voir les visages",
+      "merge": "Fusionner avec une autre personne",
+      "delete": "Supprimer"
+    },
+    "filter": {
+      "label": "Personnes",
+      "chips": "Personnes sélectionnées",
+      "remove": "Retirer le filtre de personne : {{name}}",
+      "search": "Rechercher des personnes dans le filtre",
+      "limit": "Vous pouvez choisir jusqu'à {{max}} personnes",
+      "dropped": "{{count}} filtres de personnes qui n'existent plus ont été retirés"
+    },
+    "detail": {
+      "title": "Personnes",
+      "filter": "Afficher {{name}}",
+      "more": "+{{count}}",
+      "unassigned": "{{count}} visages non attribués"
+    },
+    "name": {
+      "label": "Nom",
+      "save": "Enregistrer",
+      "title": "Définir le nom",
+      "description": "Les noms de personnes sont stockés uniquement sur ce PC et ne sont pas ajoutés à l'index de recherche. Laissez vide pour effacer le nom."
+    },
+    "merge": {
+      "title": "Fusionner {{name}}",
+      "description": "Les visages de cette personne passent à la personne choisie, et cette personne disparaît. Les fichiers originaux ne sont pas modifiés.",
+      "pick": "Choisissez la personne avec laquelle fusionner",
+      "confirm": "Fusionner avec {{name}}",
+      "done": "{{count}} visages fusionnés"
+    },
+    "delete": {
+      "title": "Supprimer « {{name}} » ?",
+      "titleUnnamed": "Supprimer cette personne ?",
+      "description": "Les informations de la personne sont supprimées. Ses {{count}} visages redeviennent non classés et le regroupement automatique peut les regrouper à nouveau. Les fichiers originaux ne sont pas affectés.",
+      "confirm": "Supprimer",
+      "done": "Personne supprimée"
+    },
+    "faces": {
+      "title": "{{name}} · {{count}} visages",
+      "titleUnassigned": "Visages non attribués · {{count}}",
+      "description": "Sélectionnez des visages pour les séparer en une nouvelle personne, retirer ceux qui ne sont pas cette personne ou les déplacer vers une autre personne.",
+      "descriptionUnassigned": "Ces visages ne sont encore regroupés dans aucune personne. Sélectionnez-les pour les regrouper en une nouvelle personne ou les attribuer à une personne existante.",
+      "grid": "Liste des visages",
+      "cell": "Visage {{id}}",
+      "error": "Impossible de charger les visages",
+      "empty": "Aucun visage",
+      "selected": "{{count}} sélectionnés",
+      "split": "Séparer en nouvelle personne",
+      "newPerson": "Regrouper en nouvelle personne",
+      "reject": "Pas cette personne",
+      "assign": "Attribuer à une personne",
+      "move": "Déplacer vers une autre personne",
+      "splitDone": "{{count}} visages séparés en une nouvelle personne",
+      "rejectDone": "{{count}} visages retirés de cette personne",
+      "moveDone": "{{count}} visages déplacés"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "Reconnaissance faciale",
+      "title": "Reconnaissance faciale · Regroupement de personnes",
+      "hint": "Traitée uniquement sur ce PC et jamais envoyée à l'extérieur. Désactivée par défaut.",
+      "models": "Modèles de reconnaissance faciale",
+      "progress": "Progression du traitement des visages",
+      "pause": "Mettre en pause",
+      "resume": "Reprendre",
+      "totals": "{{faces}} visages · {{persons}} personnes",
+      "skipped": "{{count}} ignorés — hors ligne ou modèle manquant ; ils sont retraités automatiquement quand la condition est rétablie.",
+      "failed": "{{count}} en échec",
+      "retry": "Réessayer",
+      "retried": "{{count}} éléments en échec remis en file d'attente",
+      "groupTitle": "Regroupement automatique",
+      "thresholdLabel": "Seuil de regroupement",
+      "thresholdLoose": "Souple",
+      "thresholdStrict": "Strict",
+      "thresholdHint": "Plus le seuil est strict, moins de personnes différentes sont mélangées, mais une même personne peut être scindée en plusieurs groupes.",
+      "thresholdScope": "Le seuil modifié ne s'applique qu'aux visages regroupés à partir de maintenant.",
+      "keptData": "Même désactivée, la fonction conserve {{faces}} visages · {{persons}} personnes. La réactiver reprend le traitement."
+    },
+    "notice": {
+      "title": "Activer la reconnaissance faciale ?",
+      "description": "Repère les visages dans les photos et regroupe une même personne.",
+      "local": "Les données de visages sont stockées uniquement sur ce PC et jamais envoyées à l'extérieur",
+      "others": "Les visages des autres personnes présentes sur vos photos sont aussi traités",
+      "delete": "Vous pouvez tout supprimer à tout moment dans Paramètres > Personnes",
+      "model": "Les modèles de visages (environ {{size}}) sont téléchargés lors de la première activation",
+      "enable": "Activer"
+    },
+    "disable": {
+      "title": "Désactiver la reconnaissance faciale ?",
+      "description": "Arrête le traitement des visages en attente et masque le menu Personnes et le filtre de personnes. Les données de visages et de personnes déjà créées sont conservées.",
+      "deleteData": "Supprimer aussi les données de personnes",
+      "confirm": "Désactiver"
+    },
+    "deleteAll": {
+      "title": "Supprimer toutes les données de personnes",
+      "hint": "Supprime les positions de visages, les données de visages et les noms de personnes, et désactive la reconnaissance faciale. Les fichiers originaux ne sont pas modifiés ; les sauvegardes antérieures peuvent encore les contenir.",
+      "button": "Tout supprimer",
+      "confirmTitle": "Supprimer toutes les données de personnes ?",
+      "confirmBody": "Les positions de visages, les données de visages, les noms de personnes et les groupes seront supprimés et la reconnaissance faciale sera désactivée. Cette action est irréversible. Les médias originaux ne sont pas affectés, et les sauvegardes créées auparavant peuvent encore contenir des données de visages.",
+      "confirm": "Tout supprimer",
+      "done": "{{faces}} visages · {{persons}} personnes supprimés"
     }
   },
   "metadata": {

@@ -139,6 +139,6 @@ export function activeFilterCount(f: SearchFilters): number {
     f.favoritesOnly,
     f.ratingMin !== null || f.ratingMax !== null,
   ].filter(Boolean).length
-  // 사용자 메타데이터는 필드마다 1개 (필드당 조건은 최대 1개)
-  return base + (f.userFields?.length ?? 0)
+  // 사용자 메타데이터는 필드마다 1개 (필드당 조건은 최대 1개), 인물 조건은 전체 1개
+  return base + (f.userFields?.length ?? 0) + (f.personIds?.length ? 1 : 0)
 }

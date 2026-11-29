@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { MediaType } from "@/lib/ipc-contract"
 import { dateCodec, FilterRange, numberCodec } from "./FilterRange"
 import { FilterRatingRow } from "./FilterRatingRow"
+import { PersonFilterRow } from "./PersonFilterRow"
 import { UserFieldFilters } from "./UserFieldFilters"
 import { activeFilterCount, useSearchStore } from "@/stores"
 
@@ -110,6 +111,7 @@ export function FilterPopover() {
             inputClassName="w-24"
             onApply={(a, b) => patch({ durationMinMs: a, durationMaxMs: b })}
           />
+          <PersonFilterRow />
           <UserFieldFilters />
         </div>
         <Button

@@ -15,6 +15,7 @@ import { useHideShortcut } from "@/hooks/useHideShortcut"
 import { useViewerPlacement } from "@/hooks/useViewerPlacement"
 import { usePluginContributionsSync } from "@/hooks/usePluginContributions"
 import { useUserFieldFilterSync } from "@/hooks/useUserFieldFilterSync"
+import { useFacesSync, usePersonFilterSync } from "@/hooks/useFaces"
 import { useViewGuards } from "@/hooks/useViewGuards"
 import { useLanguageSync } from "@/i18n/useLanguageSync"
 import { useTrayLabelsSync } from "@/i18n/useTrayLabelsSync"
@@ -53,6 +54,8 @@ export function AppShell() {
   useHideShortcut()
   useViewGuards()
   useUserFieldFilterSync()
+  useFacesSync()
+  usePersonFilterSync()
   usePluginContributionsSync()
   usePanelAutoCollapse(rowRef)
   // 콘텐츠 보기 영역이 열린 채 설정으로 가면 보기 영역을 닫는다

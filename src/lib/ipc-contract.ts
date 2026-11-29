@@ -218,7 +218,7 @@ export interface ThemeSetting {
 }
 
 /** 왼쪽 레일에서 마지막으로 연 섹션 */
-export type SidebarSection = "library" | "rating" | "folders" | "tags" | "collections"
+export type SidebarSection = "library" | "rating" | "folders" | "tags" | "collections" | "people"
 
 /** 레이아웃 기억 (설정 키 `layout`, 값은 JSON 객체 1개). 프론트는 항상 여섯 필드를 모두 보낸다 */
 export interface LayoutSettings {
@@ -534,6 +534,8 @@ export interface SearchFilters {
   collectionId: number | null
   /** 모두 가진 자산 (AND) */
   tagIds: number[]
+  /** 모든 인물이 나온 자산 (AND) — 인물 id 만 (이름 아님). 생략 = 없음 — 서버는 빈 값이면 기록용 JSON 에도 싣지 않는다 */
+  personIds?: number[]
   /** 사용자 정의 필드 조건 (AND). 생략 = 없음 — 서버는 빈 값이면 기록용 JSON 에도 싣지 않는다 */
   userFields?: UserFieldFilter[]
 }

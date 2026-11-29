@@ -67,7 +67,7 @@ cargo clippy --workspace --all-targets -- -D warnings
   - `location.json` 이 손상·NAS·상대 경로면 기본 위치 + 경고. 위치 변경(`update_settings({ dataDir })`)은 다음 실행부터, 기존 데이터를 옮기지 않는다
   - 정상 기동마다 `%LOCALAPPDATA%\MAMDesktop\data-dir.txt`(UTF-16LE+BOM) 에 위치를 미러링 — `src-tauri/windows/hooks.nsh` 가 같은 순서로 읽는다
 - **겹침 거부 (위반 시 원본 삭제 사고)**: 고른 폴더 아래 항상 `MAMData` 를 붙이고, MAMData·`backup.dir` 이 관리 폴더(원본)와 어느 방향이든 겹치면 `nested_folder`. 검사는 `storage::paths_overlap`
-- **하위 구조**: `database/mam.sqlite`, `indexes/{tantivy,vectors/visual,vectors/semantic}`, `cache/{thumbnails,previews}`, `models/{embedding,stt}`, `backups/`, `logs/`, `updates/`, `tmp/`, `.lock`, `update-journal.json`, (있을 때만) `restore-pending.json`·`startup-notice.json`·`backup-location.json`·`database/mam.sqlite.corrupt-<ms>`. 경로는 `DataPaths` 한 곳에서만 만든다
+- **하위 구조**: `database/mam.sqlite`, `indexes/{tantivy,vectors/visual,vectors/semantic}`, `cache/{thumbnails,previews}`, `models/{embedding,stt}`(+얼굴 모델 `models/<yunet-2026may|sface-2021dec>/` — 얼굴 인식을 켠 뒤에만 생김), `faces/<model_id>/raw.f16`(얼굴 벡터, 켠 뒤에만), `cache/faces/<aa>/<bb>/<asset_id>/<face_id>.webp`(얼굴 조각), `backups/`, `logs/`, `updates/`, `tmp/`, `.lock`, `update-journal.json`, (있을 때만) `restore-pending.json`·`startup-notice.json`·`backup-location.json`·`database/mam.sqlite.corrupt-<ms>`. 경로는 `DataPaths` 한 곳에서만 만든다
 - **기동 순서** (`lib.rs`): 위치 결정 → 세션 뮤텍스 → 디렉터리 → 로깅 → `.lock` → 위치 미러 → 업데이트 journal·reset·restore 적용 → 마이그레이션(적용 전 백업) → `DbPool`. 복구가 DB 열기보다 먼저여야 한다
 - **단일 인스턴스**: 세션 뮤텍스 `Local\<identifier>.instance` + `.lock`. 두 번째 실행은 **창 제목으로 기존 창을 찾아** 전면화 후 종료 — 창 제목(`tauri.conf.json` `app.windows[0].title`)은 Rust `MAIN_WINDOW_TITLE` 과 정확히 같아야 한다
 - **언어 폴더**: `%LOCALAPPDATA%\MAMDesktop\locales\<code>.json` (고정, MAMData 밖). 형식은 `ko.json` 과 같은 키 구조 + `"_meta": { "name": "<자국어 표기>" }`. 코드: `src-tauri/src/locale/`
@@ -134,6 +134,18 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - **격리 인자는 `args.rs` 에 고정** — `--tools ""`·`--setting-sources` 만으로는 격리되지 않는다(`.claude/rules/project.md` §5). 인증 환경변수(`ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN`)는 지우지 말고 감지만
 - 시험: `cargo test -p mam-ai --lib cli`, `cargo test -p mam-desktop --lib ai::cli_tests` (실제 `claude` 미실행)
 - 수동: `pnpm tauri dev` → 설정 > AI > Claude > "구독 계정" → [다시 확인]·[연결 확인]·자산 1건 분석. 오프라인은 `HTTPS_PROXY` 를 죽은 주소로
+
+### 얼굴 인식 · 인물 묶기 (`mam-core::faces`, `crates/mam-ai/src/local/face`, `src-tauri/src/faces/`)
+
+- 근거: `docs/requests/2026-11/20261128-224702-face-recognition-person-grouping.md`. **기본 꺼짐**(`settings` 의 `faces.enabled`·`faces.noticeAccepted`) — 꺼져 있으면 모델 다운로드·작업 등록 0. 켜려면 안내 확인(`faces_set_notice_accepted`)이 먼저
+- 모델: YuNet `yunet-2026may`(검출) + SFace `sface-2021dec`(128차원, fp32). SFace 배포는 사용자가 2026-11-29 결정했다(상위 SFace 저장소에 LICENSE 없음, opencv_zoo 는 Apache-2.0 으로 표기).
+- 저장: SQLite V32 `persons`·`faces`·`face_rejects`·`face_task_state` + 벡터 `MAMData/faces/<model_id>/raw.f16`(추가 전용 f16, `embeddings` 테이블에 섞지 않음) + 얼굴 조각 `MAMData/cache/faces/`(`mamthumb` `/<assetId>/face-<faceId>` 로 제공). 초기화(`plan_reset`)·"모두 삭제"·자산 정리(`purge`)가 모두 지운다
+- 작업: `jobs.kind=ai` 를 재사용(우선순위 55 = AI 50 뒤) — `FaceJobExecutor` 가 AI 실행기를 감싸 AI 단계 뒤에 얼굴 단계를 처리. 일시정지·재개는 `pause_jobs("ai")`. 예약 루프(`faces/runner.rs`)가 새 자산 감시·작업 등록·재대기·미분류 묶기·통계 정리를 한다
+- 품질 관문(`mam-ai` `local/face/gate.rs`): 저장 전에 폭≥48px·검출점수≥0.85·정면(눈·코 위치, 눈간격/폭≥0.25, 기울기≤30°)·선명도(라플라시안 분산≥40)·밝기(40~220)를 통과해야 하고, `quality` 0..1 이 `GROUP_MIN_QUALITY`(0.60) 미만이면 저장만 하고 자동 묶기에서 제외한다. 측정: `cargo run -p mam-ai --example eval_gate --release -- --models <dir> --lfw <lfw>`. 실패 원인 코드는 `face_task_state.error_code`(로그 `faces` 대상 warn 은 코드·자산 번호만)
+- 묶기: 새 얼굴을 인물 대표 벡터와 코사인 0.50 이상일 때만 지정, 미분류끼리 2개 이상 맞으면 새 인물. `assign=user`·`face_rejects` 는 자동 묶기가 덮어쓰지 않는다
+- 검색: 인물 **id 만** Tantivy 에 색인(`person_id`, 분석기 버전 10 → 첫 실행에 자동 재구축), 필터 `SearchFilters.personIds`(AND). 이름은 색인·로그·외부 AI·플러그인 API 에 싣지 않는다(회귀 시험 T-face-85/86/88/91)
+- 얼굴 분석은 이미지만 대상이다(영상·음성은 등록하지 않고, 남은 대기 행은 `skipped`/`unsupported` 로 정리한다). 시작 시 `verify_vectors` 가 벡터 파일 밖을 가리키는 얼굴 행(복원된 DB·잘린 파일)을 지우고 다시 대기시킨다. 미분류 묶기 커서는 `faces.groupCursor`(설정 행)에 저장된다. 진행 현황 `done` 은 전체 − (대기·실패·건너뜀)으로 구한다
+- 시험: `cargo test -p mam-core --test faces_queue --test faces_groups --test faces_delete --test faces_filters --test faces_hardening`, `-p mam-search --test person_filter`, `-p mam-desktop --lib faces`. 실제 모델 시험(T-face-30~32·44·97·98)은 `MAM_AI_TEST_FACE_MODELS`(`yunet_2026may.onnx`·`sface_2021dec.onnx` 폴더), 얼굴 사진은 `MAM_AI_TEST_FACE_IMAGE`·`MAM_AI_TEST_LFW` 가 있을 때만 — 전처리 측정: `cargo run -p mam-ai --example bench_face_pre --release`
 
 ### 사용자 데이터·재활용 (`userdata`, `reuse`)
 

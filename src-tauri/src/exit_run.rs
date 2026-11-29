@@ -47,6 +47,7 @@ pub struct ExitServices {
     pub scheduler: Arc<BackupScheduler>,
     pub search: Arc<SearchService>,
     pub ai_runner: Arc<AiRunner>,
+    pub face_runner: Arc<crate::faces::FaceRunner>,
     pub ingest: Arc<Ingest>,
     pub ai_requests: InFlight,
     pub ai_service: Arc<AiService>,
@@ -72,6 +73,7 @@ impl ExitServices {
             self.scheduler.request_stop();
             self.search.request_stop();
             self.ai_runner.request_stop();
+            self.face_runner.request_stop();
             self.ingest.request_shutdown();
         });
         // 플레이어 워커를 먼저 종료한다 (영상 출력 창이 없으므로 UI 스레드 정리는 필요 없다)
@@ -97,6 +99,9 @@ impl ExitServices {
         });
         shutdown::timed("ai-runner", || {
             self.ai_runner.stop_within(deadline.remaining())
+        });
+        shutdown::timed("face-runner", || {
+            self.face_runner.stop_within(deadline.remaining())
         });
         shutdown::timed("ingest", || {
             self.ingest.shutdown_within(deadline.remaining())

@@ -16,6 +16,8 @@ pub const LINKED_TABLES: &[&str] = &[
     "asset_play_ranges",
     "asset_resume_positions",
     "asset_scene_cuts",
+    "faces",
+    "face_task_state",
     "asset_metadata_values",
     "media_metadata",
     "asset_derivatives",

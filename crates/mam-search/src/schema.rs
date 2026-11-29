@@ -43,6 +43,7 @@ pub struct Fields {
     pub collection_id: Field,
     /// 다중 값: 태그 id (태그 필터용)
     pub tag_id: Field,
+    pub person_id: Field,
     /// 수정일 UTC ms — 정렬용 (P2-5)
     pub modified_at: Field,
     /// 이름 정렬 키(파일명 앞 16바이트, 상위/하위 8바이트) — 정렬용 (P2-5)
@@ -129,6 +130,7 @@ pub fn build_schema() -> (Schema, Fields) {
         rating: b.add_u64_field("rating", INDEXED | FAST),
         collection_id: b.add_u64_field("collection_id", INDEXED | FAST),
         tag_id: b.add_u64_field("tag_id", INDEXED | FAST),
+        person_id: b.add_u64_field("person_id", INDEXED | FAST),
     };
     (b.build(), fields)
 }

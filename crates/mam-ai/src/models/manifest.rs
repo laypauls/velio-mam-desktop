@@ -19,6 +19,10 @@ pub enum ModelKind {
     TextEmbedding,
     /// 음성 인식 (ggml 가중치).
     Stt,
+    /// 얼굴 검출 (YuNet). 얼굴 인식 기능을 켠 뒤에만 내려받는다.
+    FaceDetection,
+    /// 얼굴 임베딩 (SFace). 배포는 사용자가 2026-11-29 결정했다 (상위 SFace 저장소에 LICENSE 없음, opencv_zoo 는 Apache-2.0 으로 표기).
+    FaceEmbedding,
 }
 
 /// 모델을 이루는 파일 하나.

@@ -47,6 +47,11 @@ impl DataPaths {
         self.root.join("models")
     }
     /// 설치된 플러그인 패키지 (`plugins/<id>/<version>/`) — 사용자 폴더에서 복사한 사본이며 MAM 산출물이다
+    /// 얼굴 벡터 (`faces/<model_id>/raw.f16`) — 얼굴 인식을 켠 뒤에만 생긴다 (초기화·모두 삭제 대상, 원본 아님)
+    pub fn faces(&self) -> PathBuf {
+        self.root.join("faces")
+    }
+
     pub fn plugins(&self) -> PathBuf {
         self.root.join("plugins")
     }

@@ -7,6 +7,7 @@ export function createProtocolUrls(isWindows: boolean): MediaUrls {
   return {
     thumbUrl: (assetId: number, size: ThumbSize) => `${base(THUMB_SCHEME)}/${assetId}/${size}`,
     mediaUrl: (assetId: number) => `${base(MEDIA_SCHEME)}/${assetId}`,
+    faceUrl: (assetId: number, faceId: number) => `${base(THUMB_SCHEME)}/${assetId}/face-${faceId}`,
   }
 }
 

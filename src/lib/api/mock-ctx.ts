@@ -3,6 +3,7 @@ import type { BackupInfo, Settings, StartupNotice, UpdateError } from "@/lib/ipc
 import type { AiProvider, AnalysisKind } from "@/lib/ipc-contract-ai"
 import type { SubtitleCue, SubtitleTrack } from "@/lib/ipc-contract"
 import type { MockDb, Rec } from "./mock-data"
+import type { MockFacesOptions } from "./mock-faces"
 
 export interface MockOptions {
   /** 합성 자산 수 (기본 100,000) */
@@ -34,6 +35,8 @@ export interface MockOptions {
   subtitles?: Record<number, { track: SubtitleTrack; cues: SubtitleCue[] }[]>
   /** 장면 검출 mock — 요청한 영상이 `stepMs` 뒤 done 으로 바뀌고 `scene://updated` 가 온다 (타이머 주입 가능) */
   scene?: { schedule?: (fn: () => void, ms: number) => void; stepMs?: number }
+  /** 얼굴 인식 mock 시드 — 기본: 꺼짐·데이터 없음 */
+  faces?: MockFacesOptions
   /** 새 디스크 mock 시드 — pending: 대기 목록, ignored: 묻지 않는 디스크, connected: 다시 묻기 때 대기로 올라올 연결 중 디스크 */
   volumes?: {
     pending?: PendingVolume[]

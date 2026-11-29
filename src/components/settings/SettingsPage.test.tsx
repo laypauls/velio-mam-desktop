@@ -32,6 +32,7 @@ const LABELS: Record<SettingsSection, string> = {
   metadata: "메타데이터 필드",
   ai: "외부 AI",
   "ai-local": "로컬 AI·검색",
+  people: "인물",
   protection: "보호",
   data: "데이터·백업",
   plugins: "플러그인",
@@ -53,8 +54,8 @@ describe("settings page — menu and entry points", () => {
     // Assert: 배열 순서 = 메뉴 순서, 첫 진입은 일반
     const nav = await menu()
     const names = nav.getAllByRole("button").map((b) => b.textContent)
-    expect(names).toEqual(["일반", "탐색·표시", "플레이어", "이어보기", "관리 폴더", "메타데이터 필드", "외부 AI", "로컬 AI·검색", "보호", "데이터·백업", "플러그인", "오픈소스 라이선스"])
-    expect(SETTINGS_MENU.map((m) => m.id)).toEqual(["general", "view", "player", "resume", "folders", "metadata", "ai", "ai-local", "protection", "data", "plugins", "licenses"])
+    expect(names).toEqual(["일반", "탐색·표시", "플레이어", "이어보기", "관리 폴더", "메타데이터 필드", "외부 AI", "로컬 AI·검색", "인물", "보호", "데이터·백업", "플러그인", "오픈소스 라이선스"])
+    expect(SETTINGS_MENU.map((m) => m.id)).toEqual(["general", "view", "player", "resume", "folders", "metadata", "ai", "ai-local", "people", "protection", "data", "plugins", "licenses"])
     expect(nav.getByRole("button", { name: "일반" })).toHaveAttribute("aria-current", "page")
     // 모든 메뉴: h2 제목 + 설명 1줄
     for (const item of SETTINGS_MENU) {
@@ -83,6 +84,7 @@ describe("settings page — menu and entry points", () => {
   it.each<[SettingsSection | undefined, SettingsSection]>([
     ["ai", "ai"],
     ["ai-local", "ai-local"],
+    ["people", "people"],
     ["data", "data"],
     ["folders", "folders"],
     ["protection", "protection"],

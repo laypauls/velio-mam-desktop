@@ -113,6 +113,7 @@ import {
   verifyPassword,
 } from "@/lib/ipc"
 import { createTauriAi } from "./tauri-ai"
+import { createTauriFaces } from "./tauri-faces"
 import type { UiApi } from "./types"
 import { createProtocolUrls, detectWindows } from "./urls"
 
@@ -285,6 +286,7 @@ export function createTauriApi(): UiApi {
     onPlayerState: (handler) => onPlayerState(handler),
 
     ...createTauriAi(call, guard),
+    ...createTauriFaces(call),
     onAnalysisChanged: (handler) => onAnalysisChanged(handler),
   }
 }

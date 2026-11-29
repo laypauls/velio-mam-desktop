@@ -37,6 +37,7 @@ pub enum SidebarSection {
     Folders,
     Tags,
     Collections,
+    People,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -106,6 +107,7 @@ impl LayoutSetting {
             Some("folders") => SidebarSection::Folders,
             Some("tags") => SidebarSection::Tags,
             Some("collections") => SidebarSection::Collections,
+            Some("people") => SidebarSection::People,
             _ => d.sidebar_section,
         };
         Some(Self {
@@ -116,5 +118,35 @@ impl LayoutSetting {
             filmstrip_height,
             sidebar_section,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn section(v: Value) -> SidebarSection {
+        LayoutSetting::parse(&json!({ "sidebarSection": v }))
+            .unwrap()
+            .sidebar_section
+    }
+
+    // T-layout-people-01 [Happy] "people" 섹션은 그대로 읽히고 소문자로 직렬화된다
+    #[test]
+    fn t_layout_people_01_people_section_round_trips() {
+        // Arrange + Act
+        let parsed = section(json!("people"));
+        // Assert
+        assert_eq!(parsed, SidebarSection::People);
+        assert_eq!(serde_json::to_value(parsed).unwrap(), json!("people"));
+    }
+
+    // T-layout-people-02 [Validation] 알 수 없는 값(대소문자 다름·숫자)은 기본 섹션으로 보정된다
+    #[test]
+    fn t_layout_people_02_unknown_section_falls_back_to_library() {
+        for bad in [json!("People"), json!("persons"), json!(3), json!(null)] {
+            assert_eq!(section(bad), SidebarSection::Library);
+        }
     }
 }

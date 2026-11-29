@@ -22,7 +22,8 @@ pub const FORMAT_VERSION: u32 = 1;
 /// v7: 촬영일 대체 정렬·필터 키 `captured_or_modified` (초; 촬영일 없으면 수정일 ms/1000).
 /// v8: 별점 `rating` (0..=5, 0 = 미평가) — 범위 필터·정렬.
 /// v9: 사용자 정의 메타데이터 필드 `umeta`(JSON)·`umeta_has`·`umeta_text` 추가.
-pub const ANALYZER_VERSION: u32 = 9;
+/// v10: 인물 id `person_id` (얼굴 인식 — 이름은 색인하지 않는다).
+pub const ANALYZER_VERSION: u32 = 10;
 
 const FILE: &str = "mam-search.meta";
 

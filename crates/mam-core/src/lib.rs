@@ -15,6 +15,7 @@ pub mod assets;
 pub mod device_watch;
 pub mod embedding;
 mod error;
+pub mod faces;
 pub mod hash;
 pub mod identity;
 pub mod ingest;

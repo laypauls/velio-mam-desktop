@@ -68,6 +68,9 @@ pub struct SearchFilters {
     pub favorites_only: bool,
     pub collection_id: Option<i64>,
     pub tag_ids: Vec<i64>,
+    /// 모든 인물이 나온 자산 (AND) — 인물 id 만 담는다 (이름 아님). 저장한 검색 JSON 에 없으면 빈 목록, 비어 있으면 직렬화하지 않아 기존 기록과 같은 JSON 이다
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub person_ids: Vec<i64>,
     /// 별점 범위 (포함, 0 = 미평가). 저장한 검색 JSON 에 없으면 `None`
     #[serde(default)]
     pub rating_min: Option<u8>,
@@ -96,6 +99,7 @@ impl SearchFilters {
                 favorites_only: false,
                 collection_id: None,
                 tag_ids: vec![],
+                person_ids: vec![],
                 rating_min: None,
                 rating_max: None,
                 user_fields: vec![],

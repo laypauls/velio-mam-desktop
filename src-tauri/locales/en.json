@@ -91,7 +91,8 @@
       "rating": "Rating",
       "folders": "Managed folders",
       "tags": "Tags",
-      "collections": "Collections"
+      "collections": "Collections",
+      "people": "People"
     },
     "settings": "Settings",
     "currentView": "Current view"
@@ -971,6 +972,7 @@
       "protection": "Password, authentication grace period, and whether moving/deleting originals is allowed.",
       "data": "Automatic backup and restore, app data location, and reset.",
       "ai": "Consent to external AI, providers and authentication, automatic and batch analysis, and usage.",
+      "people": "Configure finding faces and grouping the same person together.",
       "ai-local": "Semantic search, subtitles, models, and similar-media criteria processed on this PC.",
       "licenses": "Notices and licenses for the open-source components used by velio. License texts are in English.",
       "resume": "Remember the last playback position of videos and audio and resume from there.",
@@ -1053,6 +1055,7 @@
       "folders": "Managed folders",
       "metadata": "Metadata fields",
       "ai": "External AI",
+      "people": "People",
       "aiLocal": "Local AI & search",
       "protection": "Protection",
       "data": "Data & backup",
@@ -1917,6 +1920,131 @@
         "auth": "Auth"
       },
       "authMode": { "subscription": "Subscription", "apiKey": "API key" }
+    }
+  },
+  "people": {
+    "section": "People",
+    "unnamed": "Unnamed",
+    "unnamedNumbered": "Unnamed #{{id}}",
+    "panel": {
+      "search": "Find by name",
+      "unassigned": "Unassigned faces",
+      "empty": "No people grouped yet. They will appear here once face processing finishes.",
+      "noMatch": "No matching people",
+      "error": "Couldn't load the people list",
+      "list": "People list",
+      "more": "Show more"
+    },
+    "picker": {
+      "search": "Find a person by name",
+      "list": "Person choices"
+    },
+    "row": {
+      "menu": "{{name}} menu",
+      "rename": "Set name",
+      "faces": "View faces",
+      "merge": "Merge with another person",
+      "delete": "Delete"
+    },
+    "filter": {
+      "label": "People",
+      "chips": "Selected people",
+      "remove": "Remove person filter: {{name}}",
+      "search": "Find people in filter",
+      "limit": "You can pick up to {{max}} people",
+      "dropped": "Removed {{count}} person filter(s) that no longer exist"
+    },
+    "detail": {
+      "title": "People",
+      "filter": "Show {{name}}",
+      "more": "+{{count}}",
+      "unassigned": "{{count}} unassigned face(s)"
+    },
+    "name": {
+      "label": "Name",
+      "save": "Save",
+      "title": "Set name",
+      "description": "Person names are stored only on this PC and are not added to the search index. Leave empty to clear the name."
+    },
+    "merge": {
+      "title": "Merge {{name}}",
+      "description": "The faces of this person move to the person you pick, and this person disappears. Original files are untouched.",
+      "pick": "Pick a person to merge into",
+      "confirm": "Merge into {{name}}",
+      "done": "Merged {{count}} face(s)"
+    },
+    "delete": {
+      "title": "Delete \"{{name}}\"?",
+      "titleUnnamed": "Delete this person?",
+      "description": "The person's information is removed. Its {{count}} face(s) return to unassigned and may be grouped again by automatic grouping. Original files are not affected.",
+      "confirm": "Delete",
+      "done": "Person deleted"
+    },
+    "faces": {
+      "title": "{{name}} · {{count}} faces",
+      "titleUnassigned": "Unassigned faces · {{count}}",
+      "description": "Select faces to split them into a new person, remove faces that are not this person, or move them to another person.",
+      "descriptionUnassigned": "These faces are not grouped into any person yet. Select them to group into a new person or assign to an existing one.",
+      "grid": "Face list",
+      "cell": "Face {{id}}",
+      "error": "Couldn't load the faces",
+      "empty": "No faces",
+      "selected": "{{count}} selected",
+      "split": "Split into new person",
+      "newPerson": "Group as new person",
+      "reject": "Not this person",
+      "assign": "Assign to person",
+      "move": "Move to another person",
+      "splitDone": "Split {{count}} face(s) into a new person",
+      "rejectDone": "Removed {{count}} face(s) from this person",
+      "moveDone": "Moved {{count}} face(s)"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "Face recognition",
+      "title": "Face recognition · People grouping",
+      "hint": "Processed only on this PC and never sent outside. Off by default.",
+      "models": "Face recognition models",
+      "progress": "Face processing progress",
+      "pause": "Pause",
+      "resume": "Resume",
+      "totals": "{{faces}} faces · {{persons}} people",
+      "skipped": "{{count}} skipped — offline or model missing; they are retried automatically when the condition clears.",
+      "failed": "{{count}} failed",
+      "retry": "Retry",
+      "retried": "Queued {{count}} failed item(s) again",
+      "groupTitle": "Auto-grouping",
+      "thresholdLabel": "Grouping threshold",
+      "thresholdLoose": "Loose",
+      "thresholdStrict": "Strict",
+      "thresholdHint": "A stricter threshold mixes fewer different people, but the same person may be split into several groups.",
+      "thresholdScope": "A changed threshold applies only to faces grouped from now on.",
+      "keptData": "Even while off, {{faces}} faces · {{persons}} people are kept. Turning it on again resumes processing."
+    },
+    "notice": {
+      "title": "Turn on face recognition?",
+      "description": "Finds faces in photos and groups the same person together.",
+      "local": "Face data is stored only on this PC and is never sent outside",
+      "others": "Faces of other people in your photos are processed too",
+      "delete": "You can delete everything at any time in Settings > People",
+      "model": "The face models (about {{size}}) are downloaded the first time you turn it on",
+      "enable": "Turn on"
+    },
+    "disable": {
+      "title": "Turn off face recognition?",
+      "description": "Stops pending face processing and hides the People menu and person filter. Face and person data you already have is kept.",
+      "deleteData": "Also delete people data",
+      "confirm": "Turn off"
+    },
+    "deleteAll": {
+      "title": "Delete all people data",
+      "hint": "Deletes face locations, face data and person names, and turns face recognition off. Original files are untouched; earlier backups may still contain them.",
+      "button": "Delete all",
+      "confirmTitle": "Delete all people data?",
+      "confirmBody": "Face locations, face data, person names and groups will be deleted and face recognition will be turned off. This cannot be undone. Original media is not affected, and backups made earlier may still contain face data.",
+      "confirm": "Delete all",
+      "done": "Deleted {{faces}} faces · {{persons}} people"
     }
   },
   "metadata": {
