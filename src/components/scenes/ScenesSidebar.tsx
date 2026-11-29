@@ -1,5 +1,6 @@
 import { Mic, ScanSearch } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -70,14 +71,16 @@ export function ScenesSidebar() {
               {t("scenes.source.speech")}
             </Label>
           </div>
-          <div className="flex items-center gap-2" title={t("scenes.source.visualSoon")}>
+          <div className="flex items-center gap-2">
             <Checkbox id="scene-source-visual" checked={false} disabled />
-            <Label htmlFor="scene-source-visual" className="font-normal opacity-60">
-              <ScanSearch aria-hidden="true" className="size-3.5 text-muted-foreground" />
+            <Label htmlFor="scene-source-visual" className="font-normal text-muted-foreground">
+              <ScanSearch aria-hidden="true" className="size-3.5" />
               {t("scenes.source.visual")}
             </Label>
+            <Badge variant="outline" className="rounded-sm">
+              {t("common.roadmap")}
+            </Badge>
           </div>
-          <p className="text-xs break-keep text-muted-foreground">{t("scenes.source.visualSoon")}</p>
         </div>
 
         <div className="mt-2 flex items-center justify-between px-2">

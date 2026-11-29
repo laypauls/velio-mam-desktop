@@ -16,6 +16,7 @@
     "loading": "Wird geladen...",
     "reload": "Neu laden",
     "comingSoon": "In Vorbereitung",
+    "roadmap": "Roadmap",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "close": "Schließen",
@@ -121,7 +122,6 @@
       "title": "Suchen in",
       "speech": "Gesprochenes (Untertitel)",
       "visual": "Bild (Szenen)",
-      "visualSoon": "Die Suche nach Bildinhalten folgt in einer späteren Stufe.",
       "badge": {
         "subtitle": "Sprache",
         "scene": "Bild",
@@ -149,7 +149,7 @@
       "speechTitle": "Gesprochenes",
       "speechDesc": "Durchsucht Videos und Audios mit Untertiteln (Spracherkennung) Satz für Satz.",
       "visualTitle": "Bild",
-      "visualDesc": "Die Suche nach Bildinhalten über ein Schlüsselbild pro Szene folgt in einer späteren Stufe."
+      "visualDesc": "Findet Szenen anhand dessen, was auf dem Bildschirm zu sehen ist."
     },
     "results": {
       "summary": "{{count}} Szenen · {{files}} Dateien",

@@ -102,6 +102,27 @@ describe("scene search screen switching", () => {
   })
 })
 
+describe("scene visual search roadmap label", () => {
+  it("T-ui-moment-19 [Business rule] the start card and the sidebar both mark visual search as a roadmap item (no 'later stage' wording), and its source checkbox stays disabled", async () => {
+    // Arrange
+    const { user } = await setup()
+    // Act
+    await user.click(sceneButton())
+    const page = await screen.findByTestId("scenes-page")
+    const sidebar = await screen.findByRole("navigation", { name: "장면 검색" })
+    // Assert: 시작 화면 "화면" 카드 + 사이드바 항목 모두 로드맵 표시
+    expect(screen.getAllByText("로드맵")).toHaveLength(2)
+    expect(within(sidebar).getByText("로드맵")).toBeInTheDocument()
+    expect(within(page).getByText("화면에 나온 모습으로 장면을 찾습니다.")).toBeInTheDocument()
+    // Assert: "이후 단계" 안내 문구는 어디에도 없다
+    expect(screen.queryByText(/이후 단계/)).toBeNull()
+    // Assert: 화면 (장면) 체크박스는 비활성(미선택), 말한 내용은 그대로
+    expect(within(sidebar).getByRole("checkbox", { name: "화면 (장면)" })).toBeDisabled()
+    expect(within(sidebar).getByRole("checkbox", { name: "화면 (장면)" })).not.toBeChecked()
+    expect(within(sidebar).getByRole("checkbox", { name: /말한 내용/ })).toBeChecked()
+  })
+})
+
 const ctrlShiftF = () => fireEvent.keyDown(document.body, { key: "F", code: "KeyF", ctrlKey: true, shiftKey: true })
 
 describe("Ctrl+Shift+F", () => {

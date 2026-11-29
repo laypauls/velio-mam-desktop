@@ -16,6 +16,7 @@
     "loading": "Cargando...",
     "reload": "Volver a cargar",
     "comingSoon": "Próximamente",
+    "roadmap": "Hoja de ruta",
     "cancel": "Cancelar",
     "save": "Guardar",
     "close": "Cerrar",
@@ -121,7 +122,6 @@
       "title": "Buscar en",
       "speech": "Lo que se dijo (subtítulos)",
       "visual": "Imagen (escenas)",
-      "visualSoon": "La búsqueda por contenido visual llegará en una fase posterior.",
       "badge": {
         "subtitle": "Habla",
         "scene": "Imagen",
@@ -149,7 +149,7 @@
       "speechTitle": "Lo que se dijo",
       "speechDesc": "Busca frase por frase en vídeos y audios que tienen subtítulos (reconocimiento de voz).",
       "visualTitle": "Imagen",
-      "visualDesc": "La búsqueda por el contenido de la imagen mediante un fotograma clave por escena llegará en una fase posterior."
+      "visualDesc": "Busca escenas por lo que aparece en pantalla."
     },
     "results": {
       "summary": "{{count}} escenas · {{files}} archivos",

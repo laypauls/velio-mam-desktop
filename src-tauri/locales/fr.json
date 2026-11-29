@@ -16,6 +16,7 @@
     "loading": "Chargement...",
     "reload": "Recharger",
     "comingSoon": "Bientôt disponible",
+    "roadmap": "Feuille de route",
     "cancel": "Annuler",
     "save": "Enregistrer",
     "close": "Fermer",
@@ -121,7 +122,6 @@
       "title": "Rechercher dans",
       "speech": "Ce qui a été dit (sous-titres)",
       "visual": "Image (scènes)",
-      "visualSoon": "La recherche par contenu visuel arrivera dans une étape ultérieure.",
       "badge": {
         "subtitle": "Parole",
         "scene": "Image",
@@ -149,7 +149,7 @@
       "speechTitle": "Ce qui a été dit",
       "speechDesc": "Recherche phrase par phrase dans les vidéos et audios qui ont des sous-titres (reconnaissance vocale).",
       "visualTitle": "Image",
-      "visualDesc": "La recherche par contenu à l’écran à partir d’une image clé par scène arrivera dans une étape ultérieure."
+      "visualDesc": "Trouve des scènes selon ce qui apparaît à l’écran."
     },
     "results": {
       "summary": "{{count}} scènes · {{files}} fichiers",

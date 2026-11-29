@@ -15,6 +15,7 @@
     "loading": "불러오는 중...",
     "reload": "다시 불러오기",
     "comingSoon": "준비 중입니다",
+    "roadmap": "로드맵",
     "cancel": "취소",
     "save": "저장",
     "close": "닫기",
@@ -120,7 +121,6 @@
       "title": "찾는 대상",
       "speech": "말한 내용 (자막)",
       "visual": "화면 (장면)",
-      "visualSoon": "화면 내용 검색은 이후 단계에서 제공됩니다.",
       "badge": {
         "subtitle": "말",
         "scene": "화면",
@@ -148,7 +148,7 @@
       "speechTitle": "말한 내용",
       "speechDesc": "자막(음성 인식)이 있는 동영상·음성에서 문장 단위로 찾습니다.",
       "visualTitle": "화면",
-      "visualDesc": "장면마다 대표 프레임으로 화면 내용을 찾는 기능은 이후 단계에서 제공됩니다."
+      "visualDesc": "화면에 나온 모습으로 장면을 찾습니다."
     },
     "results": {
       "summary": "장면 {{count}}개 · 파일 {{files}}개",

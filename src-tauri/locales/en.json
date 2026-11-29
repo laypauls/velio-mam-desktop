@@ -16,6 +16,7 @@
     "loading": "Loading...",
     "reload": "Reload",
     "comingSoon": "Coming soon",
+    "roadmap": "Roadmap",
     "cancel": "Cancel",
     "save": "Save",
     "close": "Close",
@@ -121,7 +122,6 @@
       "title": "Search in",
       "speech": "What was said (subtitles)",
       "visual": "Visuals (scenes)",
-      "visualSoon": "Searching visual content will come in a later stage.",
       "badge": {
         "subtitle": "Speech",
         "scene": "Visual",
@@ -149,7 +149,7 @@
       "speechTitle": "What was said",
       "speechDesc": "Searches sentence by sentence in videos and audio that have subtitles (speech recognition).",
       "visualTitle": "Visuals",
-      "visualDesc": "Finding scenes by their on-screen content using a key frame per scene will come in a later stage."
+      "visualDesc": "Finds scenes by what appears on screen."
     },
     "results": {
       "summary": "{{count}} scenes · {{files}} files",

@@ -1,5 +1,6 @@
 import { Mic, ScanSearch } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useSceneRecent } from "@/hooks/useSceneRecent"
 import { useScenesStore } from "@/stores/scenes"
@@ -37,10 +38,13 @@ export function SceneStart() {
           </h3>
           <p className="mt-1 text-xs break-keep text-muted-foreground">{t("scenes.start.speechDesc")}</p>
         </section>
-        <section className="rounded-lg border border-border p-3 opacity-70">
-          <h3 className="flex items-center gap-1.5 text-sm font-medium">
+        <section className="rounded-lg border border-dashed border-border p-3">
+          <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
             <ScanSearch aria-hidden="true" className="size-4" />
             {t("scenes.start.visualTitle")}
+            <Badge variant="outline" className="rounded-sm">
+              {t("common.roadmap")}
+            </Badge>
           </h3>
           <p className="mt-1 text-xs break-keep text-muted-foreground">{t("scenes.start.visualDesc")}</p>
         </section>

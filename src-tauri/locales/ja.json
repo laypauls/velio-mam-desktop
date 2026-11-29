@@ -16,6 +16,7 @@
     "loading": "読み込み中...",
     "reload": "再読み込み",
     "comingSoon": "準備中です",
+    "roadmap": "ロードマップ",
     "cancel": "キャンセル",
     "save": "保存",
     "close": "閉じる",
@@ -121,7 +122,6 @@
       "title": "検索対象",
       "speech": "話した内容(字幕)",
       "visual": "画面(シーン)",
-      "visualSoon": "画面内容の検索は後の段階で提供されます。",
       "badge": {
         "subtitle": "音声",
         "scene": "画面",
@@ -149,7 +149,7 @@
       "speechTitle": "話した内容",
       "speechDesc": "字幕(音声認識)のある動画・音声を文単位で検索します。",
       "visualTitle": "画面",
-      "visualDesc": "シーンごとの代表フレームで画面内容を探す機能は後の段階で提供されます。"
+      "visualDesc": "画面に映った内容でシーンを探します。"
     },
     "results": {
       "summary": "シーン {{count}} 件・ファイル {{files}} 件",
