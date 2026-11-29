@@ -94,8 +94,100 @@
       "collections": "Collections",
       "people": "Personnes"
     },
+    "scenes": "Recherche de scènes",
     "settings": "Paramètres",
     "currentView": "Vue actuelle"
+  },
+  "scenes": {
+    "title": "Recherche de scènes",
+    "badge": "Scènes",
+    "searchLabel": "Recherche de scènes",
+    "placeholder": "Rechercher des scènes par ce qui a été dit",
+    "notReady": "L’index des scènes se prépare. Nouvelle tentative automatique dans un instant.",
+    "degraded": "Seul ce qui a été dit (sous-titres) a été recherché, sans le canal visuel.",
+    "shortcutHint": "Appuyez sur Ctrl+Maj+F n’importe où pour ouvrir la recherche de scènes.",
+    "scope": {
+      "title": "Portée",
+      "all": "Toutes les vidéos et tous les audios",
+      "video": "Vidéos uniquement",
+      "audio": "Audio uniquement"
+    },
+    "folders": {
+      "title": "Dossiers gérés",
+      "all": "Aucun dossier géré.",
+      "offline": "Hors ligne"
+    },
+    "source": {
+      "title": "Rechercher dans",
+      "speech": "Ce qui a été dit (sous-titres)",
+      "visual": "Image (scènes)",
+      "visualSoon": "La recherche par contenu visuel arrivera dans une étape ultérieure.",
+      "badge": {
+        "subtitle": "Parole",
+        "scene": "Image",
+        "approx": "Image · approx."
+      }
+    },
+    "recent": {
+      "title": "Recherches de scènes récentes",
+      "clear": "Effacer",
+      "empty": "Aucune recherche récente."
+    },
+    "coverage": {
+      "title": "Couverture de recherche",
+      "value": "{{subtitled}} sur {{total}} ont des sous-titres · {{missing}} sans sous-titres ne peuvent pas être trouvés.",
+      "generate": "Générer les sous-titres manquants",
+      "confirmScope": "S’applique à toutes les vidéos et tous les audios de la bibliothèque entière sans sous-titres, pas seulement à la portée ou aux filtres actuels. Le nombre ci-dessus peut différer."
+    },
+    "start": {
+      "title": "Trouver des scènes dans les vidéos et l’audio",
+      "desc": "Trouvez une scène d’après ce qui a été dit et lisez-la à partir de cet instant.",
+      "example1": "réduction du budget",
+      "example2": "conclusion de la réunion",
+      "example3": "démonstration du produit",
+      "example4": "plan du prochain trimestre",
+      "speechTitle": "Ce qui a été dit",
+      "speechDesc": "Recherche phrase par phrase dans les vidéos et audios qui ont des sous-titres (reconnaissance vocale).",
+      "visualTitle": "Image",
+      "visualDesc": "La recherche par contenu à l’écran à partir d’une image clé par scène arrivera dans une étape ultérieure."
+    },
+    "results": {
+      "summary": "{{count}} scènes · {{files}} fichiers",
+      "capped": "Seuls les 1 000 premiers sont affichés",
+      "loadMore": "Charger plus"
+    },
+    "sort": {
+      "label": "Tri",
+      "relevance": "Pertinence",
+      "fileName": "Nom du fichier",
+      "capturedAt": "Capture récente"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} scènes",
+      "positions": "{{count}} correspondances dans ce fichier",
+      "more": "Afficher {{count}} scènes de plus",
+      "less": "Réduire"
+    },
+    "row": {
+      "seek": "Lire à partir de {{time}}",
+      "audio": "Fichier audio"
+    },
+    "empty": {
+      "title": "Aucune scène correspondante",
+      "coverage": "‘{{query}}’ a été recherché dans {{subtitled}} fichiers avec sous-titres. {{missing}} vidéos et audios sans sous-titres ne sont pas recherchés.",
+      "searchLibrary": "Rechercher des fichiers dans la bibliothèque"
+    },
+    "preview": {
+      "empty": "Sélectionnez une scène pour la voir ici.",
+      "openInLibrary": "Afficher dans la bibliothèque",
+      "fullscreen": "Plein écran",
+      "addToCollection": "Ajouter à la collection"
+    },
+    "filter": {
+      "momentLength": "Durée de la scène",
+      "momentMin": "Durée minimale de la scène (secondes)",
+      "momentMax": "Durée maximale de la scène (secondes)"
+    }
   },
   "window": {
     "controls": "Commandes de la fenêtre",
@@ -1696,6 +1788,28 @@
       "seek": "{{time}} {{text}}",
       "showAll": "Tout afficher (segments : {{count}})",
       "more": "Afficher plus",
+      "panel": {
+        "title": "Panneau des sous-titres",
+        "open": "Ouvrir le panneau des sous-titres",
+        "close": "Fermer",
+        "find": "Rechercher dans les sous-titres",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Correspondance précédente",
+        "next": "Correspondance suivante",
+        "noMatch": "Aucun résultat",
+        "followCurrent": "Aller à la position actuelle"
+      },
+      "export": {
+        "button": "Exporter",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "Sous-titres {{format}}",
+        "done": "Sous-titres enregistrés.",
+        "doneManaged": "Sous-titres enregistrés. Ils seront affichés comme fichier de sous-titres dès la prochaine analyse.",
+        "failed": "Impossible d’enregistrer les sous-titres. Un fichier du même nom existe déjà ou le nom n’est pas valide. Choisissez un autre nom ou emplacement.",
+        "existsManaged": "Un fichier du même nom existe déjà dans le dossier géré. Enregistrez-le sous un autre nom.",
+        "inAppData": "Impossible d’enregistrer dans le dossier de données de l’application (MAMData ou sauvegardes). Choisissez un autre emplacement."
+      },
       "generate": "Générer les sous-titres",
       "regenerate": "Régénérer",
       "regenerateTitle": "Régénérer les sous-titres ?",

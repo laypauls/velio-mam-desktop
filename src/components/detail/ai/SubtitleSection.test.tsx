@@ -90,3 +90,27 @@ describe("SubtitleSection 생성 버튼", () => {
     expect(analyze).not.toHaveBeenCalled()
   })
 })
+
+describe("SubtitleSection 자막 패널", () => {
+  it("T-ui-subpanel-06 [Happy] '전체 보기' opens the subtitle panel (find + export) and '닫기' returns to the 3-line preview", async () => {
+    // Arrange
+    const long: Subtitle = { ...subtitle, segments: Array.from({ length: 5 }, (_, i) => ({ startMs: i * 1000, endMs: i * 1000 + 900, text: `문장 ${i}` })) }
+    const { user } = setup(long)
+    expect(screen.queryByRole("region", { name: "자막 패널" })).toBeNull()
+    expect(screen.getByRole("button", { name: "내보내기" })).toBeInTheDocument()
+    // Act
+    await user.click(screen.getByRole("button", { name: "전체 보기 (5구간)" }))
+    // Assert
+    expect(await screen.findByRole("region", { name: "자막 패널" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "닫기" }))
+    expect(screen.queryByRole("region", { name: "자막 패널" })).toBeNull()
+    expect(screen.getByRole("button", { name: "전체 보기 (5구간)" })).toBeInTheDocument()
+  })
+
+  it("T-ui-subpanel-06b [Boundary] three or fewer segments have no '전체 보기'", () => {
+    // Arrange + Act
+    setup({ ...subtitle, segments: [subtitle.segments[0]] })
+    // Assert
+    expect(screen.queryByRole("button", { name: /전체 보기/ })).toBeNull()
+  })
+})

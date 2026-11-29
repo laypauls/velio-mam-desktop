@@ -10,6 +10,8 @@ import { useUpdateStore } from "./update"
 import { useViewerNavStore } from "./viewerNav"
 import { usePersonLabels } from "./personLabels"
 import { useViewStore } from "./view"
+import { useScenesStore } from "./scenes"
+import { usePlayerClockStore } from "./playerClock"
 
 export { useActionsStore } from "./actions"
 export { useAiStore } from "./ai"
@@ -36,6 +38,8 @@ export { useSelectionStore } from "./selection"
 export { usePlayerVolumeStore } from "./playerVolume"
 export { useSubtitleStore } from "./subtitle"
 export { useViewStore } from "./view"
+export { useScenesStore } from "./scenes"
+export { usePlayerClockStore } from "./playerClock"
 export { usePersonLabels } from "./personLabels"
 export { useViewerNavStore } from "./viewerNav"
 export type { GalleryStepper } from "./viewerNav"
@@ -54,4 +58,6 @@ export function resetAllStores(): void {
   usePlayerVolumeStore.setState(usePlayerVolumeStore.getInitialState(), true)
   useViewerNavStore.setState(useViewerNavStore.getInitialState(), true)
   usePersonLabels.setState(usePersonLabels.getInitialState(), true)
+  useScenesStore.setState(useScenesStore.getInitialState(), true)
+  usePlayerClockStore.setState(usePlayerClockStore.getInitialState(), true)
 }

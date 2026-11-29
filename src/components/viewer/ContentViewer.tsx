@@ -135,5 +135,7 @@ export function ContentViewer() {
   const previewId = useViewStore((s) => s.previewId)
   // 필름스트립 모드에서는 보기가 갤러리 자리(FilmstripView)에 그려진다 — 분할 패널은 없다
   const filmstrip = useViewStore((s) => s.viewMode === "filmstrip")
-  return previewId === null || filmstrip ? null : <ViewerPane assetId={previewId} />
+  // 장면 검색 화면에서는 그쪽 미리보기(ScenePreview)가 플레이어를 그린다 — 가려 둔 라이브러리 층에서 두 번째 플레이어를 만들지 않는다
+  const scenes = useViewStore((s) => s.screen === "scenes")
+  return previewId === null || filmstrip || scenes ? null : <ViewerPane assetId={previewId} />
 }

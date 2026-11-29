@@ -394,6 +394,7 @@ mod tests {
                 "sceneCutsVisible",
                 "sceneDetectAuto",
                 "sceneDetectSensitivity",
+                "sceneRecentSearches",
                 "sidebarRatingMenu",
                 "similarMaxResults",
                 "similarMinSimilarity",

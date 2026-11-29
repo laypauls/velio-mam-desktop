@@ -29,6 +29,9 @@ fn world() -> World {
     fs::write(paths.db(), b"sqlite").unwrap();
     fs::write(paths.database_dir().join("mam.sqlite-wal"), b"wal").unwrap();
     fs::write(paths.tantivy().join("seg"), b"idx").unwrap();
+    // 장면 검색 구간 색인(`indexes/segments`)도 데이터 초기화에 함께 지워져야 한다 (파생 데이터)
+    fs::create_dir_all(paths.segments()).unwrap();
+    fs::write(paths.segments().join("seg"), b"seg").unwrap();
     fs::write(paths.vectors_visual().join("v.bin"), b"vec").unwrap();
     fs::write(paths.thumbnails().join("t.webp"), b"thumb").unwrap();
     fs::write(paths.models().join("stt").join("m.bin"), b"model").unwrap();
@@ -86,6 +89,7 @@ fn t_prot_10_reset_wipes_db_indexes_cache_but_never_backups_or_originals() {
     assert_eq!(report.removed, plan.delete);
     assert!(is_empty(&w.paths.database_dir()));
     assert!(is_empty(&w.paths.tantivy()));
+    assert!(!w.paths.segments().join("seg").exists());
     assert!(is_empty(&w.paths.vectors_visual()));
     assert!(is_empty(&w.paths.thumbnails()));
     assert!(!marker_path(&w.paths).exists());

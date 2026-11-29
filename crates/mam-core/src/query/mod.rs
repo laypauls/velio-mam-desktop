@@ -5,6 +5,7 @@
 
 mod collection_order;
 mod hydrate;
+mod moment_types;
 mod types;
 mod user_field_filter;
 
@@ -17,6 +18,7 @@ pub use hydrate::{
     MAX_DUPLICATES, NEWER_SQL, PAGE_SQL, PREVIOUS_SQL, RELATED_SQL, asset_detail, hydrate_page,
 };
 pub(crate) use hydrate::{availability_of, file_name_of, media_kind_of};
+pub use moment_types::*;
 pub use types::*;
 pub use user_field_filter::{MAX_USER_FIELD_FILTERS, UserFieldFilter, validate_user_field_filters};
 

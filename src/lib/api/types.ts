@@ -1,6 +1,7 @@
 import type { MamApi, ThumbSize } from "@/lib/ipc-contract"
 import type { AnalysisChange } from "@/lib/ipc-contract-ai"
 import type { FacesApi } from "@/lib/ipc-contract-faces"
+import type { MomentsApi } from "@/lib/ipc-contract-moments"
 
 /** 커스텀 프로토콜 URL 빌더 — 썸네일(`mamthumb`)·원본 재생(`mammedia`)·얼굴 조각(`mamthumb` 의 `face-<faceId>`). */
 export interface MediaUrls {
@@ -16,4 +17,4 @@ export interface AnalysisEvents {
 }
 
 /** 화면이 쓰는 API 묶음 (코어 command + URL 헬퍼 + 분석 이벤트 + 얼굴 인식). */
-export type UiApi = MamApi & MediaUrls & AnalysisEvents & FacesApi
+export type UiApi = MamApi & MediaUrls & AnalysisEvents & FacesApi & MomentsApi

@@ -21,7 +21,7 @@ mod vtt;
 mod write;
 
 pub use lang::normalize_language;
-pub use write::to_srt;
+pub use write::{to_srt, to_vtt};
 
 /// 자막 파일 크기 상한 — 초과 시 제외
 pub const MAX_SUBTITLE_BYTES: u64 = 16 * 1024 * 1024;

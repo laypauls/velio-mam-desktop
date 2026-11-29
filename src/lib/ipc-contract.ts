@@ -304,6 +304,8 @@ export interface Settings {
   subtitleVisible: boolean
   /** 생성된 자막(음성 인식 결과)을 플레이어에 표시 (기본 true) */
   generatedSubtitleVisible: boolean
+  /** 장면 검색 최근 검색어 — 최신순, 최대 8개, 기본 [] */
+  sceneRecentSearches: string[]
   /** 자막 기본 언어 (기본 "ko", null = 자막 끄고 시작) */
   subtitleDefaultLanguage: SubtitleLanguage | null
   /** 탐색 바에 장면전환점 표시 (기본 true) */

@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react"
+import { ScanSearch, Settings } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import symbol from "@/assets/velio-symbol.svg"
 import { useSettings } from "@/hooks/useSettings"
@@ -28,14 +28,25 @@ export function NavRail() {
   const settingsOpen = useProtectStore((s) => s.settingsOpen)
   const openSettings = useProtectStore((s) => s.openSettings)
   const closeSettings = useProtectStore((s) => s.closeSettings)
+  const screen = useViewStore((s) => s.screen)
+  const setScreen = useViewStore((s) => s.setScreen)
 
   const section = effectiveSection(tab, ratingMenu, facesEnabled)
   const viewOwner = viewSection(view)
+  const scenesActive = screen === "scenes" && !settingsOpen
   const onSection = (id: SidebarTab) => {
-    if (settingsOpen) {
+    // 장면 화면·설정에서 섹션을 누르면 라이브러리로 돌아가 그 섹션을 연다
+    if (settingsOpen || screen === "scenes") {
       closeSettings()
+      setScreen("library")
       showSection(id)
     } else selectSection(id)
+  }
+  const onScenes = () => {
+    if (settingsOpen) {
+      closeSettings()
+      setScreen("scenes")
+    } else setScreen(screen === "scenes" ? "library" : "scenes")
   }
 
   return (
@@ -46,7 +57,7 @@ export function NavRail() {
         </RailButton>
       </div>
       {RAIL_SECTIONS.filter((s) => (s.id !== "rating" || ratingMenu === true) && (s.id !== "people" || facesEnabled === true)).map(({ id, icon }) => {
-        const active = !settingsOpen && id === section
+        const active = !settingsOpen && screen === "library" && id === section
         const hasView = id === viewOwner || (id === "tags" && tagsActive) || (id === "people" && peopleActive)
         return (
           <RailButton
@@ -61,6 +72,8 @@ export function NavRail() {
           />
         )
       })}
+      <hr className="my-1 w-7 border-sidebar-border" />
+      <RailButton icon={ScanSearch} label={t("rail.scenes")} active={scenesActive} aria-pressed={scenesActive} onClick={onScenes} />
       <div className="flex-1" />
       <hr className="my-1 w-7 border-sidebar-border" />
       <RailButton

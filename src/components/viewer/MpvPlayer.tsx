@@ -27,6 +27,7 @@ import { useRenderActive } from "./useRenderActive"
 import { useSceneController } from "./useSceneController"
 import { MpvGeneratedSubtitle } from "./GeneratedSubtitleOverlay"
 import { useGeneratedSubtitle } from "./useGeneratedSubtitle"
+import { usePublishMpvClock } from "./usePublishClock"
 import { useSubtitles, type SubtitleUi } from "./useSubtitles"
 import { useSystemVolume } from "./useSystemVolume"
 import { useToggleFullscreen } from "./useToggleFullscreen"
@@ -86,6 +87,7 @@ export function MpvPlayer({ asset, name }: { asset: AssetDetail; name: string })
   const feedback = usePlayFeedback()
   const playingStepSec = usePlayingStepSec()
   const { state } = base
+  usePublishMpvClock(asset.assetId, state.currentTime * 1000, !state.paused, state.rate)
   const controls: ControlsBinding = {
     ...base,
     onTogglePlay: () => {

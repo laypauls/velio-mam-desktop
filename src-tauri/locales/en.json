@@ -94,8 +94,100 @@
       "collections": "Collections",
       "people": "People"
     },
+    "scenes": "Scene search",
     "settings": "Settings",
     "currentView": "Current view"
+  },
+  "scenes": {
+    "title": "Scene search",
+    "badge": "Scenes",
+    "searchLabel": "Scene search",
+    "placeholder": "Search scenes by what was said",
+    "notReady": "The scene search index is getting ready. Retrying automatically in a moment.",
+    "degraded": "Searched what was said (subtitles) only, without the visual channel.",
+    "shortcutHint": "Press Ctrl+Shift+F anywhere to open scene search.",
+    "scope": {
+      "title": "Scope",
+      "all": "All videos and audio",
+      "video": "Videos only",
+      "audio": "Audio only"
+    },
+    "folders": {
+      "title": "Managed folders",
+      "all": "No managed folders.",
+      "offline": "Offline"
+    },
+    "source": {
+      "title": "Search in",
+      "speech": "What was said (subtitles)",
+      "visual": "Visuals (scenes)",
+      "visualSoon": "Searching visual content will come in a later stage.",
+      "badge": {
+        "subtitle": "Speech",
+        "scene": "Visual",
+        "approx": "Visual · approx."
+      }
+    },
+    "recent": {
+      "title": "Recent scene searches",
+      "clear": "Clear",
+      "empty": "No recent searches."
+    },
+    "coverage": {
+      "title": "Searchable coverage",
+      "value": "{{subtitled}} of {{total}} have subtitles · {{missing}} without subtitles can't be found.",
+      "generate": "Generate missing subtitles",
+      "confirmScope": "This applies to all videos and audio in the whole library that have no subtitles, not just the current scope or filters. The number above may differ."
+    },
+    "start": {
+      "title": "Find scenes in videos and audio",
+      "desc": "Find a scene by what was said and play right from that moment.",
+      "example1": "budget cuts",
+      "example2": "meeting conclusion",
+      "example3": "product demo",
+      "example4": "next quarter plan",
+      "speechTitle": "What was said",
+      "speechDesc": "Searches sentence by sentence in videos and audio that have subtitles (speech recognition).",
+      "visualTitle": "Visuals",
+      "visualDesc": "Finding scenes by their on-screen content using a key frame per scene will come in a later stage."
+    },
+    "results": {
+      "summary": "{{count}} scenes · {{files}} files",
+      "capped": "Showing the top 1,000 only",
+      "loadMore": "Load more"
+    },
+    "sort": {
+      "label": "Sort",
+      "relevance": "Relevance",
+      "fileName": "File name",
+      "capturedAt": "Recently captured"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} scenes",
+      "positions": "{{count}} matches in this file",
+      "more": "Show {{count}} more scenes",
+      "less": "Collapse"
+    },
+    "row": {
+      "seek": "Play from {{time}}",
+      "audio": "Audio file"
+    },
+    "empty": {
+      "title": "No matching scenes",
+      "coverage": "Looked for ‘{{query}}’ in {{subtitled}} files with subtitles. {{missing}} videos and audio files without subtitles are not searched.",
+      "searchLibrary": "Search files in the library"
+    },
+    "preview": {
+      "empty": "Select a scene to preview it here.",
+      "openInLibrary": "Show in library",
+      "fullscreen": "Full screen",
+      "addToCollection": "Add to collection"
+    },
+    "filter": {
+      "momentLength": "Scene length",
+      "momentMin": "Minimum scene length (seconds)",
+      "momentMax": "Maximum scene length (seconds)"
+    }
   },
   "window": {
     "controls": "Window controls",
@@ -1696,6 +1788,28 @@
       "seek": "{{time}} {{text}}",
       "showAll": "Show all (segments: {{count}})",
       "more": "Show more",
+      "panel": {
+        "title": "Subtitle panel",
+        "open": "Open subtitle panel",
+        "close": "Close",
+        "find": "Find in subtitles",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Previous match",
+        "next": "Next match",
+        "noMatch": "No results",
+        "followCurrent": "Jump to current"
+      },
+      "export": {
+        "button": "Export",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}} subtitles",
+        "done": "Subtitles saved.",
+        "doneManaged": "Subtitles saved. They will be shown as a subtitle file from the next scan.",
+        "failed": "Couldn't save the subtitles. A file with the same name already exists or the name is invalid. Choose another name or location.",
+        "existsManaged": "A file with the same name already exists in the managed folder. Save it under another name.",
+        "inAppData": "Can't save inside the app data folder (MAMData or backups). Choose another location."
+      },
       "generate": "Generate subtitles",
       "regenerate": "Regenerate",
       "regenerateTitle": "Regenerate subtitles?",

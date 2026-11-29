@@ -12,6 +12,7 @@ import type { MockCtx, MockOptions } from "./mock-ctx"
 import { createMockAi } from "./mock-ai"
 import { generateDb, toSummary, touch, type MockDb, type Rec } from "./mock-data"
 import { createMockFaces } from "./mock-faces"
+import { createMockMoments } from "./mock-moments"
 import { createMockOps, folderViewOf } from "./mock-ops"
 import { createMockRemote } from "./mock-remote"
 import { createMockWatch } from "./mock-watch"
@@ -84,6 +85,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     collectionPlayRangesOnly: false,
     subtitleVisible: true,
     generatedSubtitleVisible: true,
+    sceneRecentSearches: [],
     subtitleDefaultLanguage: "ko",
     sceneCutsVisible: true,
     sceneDetectAuto: false,
@@ -165,6 +167,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     ...users,
     ...ops,
     ...faces,
+    ...createMockMoments(ctx),
     ...createMockWatch(ctx, folderViewOf(ctx), remote),
     ...remote,
     ...createMockReuse(ctx),
@@ -240,6 +243,12 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       }
       for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "generatedSubtitleVisible", "sceneCutsVisible", "sceneDetectAuto", "resumeEnabled"] as const) {
         if (rest[k] !== undefined && typeof rest[k] !== "boolean") throw cmdError("invalid_input", k + " must be a boolean")
+      }
+      if (rest.sceneRecentSearches !== undefined) {
+        const r = rest.sceneRecentSearches as unknown
+        if (!Array.isArray(r) || r.length > 8 || r.some((q) => typeof q !== "string" || q.trim() === "" || [...q.trim()].length > 500 || q.includes(String.fromCharCode(0)))) {
+          throw cmdError("invalid_input", "sceneRecentSearches must be up to 8 trimmed non-empty strings (<= 500 chars, no NUL)")
+        }
       }
       if (rest.resumeMinDurationSec !== undefined && !(RESUME_MIN_DURATION_CHOICES as readonly number[]).includes(rest.resumeMinDurationSec)) {
         throw cmdError("invalid_input", "resumeMinDurationSec must be one of 0|60|180|300|600")

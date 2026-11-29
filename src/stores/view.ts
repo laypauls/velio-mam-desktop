@@ -28,7 +28,22 @@ export type DetailTab = "info" | "ai" | "similar"
 /** 왼쪽 레일 섹션 — 저장은 `useLayoutPersistence` 가 설정 `layout.sidebarSection` 으로 보낸다 */
 export type SidebarTab = SidebarSection
 
+/** 최상위 화면 — 설정(`settingsOpen`)은 이 위에 겹친다. 시작은 항상 라이브러리(저장 안 함) */
+export type AppScreen = "library" | "scenes"
+/** 장면 검색 미리보기에서 강조할 구간 — `PlayerTrack` 이 `assetId` 가 같을 때만 그린다 */
+export interface PreviewMark {
+  assetId: number
+  startMs: number
+  endMs: number
+}
+
 interface ViewState {
+  screen: AppScreen
+  /** 장면 검색에서 고른 구간 — 화면 전환·보기 영역 닫기에서 null */
+  previewMark: PreviewMark | null
+  /** 화면 전환 — 열려 있던 큰 보기(플레이어)는 닫는다(라이브러리 층이 마운트돼 있어 플레이어가 둘이 되지 않게) */
+  setScreen: (screen: AppScreen) => void
+  setPreviewMark: (mark: PreviewMark | null) => void
   viewMode: ViewMode
   /** 필름스트립에서 돌아갈 직전 격자/목록 모드 — 필름스트립이 아닐 때는 `viewMode` 와 같다 */
   prevViewMode: GalleryLayoutMode
@@ -107,6 +122,15 @@ export function selectPanelVisible(s: Pick<ViewState, "sidebarOpen" | "panelAuto
 }
 
 export const useViewStore = create<ViewState>()((set) => ({
+  screen: "library",
+  previewMark: null,
+  setScreen: (screen) =>
+    set((s) =>
+      s.screen === screen
+        ? s
+        : { screen, previewId: null, seekMs: null, fullscreen: false, previewMark: null, ...(s.viewMode === "filmstrip" ? { viewMode: s.prevViewMode } : {}) }
+    ),
+  setPreviewMark: (previewMark) => set({ previewMark }),
   viewMode: "grid",
   prevViewMode: "grid",
   filmstripHeight: FILMSTRIP_DEFAULT_HEIGHT,
@@ -182,7 +206,7 @@ export const useViewStore = create<ViewState>()((set) => ({
   seekPreview: (previewId, seekMs) => set((s) => ({ previewId, seekMs, seekTick: s.seekTick + 1 })),
   // 필름스트립에서는 보기가 곧 모드라 닫기(Esc·Q·✕)가 직전 격자/목록으로 돌아간다
   closePreview: () =>
-    set((s) => ({ previewId: null, seekMs: null, fullscreen: false, ...(s.viewMode === "filmstrip" ? { viewMode: s.prevViewMode } : {}) })),
+    set((s) => ({ previewId: null, seekMs: null, fullscreen: false, previewMark: null, ...(s.viewMode === "filmstrip" ? { viewMode: s.prevViewMode } : {}) })),
   // 열린 보기 영역이 없으면 전체화면으로 만들 수 없다
   setFullscreen: (fullscreen) => set((s) => (s.fullscreen === fullscreen || (fullscreen && s.previewId === null) ? s : { fullscreen })),
 }))

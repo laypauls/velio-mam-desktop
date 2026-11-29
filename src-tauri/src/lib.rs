@@ -17,6 +17,8 @@ mod locale;
 mod logging;
 mod metadata_commands;
 mod metadata_types;
+mod moment_commands;
+mod moment_merge;
 mod native;
 mod pick_save;
 mod play_range_commands;
@@ -40,6 +42,7 @@ mod scene_commands;
 mod search_collection_order;
 mod search_commands;
 mod search_hybrid;
+mod search_moments;
 mod search_service;
 mod search_user_fields;
 mod session_end;
@@ -48,6 +51,7 @@ mod startup;
 mod storage_commands;
 mod storage_open;
 mod subtitle_commands;
+mod subtitle_export;
 mod system_volume;
 mod tray;
 mod update;
@@ -688,6 +692,9 @@ pub fn run() {
             search_commands::list_recent_searches,
             search_commands::record_recent_search,
             search_commands::clear_recent_searches,
+            moment_commands::search_moments,
+            moment_commands::moment_coverage,
+            moment_commands::export_subtitle,
             faces_commands::faces_get_status,
             faces_commands::faces_set_enabled,
             faces_commands::faces_set_group_threshold,

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { useViewStore } from "@/stores/view"
 import { OPEN_LAYER, isEditableTarget } from "@/lib/openLayer"
 import { playRangeKeyAction } from "./playRangeKeys"
 import { playbackKeyAction, playerKeyAction, runPlayerAction, type PlayerKeyActions } from "./playerKeys"
@@ -6,6 +7,8 @@ import { sceneKeyAction } from "./sceneKeys"
 
 /** 이 요소 안의 화살표는 그 요소가 쓴다 (슬라이더, 셀렉트) — 에디터블은 isEditableTarget 이 거른다 */
 const OWN_KEYS = '[role="slider"], [role="combobox"]'
+/** 이 요소 안의 ↑↓ 는 그 요소가 쓴다 (장면 검색 결과 목록) */
+const OWN_ARROWS = "[data-own-arrows]"
 /** 플레이어 컨트롤 바(MediaControls 루트) — 이 안의 슬라이더·셀렉트에 포커스가 있어도 플레이어 단축키가 우선한다 (드래그 뒤 Space 가 죽지 않게) */
 const PLAYER_CONTROLS = "[data-player-controls]"
 
@@ -33,6 +36,10 @@ export function usePlayerKeys(actions: PlayerKeyActions) {
       // Delete 는 갤러리 등 다른 곳에서도 쓸 수 있는 키 — 선택된 구간이 있을 때만 가져간다
       if (rangeAction?.type === "deleteSelected" && !a.ranges?.hasSelection) return
       const target = e.target instanceof HTMLElement ? e.target : null
+      // 자체 ↑↓ 를 쓰는 목록(장면 검색 결과 listbox)에서는 수정자 없는 ↑↓ 만 양보한다 — Space·←→ 와 Shift/Ctrl/Alt+↑↓(시스템 음량 등)는 계속 플레이어가 쓰고,
+      // 전체화면에서는 숨은 목록에 포커스가 남아 있어도 ↑↓ 는 음량이다
+      const plain = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey
+      if ((e.key === "ArrowUp" || e.key === "ArrowDown") && plain && !useViewStore.getState().fullscreen && target?.closest(OWN_ARROWS)) return
       const ownKeys = target?.closest(OWN_KEYS) && !target.closest(PLAYER_CONTROLS)
       if (isEditableTarget(e.target) || ownKeys || document.querySelector(OPEN_LAYER)) return
       e.preventDefault()

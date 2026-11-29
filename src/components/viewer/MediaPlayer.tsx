@@ -25,6 +25,7 @@ import { useRangePlayback } from "./useRangePlayback"
 import { useSceneController } from "./useSceneController"
 import { HtmlGeneratedSubtitle } from "./GeneratedSubtitleOverlay"
 import { useGeneratedSubtitle } from "./useGeneratedSubtitle"
+import { usePublishHtmlClock } from "./usePublishClock"
 import { useSubtitles, type SubtitleUi } from "./useSubtitles"
 import { useSystemVolume } from "./useSystemVolume"
 import { useToggleFullscreen } from "./useToggleFullscreen"
@@ -37,6 +38,7 @@ import { clampTime, stepFrame } from "./viewerMath"
 export function MediaPlayer({ asset, name }: { asset: AssetDetail; name: string }) {
   const api = useApi()
   const [el, setEl] = useState<HTMLMediaElement | null>(null)
+  usePublishHtmlClock(asset.assetId, el)
   const seekRef = usePreviewSeek()
   const mediaRef = useCallback(
     (node: HTMLMediaElement | null) => {

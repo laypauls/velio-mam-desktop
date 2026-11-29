@@ -175,7 +175,7 @@ describe("AiTab 결과·버튼", () => {
     expect(screen.getByRole("heading", { name: "요약" })).toBeInTheDocument()
   })
 
-  it("T-ui-ai-state-10 [Boundary] subtitle shows 3 segments first, '전체 보기' expands to the paged list (50), then 더 보기", async () => {
+  it("T-ui-ai-state-10 [Boundary] subtitle shows 3 segments first, '전체 보기' opens the subtitle panel", async () => {
     // Arrange
     setup({ analysis: analysis(), transcript: transcript(120), status: [st("stt", "done")] }, "video")
     const user = userEvent.setup()
@@ -184,12 +184,9 @@ describe("AiTab 결과·버튼", () => {
     expect(within(list).getAllByRole("button")).toHaveLength(3)
     // Act 1
     await user.click(screen.getByRole("button", { name: "전체 보기 (120구간)" }))
-    // Assert 1
-    expect(within(list).getAllByRole("button")).toHaveLength(50)
-    // Act 2
-    await user.click(screen.getByRole("button", { name: "더 보기" }))
-    // Assert 2
-    expect(within(list).getAllByRole("button")).toHaveLength(100)
+    // Assert 1: 3줄 미리보기 대신 자막 패널(전체 문장 · 찾기 · 내보내기)이 열린다
+    expect(await screen.findByRole("region", { name: "자막 패널" })).toBeInTheDocument()
+    expect(screen.getByRole("searchbox", { name: "자막에서 찾기" })).toBeInTheDocument()
   })
 
   it("T-ui-ai-state-11 [Boundary] subtitle with 3 or fewer segments has no 전체 보기 button", async () => {

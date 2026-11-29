@@ -217,6 +217,8 @@ export interface Settings {
   subtitleVisible: boolean
   /** 기본 true */
   generatedSubtitleVisible: boolean
+  /** 기본 [] (장면 검색 최근 검색어, 최신순 최대 8개) */
+  sceneRecentSearches: string[]
   /** 기본 "ko", null = 자막 끄고 시작 */
   subtitleDefaultLanguage: SubtitleLanguage | null
   /** 기본 true */

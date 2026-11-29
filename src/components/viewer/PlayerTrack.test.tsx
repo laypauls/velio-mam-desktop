@@ -1,11 +1,12 @@
 // Categories: Happy (T-ui-track-01, 02, 06, 07) / Validation (T-ui-track-03, 04) / Business rule (T-ui-track-05, 08, 09)
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { formatDuration } from "@/lib/format"
 import { auto, mountScenePlayer, sceneCuts } from "@/test/scene"
 import { stubLayout } from "@/test/layout"
 import { mountHtmlPlayer } from "@/test/ranges"
+import { useViewStore } from "@/stores/view"
 import { PlayerTrack } from "./PlayerTrack"
 
 beforeEach(() => {
@@ -175,5 +176,34 @@ describe("integrated track — range interactions", () => {
     expect(names[4]).toMatch(/이 장면전환점 삭제/)
     expect(within(menu).getAllByRole("separator").length).toBe(3)
     expect(within(m.lane).getByRole("button", { name: /구간 1/, hidden: true })).toHaveAttribute("aria-pressed", "true")
+  })
+})
+
+describe("scene search mark", () => {
+  it("T-ui-moment-12 [Business rule] the chosen scene range is drawn only while that asset is the open preview; cleared with the mark", () => {
+    // Arrange
+    const { view } = renderBare()
+    expect(screen.queryByTestId("scene-mark")).toBeNull()
+    // Act 1: 표시가 있고 같은 자산이 열려 있다
+    act(() => {
+      useViewStore.setState({ previewId: 5, previewMark: { assetId: 5, startMs: 10_000, endMs: 20_000 } })
+    })
+    view.rerender(<PlayerTrack currentSec={0} durationSec={100} onSeek={vi.fn()} />)
+    // Assert 1: 100초 중 10~20% 구간
+    const mark = screen.getByTestId("scene-mark")
+    expect(mark.style.left).toBe("10%")
+    expect(mark.style.width).toBe("10%")
+    // Act 2: 다른 자산이 열리면 그리지 않는다
+    act(() => {
+      useViewStore.setState({ previewId: 6 })
+    })
+    // Assert 2
+    expect(screen.queryByTestId("scene-mark")).toBeNull()
+    // Act 3: 닫으면 표시도 사라진다
+    act(() => {
+      useViewStore.setState({ previewId: 5 })
+      useViewStore.getState().closePreview()
+    })
+    expect(useViewStore.getState().previewMark).toBeNull()
   })
 })

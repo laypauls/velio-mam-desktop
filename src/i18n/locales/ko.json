@@ -93,8 +93,100 @@
       "collections": "컬렉션",
       "people": "인물"
     },
+    "scenes": "장면 검색",
     "settings": "설정",
     "currentView": "현재 보기"
+  },
+  "scenes": {
+    "title": "장면 검색",
+    "badge": "장면",
+    "searchLabel": "장면 검색",
+    "placeholder": "말한 내용으로 장면 검색",
+    "notReady": "장면 검색 색인을 준비하고 있습니다. 잠시 후 자동으로 다시 시도합니다.",
+    "degraded": "화면 채널 없이 말한 내용(자막)만 검색했습니다.",
+    "shortcutHint": "Ctrl+Shift+F 로 어디서든 장면 검색을 열 수 있습니다.",
+    "scope": {
+      "title": "검색 범위",
+      "all": "전체 동영상·음성",
+      "video": "동영상만",
+      "audio": "음성만"
+    },
+    "folders": {
+      "title": "관리 폴더",
+      "all": "관리 폴더가 없습니다.",
+      "offline": "오프라인"
+    },
+    "source": {
+      "title": "찾는 대상",
+      "speech": "말한 내용 (자막)",
+      "visual": "화면 (장면)",
+      "visualSoon": "화면 내용 검색은 이후 단계에서 제공됩니다.",
+      "badge": {
+        "subtitle": "말",
+        "scene": "화면",
+        "approx": "화면 · 근사"
+      }
+    },
+    "recent": {
+      "title": "최근 장면 검색",
+      "clear": "지우기",
+      "empty": "최근 검색이 없습니다."
+    },
+    "coverage": {
+      "title": "검색 가능 범위",
+      "value": "자막 있음 {{subtitled}} / {{total}}개 · 자막 없는 {{missing}}개는 찾을 수 없습니다.",
+      "generate": "자막 없는 항목 생성",
+      "confirmScope": "대상은 현재 범위·필터가 아니라 라이브러리 전체에서 자막이 없는 동영상·음성입니다. 위 숫자와 다를 수 있습니다."
+    },
+    "start": {
+      "title": "영상·음성 속 장면 찾기",
+      "desc": "말한 내용으로 장면을 찾고, 그 시점부터 바로 재생합니다.",
+      "example1": "예산 삭감",
+      "example2": "회의 결론",
+      "example3": "제품 시연",
+      "example4": "다음 분기 계획",
+      "speechTitle": "말한 내용",
+      "speechDesc": "자막(음성 인식)이 있는 동영상·음성에서 문장 단위로 찾습니다.",
+      "visualTitle": "화면",
+      "visualDesc": "장면마다 대표 프레임으로 화면 내용을 찾는 기능은 이후 단계에서 제공됩니다."
+    },
+    "results": {
+      "summary": "장면 {{count}}개 · 파일 {{files}}개",
+      "capped": "상위 1,000개까지만 표시",
+      "loadMore": "더 불러오기"
+    },
+    "sort": {
+      "label": "정렬",
+      "relevance": "관련도",
+      "fileName": "파일순",
+      "capturedAt": "최근 촬영"
+    },
+    "group": {
+      "meta": "{{duration}} · 장면 {{count}}개",
+      "positions": "파일 안 일치 위치 {{count}}곳",
+      "more": "장면 {{count}}개 더 보기",
+      "less": "접기"
+    },
+    "row": {
+      "seek": "{{time}} 부터 재생",
+      "audio": "음성 파일"
+    },
+    "empty": {
+      "title": "일치하는 장면이 없습니다",
+      "coverage": "자막이 있는 {{subtitled}}개에서 ‘{{query}}’ 를 찾지 못했습니다. 자막이 없는 동영상·음성 {{missing}}개는 검색되지 않습니다.",
+      "searchLibrary": "라이브러리에서 파일 검색"
+    },
+    "preview": {
+      "empty": "장면을 선택하면 여기서 미리 봅니다.",
+      "openInLibrary": "라이브러리에서 보기",
+      "fullscreen": "전체 화면",
+      "addToCollection": "컬렉션에 추가"
+    },
+    "filter": {
+      "momentLength": "장면 길이",
+      "momentMin": "장면 최소 길이(초)",
+      "momentMax": "장면 최대 길이(초)"
+    }
   },
   "window": {
     "controls": "창 조절",
@@ -1695,6 +1787,28 @@
       "seek": "{{time}} {{text}}",
       "showAll": "전체 보기 ({{count}}구간)",
       "more": "더 보기",
+      "panel": {
+        "title": "자막 패널",
+        "open": "자막 패널 열기",
+        "close": "닫기",
+        "find": "자막에서 찾기",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "이전 일치",
+        "next": "다음 일치",
+        "noMatch": "결과 없음",
+        "followCurrent": "현재 위치로"
+      },
+      "export": {
+        "button": "내보내기",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}} 자막",
+        "done": "자막을 저장했습니다.",
+        "doneManaged": "자막을 저장했습니다. 다음 스캔부터 자막 파일로 함께 표시됩니다.",
+        "failed": "자막을 저장하지 못했습니다. 같은 이름의 파일이 이미 있거나 이름이 올바르지 않습니다. 다른 이름이나 위치를 선택하세요.",
+        "existsManaged": "관리 폴더에 같은 이름의 파일이 있습니다. 다른 이름으로 저장하세요.",
+        "inAppData": "앱 데이터 폴더(MAMData·백업) 안에는 저장할 수 없습니다. 다른 위치를 선택하세요."
+      },
       "generate": "자막 생성",
       "regenerate": "다시 생성",
       "regenerateTitle": "자막을 다시 생성할까요?",

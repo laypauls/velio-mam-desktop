@@ -4,9 +4,10 @@ import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu"
 import { formatDuration } from "@/lib/format"
 import type { SceneCut } from "@/lib/ipc-contract"
 import { cn } from "@/lib/utils"
+import { useViewStore } from "@/stores/view"
 import { formatRangeTime } from "./playRanges"
 import { formatSceneTime, nearestCut } from "./sceneLayer"
-import { CreatingBox, CutTriangles, HoverCut, PendingSpan, RangeBox, TrackTooltip, spanStyle } from "./TrackParts"
+import { CreatingBox, CutTriangles, HoverCut, MarkSpan, PendingSpan, RangeBox, TrackTooltip, spanStyle } from "./TrackParts"
 import { TrackDialogs, TrackMenuContent, type TrackTarget } from "./TrackMenu"
 import type { RangeUi } from "./useRangeController"
 import type { SceneUi } from "./useSceneController"
@@ -40,6 +41,8 @@ export function PlayerTrack({ currentSec, durationSec, onSeek, ranges, scene, di
   const max = enabled ? durationSec : 1
   const now = Math.min(Math.max(currentSec, 0), max)
   const { preview, hover, handlers, onHandlePointerDown } = useTrackPointer({ plotRef, durationMs, ranges, onSeek })
+  // 장면 검색 미리보기에서 고른 구간 — 지금 열린 자산과 같을 때만 그린다
+  const mark = useViewStore((s) => (s.previewMark !== null && s.previewMark.assetId === s.previewId ? s.previewMark : null))
   const showCuts = scene?.visible === true
   const hasMenu = ranges !== undefined || scene !== undefined
 
@@ -84,6 +87,7 @@ export function PlayerTrack({ currentSec, durationSec, onSeek, ranges, scene, di
         </div>
         {enabled && (
           <>
+            {mark !== null && <MarkSpan startMs={mark.startMs} endMs={mark.endMs} durationMs={durationMs} />}
             {showCuts && scene && <CutTriangles cuts={scene.cuts} durationMs={scene.durationMs} trackPx={trackPx} />}
             {preview.ranges.map((r, i) => (
               <RangeBox

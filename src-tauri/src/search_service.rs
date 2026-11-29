@@ -26,6 +26,7 @@ use mam_search::coordinator::{
     SortSpec, local_utc_offset_secs,
 };
 use mam_search::search::FolderFilter;
+use mam_search::segments::{SegmentHandle, SegmentOptions};
 use mam_search::sync::{SyncConfig, SyncError, SyncWorker, write_progress_on};
 use mam_search::{
     FilenameStrategy, Filters, IndexOptions, MediaType, Presence, Range, SearchError,
@@ -121,6 +122,8 @@ impl Wake {
 
 pub struct SearchService {
     pub(crate) handle: SearchHandle,
+    /// 장면 검색용 자막 구간 색인 핸들 (`indexes/segments`, 색인 워커가 같은 Outbox 로 갱신)
+    pub(crate) segments: SegmentHandle,
     pub(crate) query: Arc<QueryService>,
     pub(crate) pool: Arc<DbPool>,
     /// 질의 임베딩·원시 임베딩 저장소 주입 슬롯 (하이브리드·유사 미디어, `search_hybrid`)
@@ -139,19 +142,28 @@ impl SearchService {
         query: Arc<QueryService>,
     ) -> Arc<Self> {
         let handle = SearchHandle::new();
+        let segments = SegmentHandle::new();
         let wake = Arc::new(Wake::default());
         let stop = Arc::new(AtomicBool::new(false));
         let thread = {
-            let (handle, wake, stop) = (handle.clone(), Arc::clone(&wake), Arc::clone(&stop));
+            let (handle, segments, wake, stop) = (
+                handle.clone(),
+                segments.clone(),
+                Arc::clone(&wake),
+                Arc::clone(&stop),
+            );
             let pool = Arc::clone(&pool);
             std::thread::Builder::new()
                 .name("mam-search-sync".into())
-                .spawn(move || run_worker(&pool, &clock, &index_dir, handle, &wake, &stop))
+                .spawn(move || {
+                    run_worker(&pool, &clock, &index_dir, handle, segments, &wake, &stop)
+                })
                 .map_err(|e| tracing::error!(%e, "cannot start search sync thread"))
                 .ok()
         };
         Arc::new(Self {
             handle,
+            segments,
             query,
             pool,
             vectors: VectorSlots::default(),
@@ -325,7 +337,7 @@ impl SearchService {
 
     /// 설정 `capturedAtFallback` 이 `modified` 인가 (읽지 못하면 기본값 = 수정일 대체 켜짐).
     /// 촬영일 정렬·목차·범위 필터가 `captured_or_modified` 를 쓴다. 두 필드를 모두 색인해 두므로 토글에 재색인이 필요 없다.
-    fn captured_fallback_enabled(&self) -> bool {
+    pub(crate) fn captured_fallback_enabled(&self) -> bool {
         self.pool
             .read(|c| mam_db::settings::load(c).map(|(s, _)| s.captured_at_fallback))
             .unwrap_or_default()
@@ -451,6 +463,7 @@ fn run_worker(
     clock: &SharedClock,
     dir: &std::path::Path,
     handle: SearchHandle,
+    segments: SegmentHandle,
     wake: &Wake,
     stop: &AtomicBool,
 ) {
@@ -470,9 +483,31 @@ fn run_worker(
         ))
     });
     let worker = match opened {
-        Ok(Ok((worker, outcome))) => {
+        Ok(Ok((mut worker, outcome))) => {
+            let fulltext_rebuilt = outcome.rebuilt.is_some();
             if let Some(r) = outcome.rebuilt {
                 tracing::info!(reason = ?r.reason, docs = r.docs, "search index rebuilt");
+            }
+            // 장면 검색용 구간 색인 - 같은 워커에 붙인다 (필요하면 SQLite 에서 재구축). 실패해도 자산 검색은 계속된다
+            // (구간 검색만 `index_not_ready`).
+            let seg_dir = dir.with_file_name("segments");
+            match pool.read(|conn| {
+                Ok(worker.attach_segments(
+                    conn,
+                    &seg_dir,
+                    segments,
+                    SegmentOptions::default(),
+                    fulltext_rebuilt,
+                ))
+            }) {
+                Ok(Ok(Some(r))) => {
+                    tracing::info!(reason = ?r.reason, docs = r.docs, "segment index rebuilt");
+                }
+                Ok(Ok(None)) => {}
+                Ok(Err(e)) => {
+                    tracing::warn!(%e, "cannot open the segment index; moment search is unavailable")
+                }
+                Err(e) => tracing::warn!(%e, "cannot read database for the segment index"),
             }
             Arc::new(worker)
         }
@@ -497,7 +532,28 @@ fn run_worker(
         match pending {
             Ok(true) => {}
             Ok(false) => {
-                wake.wait(IDLE_POLL);
+                // 유휴 점검 - 구간 색인 쓰기가 실패해 dirty 면 SQLite 에서 재구축한다 (실패하면 잠시 쉬었다 다시)
+                let wait = if worker.segments().is_some_and(|s| s.is_dirty()) {
+                    match pool.read(|c| Ok(worker.maintain_segments(c))) {
+                        Ok(Ok(Some(r))) => {
+                            tracing::info!(reason = ?r.reason, docs = r.docs, "segment index rebuilt");
+                            IDLE_POLL
+                        }
+                        Ok(Ok(None)) => IDLE_POLL,
+                        Ok(Err(e)) => {
+                            tracing::warn!(%e, "segment index rebuild failed; will retry");
+                            ERROR_BACKOFF
+                        }
+                        Err(PoolError::WriterGone) => return,
+                        Err(e) => {
+                            tracing::warn!(%e, "cannot read database for the segment index");
+                            ERROR_BACKOFF
+                        }
+                    }
+                } else {
+                    IDLE_POLL
+                };
+                wake.wait(wait);
                 continue;
             }
             Err(PoolError::WriterGone) => return,

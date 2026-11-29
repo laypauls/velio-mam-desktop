@@ -18,7 +18,7 @@ const MB = 1024 * 1024
 const bytesCodec = numberCodec(MB)
 const secondsCodec = numberCodec(1000)
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+export function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col !items-start gap-1">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -27,7 +27,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function CheckRow({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function CheckRow({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex items-center gap-2">
       <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />

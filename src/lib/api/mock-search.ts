@@ -40,11 +40,11 @@ export function decodeCursor(cursor: string): number {
 }
 
 /** 촬영일 대체 규칙 적용 후 날짜(ms) — 백엔드 `captured_or_modified` 필드 모사. "none" 이면 촬영일이 없는 자산은 null */
-function capturedOf(r: Rec, fallback: CapturedAtFallback): number | null {
+export function capturedOf(r: Rec, fallback: CapturedAtFallback): number | null {
   return r.captured ?? (fallback === "modified" ? r.modified : null)
 }
 
-function matchesFilters(db: MockDb, r: Rec, f: SearchFilters, fallback: CapturedAtFallback): boolean {
+export function matchesFilters(db: MockDb, r: Rec, f: SearchFilters, fallback: CapturedAtFallback): boolean {
   if (r.status !== "active") return false
   if (f.mediaTypes.length > 0 && !f.mediaTypes.includes(r.type)) return false
   if (r.avail === "offline" && !f.includeOffline) return false

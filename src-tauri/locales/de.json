@@ -94,8 +94,100 @@
       "collections": "Sammlungen",
       "people": "Personen"
     },
+    "scenes": "Szenensuche",
     "settings": "Einstellungen",
     "currentView": "Aktuelle Ansicht"
+  },
+  "scenes": {
+    "title": "Szenensuche",
+    "badge": "Szenen",
+    "searchLabel": "Szenensuche",
+    "placeholder": "Szenen nach Gesprochenem suchen",
+    "notReady": "Der Szenenindex wird vorbereitet. Es wird gleich automatisch erneut versucht.",
+    "degraded": "Es wurde nur das Gesprochene (Untertitel) durchsucht, ohne den Bildkanal.",
+    "shortcutHint": "Mit Strg+Umschalt+F öffnen Sie die Szenensuche von überall.",
+    "scope": {
+      "title": "Suchbereich",
+      "all": "Alle Videos und Audios",
+      "video": "Nur Videos",
+      "audio": "Nur Audio"
+    },
+    "folders": {
+      "title": "Verwaltete Ordner",
+      "all": "Keine verwalteten Ordner.",
+      "offline": "Offline"
+    },
+    "source": {
+      "title": "Suchen in",
+      "speech": "Gesprochenes (Untertitel)",
+      "visual": "Bild (Szenen)",
+      "visualSoon": "Die Suche nach Bildinhalten folgt in einer späteren Stufe.",
+      "badge": {
+        "subtitle": "Sprache",
+        "scene": "Bild",
+        "approx": "Bild · ca."
+      }
+    },
+    "recent": {
+      "title": "Letzte Szenensuchen",
+      "clear": "Löschen",
+      "empty": "Keine letzten Suchen."
+    },
+    "coverage": {
+      "title": "Durchsuchbarer Bestand",
+      "value": "{{subtitled}} von {{total}} haben Untertitel · {{missing}} ohne Untertitel können nicht gefunden werden.",
+      "generate": "Fehlende Untertitel erzeugen",
+      "confirmScope": "Gilt für alle Videos und Audios der gesamten Bibliothek ohne Untertitel, nicht nur für den aktuellen Bereich oder die Filter. Die Zahl oben kann abweichen."
+    },
+    "start": {
+      "title": "Szenen in Videos und Audio finden",
+      "desc": "Finden Sie eine Szene anhand des Gesprochenen und spielen Sie sie ab diesem Moment ab.",
+      "example1": "Budgetkürzung",
+      "example2": "Ergebnis der Besprechung",
+      "example3": "Produktvorführung",
+      "example4": "Planung nächstes Quartal",
+      "speechTitle": "Gesprochenes",
+      "speechDesc": "Durchsucht Videos und Audios mit Untertiteln (Spracherkennung) Satz für Satz.",
+      "visualTitle": "Bild",
+      "visualDesc": "Die Suche nach Bildinhalten über ein Schlüsselbild pro Szene folgt in einer späteren Stufe."
+    },
+    "results": {
+      "summary": "{{count}} Szenen · {{files}} Dateien",
+      "capped": "Nur die obersten 1.000 werden angezeigt",
+      "loadMore": "Mehr laden"
+    },
+    "sort": {
+      "label": "Sortierung",
+      "relevance": "Relevanz",
+      "fileName": "Dateiname",
+      "capturedAt": "Zuletzt aufgenommen"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} Szenen",
+      "positions": "{{count}} Treffer in dieser Datei",
+      "more": "{{count}} weitere Szenen anzeigen",
+      "less": "Einklappen"
+    },
+    "row": {
+      "seek": "Ab {{time}} abspielen",
+      "audio": "Audiodatei"
+    },
+    "empty": {
+      "title": "Keine passenden Szenen",
+      "coverage": "‚{{query}}‘ wurde in {{subtitled}} Dateien mit Untertiteln gesucht. {{missing}} Videos und Audios ohne Untertitel werden nicht durchsucht.",
+      "searchLibrary": "Dateien in der Bibliothek suchen"
+    },
+    "preview": {
+      "empty": "Wählen Sie eine Szene, um sie hier anzusehen.",
+      "openInLibrary": "In der Bibliothek anzeigen",
+      "fullscreen": "Vollbild",
+      "addToCollection": "Zur Sammlung hinzufügen"
+    },
+    "filter": {
+      "momentLength": "Szenenlänge",
+      "momentMin": "Mindestlänge der Szene (Sekunden)",
+      "momentMax": "Höchstlänge der Szene (Sekunden)"
+    }
   },
   "window": {
     "controls": "Fenstersteuerung",
@@ -1696,6 +1788,28 @@
       "seek": "{{time}} {{text}}",
       "showAll": "Alle anzeigen (Abschnitte: {{count}})",
       "more": "Mehr anzeigen",
+      "panel": {
+        "title": "Untertitelfeld",
+        "open": "Untertitelfeld öffnen",
+        "close": "Schließen",
+        "find": "In Untertiteln suchen",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Vorheriger Treffer",
+        "next": "Nächster Treffer",
+        "noMatch": "Keine Ergebnisse",
+        "followCurrent": "Zur aktuellen Stelle"
+      },
+      "export": {
+        "button": "Exportieren",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}}-Untertitel",
+        "done": "Untertitel gespeichert.",
+        "doneManaged": "Untertitel gespeichert. Sie werden ab dem nächsten Scan als Untertiteldatei angezeigt.",
+        "failed": "Die Untertitel konnten nicht gespeichert werden. Eine Datei mit diesem Namen existiert bereits oder der Name ist ungültig. Wählen Sie einen anderen Namen oder Ort.",
+        "existsManaged": "Im verwalteten Ordner existiert bereits eine Datei mit diesem Namen. Speichern Sie unter einem anderen Namen.",
+        "inAppData": "Im App-Datenordner (MAMData oder Sicherungen) kann nicht gespeichert werden. Wählen Sie einen anderen Ort."
+      },
       "generate": "Untertitel erstellen",
       "regenerate": "Neu erstellen",
       "regenerateTitle": "Untertitel neu erstellen?",

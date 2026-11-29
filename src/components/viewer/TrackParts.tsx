@@ -61,6 +61,18 @@ export function PendingSpan({ from, to, durationMs }: { from: number; to: number
   )
 }
 
+/** 장면 검색에서 고른 구간 — 트랙 위의 반투명 막대(포인터 없음). 구간 박스·핸들 아래에 깔린다 */
+export function MarkSpan({ startMs, endMs, durationMs }: { startMs: number; endMs: number; durationMs: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="scene-mark"
+      className={cn(BOX_Y, "pointer-events-none min-w-1 rounded-sm bg-primary/30 ring-1 ring-primary/60")}
+      style={spanStyle(Math.min(startMs, durationMs), Math.min(endMs, durationMs), durationMs)}
+    />
+  )
+}
+
 /**
  * 트랙 위쪽 가장자리의 장면전환점 역삼각형 — 컷 수와 무관하게 SVG path 는 자동/사용자 2개뿐이다(컷마다 DOM 요소를 만들지 않는다).
  * 포인터를 받지 않고, 구간 박스·레일·썸 아래에 깔린다.

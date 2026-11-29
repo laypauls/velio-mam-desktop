@@ -96,6 +96,7 @@ fn t_store_08b_serializes_to_the_frontend_contract_shape() {
             "sceneCutsVisible": true,
             "sceneDetectAuto": false,
             "sceneDetectSensitivity": "medium",
+            "sceneRecentSearches": [],
             "playerPlayingStepSec": 5,
             "resumeEnabled": true,
             "resumeMinDurationSec": 180,

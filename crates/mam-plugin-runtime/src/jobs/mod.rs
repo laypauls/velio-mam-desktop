@@ -6,7 +6,7 @@
 mod core;
 mod executor;
 mod export;
-mod export_fs;
+pub mod export_fs;
 mod feed;
 mod hooks;
 mod run_all;

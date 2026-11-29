@@ -106,6 +106,8 @@ pub struct Settings {
     pub scene_detect_auto: bool,
     /// 장면전환점 검출 민감도
     pub scene_detect_sensitivity: SceneSensitivity,
+    /// 장면 검색 최근 검색어 (최근 것이 앞, 최대 `SCENE_RECENT_MAX`개 - 재시작 뒤에도 유지)
+    pub scene_recent_searches: Vec<String>,
     /// 재생 중 `<` `>` 이동 폭(초) 1..=60 (정지 중에는 1프레임 이동)
     pub player_playing_step_sec: u32,
     /// 이어보기 사용 (끄면 저장·복원 중단, 기존 기록은 유지)
@@ -168,6 +170,27 @@ fn subtitle_language_ok(v: &Value) -> bool {
         Value::String(s) => ["ko", "en", "ja", "zh"].contains(&s.as_str()),
         _ => false,
     }
+}
+
+/// 장면 검색 최근 검색어 최대 개수.
+pub const SCENE_RECENT_MAX: usize = 8;
+/// 최근 검색어 한 개의 최대 글자 수 - `mam_core::query::MAX_QUERY_CHARS` 와 같은 값이다 (앱 쪽 시험이 같음을 단언한다).
+pub const SCENE_RECENT_MAX_CHARS: usize = 500;
+
+/// 장면 검색 최근 검색어: 문자열 배열, 최대 8개, 각 항목은 trim 된 상태로 비어 있지 않고 500자 이하 (NUL 불가).
+fn scene_recent_ok(v: &Value) -> bool {
+    let Some(items) = v.as_array() else {
+        return false;
+    };
+    items.len() <= SCENE_RECENT_MAX
+        && items.iter().all(|i| {
+            i.as_str().is_some_and(|s| {
+                s.trim() == s
+                    && !s.is_empty()
+                    && s.chars().count() <= SCENE_RECENT_MAX_CHARS
+                    && !s.contains('\0')
+            })
+        })
 }
 
 /// 모든 설정 키의 단일 정의.
@@ -336,6 +359,12 @@ const DEFS: &[Def] = &[
         field: "mediaOpenAutoplay",
         default: || json!(false),
         valid: Value::is_boolean,
+    },
+    Def {
+        key: "scene_recent_searches",
+        field: "sceneRecentSearches",
+        default: || json!([]),
+        valid: scene_recent_ok,
     },
     Def {
         key: "play_range_keys",
@@ -540,6 +569,15 @@ impl Settings {
             scene_detect_sensitivity: values
                 .get("sceneDetectSensitivity")
                 .and_then(SceneSensitivity::parse)
+                .unwrap_or_default(),
+            scene_recent_searches: values
+                .get("sceneRecentSearches")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
                 .unwrap_or_default(),
             player_playing_step_sec: num("playerPlayingStepSec"),
             resume_enabled: values

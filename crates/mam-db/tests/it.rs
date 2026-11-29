@@ -63,6 +63,7 @@ mod settings_player_volume;
 mod settings_resume;
 mod settings_scan_cap;
 mod settings_scene;
+mod settings_scene_search;
 mod settings_step_layout;
 mod settings_subtitle;
 mod settings_theme;

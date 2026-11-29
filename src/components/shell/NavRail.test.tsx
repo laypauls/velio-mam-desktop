@@ -39,6 +39,7 @@ describe("NavRail", () => {
       "관리 폴더",
       "태그",
       "컬렉션",
+      "장면 검색",
       "설정",
     ])
     expect(rail().contains(screen.getByRole("status", { name: "작업 상태" }))).toBe(false)

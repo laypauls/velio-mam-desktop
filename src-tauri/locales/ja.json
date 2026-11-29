@@ -94,8 +94,100 @@
       "collections": "コレクション",
       "people": "人物"
     },
+    "scenes": "シーン検索",
     "settings": "設定",
     "currentView": "現在の表示"
+  },
+  "scenes": {
+    "title": "シーン検索",
+    "badge": "シーン",
+    "searchLabel": "シーン検索",
+    "placeholder": "話した内容でシーンを検索",
+    "notReady": "シーン検索のインデックスを準備しています。しばらくすると自動で再試行します。",
+    "degraded": "画面チャンネルなしで、話した内容(字幕)のみを検索しました。",
+    "shortcutHint": "Ctrl+Shift+F でどこからでもシーン検索を開けます。",
+    "scope": {
+      "title": "検索範囲",
+      "all": "すべての動画・音声",
+      "video": "動画のみ",
+      "audio": "音声のみ"
+    },
+    "folders": {
+      "title": "管理フォルダー",
+      "all": "管理フォルダーがありません。",
+      "offline": "オフライン"
+    },
+    "source": {
+      "title": "検索対象",
+      "speech": "話した内容(字幕)",
+      "visual": "画面(シーン)",
+      "visualSoon": "画面内容の検索は後の段階で提供されます。",
+      "badge": {
+        "subtitle": "音声",
+        "scene": "画面",
+        "approx": "画面・近似"
+      }
+    },
+    "recent": {
+      "title": "最近のシーン検索",
+      "clear": "クリア",
+      "empty": "最近の検索はありません。"
+    },
+    "coverage": {
+      "title": "検索可能な範囲",
+      "value": "字幕あり {{subtitled}} / {{total}} 件・字幕のない {{missing}} 件は検索できません。",
+      "generate": "字幕のない項目を作成",
+      "confirmScope": "対象は現在の範囲・フィルターではなく、ライブラリ全体の字幕のない動画・音声です。上の数字と異なる場合があります。"
+    },
+    "start": {
+      "title": "動画・音声の中のシーンを探す",
+      "desc": "話した内容でシーンを探し、その時点からすぐに再生します。",
+      "example1": "予算削減",
+      "example2": "会議の結論",
+      "example3": "製品デモ",
+      "example4": "来四半期の計画",
+      "speechTitle": "話した内容",
+      "speechDesc": "字幕(音声認識)のある動画・音声を文単位で検索します。",
+      "visualTitle": "画面",
+      "visualDesc": "シーンごとの代表フレームで画面内容を探す機能は後の段階で提供されます。"
+    },
+    "results": {
+      "summary": "シーン {{count}} 件・ファイル {{files}} 件",
+      "capped": "上位 1,000 件まで表示",
+      "loadMore": "さらに読み込む"
+    },
+    "sort": {
+      "label": "並べ替え",
+      "relevance": "関連度",
+      "fileName": "ファイル名順",
+      "capturedAt": "最近の撮影"
+    },
+    "group": {
+      "meta": "{{duration}}・シーン {{count}} 件",
+      "positions": "このファイル内の一致位置 {{count}} 件",
+      "more": "シーンをあと {{count}} 件表示",
+      "less": "折りたたむ"
+    },
+    "row": {
+      "seek": "{{time}} から再生",
+      "audio": "音声ファイル"
+    },
+    "empty": {
+      "title": "一致するシーンがありません",
+      "coverage": "字幕のある {{subtitled}} 件から「{{query}}」を探しましたが見つかりませんでした。字幕のない動画・音声 {{missing}} 件は検索されません。",
+      "searchLibrary": "ライブラリでファイルを検索"
+    },
+    "preview": {
+      "empty": "シーンを選択するとここでプレビューします。",
+      "openInLibrary": "ライブラリで表示",
+      "fullscreen": "全画面",
+      "addToCollection": "コレクションに追加"
+    },
+    "filter": {
+      "momentLength": "シーンの長さ",
+      "momentMin": "シーンの最小の長さ(秒)",
+      "momentMax": "シーンの最大の長さ(秒)"
+    }
   },
   "window": {
     "controls": "ウィンドウ操作",
@@ -1696,6 +1788,28 @@
       "seek": "{{time}} {{text}}",
       "showAll": "すべて表示 ({{count}} 区間)",
       "more": "さらに表示",
+      "panel": {
+        "title": "字幕パネル",
+        "open": "字幕パネルを開く",
+        "close": "閉じる",
+        "find": "字幕内を検索",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "前の一致",
+        "next": "次の一致",
+        "noMatch": "結果なし",
+        "followCurrent": "現在位置へ"
+      },
+      "export": {
+        "button": "エクスポート",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}} 字幕",
+        "done": "字幕を保存しました。",
+        "doneManaged": "字幕を保存しました。次回のスキャンから字幕ファイルとして一緒に表示されます。",
+        "failed": "字幕を保存できませんでした。同じ名前のファイルが既にあるか、名前が正しくありません。別の名前または場所を選んでください。",
+        "existsManaged": "管理フォルダーに同じ名前のファイルがあります。別の名前で保存してください。",
+        "inAppData": "アプリのデータフォルダー(MAMData・バックアップ)内には保存できません。別の場所を選んでください。"
+      },
       "generate": "字幕を作成",
       "regenerate": "再作成",
       "regenerateTitle": "字幕を再作成しますか?",

@@ -84,6 +84,9 @@ export function useAnalysisEvents(): void {
           searchTimer = setTimeout(() => {
             searchTimer = null
             void qc.invalidateQueries({ queryKey: qk.search })
+            // 새 자막이 생기면 장면 검색 결과·검색 가능 범위도 바뀐다 (열려 있는 쿼리만 다시 읽는다)
+            void qc.invalidateQueries({ queryKey: qk.momentsAll })
+            void qc.invalidateQueries({ queryKey: qk.momentCoverageAll })
           }, SEARCH_INVALIDATE_MS)
         }
       })

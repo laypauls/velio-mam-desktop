@@ -78,4 +78,10 @@ export const qk = {
   pluginCounts: ["pluginCounts"] as const,
   /** 자산 메뉴의 플러그인 기여 항목 — `plugin://changed` 로 무효화 */
   pluginContributions: ["pluginContributions"] as const,
+  /** 장면 검색 결과 (접두 무효화용 `momentsAll`) — 요청(커서 제외)이 키다 */
+  momentsAll: ["moments"] as const,
+  moments: (req: unknown) => ["moments", req] as const,
+  /** 장면 검색 가능 범위(자막 있음/전체) */
+  momentCoverageAll: ["momentCoverage"] as const,
+  momentCoverage: (scope: unknown, filters: unknown) => ["momentCoverage", scope, filters] as const,
 }

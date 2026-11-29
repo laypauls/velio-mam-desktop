@@ -41,6 +41,7 @@ mam-vector = { path = "../crates/mam-vector" }
 mam-player = { path = "../crates/mam-player" }
 mam-plugin-runtime = { path = "../crates/mam-plugin-runtime" }
 semver = "1"
+unicode-normalization = "0.1"
 rusqlite = "0.40"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }

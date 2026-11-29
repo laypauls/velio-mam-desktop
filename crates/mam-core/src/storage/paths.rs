@@ -28,6 +28,10 @@ impl DataPaths {
     pub fn tantivy(&self) -> PathBuf {
         self.root.join("indexes").join("tantivy")
     }
+    /// 장면 검색용 자막 구간 색인 - 자산 색인(`tantivy`)의 형제 폴더 (자산 색인 재구축의 폴더 교체에 휩쓸리지 않는다)
+    pub fn segments(&self) -> PathBuf {
+        self.root.join("indexes").join("segments")
+    }
     pub fn vectors_visual(&self) -> PathBuf {
         self.root.join("indexes").join("vectors").join("visual")
     }

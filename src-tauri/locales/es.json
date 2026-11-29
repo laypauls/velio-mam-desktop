@@ -94,8 +94,100 @@
       "collections": "Colecciones",
       "people": "Personas"
     },
+    "scenes": "Búsqueda de escenas",
     "settings": "Configuración",
     "currentView": "Vista actual"
+  },
+  "scenes": {
+    "title": "Búsqueda de escenas",
+    "badge": "Escenas",
+    "searchLabel": "Búsqueda de escenas",
+    "placeholder": "Buscar escenas por lo que se dijo",
+    "notReady": "El índice de escenas se está preparando. Se reintentará automáticamente en un momento.",
+    "degraded": "Se buscó solo lo que se dijo (subtítulos), sin el canal visual.",
+    "shortcutHint": "Pulse Ctrl+Mayús+F en cualquier lugar para abrir la búsqueda de escenas.",
+    "scope": {
+      "title": "Ámbito",
+      "all": "Todos los vídeos y audios",
+      "video": "Solo vídeos",
+      "audio": "Solo audio"
+    },
+    "folders": {
+      "title": "Carpetas administradas",
+      "all": "No hay carpetas administradas.",
+      "offline": "Sin conexión"
+    },
+    "source": {
+      "title": "Buscar en",
+      "speech": "Lo que se dijo (subtítulos)",
+      "visual": "Imagen (escenas)",
+      "visualSoon": "La búsqueda por contenido visual llegará en una fase posterior.",
+      "badge": {
+        "subtitle": "Habla",
+        "scene": "Imagen",
+        "approx": "Imagen · aprox."
+      }
+    },
+    "recent": {
+      "title": "Búsquedas de escenas recientes",
+      "clear": "Borrar",
+      "empty": "No hay búsquedas recientes."
+    },
+    "coverage": {
+      "title": "Cobertura de búsqueda",
+      "value": "{{subtitled}} de {{total}} tienen subtítulos · no se pueden encontrar {{missing}} sin subtítulos.",
+      "generate": "Generar subtítulos que faltan",
+      "confirmScope": "Se aplica a todos los vídeos y audios de toda la biblioteca sin subtítulos, no solo al ámbito o filtros actuales. El número de arriba puede diferir."
+    },
+    "start": {
+      "title": "Encontrar escenas en vídeos y audio",
+      "desc": "Encuentre una escena por lo que se dijo y reprodúzcala desde ese momento.",
+      "example1": "recorte de presupuesto",
+      "example2": "conclusión de la reunión",
+      "example3": "demostración del producto",
+      "example4": "plan del próximo trimestre",
+      "speechTitle": "Lo que se dijo",
+      "speechDesc": "Busca frase por frase en vídeos y audios que tienen subtítulos (reconocimiento de voz).",
+      "visualTitle": "Imagen",
+      "visualDesc": "La búsqueda por el contenido de la imagen mediante un fotograma clave por escena llegará en una fase posterior."
+    },
+    "results": {
+      "summary": "{{count}} escenas · {{files}} archivos",
+      "capped": "Solo se muestran las 1.000 primeras",
+      "loadMore": "Cargar más"
+    },
+    "sort": {
+      "label": "Ordenar",
+      "relevance": "Relevancia",
+      "fileName": "Nombre de archivo",
+      "capturedAt": "Captura reciente"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} escenas",
+      "positions": "{{count}} coincidencias en este archivo",
+      "more": "Ver {{count}} escenas más",
+      "less": "Contraer"
+    },
+    "row": {
+      "seek": "Reproducir desde {{time}}",
+      "audio": "Archivo de audio"
+    },
+    "empty": {
+      "title": "No hay escenas coincidentes",
+      "coverage": "Se buscó ‘{{query}}’ en {{subtitled}} archivos con subtítulos. No se buscan {{missing}} vídeos y audios sin subtítulos.",
+      "searchLibrary": "Buscar archivos en la biblioteca"
+    },
+    "preview": {
+      "empty": "Seleccione una escena para verla aquí.",
+      "openInLibrary": "Mostrar en la biblioteca",
+      "fullscreen": "Pantalla completa",
+      "addToCollection": "Añadir a la colección"
+    },
+    "filter": {
+      "momentLength": "Duración de la escena",
+      "momentMin": "Duración mínima de la escena (segundos)",
+      "momentMax": "Duración máxima de la escena (segundos)"
+    }
   },
   "window": {
     "controls": "Controles de ventana",
@@ -1696,6 +1788,28 @@
       "seek": "{{time}} {{text}}",
       "showAll": "Ver todo (segmentos: {{count}})",
       "more": "Ver más",
+      "panel": {
+        "title": "Panel de subtítulos",
+        "open": "Abrir panel de subtítulos",
+        "close": "Cerrar",
+        "find": "Buscar en los subtítulos",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Coincidencia anterior",
+        "next": "Coincidencia siguiente",
+        "noMatch": "Sin resultados",
+        "followCurrent": "Ir a la posición actual"
+      },
+      "export": {
+        "button": "Exportar",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "Subtítulos {{format}}",
+        "done": "Subtítulos guardados.",
+        "doneManaged": "Subtítulos guardados. Se mostrarán como archivo de subtítulos a partir del próximo análisis.",
+        "failed": "No se pudieron guardar los subtítulos. Ya existe un archivo con ese nombre o el nombre no es válido. Elija otro nombre u otra ubicación.",
+        "existsManaged": "Ya existe un archivo con ese nombre en la carpeta administrada. Guárdelo con otro nombre.",
+        "inAppData": "No se puede guardar dentro de la carpeta de datos de la aplicación (MAMData o copias de seguridad). Elija otra ubicación."
+      },
       "generate": "Generar subtítulos",
       "regenerate": "Volver a generar",
       "regenerateTitle": "¿Volver a generar los subtítulos?",

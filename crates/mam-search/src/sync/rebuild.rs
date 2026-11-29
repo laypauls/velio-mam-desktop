@@ -49,7 +49,7 @@ pub struct RebuildProgress {
     pub docs_written: u64,
 }
 
-fn sibling(dir: &Path, suffix: &str) -> PathBuf {
+pub(super) fn sibling(dir: &Path, suffix: &str) -> PathBuf {
     let name = dir
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -57,14 +57,14 @@ fn sibling(dir: &Path, suffix: &str) -> PathBuf {
     dir.with_file_name(format!("{name}.{suffix}"))
 }
 
-fn remove_dir(dir: &Path) -> std::io::Result<()> {
+pub(super) fn remove_dir(dir: &Path) -> std::io::Result<()> {
     if !dir.exists() {
         return Ok(());
     }
     retry_io(RetryPolicy::default(), || std::fs::remove_dir_all(dir))
 }
 
-fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
+pub(super) fn rename(from: &Path, to: &Path) -> std::io::Result<()> {
     retry_io(RetryPolicy::default(), || std::fs::rename(from, to))
 }
 
@@ -133,6 +133,10 @@ impl SyncWorker {
         swap.publish(self.index.as_ref());
         drop(swap);
         swapped?;
+        // 자산 색인이 새로 만들어졌다 -> 구간 색인도 SQLite 에서 다시 만든다 (유휴 점검 `maintain_segments`)
+        if let Some(s) = &self.segments {
+            s.mark_dirty();
+        }
 
         // 스냅샷 revision 으로 덮어쓴다. 실패해도 낮은 값이라 다음 처리에서 멱등하게 보정된다.
         write_progress(&progress)?;
