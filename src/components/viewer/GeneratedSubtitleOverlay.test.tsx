@@ -27,6 +27,19 @@ describe("<GeneratedSubtitleOverlay>", () => {
     expect(view.container).toBeEmptyDOMElement()
   })
 
+  it("T-ui-gensub-17 [Business rule] overlay lives in its own pointer-transparent size container (jsdom cannot evaluate cqh units, so only the structure is asserted)", () => {
+    // Arrange + Act
+    render(<GeneratedSubtitleOverlay segment={{ startMs: 0, endMs: 1, text: "비례 자막" }} fileShown={false} />)
+    // Assert: 글자는 크기 컨테이너 안에 있고, 컨테이너·자막 모두 포인터를 받지 않는다
+    const text = screen.getByText("비례 자막")
+    const overlay = text.closest("[data-slot=generated-subtitle]")
+    const stage = text.closest("[data-slot=generated-subtitle-stage]")
+    expect(stage).not.toBeNull()
+    expect(stage).toContainElement(overlay as HTMLElement)
+    expect(stage?.className).toContain("pointer-events-none")
+    expect(overlay?.className).toContain("pointer-events-none")
+  })
+
   it("T-ui-gensub-04 [Validation] markup-like text is rendered literally (React text node, no HTML parsing)", () => {
     // Arrange + Act
     render(<GeneratedSubtitleOverlay segment={{ startMs: 0, endMs: 1, text: "<b>굵게</b> & 1 < 2" }} fileShown={false} />)

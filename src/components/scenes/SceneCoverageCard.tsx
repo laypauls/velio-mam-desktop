@@ -71,7 +71,7 @@ export function SubtitleBatchButton({ variant = "outline" }: { variant?: "outlin
   )
 }
 
-/** 검색 가능 범위 — "자막 있음 N / 전체 M개" 막대. 자막이 없는 파일은 검색되지 않는다는 안내와 일괄 생성 진입점. */
+/** 검색 가능 범위 — "자막 있음 N / 전체 M개" 막대. 자막이 없는 파일은 검색되지 않는다는 안내만 보인다(일괄 생성 진입점은 빈 결과 화면 `SceneEmpty`). */
 export function SceneCoverageCard({ coverage }: { coverage?: MomentCoverage }) {
   const { t } = useTranslation()
   const q = useMomentCoverage()
@@ -84,7 +84,6 @@ export function SceneCoverageCard({ coverage }: { coverage?: MomentCoverage }) {
       <h3 className="text-xs font-semibold text-muted-foreground">{t("scenes.coverage.title")}</h3>
       <Progress value={percent} aria-label={t("scenes.coverage.title")} />
       <p className="break-keep">{t("scenes.coverage.value", { subtitled: formatNumber(data.subtitled), total: formatNumber(data.total), missing: formatNumber(missing) })}</p>
-      {missing > 0 && <SubtitleBatchButton />}
     </section>
   )
 }
