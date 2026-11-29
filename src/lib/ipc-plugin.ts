@@ -9,6 +9,7 @@ import {
   type PluginInfo,
   type PluginPermission,
   type PluginPreview,
+  type PluginScope,
   type PluginTaskCount,
   type RunAllResult,
 } from "./ipc-contract-plugin"
@@ -30,6 +31,7 @@ export type {
   PluginPermission,
   PluginPreview,
   PluginProviderInfo,
+  PluginScope,
   PluginTaskCount,
   RunAllResult,
 } from "./ipc-contract-plugin"
@@ -58,6 +60,11 @@ export function pluginInstall(
 
 export function pluginSetEnabled(pluginId: string, enabled: boolean): Promise<PluginInfo> {
   return invoke<PluginInfo>("plugin_set_enabled", { pluginId, enabled })
+}
+
+/** 자동 처리 적용 범위 변경 — folders 는 비어 있지 않아야 하며 알 수 없는·등록 해제 중 폴더는 invalid_input */
+export function pluginSetScope(pluginId: string, scope: PluginScope): Promise<PluginInfo> {
+  return invoke<PluginInfo>("plugin_set_scope", { pluginId, scope })
 }
 
 /** 부여 권한을 통째로 교체 (매니페스트 요청 권한의 부분집합이어야 한다) */

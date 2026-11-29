@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use super::l10n::tr;
 use super::{Entry, PluginRuntime};
-use crate::api::{ExportProviderInfo, MenuItemInfo, PluginContributions, PluginInfo};
+use mam_db::plugin_scope::get_scope;
+
+use crate::api::{ExportProviderInfo, MenuItemInfo, PluginContributions, PluginInfo, PluginStatus};
 
 impl PluginRuntime {
     fn snapshot(&self) -> Vec<Arc<Entry>> {
@@ -20,12 +22,23 @@ impl PluginRuntime {
     pub fn list(&self, locale: &str) -> Vec<PluginInfo> {
         self.snapshot()
             .iter()
-            .map(|e| e.info(locale, self.worker_available))
+            .map(|e| self.info_of(e, locale))
             .collect()
     }
 
+    /// 목록 항목 - 적용 범위는 DB 가 원천이다(관리 폴더 삭제가 CASCADE 로 바꾼다). 읽지 못하면 경고만 남기고 `all` 로 둔다.
     pub(crate) fn info_of(&self, entry: &Entry, locale: &str) -> PluginInfo {
-        entry.info(locale, self.worker_available)
+        let mut info = entry.info(locale, self.worker_available);
+        if info.status != PluginStatus::Broken {
+            let id = entry.id.clone();
+            match self.db_read(|c| Ok(get_scope(c, &id)?)) {
+                Ok(scope) => info.scope = scope.into(),
+                Err(e) => {
+                    tracing::warn!(plugin = entry.id.as_str(), error = %e, "cannot read plugin scope");
+                }
+            }
+        }
+        info
     }
 
     /// 활성 + 상태 Ok 플러그인의 메뉴 항목(manifest 순서)과 내보내기 provider. `when` 은 원문 — UI 가 평가한다

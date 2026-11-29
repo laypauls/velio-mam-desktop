@@ -1,4 +1,4 @@
-//! 플러그인 데이터(`plugin_kv`·`plugin_tasks`) 정리 — 설치되지 않은 플러그인의 행을 배치로 지운다.
+//! 플러그인 데이터(`plugin_kv`·`plugin_tasks`·`plugin_scopes`·`plugin_scope_folders`) 정리 — 설치되지 않은 플러그인의 행을 배치로 지운다.
 //!
 //! 데이터 소유자는 레지스트리(`plugins`)에서 찾는다 — 모든 데이터 행은 FK 로 레지스트리에 닿는다. 레지스트리 행은 지우지 않는다.
 //! 질의 형태가 계약이다(`crates/mam-db/tests/plugins_eqp.rs` 가 인덱스 사용을 확인): 부분 인덱스는 질의 조건에
@@ -24,18 +24,46 @@ pub fn tables_exist(conn: &Connection) -> rusqlite::Result<bool> {
     Ok(n == 3)
 }
 
+/// 범위 표(V34)가 있는가 - V26~V33 스키마의 복원 DB(마이그레이션 전)에는 없다
+pub fn scope_tables_exist(conn: &Connection) -> rusqlite::Result<bool> {
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('plugin_scopes', 'plugin_scope_folders')",
+        [],
+        |r| r.get(0),
+    )?;
+    Ok(n == 2)
+}
+
 /// 데이터 존재 확인 질의 (플러그인당 세 번 — 각각 첫 행에서 멈춘다)
 pub const HAS_KV_GLOBAL_SQL: &str =
     "SELECT 1 FROM plugin_kv WHERE plugin_ref = ?1 AND asset_id IS NULL LIMIT 1";
 pub const HAS_KV_ASSET_SQL: &str =
     "SELECT 1 FROM plugin_kv WHERE plugin_ref = ?1 AND asset_id IS NOT NULL LIMIT 1";
 pub const HAS_TASKS_SQL: &str = "SELECT 1 FROM plugin_tasks WHERE plugin_ref = ?1 LIMIT 1";
+pub const HAS_SCOPE_SQL: &str = "SELECT 1 FROM plugin_scopes WHERE plugin_ref = ?1 LIMIT 1";
+
+/// 범위 행 삭제 질의 (플러그인당 폴더 수만큼이라 배치 제한이 없다 - 폴더 행을 먼저 지우고 범위 행을 지운다)
+pub const DELETE_SCOPE_SQLS: [&str; 2] = [
+    "DELETE FROM plugin_scope_folders WHERE plugin_ref = ?1",
+    "DELETE FROM plugin_scopes WHERE plugin_ref = ?1",
+];
 
 /// 두 표에 행이 있는 모든 플러그인 ID (설치 여부와 무관) — 레지스트리를 훑으며 플러그인마다 존재 확인
 pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> {
     let mut ids = BTreeSet::new();
+    let scopes = scope_tables_exist(conn)?;
     for (plugin_ref, plugin_id) in plugin_registry::all(conn)? {
-        for sql in [HAS_KV_GLOBAL_SQL, HAS_KV_ASSET_SQL, HAS_TASKS_SQL] {
+        let probes: &[&str] = if scopes {
+            &[
+                HAS_KV_GLOBAL_SQL,
+                HAS_KV_ASSET_SQL,
+                HAS_TASKS_SQL,
+                HAS_SCOPE_SQL,
+            ]
+        } else {
+            &[HAS_KV_GLOBAL_SQL, HAS_KV_ASSET_SQL, HAS_TASKS_SQL]
+        };
+        for sql in probes {
             if conn.prepare_cached(sql)?.exists([plugin_ref])? {
                 ids.insert(plugin_id);
                 break;
@@ -59,6 +87,11 @@ pub fn delete_plugin_batch(
     for sql in DELETE_SQLS {
         total += conn.execute(sql, params![plugin_ref, limit])?;
     }
+    if scope_tables_exist(conn)? {
+        for sql in DELETE_SCOPE_SQLS {
+            total += conn.execute(sql, [plugin_ref])?;
+        }
+    }
     Ok(total)
 }
 
@@ -72,7 +105,7 @@ pub const DELETE_SQLS: [&str; 3] = [
        (SELECT task_id FROM plugin_tasks WHERE plugin_ref = ?1 LIMIT ?2)",
 ];
 
-/// `installed` 에 없는 플러그인의 KV·작업 행을 모두 지운다 (`BATCH` 행씩 배치마다 커밋 — 멱등, 중단 후 다시 호출해도 된다).
+/// `installed` 에 없는 플러그인의 KV·작업·범위 행을 모두 지운다 (`BATCH` 행씩 배치마다 커밋 — 멱등, 중단 후 다시 호출해도 된다).
 /// 표가 없으면(구 스키마) 아무것도 하지 않는다. 지운 행 수를 돌려준다.
 pub fn purge_uninstalled(
     conn: &Connection,

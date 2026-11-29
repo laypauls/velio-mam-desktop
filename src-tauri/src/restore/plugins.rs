@@ -6,8 +6,9 @@
 //! | `plugin_enabled:<id>` | 현재 && 백업 (키 없음 = false) |
 //! | `plugin_granted:<id>` | 현재 ∩ 백업 |
 //! | `plugin_feed_cursor:<id>` | 백업 값 유지 (`search_outbox`·`plugin_tasks` 와 함께 되감긴다) |
+//! | `plugin_scopes`·`plugin_scope_folders` (표) | 백업 DB 값 유지 — 폴더 FK 를 가진 `managed_folders` 와 함께 되감긴다 (현재 DB 에서 이어 받지 않는다) |
 //!
-//! 현재 설치되지 않은 플러그인의 설정 키·`plugin_kv`·`plugin_tasks` 행은 지운다 (사용자 결정 2026-11-22). 데이터 소유자는 복원된 DB 자신의
+//! 현재 설치되지 않은 플러그인의 설정 키·`plugin_kv`·`plugin_tasks`·범위(`plugin_scopes`·`plugin_scope_folders`) 행은 지운다 (사용자 결정 2026-11-22). 데이터 소유자는 복원된 DB 자신의
 //! 레지스트리(`plugins`)에서 찾는다 — 정수 키(`plugin_ref`)는 DB 마다 달라 현재 DB 에서 가져오지 않고, 설정(`plugin_id` 키)만 이어 받는다.
 
 use std::collections::BTreeSet;

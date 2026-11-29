@@ -10,6 +10,7 @@
 use rusqlite::{Connection, Transaction, params};
 
 use crate::plugin_registry;
+use crate::plugin_scope::asset_in_scope;
 
 /// `jobs.kind` 문자열 (`mam_core::jobs::JobKind::Plugin.as_str()` 과 같아야 한다 — 코어 쪽 시험이 고정)
 pub const JOB_KIND: &str = "plugin";
@@ -48,12 +49,16 @@ fn pairs_json(
 
 /// 변경 피드 한 구간: `search_outbox` 의 `(after, upto]` 이벤트를 자산·provider 별 최대 revision 으로 접어 넣는다 (SQL 계약).
 /// 활성 자산만(삭제·병합·hard delete 된 자산의 이벤트는 행을 만들지 않는다 — FK 위반으로 트랜잭션이 깨지지 않게).
-pub const FEED_SQL: &str = "INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at)
+pub const FEED_SQL: &str = concat!(
+    "INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at)
  SELECT ?1, p.provider_ref, o.asset_id, MAX(o.revision), ?5
  FROM search_outbox o JOIN media_assets a ON a.asset_id = o.asset_id AND a.status = 'active'
  JOIN (SELECT json_extract(value, '$.p') AS provider_ref, json_extract(value, '$.t') AS media_type FROM json_each(?4)) p
    ON p.media_type = a.media_type
  WHERE o.event_id > ?2 AND o.event_id <= ?3 AND o.event_type = 'upsert'
+ AND ",
+    asset_in_scope!(),
+    "
  GROUP BY o.asset_id, p.provider_ref
  ON CONFLICT (plugin_ref, provider_ref, asset_id) DO UPDATE SET
    target_revision = MAX(target_revision, excluded.target_revision),
@@ -62,21 +67,27 @@ pub const FEED_SQL: &str = "INSERT INTO plugin_tasks (plugin_ref, provider_ref, 
                  THEN (CASE WHEN status = 'failed' AND excluded.target_revision <= target_revision THEN status ELSE 'pending' END)
                  ELSE status END,
    updated_at = excluded.updated_at
- RETURNING asset_id, status";
+ RETURNING asset_id, status"
+);
 
 /// 전체 실행 한 구간: `(after, last]` 활성 자산을 현재 revision 으로 접어 넣는다. 이미 그 revision 이 끝난 행은 건드리지 않는다.
-pub const RUN_ALL_SQL: &str = "INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at)
+pub const RUN_ALL_SQL: &str = concat!(
+    "INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at)
  SELECT ?1, p.provider_ref, a.asset_id, a.revision, ?5
  FROM media_assets a
  JOIN (SELECT json_extract(value, '$.p') AS provider_ref, json_extract(value, '$.t') AS media_type FROM json_each(?4)) p
    ON p.media_type = a.media_type
  WHERE a.asset_id > ?2 AND a.asset_id <= ?3 AND a.status = 'active'
+ AND ",
+    asset_in_scope!(),
+    "
  ON CONFLICT (plugin_ref, provider_ref, asset_id) DO UPDATE SET
    target_revision = MAX(target_revision, excluded.target_revision),
    attempts = CASE WHEN status = 'failed' AND MAX(target_revision, excluded.target_revision) > done_revision THEN 0 ELSE attempts END,
    status = CASE WHEN MAX(target_revision, excluded.target_revision) > done_revision THEN 'pending' ELSE status END,
    updated_at = excluded.updated_at
- RETURNING asset_id, status";
+ RETURNING asset_id, status"
+);
 
 /// 구간 키셋 질의 — 다음 `last` 를 찾는다
 pub const RUN_ALL_PAGE_SQL: &str = "SELECT asset_id FROM media_assets WHERE asset_id > ?1 AND status = 'active' ORDER BY asset_id LIMIT ?2";
@@ -95,6 +106,8 @@ pub const COMPLETE_SQL: &str = "UPDATE plugin_tasks SET
 pub const RETRY_LATER_SQL: &str = "UPDATE plugin_tasks SET attempts = attempts + 1, updated_at = ?2 WHERE task_id = ?1 RETURNING attempts";
 pub const FAIL_SQL: &str = "UPDATE plugin_tasks SET status = 'failed', last_error = ?2, updated_at = ?3 WHERE task_id = ?1";
 pub const MARK_INACTIVE_SQL: &str = "UPDATE plugin_tasks SET status = 'done', done_revision = target_revision, last_error = 'inactive', updated_at = ?2 WHERE asset_id = ?1 AND status = 'pending'";
+/// 범위 밖(`plugin_scope`) 자산의 대기 작업을 끝낸 것으로 닫는다 - 이미 처리한 결과는 건드리지 않고 `done_revision` 만 올린다
+pub const CLOSE_OUT_OF_SCOPE_SQL: &str = "UPDATE plugin_tasks SET status = 'done', done_revision = MAX(done_revision, target_revision), last_error = 'out_of_scope', updated_at = ?2 WHERE task_id = ?1";
 pub const DELETE_TASK_SQL: &str = "DELETE FROM plugin_tasks WHERE task_id = ?1";
 
 /// 새로 `pending` 이 된 자산 id (정렬·중복 제거) — 호출자가 `enqueue_jobs_tx` 에 넘긴다
@@ -295,6 +308,14 @@ pub fn mark_inactive_done(
 ) -> rusqlite::Result<usize> {
     tx.prepare_cached(MARK_INACTIVE_SQL)?
         .execute(params![asset_id, now])
+}
+
+/// 범위 밖 자산의 작업 하나를 닫는다 (`done_revision = target_revision`, `last_error = 'out_of_scope'`). 행이 없으면 `false`.
+pub fn close_out_of_scope(tx: &Transaction<'_>, task_id: i64, now: i64) -> rusqlite::Result<bool> {
+    Ok(tx
+        .prepare_cached(CLOSE_OUT_OF_SCOPE_SQL)?
+        .execute(params![task_id, now])?
+        > 0)
 }
 
 /// 행 삭제 (provider 가 업그레이드로 사라진 경우)

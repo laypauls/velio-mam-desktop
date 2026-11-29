@@ -752,6 +752,7 @@ pub fn run() {
             plugin_commands::plugin_inspect_dir,
             plugin_commands::plugin_install,
             plugin_commands::plugin_set_enabled,
+            plugin_commands::plugin_set_scope,
             plugin_commands::plugin_grant_permissions,
             plugin_commands::plugin_uninstall,
             plugin_commands::plugin_run_command,

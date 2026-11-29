@@ -9,6 +9,7 @@ import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
 import type { PluginInfo, PluginTaskCount } from "@/lib/ipc-plugin"
 import { usePermissionLabel } from "./pluginPermissions"
+import { PluginScopeField } from "./PluginScopeField"
 
 /** 전체 실행 대상 — 내보내기 제공자는 대기열 작업이 아니라 선택 자산 내보내기로만 쓴다 */
 const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) => p.kind !== "export")
@@ -25,6 +26,7 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
   const pending = counts?.pending ?? 0
   const failed = counts?.failed ?? 0
   const providers = runnableProviders(plugin)
+  const scoped = plugin.scope.mode === "folders"
   const granted = plugin.permissions.filter((p) => plugin.granted.includes(p))
   const track = { onMutate: () => setError(null), onError: (e: unknown) => setError(e) }
 
@@ -58,6 +60,7 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
       <p className="text-xs break-keep">
         {t("settings.plugins.permissions", { list: granted.length > 0 ? granted.map(permissionLabel).join(" · ") : t("settings.plugins.permissionsNone") })}
       </p>
+      <PluginScopeField plugin={plugin} onStart={() => setError(null)} onError={setError} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs">
           <span>{t("settings.plugins.counts", { pending: formatNumber(pending), failed: formatNumber(failed) })}</span>
@@ -78,7 +81,13 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
               onClick={() => runAll.mutate({ pluginId: plugin.id, providerId: provider.id }, track)}
             >
               <Play aria-hidden="true" />
-              {providers.length > 1 ? t("settings.plugins.runAllNamed", { name: provider.title }) : t("settings.plugins.runAll")}
+              {providers.length > 1
+                ? scoped
+                  ? t("settings.plugins.runAllScopedNamed", { name: provider.title })
+                  : t("settings.plugins.runAllNamed", { name: provider.title })
+                : scoped
+                  ? t("settings.plugins.runAllScoped")
+                  : t("settings.plugins.runAll")}
             </Button>
           ))}
           <Button size="sm" variant="outline" onClick={onUninstall}>

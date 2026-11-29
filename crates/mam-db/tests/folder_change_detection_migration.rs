@@ -49,7 +49,7 @@ fn t_detect_db_01_upgrade_from_v20_leaves_existing_folder_null() {
     // Assert
     assert_eq!(
         report.applied,
-        vec![21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]
+        vec![21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]
     );
     let row: (Option<String>, Option<String>, Option<String>) = db
         .conn

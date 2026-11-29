@@ -54,6 +54,9 @@ pub enum InstallError {
     PreviewMismatch,
     #[error("unknown or undeclared permission")]
     UnknownPermission,
+    /// 범위 설정 오류 - 빈 폴더 목록, 없는 폴더, 등록 해제 중인 폴더
+    #[error("invalid plugin scope")]
+    InvalidScope,
     #[error("plugin not installed")]
     NotInstalled,
     #[error("another plugin operation is in progress")]

@@ -6,7 +6,7 @@ use mam_plugin_runtime::{
     AssetKind, ChangeReason, CommandInfo, EngineError, ExportProviderInfo, ExportResult,
     InstallChange, InstallError, InstalledSummary, InvokeError, LocaleError, ManifestError,
     MenuItemInfo, PLUGIN_CHANGED_EVENT, Permission, PluginChanged, PluginCommandResult,
-    PluginContributions, PluginInfo, PluginPreview, PluginProviderInfo, PluginStatus,
+    PluginContributions, PluginInfo, PluginPreview, PluginProviderInfo, PluginScope, PluginStatus,
     PluginTaskCount, ProviderKind, RunAllResult, RunError, ScopeTooLarge,
 };
 use serde_json::{Value, json};
@@ -65,6 +65,9 @@ fn info(id: &str) -> PluginInfo {
         ],
         installed_at: 1_700_000_000_000,
         worker_available: true,
+        scope: PluginScope::Folders {
+            folder_ids: vec![1, 2],
+        },
     }
 }
 
@@ -84,6 +87,7 @@ fn t_ipc_plugin_01_every_dto_serializes_to_the_shared_fixture() {
         commands: vec![],
         providers: vec![],
         worker_available: false,
+        scope: PluginScope::All,
         ..info("com.example.gone")
     };
     let preview = PluginPreview {
@@ -287,6 +291,7 @@ fn t_ipc_plugin_04_install_errors_map_to_contract_codes_without_host_paths() {
         (InstallError::OverlapsDataDir, ErrorCode::InvalidInput),
         (InstallError::PreviewMismatch, ErrorCode::InvalidInput),
         (InstallError::UnknownPermission, ErrorCode::InvalidInput),
+        (InstallError::InvalidScope, ErrorCode::InvalidInput),
         (InstallError::ManifestMissing, ErrorCode::PluginInvalid),
         (
             InstallError::Manifest(ManifestError::MissingField { path: "id".into() }),
@@ -351,4 +356,51 @@ fn t_ipc_plugin_05_db_errors_use_the_existing_pool_mapping() {
 
     // Assert
     assert_eq!(code, ErrorCode::Internal);
+}
+
+#[test]
+fn t_pscope_40_plugin_scope_wire_format_round_trips_and_rejects_unknown_modes() {
+    // Arrange: 프론트가 보내는 인자 모양 (`plugin_set_scope` 의 `scope`)
+    let all = json!({ "mode": "all" });
+    let folders = json!({ "mode": "folders", "folderIds": [3, 5] });
+
+    // Act
+    let parsed_all: PluginScope = serde_json::from_value(all.clone()).unwrap();
+    let parsed_folders: PluginScope = serde_json::from_value(folders.clone()).unwrap();
+
+    // Assert: 양방향 동일 + 잘못된 모양은 command 경계에서 역직렬화 오류
+    assert_eq!(parsed_all, PluginScope::All);
+    assert_eq!(
+        parsed_folders,
+        PluginScope::Folders {
+            folder_ids: vec![3, 5]
+        }
+    );
+    assert_eq!(ser(&parsed_all), all);
+    assert_eq!(ser(&parsed_folders), folders);
+    for bad in [
+        json!({ "mode": "everything" }),
+        json!({ "mode": "folders" }),
+        json!({ "mode": "folders", "folderIds": ["x"] }),
+        json!({ "folderIds": [1] }),
+    ] {
+        assert!(
+            serde_json::from_value::<PluginScope>(bad.clone()).is_err(),
+            "{bad}"
+        );
+    }
+}
+
+#[test]
+fn t_pscope_41_set_scope_errors_map_to_not_found_and_invalid_input_without_paths() {
+    // Arrange / Act
+    let (invalid, invalid_msg) = code_of(InstallError::InvalidScope);
+    let (missing, _) = code_of(InstallError::NotInstalled);
+    let (busy, _) = code_of(InstallError::Busy);
+
+    // Assert
+    assert_eq!(invalid, ErrorCode::InvalidInput);
+    assert_eq!(invalid_msg, "invalid plugin scope");
+    assert_eq!(missing, ErrorCode::NotFound);
+    assert_eq!(busy, ErrorCode::Busy);
 }

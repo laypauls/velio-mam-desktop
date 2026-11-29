@@ -2,7 +2,7 @@
 //! 모양은 `src-tauri/src/plugin_ipc_fixture.json` 이 고정한다 (Rust·TS 시험이 같은 파일을 읽는다).
 
 use mam_plugin_manifest::{AssetKind, Permission};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use super::ProviderKind;
 
@@ -41,6 +41,22 @@ pub struct PluginProviderInfo {
     pub file_extension: Option<String>,
 }
 
+/// 자동 처리 범위 - `{"mode":"all"}` 또는 `{"mode":"folders","folderIds":[1,2]}`. 수동 실행(메뉴 명령·내보내기)에는 적용하지 않는다.
+/// 읽기에서 `folderIds` 가 비면 "선택 폴더가 모두 제거됨" - 자동 처리가 멈춘다(전체로 복귀하지 않는다).
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(
+    tag = "mode",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PluginScope {
+    #[default]
+    All,
+    Folders {
+        folder_ids: Vec<i64>,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInfo {
@@ -58,6 +74,8 @@ pub struct PluginInfo {
     pub providers: Vec<PluginProviderInfo>,
     pub installed_at: i64,
     pub worker_available: bool,
+    /// 자동 처리 범위 (설치돼 있고 범위 행이 없으면 `all`)
+    pub scope: PluginScope,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -139,4 +157,22 @@ pub struct PluginTaskCount {
     pub plugin_id: String,
     pub pending: u64,
     pub failed: u64,
+}
+
+impl From<mam_db::plugin_scope::Scope> for PluginScope {
+    fn from(s: mam_db::plugin_scope::Scope) -> Self {
+        match s {
+            mam_db::plugin_scope::Scope::All => Self::All,
+            mam_db::plugin_scope::Scope::Folders(folder_ids) => Self::Folders { folder_ids },
+        }
+    }
+}
+
+impl From<PluginScope> for mam_db::plugin_scope::Scope {
+    fn from(s: PluginScope) -> Self {
+        match s {
+            PluginScope::All => Self::All,
+            PluginScope::Folders { folder_ids } => Self::Folders(folder_ids),
+        }
+    }
 }

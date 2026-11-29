@@ -35,6 +35,9 @@ export interface PluginCommandInfo {
 
 // ─── 설치된 플러그인·설치 미리보기 ───────────────────────────────────────────
 
+/** 자동 처리 적용 범위 — `folders` + 빈 목록 = 선택한 폴더가 모두 제거되어 자동 처리 중지 */
+export type PluginScope = { mode: "all" } | { mode: "folders"; folderIds: number[] }
+
 export interface PluginInfo {
   id: string
   version: string
@@ -52,6 +55,8 @@ export interface PluginInfo {
   providers: PluginProviderInfo[]
   installedAt: number
   workerAvailable: boolean
+  /** 자동 처리 적용 범위 (기본 전체) */
+  scope: PluginScope
 }
 
 export interface PluginPreview {
@@ -148,6 +153,7 @@ export interface PluginApi {
   pluginInspectDir(dir: string): Promise<PluginPreview>
   pluginInstall(dir: string, expectedId: string, expectedVersion: string, grantedPermissions: PluginPermission[]): Promise<PluginInfo>
   pluginSetEnabled(pluginId: string, enabled: boolean): Promise<PluginInfo>
+  pluginSetScope(pluginId: string, scope: PluginScope): Promise<PluginInfo>
   pluginGrantPermissions(pluginId: string, permissions: PluginPermission[]): Promise<PluginInfo>
   pluginUninstall(pluginId: string, keepData: boolean): Promise<void>
   pluginRunCommand(pluginId: string, commandId: string, assetIds: number[]): Promise<PluginCommandResult>

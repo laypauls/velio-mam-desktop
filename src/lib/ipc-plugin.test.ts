@@ -15,6 +15,7 @@ import {
   pluginInspectDir,
   pluginInstall,
   pluginList,
+  pluginSetScope,
   pluginRetryFailed,
   pluginRunAll,
   pluginRunCommand,
@@ -56,7 +57,7 @@ const fixture = fixtureJson as {
 /** 컴파일 타임 완전성: 새 필드가 계약에 생기면 이 리터럴이 깨진다 */
 const INFO_KEYS: Record<keyof PluginInfo, true> = {
   id: true, version: true, displayName: true, description: true, status: true, enabled: true, unsigned: true,
-  permissions: true, granted: true, commands: true, providers: true, installedAt: true, workerAvailable: true,
+  permissions: true, granted: true, commands: true, providers: true, installedAt: true, workerAvailable: true, scope: true,
 }
 const PREVIEW_KEYS: Record<keyof PluginPreview, true> = {
   id: true, version: true, displayName: true, description: true, permissions: true, commands: true, providers: true,
@@ -82,6 +83,12 @@ describe("plugin ipc wrappers", () => {
       args: { dir: "C:\\p", expectedId: "a.b", expectedVersion: "1.0.0", grantedPermissions: ["kv.read"] },
     },
     { name: "pluginSetEnabled", call: () => pluginSetEnabled("a.b", false), command: "plugin_set_enabled", args: { pluginId: "a.b", enabled: false } },
+    {
+      name: "pluginSetScope",
+      call: () => pluginSetScope("a.b", { mode: "folders", folderIds: [3, 5] }),
+      command: "plugin_set_scope",
+      args: { pluginId: "a.b", scope: { mode: "folders", folderIds: [3, 5] } },
+    },
     {
       name: "pluginGrantPermissions",
       call: () => pluginGrantPermissions("a.b", ["kv.read", "kv.write"]),
@@ -109,7 +116,7 @@ describe("plugin ipc wrappers", () => {
 
   it("T-ui-ipc-plugin-01 [Happy] each wrapper invokes the exact command with the exact camelCase args and returns the server value", async () => {
     // Arrange
-    expect(cases).toHaveLength(12)
+    expect(cases).toHaveLength(13)
     for (const c of cases) {
       vi.mocked(invoke).mockReset()
       vi.mocked(invoke).mockResolvedValue(info)

@@ -19,6 +19,7 @@ vi.mock("@/lib/ipc-plugin", () => ({
   pluginInspectDir: vi.fn(),
   pluginInstall: vi.fn(),
   pluginSetEnabled: vi.fn(),
+  pluginSetScope: vi.fn(),
   pluginUninstall: vi.fn(),
   pluginRunAll: vi.fn(),
   pluginRetryFailed: vi.fn(),
@@ -29,7 +30,7 @@ vi.mock("@/lib/ipc-plugin", () => ({
 const fixture = fixtureJson as unknown as { pluginInfo: PluginInfo; pluginInfoBroken: PluginInfo; pluginPreview: PluginPreview; errorCodes: PluginErrorCode[] }
 const DIR = "D:\\plugins\\exif"
 
-const exif: PluginInfo = { ...fixture.pluginInfo, permissions: ["asset.read.metadata", "kv.write", "tag.write"], granted: ["asset.read.metadata", "kv.write"] }
+const exif: PluginInfo = { ...fixture.pluginInfo, scope: { mode: "all" }, permissions: ["asset.read.metadata", "kv.write", "tag.write"], granted: ["asset.read.metadata", "kv.write"] }
 const installPreview: PluginPreview = {
   ...fixture.pluginPreview,
   version: "1.0.0",
@@ -302,7 +303,7 @@ describe("settings > plugins", () => {
   })
 
   it("T-ui-plugin-12 [Business rule] a broken plugin shows its state, cannot be toggled or run, but can be removed", async () => {
-    plugins = [{ ...fixture.pluginInfoBroken, providers: [{ ...exif.providers[0] }] }]
+    plugins = [{ ...fixture.pluginInfoBroken, scope: { mode: "all" }, providers: [{ ...exif.providers[0] }] }]
     setup()
     const card = await screen.findByRole("listitem")
     expect(within(card).getByText("손상됨")).toBeInTheDocument()

@@ -4,12 +4,13 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use mam_db::Priority;
+use mam_db::plugin_scope::{ScopeError, set_scope};
 use mam_db::plugin_settings::{ENABLED, GRANTED, valid_id};
+use mam_db::{DbError, Priority};
 use mam_plugin_manifest::check_engine;
 
 use super::{Entry, PluginRuntime};
-use crate::api::{ChangeReason, InstallError, Permission, PluginInfo, PluginStatus};
+use crate::api::{ChangeReason, InstallError, Permission, PluginInfo, PluginScope, PluginStatus};
 use crate::install::store::{granted_raw, put_row};
 
 impl PluginRuntime {
@@ -68,6 +69,36 @@ impl PluginRuntime {
         );
         let current = self.entry(id).ok_or(InstallError::NotInstalled)?;
         Ok(self.info_of(&current, locale))
+    }
+
+    /// 자동 처리 범위를 바꾼다 - 빈 폴더 목록·없는 폴더·등록 해제 중 폴더는 `InvalidScope`. 기존 작업·결과는 건드리지 않는다
+    /// (범위 밖이 된 대기 작업은 실행기가 실행 시점에 닫는다). 수동 실행(메뉴 명령·내보내기)에는 적용되지 않는다.
+    pub fn set_scope(
+        &self,
+        id: &str,
+        scope: PluginScope,
+        locale: &str,
+    ) -> Result<PluginInfo, InstallError> {
+        let _guard = self.try_lifecycle()?;
+        let entry = self.manageable(id)?;
+        let (key, now) = (id.to_owned(), self.deps.clock.now_ms());
+        let scope = mam_db::plugin_scope::Scope::from(scope);
+        self.db_write(Priority::High, move |c| {
+            let tx = c.transaction()?;
+            match set_scope(&tx, &key, &scope, now) {
+                Ok(()) => {}
+                Err(ScopeError::Empty | ScopeError::UnknownFolder) => return Ok(false),
+                Err(ScopeError::Db(e)) => return Err(e.into()),
+                Err(ScopeError::Id(e)) => {
+                    return Err(DbError::Io(std::io::Error::other(e.to_string())));
+                }
+            }
+            tx.commit()?;
+            Ok(true)
+        })?
+        .then_some(())
+        .ok_or(InstallError::InvalidScope)?;
+        Ok(self.info_of(&entry, locale))
     }
 
     /// 허용 권한을 정확히 `perms` 로 바꾼다 — 아는 권한 문자열이고 manifest 가 선언한 것의 부분집합이어야 한다

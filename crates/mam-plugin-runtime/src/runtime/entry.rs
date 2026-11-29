@@ -8,7 +8,8 @@ use mam_plugin_manifest::{LocaleBundle, Manifest};
 
 use super::l10n;
 use crate::api::{
-    AssetKind, Permission, PluginId, PluginInfo, PluginStatus, ProviderKind, ProviderSpec,
+    AssetKind, Permission, PluginId, PluginInfo, PluginScope, PluginStatus, ProviderKind,
+    ProviderSpec,
 };
 
 /// 읽기 전용 패키지 내용 (Broken 항목에는 없다)
@@ -115,6 +116,7 @@ impl Entry {
                 providers: Vec::new(),
                 installed_at: self.installed_at,
                 worker_available: false,
+                scope: PluginScope::All,
             };
         };
         let (m, b) = (&pkg.manifest, &pkg.locales);
@@ -132,6 +134,7 @@ impl Entry {
             providers: l10n::providers_info(m, b, locale),
             installed_at: self.installed_at,
             worker_available: self.host.is_some() && worker_available,
+            scope: PluginScope::All,
         }
     }
 }

@@ -30,7 +30,7 @@ fn t_aiwait_01_v31_adds_nullable_wait_since_and_keeps_old_rows_null() {
     let report = migrate(&mut conn, &backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![31, 32, 33]);
+    assert_eq!(report.applied, vec![31, 32, 33, 34]);
     let since: Option<i64> = conn
         .query_row("SELECT wait_since FROM ai_task_state", [], |r| r.get(0))
         .unwrap();

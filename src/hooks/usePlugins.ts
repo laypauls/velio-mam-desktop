@@ -12,9 +12,11 @@ import {
   pluginRetryFailed,
   pluginRunAll,
   pluginSetEnabled,
+  pluginSetScope,
   pluginTaskCounts,
   pluginUninstall,
   type PluginPreview,
+  type PluginScope,
 } from "@/lib/ipc-plugin"
 import { useJobSummary } from "./useJobSummary"
 import { qk } from "./keys"
@@ -65,6 +67,14 @@ export function useSetPluginEnabled() {
   const refresh = useRefreshPlugins()
   return useMutation({
     mutationFn: (v: { pluginId: string; enabled: boolean }) => pluginSetEnabled(v.pluginId, v.enabled),
+    onSuccess: () => refresh(),
+  })
+}
+
+export function useSetPluginScope() {
+  const refresh = useRefreshPlugins()
+  return useMutation({
+    mutationFn: (v: { pluginId: string; scope: PluginScope }) => pluginSetScope(v.pluginId, v.scope),
     onSuccess: () => refresh(),
   })
 }

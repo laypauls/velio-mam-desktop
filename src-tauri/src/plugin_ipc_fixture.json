@@ -17,7 +17,8 @@
       { "id": "csv", "title": "CSV export", "kind": "export", "assetKinds": [], "fileExtension": "csv" }
     ],
     "installedAt": 1700000000000,
-    "workerAvailable": true
+    "workerAvailable": true,
+    "scope": { "mode": "folders", "folderIds": [1, 2] }
   },
   "pluginInfoBroken": {
     "id": "com.example.gone",
@@ -32,7 +33,8 @@
     "commands": [],
     "providers": [],
     "installedAt": 1700000000000,
-    "workerAvailable": false
+    "workerAvailable": false,
+    "scope": { "mode": "all" }
   },
   "pluginPreview": {
     "id": "com.example.exif-summary",

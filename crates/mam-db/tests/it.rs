@@ -34,6 +34,7 @@ mod migrate_guards;
 mod play_ranges_migration;
 mod plugin_kv;
 mod plugin_registry;
+mod plugin_scope;
 mod plugin_settings;
 mod plugin_tasks_eqp;
 mod plugin_tasks_rules;

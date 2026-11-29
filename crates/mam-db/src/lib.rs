@@ -18,6 +18,7 @@ pub mod player_volume;
 pub mod plugin_data;
 pub mod plugin_kv;
 pub mod plugin_registry;
+pub mod plugin_scope;
 pub mod plugin_settings;
 pub mod plugin_tasks;
 mod pool;

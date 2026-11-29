@@ -1,4 +1,4 @@
-//! 플러그인 설치·관리 command 8개 (P6). 로직은 `mam_plugin_runtime::PluginRuntime` 에 있고 여기서는 인자 검증·로케일 읽기·
+//! 플러그인 설치·관리 command 9개 (P6). 로직은 `mam_plugin_runtime::PluginRuntime` 에 있고 여기서는 인자 검증·로케일 읽기·
 //! `spawn_blocking`·오류 변환(`plugin_errors.rs`)만 한다. 설치·제거·워커 호출은 블로킹이라 모든 본문이 `spawn_blocking` 에서 돈다.
 //!
 //! 오류 코드 표는 명세 §C3. 로케일은 command 가 설정 `language` 에서 읽는다(표시 언어 → `en` → id 순으로 번역을 찾는다).
@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mam_plugin_runtime::{
-    PluginCommandResult, PluginContributions, PluginInfo, PluginPreview, PluginRuntime,
+    PluginCommandResult, PluginContributions, PluginInfo, PluginPreview, PluginRuntime, PluginScope,
 };
 use tauri::State;
 
@@ -97,6 +97,18 @@ pub async fn plugin_set_enabled(
 ) -> Result<PluginInfo, CommandError> {
     let (rt, st) = (Arc::clone(&runtime), Arc::clone(&storage));
     blocking(move || Ok(rt.set_enabled(&plugin_id, enabled, &language(&st))?)).await
+}
+
+/// 자동 처리 범위(콘텐츠 전체 / 선택한 관리 폴더) 변경 - 수동 실행에는 적용되지 않는다. 빈 폴더 목록·알 수 없는 폴더는 `invalid_input`
+#[tauri::command]
+pub async fn plugin_set_scope(
+    runtime: Runtime<'_>,
+    storage: Settings<'_>,
+    plugin_id: String,
+    scope: PluginScope,
+) -> Result<PluginInfo, CommandError> {
+    let (rt, st) = (Arc::clone(&runtime), Arc::clone(&storage));
+    blocking(move || Ok(rt.set_scope(&plugin_id, scope, &language(&st))?)).await
 }
 
 #[tauri::command]

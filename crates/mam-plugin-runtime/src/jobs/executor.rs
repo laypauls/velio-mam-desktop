@@ -7,9 +7,10 @@ use std::sync::Arc;
 use mam_core::jobs::{Job, JobContext, JobError, JobExecutor, JobOutcome, MAX_ATTEMPTS};
 use mam_db::PoolError;
 use mam_db::Priority;
+use mam_db::plugin_scope::in_scope;
 use mam_db::plugin_tasks::{
-    PendingTask, active_media_type, complete, delete_task, fail, mark_inactive_done,
-    pending_for_asset, retry_later, with_immediate_tx,
+    PendingTask, active_media_type, close_out_of_scope, complete, delete_task, fail,
+    mark_inactive_done, pending_for_asset, retry_later, with_immediate_tx,
 };
 use mam_plugin_gateway::{Completion, RecordError};
 use serde_json::{Value, json};
@@ -88,6 +89,32 @@ impl PluginExecutor {
             Ok(complete(tx, id, rev, rev, now)?)
         });
         self.settle(r, &task.plugin_id)
+    }
+
+    /// 자산이 플러그인의 적용 범위 밖이면 작업을 `done(out_of_scope)` 로 닫는다 (기존 플러그인 결과는 그대로).
+    /// 읽기로 먼저 거르고, 닫는 쓰기 트랜잭션에서 한 번 더 확인한다 (그 사이 범위가 넓어졌으면 닫지 않는다).
+    /// `Some(step)` = 이 작업은 여기서 끝, `None` = 범위 안이라 계속 실행한다.
+    fn close_if_out_of_scope(&self, asset: i64, task: &PendingTask) -> Option<Step> {
+        let plugin = task.plugin_id.clone();
+        match self.core.read(|c| Ok(in_scope(c, &plugin, asset)?)) {
+            Ok(true) => return None,
+            Ok(false) => {}
+            Err(e) => {
+                tracing::warn!(plugin = task.plugin_id.as_str(), error = %e, "cannot check plugin scope");
+                return Some(Step::Retry("db"));
+            }
+        }
+        let (id, plugin) = (task.task_id, task.plugin_id.clone());
+        let r = self.core.write_installed(&task.plugin_id, move |tx, now| {
+            if in_scope(tx, &plugin, asset)? {
+                return Ok(false);
+            }
+            Ok(close_out_of_scope(tx, id, now)?)
+        });
+        match r {
+            Ok(Some(false)) => None,
+            other => Some(self.settle(other, &task.plugin_id)),
+        }
     }
 
     /// 일시 오류: 시도 +1, 대기 유지. 이 작업 행의 시도가 한도에 닿으면 `failed`
@@ -220,6 +247,9 @@ impl PluginExecutor {
             ProviderKind::Analysis => "analysis",
             ProviderKind::Export => return self.delete(task), // 내보내기는 자동 실행하지 않는다
         };
+        if let Some(step) = self.close_if_out_of_scope(asset, task) {
+            return step;
+        }
         if !spec.asset_kinds.is_empty() && !media.is_some_and(|m| spec.asset_kinds.contains(&m)) {
             return self.close_skipped(task);
         }
