@@ -18,3 +18,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# 테스트 타깃(tests/*.rs 278개)마다 incremental 폴더가 생겨 target/debug/incremental 이 수일 만에 수십 GB 로 커졌다.
+# 테스트 크레이트는 작아 재컴파일 비용이 낮으므로 test 프로파일만 끈다 — dev(라이브러리·tauri dev)는 유지.
+[profile.test]
+incremental = false
