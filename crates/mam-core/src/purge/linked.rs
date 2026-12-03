@@ -27,6 +27,9 @@ pub const LINKED_TABLES: &[&str] = &[
     "ai_task_state",
     "analysis_runs",
     "plugin_kv",
+    // 구성 소속·수정(V35) — 노드·재매핑·세대는 자산에 매이지 않는다. 노드가 먼저 지워지는 일은 없다(NO ACTION 자식)
+    "plugin_struct_members",
+    "plugin_struct_overrides",
     "plugin_tasks",
     "jobs",
 ];

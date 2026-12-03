@@ -9,6 +9,7 @@ const PERMISSION_KEY: Record<PluginPermission, string> = {
   "kv.write": "settings.plugins.permission.kvWrite",
   "tag.write": "settings.plugins.permission.tagWrite",
   "export.write": "settings.plugins.permission.exportWrite",
+  "asset.read.location": "settings.plugins.permission.assetReadLocation",
 }
 
 /** 권한을 사용자 말(번역)로 바꾸는 함수 */

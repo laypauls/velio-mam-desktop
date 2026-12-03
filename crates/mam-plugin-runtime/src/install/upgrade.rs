@@ -1,26 +1,44 @@
 //! 설치·업그레이드·재설치·다운그레이드 (C1). 단계 순서는 명세와 같다:
 //! 재점검(TOCTOU) -> 권한 검사 -> 스테이징 복사·rename -> 설정 트랜잭션 -> 런타임 교체 -> 옛 버전 삭제·훅·알림.
+//! 사용자 설치(`install`)와 동봉 reconcile·다시 설치(`bundled.rs`)가 같은 `install_pkg` 를 쓴다 — 차이는 `InstallMode` 뿐이다.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use mam_db::Priority;
-use mam_db::plugin_settings::{ENABLED, GRANTED, INSTALLED, get};
+use mam_db::plugin_registry;
+use mam_db::plugin_reprocess::start_raw;
+use mam_db::plugin_settings::{
+    BUNDLED_REMOVED, ENABLED, GRANTED, INSTALLED, ORIGIN, PKG_HASH, REPROCESS, delete, get,
+};
 use semver::Version;
 
 use super::fsx::remove_confined;
+use super::package::Package;
 use super::stage::{promote, write_staging};
 use super::store::{granted_raw, installed_raw, parse_installed, put_row};
-use crate::api::{ChangeReason, InstallError, PluginId, PluginInfo};
+use crate::api::{ChangeReason, InstallError, Origin, Permission, PluginId, PluginInfo};
 use crate::runtime::{PluginRuntime, parse_granted_perms};
 
-struct Done {
-    id: String,
-    pid: PluginId,
-    fresh: bool,
+pub(crate) struct Done {
+    pub id: String,
+    pub pid: PluginId,
+    pub fresh: bool,
+}
+
+/// 설치가 설정에 쓸 값 — 호출자(사용자 설치·동봉 reconcile)가 lifecycle 락 안에서 정해 넘긴다
+pub(crate) struct InstallMode {
+    pub enabled: bool,
+    /// manifest 가 선언한 권한의 부분집합이어야 한다 (호출자 책임)
+    pub granted: BTreeSet<Permission>,
+    pub origin: Origin,
+    /// 같은 트랜잭션에서 `plugin_bundled_removed` 를 지운다 (동봉본 다시 설치)
+    pub clear_removed: bool,
 }
 
 impl PluginRuntime {
-    /// `expected_*` 는 미리보기 때 본 값 — 그 사이 폴더가 바뀌었으면 `PreviewMismatch`. `granted` 는 정확히 이 집합으로 저장한다
+    /// `expected_*` 는 미리보기 때 본 값 — 그 사이 폴더가 바뀌었으면 `PreviewMismatch`. `granted` 는 정확히 이 집합으로 저장한다.
+    /// 사용자 설치이므로 출처는 항상 `user` — 같은 id 의 동봉본을 덮으면 사용자 수정본으로 취급한다 (B5)
     pub fn install(
         &self,
         dir: &Path,
@@ -33,7 +51,13 @@ impl PluginRuntime {
             let _guard = self.try_lifecycle()?;
             self.install_locked(dir, expected_id, expected_version, &granted)?
         };
-        // 락 밖 — 훅은 설정 커밋 뒤, 항목이 보이는 시점
+        self.announce_install(&done);
+        let current = self.entry(&done.id).ok_or(InstallError::NotInstalled)?;
+        Ok(self.info_of(&current, locale))
+    }
+
+    /// 락 밖 — 훅은 설정 커밋 뒤, 항목이 보이는 시점
+    pub(crate) fn announce_install(&self, done: &Done) {
         self.current_hooks().installed(&done.pid, done.fresh);
         self.emit(
             &done.id,
@@ -43,8 +67,6 @@ impl PluginRuntime {
                 ChangeReason::Upgraded
             },
         );
-        let current = self.entry(&done.id).ok_or(InstallError::NotInstalled)?;
-        Ok(self.info_of(&current, locale))
     }
 
     fn install_locked(
@@ -60,12 +82,37 @@ impl PluginRuntime {
             return Err(InstallError::PreviewMismatch);
         }
         let granted = parse_granted_perms(granted, &m.permissions)?;
+        self.install_pkg(
+            pkg,
+            InstallMode {
+                enabled: true,
+                granted,
+                origin: Origin::User,
+                clear_removed: false,
+            },
+        )
+    }
+
+    /// lifecycle 락을 쥔 상태에서만 부른다
+    pub(crate) fn install_pkg(
+        &self,
+        pkg: Package,
+        mode: InstallMode,
+    ) -> Result<Done, InstallError> {
+        let m = &pkg.manifest;
         let (id, version, pid) = (m.id.to_string(), m.version.to_string(), m.id.clone());
         let previous_raw = self.db_read(|c| Ok(get(c, INSTALLED, &id)?))?;
         let previous_version = previous_raw
             .as_deref()
             .and_then(parse_installed)
             .map(|(v, _)| v);
+
+        // 패키지 내용이 바뀌었으면(업그레이드·같은 버전 다른 내용·사용자 수정본 설치) 기존 결과를 새 코드로 다시 만든다.
+        // 저장된 해시가 없으면(해시 도입 전 설치) 바뀐 것으로 본다 — 불필요한 재처리는 안전하고, 놓치는 쪽이 위험하다
+        let new_hash = pkg.content_hash();
+        let previous_hash = self.db_read(|c| Ok(get(c, PKG_HASH, &id)?))?;
+        let reprocess = previous_hash.as_deref() != Some(new_hash.as_str());
+        let had_data = previous_raw.is_some();
 
         let plugins_dir = &self.deps.plugins_dir;
         let staged = write_staging(plugins_dir, &id, &pkg)?;
@@ -75,13 +122,24 @@ impl PluginRuntime {
         let (key, installed, granted_text) = (
             id.clone(),
             installed_raw(&version, now),
-            granted_raw(&granted),
+            granted_raw(&mode.granted),
         );
+        let (enabled, origin, clear_removed) = (mode.enabled, mode.origin, mode.clear_removed);
         let written = self.db_write(Priority::High, move |c| {
             let tx = c.transaction()?;
             put_row(&tx, INSTALLED, &key, &installed)?;
-            put_row(&tx, ENABLED, &key, "true")?;
+            put_row(&tx, ENABLED, &key, if enabled { "true" } else { "false" })?;
             put_row(&tx, GRANTED, &key, &granted_text)?;
+            put_row(&tx, ORIGIN, &key, origin.as_str())?;
+            put_row(&tx, PKG_HASH, &key, &new_hash)?;
+            // 같은 트랜잭션에 재처리 표지 — 커밋되면 피드가 이어서 진행한다. 데이터가 없는 새 플러그인(레지스트리 행 없음)은 건너뛴다
+            // (제거 때 데이터를 남긴 재설치는 레지스트리 행이 남아 있어 표지를 쓴다)
+            if reprocess && (had_data || plugin_registry::lookup(&tx, &key)?.is_some()) {
+                put_row(&tx, REPROCESS, &key, &start_raw(now))?;
+            }
+            if clear_removed {
+                delete(&tx, BUNDLED_REMOVED, &key).map_err(super::store::put_err)?;
+            }
             tx.commit()?;
             Ok(())
         });
@@ -91,7 +149,7 @@ impl PluginRuntime {
         }
 
         // 런타임 교체: 새 항목 준비(권한 등록) -> 권한 갱신 -> 맵 교체 -> 옛 호스트 종료
-        let entry = self.build_entry(pkg, true, granted, now);
+        let entry = self.build_entry(pkg, mode.enabled, mode.granted, now, mode.origin);
         self.refresh_grants(&pid);
         if let Some(old) = self.put_entry(entry)
             && let Some(host) = old.host.as_ref()

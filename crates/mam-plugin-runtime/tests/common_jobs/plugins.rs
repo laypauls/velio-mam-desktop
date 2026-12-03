@@ -149,6 +149,12 @@ impl Env {
                 kind: *kind,
                 asset_kinds: kinds.clone(),
                 file_extension: (*kind == ProviderKind::Export).then(|| "csv".to_owned()),
+                structure: (*kind == ProviderKind::Structure).then_some(mam_plugin_runtime::StructOpts {
+                    max_depth: 2,
+                    min_members: 1,
+                    min_confidence: 0.6,
+                    uses_siblings: true,
+                }),
             })
             .collect();
         self.invoker.add(&p.id, host, specs);

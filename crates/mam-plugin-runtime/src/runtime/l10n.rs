@@ -2,7 +2,7 @@
 
 use mam_plugin_manifest::{LocaleBundle, Manifest, TitleKey};
 
-use crate::api::{CommandInfo, PluginProviderInfo, ProviderKind};
+use crate::api::{CommandInfo, PluginProviderInfo, ProviderKind, StructOpts};
 
 pub(crate) fn tr(bundle: &LocaleBundle, key: &TitleKey, locale: &str, fallback: &str) -> String {
     mam_plugin_manifest::clean_text(bundle.resolve(key, &[locale, "en"], fallback))
@@ -33,7 +33,17 @@ pub(crate) fn commands_info(m: &Manifest, b: &LocaleBundle, locale: &str) -> Vec
         .collect()
 }
 
-/// metadata -> analysis -> export 순서 (manifest 선언 순서 유지)
+/// manifest 의 구성 provider 값 -> 런타임·IPC 공용 `StructOpts`
+pub(crate) fn struct_opts(x: &mam_plugin_manifest::StructureProvider) -> StructOpts {
+    StructOpts {
+        max_depth: x.max_depth,
+        min_members: x.min_members,
+        min_confidence: x.min_confidence,
+        uses_siblings: x.uses_siblings,
+    }
+}
+
+/// metadata -> analysis -> export -> structure 순서 (manifest 선언 순서 유지)
 pub(crate) fn providers_info(
     m: &Manifest,
     b: &LocaleBundle,
@@ -48,6 +58,7 @@ pub(crate) fn providers_info(
                 kind,
                 asset_kinds: x.asset_kinds.clone(),
                 file_extension: None,
+                structure: None,
             })
             .collect::<Vec<_>>()
     };
@@ -59,6 +70,15 @@ pub(crate) fn providers_info(
         kind: ProviderKind::Export,
         asset_kinds: x.asset_kinds.clone(),
         file_extension: Some(x.file_extension.clone()),
+        structure: None,
+    }));
+    out.extend(p.structure.iter().map(|x| PluginProviderInfo {
+        id: x.id.to_string(),
+        title: tr(b, &x.title, locale, x.id.as_str()),
+        kind: ProviderKind::Structure,
+        asset_kinds: x.asset_kinds.clone(),
+        file_extension: None,
+        structure: Some(struct_opts(x)),
     }));
     out
 }

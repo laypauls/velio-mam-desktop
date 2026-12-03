@@ -12,5 +12,6 @@ mod export_ext;
 mod l10n;
 mod manifest_boundary;
 mod manifest_happy;
+mod manifest_structure;
 mod manifest_validation;
 mod when_vectors;

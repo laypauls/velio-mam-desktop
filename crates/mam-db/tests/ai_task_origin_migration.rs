@@ -104,7 +104,7 @@ fn t_aioff_09b_v29_marks_legacy_queued_and_running_rows_background_and_leaves_ot
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![29, 30, 31, 32, 33, 34]);
+    assert_eq!(report.applied, vec![29, 30, 31, 32, 33, 34, 35]);
     assert_eq!(origin(&db, "describe").as_deref(), Some("background"));
     assert_eq!(origin(&db, "keywords").as_deref(), Some("background"));
     assert_eq!(origin(&db, "ocr"), None);

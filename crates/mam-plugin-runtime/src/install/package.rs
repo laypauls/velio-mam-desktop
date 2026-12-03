@@ -31,6 +31,29 @@ pub(crate) struct Package {
     pub main_source: String,
 }
 
+impl Package {
+    /// 설치되는 파일(`plugin.json`·`main`·`l10n/*`)의 내용 해시(hex). 같은 버전이어도 내용이 바뀐 재설치를 알아보는 데 쓴다
+    /// (`plugin_pkg_hash`). 필드마다 이름·길이를 앞에 붙여 경계가 모호하지 않게 하고, 줄바꿈은 `\n` 으로 맞춰 CRLF 체크아웃이
+    /// 같은 내용을 다른 패키지로 보이게 하지 않는다. 로케일은 읽기 단계에서 코드 순으로 정렬돼 있어 순서가 안정적이다.
+    pub(crate) fn content_hash(&self) -> String {
+        let mut h = blake3::Hasher::new();
+        let mut field = |tag: &str, text: &str| {
+            let text = text.replace("\r\n", "\n");
+            h.update(tag.as_bytes());
+            h.update(&(text.len() as u64).to_le_bytes());
+            h.update(text.as_bytes());
+        };
+        field("manifest", &self.manifest_text);
+        field("main-path", &self.main_rel.to_string_lossy());
+        field("main", &self.main_source);
+        for (stem, text) in &self.locale_files {
+            field("l10n-name", stem);
+            field("l10n", text);
+        }
+        h.finalize().to_hex().to_string()
+    }
+}
+
 fn short(s: &str) -> String {
     s.chars().take(64).collect()
 }

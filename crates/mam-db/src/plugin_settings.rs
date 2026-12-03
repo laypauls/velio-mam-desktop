@@ -19,8 +19,28 @@ pub const GRANTED: &str = "plugin_granted";
 /// 정수 `event_id` — 변경 피드가 마지막으로 읽은 `search_outbox` 위치
 pub const FEED_CURSOR: &str = "plugin_feed_cursor";
 
-/// 모든 접두어 (복원·철회가 한 번에 훑는다)
-pub const ALL_PREFIXES: [&str; 4] = [INSTALLED, ENABLED, GRANTED, FEED_CURSOR];
+/// `"bundled"` | `"user"` — 설치 출처. 키 없음 = `user`(출처를 기록하기 전에 설치된 패키지). 제거 시 함께 지운다
+pub const ORIGIN: &str = "plugin_origin";
+/// `"true"` — 사용자가 동봉(기본 제공) 플러그인을 제거했다. 제거 **뒤에도 남아야** 하므로 [`ALL_PREFIXES`] 에 넣지 않는다
+/// (다음 시작의 동봉 reconcile 이 다시 설치하지 않게 하는 기록).
+pub const BUNDLED_REMOVED: &str = "plugin_bundled_removed";
+
+/// 설치된 패키지 파일(manifest·main·l10n) 내용 해시 hex — 같은 버전이라도 내용이 바뀐 재설치를 알아보는 데 쓴다
+pub const PKG_HASH: &str = "plugin_pkg_hash";
+/// `{"since":<ms>,"p":"<provider>"|null,"a":<asset_id>}` — 패키지 변경 뒤 재처리 진행 표지(키 있음 = 진행 중). 값 해석은
+/// [`crate::plugin_reprocess`]. 완료하면 지운다
+pub const REPROCESS: &str = "plugin_reprocess";
+
+/// 모든 접두어 (복원·철회가 한 번에 훑는다). [`BUNDLED_REMOVED`] 는 제외 — 제거 뒤에도 남아야 한다.
+pub const ALL_PREFIXES: [&str; 7] = [
+    INSTALLED,
+    ENABLED,
+    GRANTED,
+    FEED_CURSOR,
+    ORIGIN,
+    PKG_HASH,
+    REPROCESS,
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("invalid plugin id")]
@@ -87,6 +107,15 @@ pub enum PutError {
     Id(#[from] InvalidPluginId),
     #[error("sqlite error: {0}")]
     Db(#[from] rusqlite::Error),
+}
+
+/// 한 플러그인의 한 행만 지운다 (없으면 아무 일도 없다). 잘못된 ID 는 거부한다.
+pub fn delete(conn: &Connection, prefix: &str, plugin_id: &str) -> Result<(), PutError> {
+    conn.execute(
+        "DELETE FROM settings WHERE key = ?1",
+        [key(prefix, plugin_id)?],
+    )?;
+    Ok(())
 }
 
 /// 한 접두어의 모든 행을 지운다. 지운 행 수를 돌려준다.

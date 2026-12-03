@@ -11,6 +11,7 @@ import {
 } from "@/lib/ipc-contract"
 import { monthKey } from "@/lib/format"
 import { toSummary, type MockDb, type Rec } from "./mock-data"
+import { structRecs } from "./mock-struct"
 
 export function cmdError(code: CommandError["code"], message: string): CommandError {
   return { code, message }
@@ -98,6 +99,8 @@ function sortKey(db: MockDb, sort: SortSpec, q: string, fallback: CapturedAtFall
       return (r) => r.dur
     case "relevance":
       return (r) => relevance(db, r, q)
+    case "structOrder":
+      return (r) => r.id
     case "collectionOrder": {
       // members Set 의 삽입 순서 = 컬렉션 순서 (reorder 는 Set 을 다시 만든다)
       const order = new Map<number, number>()
@@ -119,6 +122,14 @@ function matchingIds(db: MockDb, req: SearchRequest, fallback: CapturedAtFallbac
   const key = JSON.stringify([req.query, req.filters, req.sort, fallback])
   const hit = caches.get(db)
   if (hit && hit.key === key && hit.version === db.version) return hit.ids
+
+  if (req.filters.structNode) {
+    // 구성 노드 보기 — 질의·정렬·필터 제약과 노드별 자산 선택은 mock-struct 가 한다 (자산 id 순, desc 면 역순)
+    const ids = Int32Array.from(structRecs(db, req), (r) => r.id)
+    caches.set(db, { key, version: db.version, ids })
+    return ids
+  }
+  if (req.sort.field === "structOrder") throw cmdError("invalid_input", "sort")
 
   const q = req.query.trim().toLowerCase()
   const matched: Rec[] = []

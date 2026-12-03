@@ -70,7 +70,8 @@ pub const FEED_SQL: &str = concat!(
  RETURNING asset_id, status"
 );
 
-/// 전체 실행 한 구간: `(after, last]` 활성 자산을 현재 revision 으로 접어 넣는다. 이미 그 revision 이 끝난 행은 건드리지 않는다.
+/// 전체 실행 한 구간: `(after, last]` 활성 자산을 현재 revision 으로 접어 넣는다. `?6` = 강제(1) 이면 이미 그 revision 이 끝난
+/// 행(`done`·`failed`)도 `pending` 으로 되돌린다(실패 행은 시도 횟수·오류 초기화) — 0 이면 끝난 행은 건드리지 않는다.
 pub const RUN_ALL_SQL: &str = concat!(
     "INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at)
  SELECT ?1, p.provider_ref, a.asset_id, a.revision, ?5
@@ -83,8 +84,9 @@ pub const RUN_ALL_SQL: &str = concat!(
     "
  ON CONFLICT (plugin_ref, provider_ref, asset_id) DO UPDATE SET
    target_revision = MAX(target_revision, excluded.target_revision),
-   attempts = CASE WHEN status = 'failed' AND MAX(target_revision, excluded.target_revision) > done_revision THEN 0 ELSE attempts END,
-   status = CASE WHEN MAX(target_revision, excluded.target_revision) > done_revision THEN 'pending' ELSE status END,
+   attempts = CASE WHEN status = 'failed' AND (?6 = 1 OR MAX(target_revision, excluded.target_revision) > done_revision) THEN 0 ELSE attempts END,
+   last_error = CASE WHEN ?6 = 1 THEN NULL ELSE last_error END,
+   status = CASE WHEN ?6 = 1 OR MAX(target_revision, excluded.target_revision) > done_revision THEN 'pending' ELSE status END,
    updated_at = excluded.updated_at
  RETURNING asset_id, status"
 );
@@ -127,18 +129,21 @@ fn run_upsert(
     sql: &str,
     plugin: &str,
     providers: &[ProviderTypes<'_>],
-    after: i64,
-    upto: i64,
+    (after, upto): (i64, i64),
     now: i64,
+    force: Option<bool>,
 ) -> rusqlite::Result<Vec<(i64, String)>> {
     let plugin_ref = plugin_registry::ensure_rs(tx, plugin)?;
     let Some(pairs) = pairs_json(tx, plugin_ref, providers)? else {
         return Ok(Vec::new());
     };
     let mut stmt = tx.prepare_cached(sql)?;
-    let rows = stmt.query_map(params![plugin_ref, after, upto, pairs, now], |r| {
-        Ok((r.get(0)?, r.get(1)?))
-    })?;
+    let map = |r: &rusqlite::Row<'_>| Ok((r.get(0)?, r.get(1)?));
+    // `?6`(강제)은 전체 실행 SQL 에만 있다 — 피드 SQL 에 여섯 번째 값을 묶으면 오류
+    let rows = match force {
+        None => stmt.query_map(params![plugin_ref, after, upto, pairs, now], map)?,
+        Some(f) => stmt.query_map(params![plugin_ref, after, upto, pairs, now, f], map)?,
+    };
     rows.collect()
 }
 
@@ -156,7 +161,13 @@ pub fn feed_batch(
         return Ok(Vec::new());
     }
     Ok(pending_assets(run_upsert(
-        tx, FEED_SQL, plugin, providers, after, upto, now,
+        tx,
+        FEED_SQL,
+        plugin,
+        providers,
+        (after, upto),
+        now,
+        None,
     )?))
 }
 
@@ -180,6 +191,20 @@ pub fn run_all_batch(
     limit: i64,
     now: i64,
 ) -> rusqlite::Result<RunAllPage> {
+    run_all_batch_with(tx, plugin, providers, after, limit, now, false)
+}
+
+/// [`run_all_batch`] 와 같되 `force` 면 이미 현재 revision 이 끝난 행(`done`·`failed`)도 다시 `pending` 으로 올린다 —
+/// 사용자의 "전체 실행"은 이쪽이다(규칙을 고친 플러그인 결과를 기존 자산에 반영). 범위 밖·비활성 자산은 어느 쪽이든 만들지 않는다.
+pub fn run_all_batch_with(
+    tx: &Transaction<'_>,
+    plugin: &str,
+    providers: &[ProviderTypes<'_>],
+    after: i64,
+    limit: i64,
+    now: i64,
+    force: bool,
+) -> rusqlite::Result<RunAllPage> {
     let mut last = None;
     let mut scanned = 0usize;
     {
@@ -201,9 +226,9 @@ pub fn run_all_batch(
         RUN_ALL_SQL,
         plugin,
         providers,
-        after,
-        last_id,
+        (after, last_id),
         now,
+        Some(force),
     )?);
     Ok(RunAllPage {
         pending,

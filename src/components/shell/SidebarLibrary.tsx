@@ -5,6 +5,7 @@ import { useJobSummary } from "@/hooks/useJobSummary"
 import { useSearchStore } from "@/stores"
 import { RatingList } from "./RatingGroup"
 import { Group, NavItem, sameView } from "./SidebarParts"
+import { SidebarStructTrees } from "./SidebarStructTrees"
 
 const LIBRARY: { kind: "all" | "image" | "video" | "audio" | "favorites"; icon: LucideIcon }[] = [
   { kind: "all", icon: Library },
@@ -34,6 +35,7 @@ export function SidebarLibrary() {
           />
         ))}
       </ul>
+      <SidebarStructTrees />
     </Group>
   )
 }

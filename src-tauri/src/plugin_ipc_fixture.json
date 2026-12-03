@@ -1,6 +1,6 @@
 {
-  "permissions": ["asset.read.metadata", "asset.read.derived", "kv.read", "kv.write", "tag.write", "export.write"],
-  "errorCodes": ["plugin_invalid", "plugin_incompatible", "plugin_disabled", "plugin_permission_denied", "plugin_timeout", "plugin_error"],
+  "permissions": ["asset.read.metadata", "asset.read.derived", "kv.read", "kv.write", "tag.write", "export.write", "asset.read.location"],
+  "errorCodes": ["plugin_invalid", "plugin_incompatible", "plugin_disabled", "plugin_permission_denied", "plugin_timeout", "plugin_error", "plugin_consent_required"],
   "pluginInfo": {
     "id": "com.example.exif-summary",
     "version": "1.2.0",
@@ -13,12 +13,15 @@
     "granted": ["asset.read.metadata", "kv.write"],
     "commands": [{ "id": "summarize", "title": "Summarize" }],
     "providers": [
-      { "id": "exif", "title": "EXIF", "kind": "metadata", "assetKinds": ["image"], "fileExtension": null },
-      { "id": "csv", "title": "CSV export", "kind": "export", "assetKinds": [], "fileExtension": "csv" }
+      { "id": "exif", "title": "EXIF", "kind": "metadata", "assetKinds": ["image"], "fileExtension": null, "structure": null },
+      { "id": "csv", "title": "CSV export", "kind": "export", "assetKinds": [], "fileExtension": "csv", "structure": null },
+      { "id": "tv", "title": "TV series", "kind": "structure", "assetKinds": ["video"], "fileExtension": null, "structure": { "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "usesSiblings": true } }
     ],
     "installedAt": 1700000000000,
     "workerAvailable": true,
-    "scope": { "mode": "folders", "folderIds": [1, 2] }
+    "scope": { "mode": "folders", "folderIds": [1, 2] },
+    "origin": "bundled",
+    "bundledAvailable": true
   },
   "pluginInfoBroken": {
     "id": "com.example.gone",
@@ -34,8 +37,13 @@
     "providers": [],
     "installedAt": 1700000000000,
     "workerAvailable": false,
-    "scope": { "mode": "all" }
+    "scope": { "mode": "all" },
+    "origin": "user",
+    "bundledAvailable": false
   },
+  "bundledPluginInfo": { "id": "app.velio.series-mapper", "version": "1.0.0", "displayName": "Series mapper", "installed": true, "removed": false },
+  "bundledPluginInfoRemoved": { "id": "app.velio.series-mapper", "version": "1.0.0", "displayName": "Series mapper", "installed": false, "removed": true },
+  "bundledCopyResult": { "path": "D:/Work/series-mapper" },
   "pluginPreview": {
     "id": "com.example.exif-summary",
     "version": "1.3.0",
@@ -43,7 +51,7 @@
     "description": null,
     "permissions": ["asset.read.metadata", "kv.write", "tag.write"],
     "commands": [{ "id": "summarize", "title": "Summarize" }],
-    "providers": [{ "id": "exif", "title": "EXIF", "kind": "analysis", "assetKinds": ["image", "video", "audio"], "fileExtension": null }],
+    "providers": [{ "id": "exif", "title": "EXIF", "kind": "analysis", "assetKinds": ["image", "video", "audio"], "fileExtension": null, "structure": null }],
     "unsigned": true,
     "installed": { "version": "1.2.0", "granted": ["asset.read.metadata", "kv.write"] },
     "change": "upgrade",
@@ -66,5 +74,35 @@
   "taskCounts": [{ "pluginId": "com.example.exif-summary", "pending": 12, "failed": 1 }],
   "changedEvent": { "pluginId": "com.example.exif-summary", "reason": "autoDisabled" },
   "changeReasons": ["installed", "upgraded", "uninstalled", "enabled", "disabled", "autoDisabled", "permissionsChanged"],
-  "eventName": "plugin://changed"
+  "eventName": "plugin://changed",
+  "structTreeInfo": {
+    "pluginId": "app.velio.series-mapper", "providerId": "tv", "title": "TV series", "pluginName": "Series mapper",
+    "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0
+  },
+  "structNodeInfo": { "nodeId": 11, "title": "Breaking Bad", "depth": 1, "count": 62, "hasChildren": true, "merged": false },
+  "structChildrenPage": {
+    "items": [
+      { "nodeId": 12, "title": "Season 1", "depth": 2, "count": 7, "hasChildren": false, "merged": false },
+      { "nodeId": 13, "title": "Season 2", "depth": 2, "count": 13, "hasChildren": false, "merged": true }
+    ],
+    "nextCursor": "c1:2"
+  },
+  "structChildrenPageLast": { "items": [], "nextCursor": null },
+  "structNodePath": {
+    "path": [{ "nodeId": 11, "title": "Breaking Bad" }, { "nodeId": 12, "title": "Season 1" }],
+    "count": 7
+  },
+  "structNodeMatch": {
+    "nodeId": 12, "title": "Season 1", "depth": 2, "count": 7, "hasChildren": false, "merged": true,
+    "path": [{ "nodeId": 11, "title": "Breaking Bad" }, { "nodeId": 12, "title": "Season 1" }]
+  },
+  "structAssetInfo": {
+    "assetId": 501, "label": "S01E03", "overridden": false,
+    "suggestion": [{ "nodeId": 11, "title": "Breaking Bad" }, { "nodeId": 12, "title": "Season 1" }]
+  },
+  "structAssetInfoPlain": { "assetId": 502, "label": null, "overridden": true, "suggestion": null },
+  "structMergeInfo": { "nodeId": 30, "title": "Breaking Bad (2008)" },
+  "structUpdated": { "updated": 3 },
+  "structChanged": { "pluginId": "app.velio.series-mapper", "providerId": "tv" },
+  "structEventName": "plugin://struct-changed"
 }

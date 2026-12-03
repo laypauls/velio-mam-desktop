@@ -2,6 +2,8 @@
 //! 원본 폴더는 읽기만 한다. 쓰기는 `plugins/`(MAMData) 안으로 한정하고 삭제는 `fsx::remove_confined` 를 거친다.
 
 pub(crate) mod boot;
+pub mod bundled;
+pub mod bundled_copy;
 mod fsx;
 mod inspect;
 pub(crate) mod package;

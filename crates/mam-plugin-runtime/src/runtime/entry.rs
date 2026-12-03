@@ -8,7 +8,7 @@ use mam_plugin_manifest::{LocaleBundle, Manifest};
 
 use super::l10n;
 use crate::api::{
-    AssetKind, Permission, PluginId, PluginInfo, PluginScope, PluginStatus, ProviderKind,
+    AssetKind, Origin, Permission, PluginId, PluginInfo, PluginScope, PluginStatus, ProviderKind,
     ProviderSpec,
 };
 
@@ -27,6 +27,8 @@ pub(crate) struct Entry {
     pub enabled: bool,
     pub granted: BTreeSet<Permission>,
     pub installed_at: i64,
+    /// 설치 출처 — 부팅이 `plugin_origin` 에서 읽는다 (없음 = user)
+    pub origin: Origin,
     /// 상태 Ok 일 때만 있다 — 플러그인당 1개
     pub host: Option<Arc<PluginHost>>,
 }
@@ -42,6 +44,7 @@ impl Entry {
             enabled: false,
             granted: BTreeSet::new(),
             installed_at,
+            origin: Origin::User,
             host: None,
         }
     }
@@ -77,17 +80,29 @@ impl Entry {
                                 Some(x.file_extension.clone()),
                             )
                         })
+                })
+                .or_else(|| {
+                    p.structure
+                        .iter()
+                        .find(|x| x.id.as_str() == provider)
+                        .map(|x| (ProviderKind::Structure, x.asset_kinds.clone(), None))
                 })?;
+        let structure = p
+            .structure
+            .iter()
+            .find(|x| x.id.as_str() == provider)
+            .map(l10n::struct_opts);
         Some(ProviderSpec {
             plugin: pkg.manifest.id.clone(),
             provider: provider.to_owned(),
             kind,
             asset_kinds,
             file_extension,
+            structure,
         })
     }
 
-    /// 자동 실행 대상(metadata·analysis) provider 목록
+    /// 자동 실행 대상(metadata·analysis·structure) provider 목록
     pub(crate) fn auto_specs(&self) -> Vec<ProviderSpec> {
         let Some(pkg) = self.pkg.as_ref() else {
             return Vec::new();
@@ -96,7 +111,9 @@ impl Entry {
         p.metadata
             .iter()
             .chain(&p.analysis)
-            .filter_map(|x| self.provider_spec(x.id.as_str()))
+            .map(|x| x.id.as_str())
+            .chain(p.structure.iter().map(|x| x.id.as_str()))
+            .filter_map(|id| self.provider_spec(id))
             .collect()
     }
 
@@ -117,6 +134,8 @@ impl Entry {
                 installed_at: self.installed_at,
                 worker_available: false,
                 scope: PluginScope::All,
+                origin: self.origin,
+                bundled_available: false,
             };
         };
         let (m, b) = (&pkg.manifest, &pkg.locales);
@@ -135,6 +154,8 @@ impl Entry {
             installed_at: self.installed_at,
             worker_available: self.host.is_some() && worker_available,
             scope: PluginScope::All,
+            origin: self.origin,
+            bundled_available: false,
         }
     }
 }

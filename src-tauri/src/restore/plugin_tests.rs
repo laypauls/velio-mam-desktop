@@ -5,7 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mam_core::storage::DataPaths;
 use mam_db::plugin_settings::{
-    ENABLED, FEED_CURSOR, GRANTED, INSTALLED, granted_to_raw, load_prefixed, put,
+    BUNDLED_REMOVED, ENABLED, FEED_CURSOR, GRANTED, INSTALLED, ORIGIN, PKG_HASH, REPROCESS,
+    granted_to_raw, load_prefixed, put,
 };
 use mam_db::{BackupInfo, BackupKind, create_backup};
 use rusqlite::Connection;
@@ -462,4 +463,106 @@ fn t_pref_09_a_plugin_installed_now_but_absent_from_the_backup_registry_gets_a_f
         count(&paths, "SELECT COUNT(*) FROM pragma_foreign_key_check"),
         0
     );
+}
+
+#[test]
+fn t_pbundled_12_restore_keeps_the_current_origin_and_removed_records() {
+    // Arrange: 백업 시점 — a 는 사용자 설치본(user), b 는 기본 제공(bundled), c 는 제거 기록 없음
+    let (_d, paths) = data_dir();
+    {
+        let c = conn(&paths);
+        state(&c, "a", "1.0.0", false, &[], None);
+        put(&c, ORIGIN, "a", "user").unwrap();
+        state(&c, "b", "1.0.0", false, &[], None);
+        put(&c, ORIGIN, "b", "bundled").unwrap();
+    }
+    let info = backup_now(&paths);
+    // 현재 — a 는 기본 제공으로 되돌렸고, b 는 사용자가 제거했으며(기록 남김), c 는 기본 제공으로 새로 설치됐다
+    {
+        let c = conn(&paths);
+        wipe_plugin_settings(&c);
+        state(&c, "a", "2.0.0", false, &[], None);
+        put(&c, ORIGIN, "a", "bundled").unwrap();
+        put(&c, BUNDLED_REMOVED, "b", "true").unwrap();
+        state(&c, "c", "1.0.0", false, &[], None);
+        put(&c, ORIGIN, "c", "bundled").unwrap();
+    }
+    let kept = read_kept(&conn(&paths)).unwrap();
+    assert_eq!(kept.plugins.bundled_removed, set(&["b"]));
+
+    // Act
+    restore_with_current(&paths, &info, kept);
+
+    // Assert: 출처·제거 기록 모두 현재 값 — 백업 값으로 되감기지 않는다
+    assert_eq!(
+        raw(&paths, ORIGIN),
+        BTreeMap::from([
+            ("a".into(), "bundled".into()),
+            ("c".into(), "bundled".into())
+        ])
+    );
+    assert_eq!(
+        raw(&paths, BUNDLED_REMOVED),
+        BTreeMap::from([("b".into(), "true".into())])
+    );
+}
+
+#[test]
+fn t_pbundled_12b_marker_from_an_older_app_without_origin_fields_still_parses() {
+    // Arrange: 출처·제거 기록 필드가 없는 구 표지의 plugins 문서
+    let doc = r#"{"installed":{"a":"{}"},"enabled":["a"],"granted":{"a":["x"]}}"#;
+
+    // Act
+    let kept: super::KeptPlugins = serde_json::from_str(doc).unwrap();
+
+    // Assert
+    assert!(kept.origin.is_empty() && kept.bundled_removed.is_empty());
+    assert_eq!(kept.installed.len(), 1);
+}
+
+#[test]
+fn t_preproc_restore_01_package_hash_follows_the_current_install_and_the_reprocess_marker_follows_the_backup()
+ {
+    // Arrange: 백업 시점 — a·b 설치, 해시 h-old, 재처리 표지(진행 중) 둘 다 있음
+    let (_d, paths) = data_dir();
+    {
+        let c = conn(&paths);
+        for id in ["a", "b"] {
+            state(&c, id, "1.0.0", false, &[], Some(1));
+            put(&c, PKG_HASH, id, "h-old").unwrap();
+            put(&c, REPROCESS, id, r#"{"since":1,"p":null,"a":0}"#).unwrap();
+        }
+    }
+    let info = backup_now(&paths);
+    // 현재 — a 는 새 패키지(h-new), b 는 제거됐고 c 가 새로 설치됐다
+    {
+        let c = conn(&paths);
+        wipe_plugin_settings(&c);
+        state(&c, "a", "1.1.0", false, &[], None);
+        put(&c, PKG_HASH, "a", "h-new").unwrap();
+        state(&c, "c", "1.0.0", false, &[], None);
+        put(&c, PKG_HASH, "c", "h-c").unwrap();
+    }
+    let kept = read_kept(&conn(&paths)).unwrap();
+    assert_eq!(kept.plugins.pkg_hash.len(), 2);
+
+    // Act
+    restore_with_current(&paths, &info, kept);
+
+    // Assert: 해시는 현재 값(디스크 패키지는 되감지 않는다), 설치되지 않은 b 의 해시·표지는 지워지고 a 의 표지는 백업 값 유지
+    assert_eq!(
+        raw(&paths, PKG_HASH),
+        BTreeMap::from([("a".into(), "h-new".into()), ("c".into(), "h-c".into())])
+    );
+    assert_eq!(
+        raw(&paths, REPROCESS),
+        BTreeMap::from([("a".into(), r#"{"since":1,"p":null,"a":0}"#.into())])
+    );
+}
+
+#[test]
+fn t_preproc_restore_02_marker_from_an_older_app_without_pkg_hash_still_parses() {
+    let kept: super::KeptPlugins =
+        serde_json::from_str(r#"{"installed":{"a":"{}"},"enabled":["a"]}"#).unwrap();
+    assert!(kept.pkg_hash.is_empty());
 }

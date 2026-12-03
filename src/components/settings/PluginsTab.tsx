@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { usePluginCounts, usePluginInstall, usePluginList } from "@/hooks/usePlugins"
 import type { PluginInfo } from "@/lib/ipc-plugin"
+import { BundledReinstallBanner } from "./BundledReinstallBanner"
 import { PluginConsentDialog } from "./PluginConsentDialog"
 import { PluginRow } from "./PluginRow"
 import { PluginUninstallDialog } from "./PluginUninstallDialog"
@@ -56,6 +57,7 @@ export function PluginsTab() {
           </ul>
         </>
       )}
+      {list.isSuccess && <BundledReinstallBanner />}
       <PluginConsentDialog flow={install} />
       <PluginUninstallDialog plugin={removing} onClose={() => setRemoving(null)} />
     </div>

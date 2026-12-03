@@ -62,7 +62,8 @@
     "plugin_disabled": "플러그인이 꺼져 있습니다. 설정 > 플러그인에서 다시 켜 주세요.",
     "plugin_permission_denied": "이 플러그인에 허용되지 않은 기능입니다. 설정 > 플러그인에서 권한을 확인하세요.",
     "plugin_timeout": "플러그인이 제한 시간 안에 끝나지 않아 중단했습니다.",
-    "plugin_error": "플러그인을 실행하는 중 오류가 발생했습니다."
+    "plugin_error": "플러그인을 실행하는 중 오류가 발생했습니다.",
+    "plugin_consent_required": "기본 제공 플러그인을 켜려면 요청한 권한을 모두 허용해야 합니다."
   },
   "startup": {
     "restored": "백업({{date}})으로 복원했습니다. 검색 색인을 다시 만드는 중입니다.",
@@ -269,7 +270,8 @@
       "size": "크기",
       "duration": "길이",
       "rating": "별점",
-      "collectionOrder": "컬렉션 순서"
+      "collectionOrder": "컬렉션 순서",
+      "structOrder": "구성 순서"
     }
   },
   "view": {
@@ -855,6 +857,64 @@
     "sceneExtract": "장면전환점 추출",
     "resumeClear": "이어보기 초기화"
   },
+  "struct": {
+    "review": "확인 필요",
+    "unclassified": "분류되지 않음",
+    "collapse": "{{name}} 접기",
+    "expand": "{{name}} 펼치기",
+    "loadError": "구성을 불러오지 못했습니다.",
+    "loadMore": "더 보기",
+    "nodeMenu": "{{name}} 메뉴",
+    "merge": "다른 노드에 합치기…",
+    "mergesView": "합친 이름 보기 / 분리",
+    "unprocessed": "아직 분류되지 않은 파일이 {{count}}개 있습니다",
+    "runAll": "범위 내 전체 실행",
+    "searchDisabled": "구성 보기에서는 검색을 쓸 수 없습니다. 종류·오프라인·파일 없음 필터만 적용됩니다.",
+    "filtersLimited": "구성 보기에서는 종류·오프라인·파일 없음 필터만 적용됩니다.",
+    "breadcrumb": "구성 경로",
+    "count": "{{count}}개",
+    "cardSuggestion": "제안: {{path}} ?",
+    "cardOverridden": "직접 옮김",
+    "menu": {
+      "accept": "제안 수락",
+      "move": "다른 시리즈로 이동…",
+      "exclude": "구성에서 제외",
+      "reset": "원래 분류로 되돌리기"
+    },
+    "picker": {
+      "label": "노드 검색",
+      "placeholder": "이름으로 찾기",
+      "empty": "일치하는 노드가 없습니다.",
+      "results": "검색 결과"
+    },
+    "move": {
+      "title": "다른 시리즈로 이동",
+      "description": "선택한 파일 {{count}}개를 이 구성의 다른 노드로 옮깁니다. 플러그인을 다시 실행해도 유지됩니다.",
+      "confirm": "이동"
+    },
+    "mergeDialog": {
+      "title": "'{{name}}' 합치기",
+      "description": "합칠 대상을 고르세요. 같은 깊이의 노드만 고를 수 있습니다.",
+      "note": "앞으로 같은 이름의 파일도 '{{target}}'로 들어갑니다.",
+      "confirm": "합치기"
+    },
+    "merges": {
+      "title": "'{{name}}'에 합쳐진 이름",
+      "description": "분리하면 그 이름의 파일이 다시 따로 표시됩니다.",
+      "empty": "합쳐진 이름이 없습니다.",
+      "list": "합쳐진 이름",
+      "unmerge": "분리",
+      "unmergeLabel": "{{name}} 분리"
+    },
+    "toast": {
+      "moved": "{{count}}개를 옮겼습니다.",
+      "excluded": "{{count}}개를 구성에서 제외했습니다.",
+      "reset": "{{count}}개를 원래 분류로 되돌렸습니다.",
+      "accepted": "{{count}}개의 제안을 수락했습니다.",
+      "merged": "'{{name}}'을(를) '{{target}}'에 합쳤습니다.",
+      "unmerged": "'{{name}}'을(를) 분리했습니다."
+    }
+  },
   "pluginCommands": {
     "done": "{{title}} 실행을 마쳤습니다.",
     "exportItem": "{{title}}…",
@@ -1070,6 +1130,43 @@
       "plugins": "플러그인을 설치하고 권한을 확인하며, 켜고 끄거나 제거합니다."
     },
     "plugins": {
+      "origin": {
+        "bundled": "기본 제공",
+        "user": "사용자 설치"
+      },
+      "menu": "{{name}} 더 보기",
+      "copySource": "편집용 복사본 만들기…",
+      "revertBundled": "기본 제공본으로 되돌리기",
+      "reinstalled": "{{name}} 플러그인을 설치했습니다. 꺼진 상태이니 필요하면 켜 주세요.",
+      "enableConsent": {
+        "title": "{{name}} 켜기",
+        "description": "이 플러그인은 아래 권한이 모두 허용되어야 켤 수 있습니다. 허용하고 켤까요?",
+        "confirm": "허용하고 켜기"
+      },
+      "copy": {
+        "title": "{{name}} 편집용 복사본",
+        "description": "동봉된 소스를 고른 폴더 아래에 복사합니다. 고친 뒤 \"폴더에서 설치\"로 설치하면 사용자 설치본으로 바뀝니다. 관리 폴더와 앱 데이터 폴더 안은 고를 수 없습니다.",
+        "pick": "폴더 선택…",
+        "noFolder": "선택한 폴더가 없습니다.",
+        "confirm": "복사본 만들기",
+        "done": "복사본을 만들었습니다: {{path}}",
+        "error": {
+          "overlapManaged": "관리 폴더와 겹치는 위치입니다. 다른 폴더를 고르세요.",
+          "overlapAppData": "앱 데이터 폴더와 겹치는 위치입니다. 다른 폴더를 고르세요.",
+          "exists": "같은 이름의 폴더나 파일이 이미 있습니다. 다른 폴더를 고르세요.",
+          "notFolder": "존재하는 폴더를 고르세요."
+        }
+      },
+      "revert": {
+        "title": "{{name}}을(를) 기본 제공본으로 되돌릴까요?",
+        "description": "사용자가 설치한 버전을 앱에 동봉된 기본 제공본으로 바꿉니다. 꺼진 상태로 시작하며, 저장된 데이터와 사용자 수정은 유지됩니다.",
+        "confirm": "되돌리기"
+      },
+      "bundledBanner": {
+        "label": "제거된 기본 플러그인",
+        "message": "기본 플러그인 {{count}}개가 제거되었습니다.",
+        "reinstall": "{{name}} 다시 설치"
+      },
       "install": "폴더에서 설치…",
       "listLabel": "설치된 플러그인",
       "loadError": "플러그인 목록을 불러오지 못했습니다.",
@@ -1120,7 +1217,8 @@
         "kvRead": "플러그인 데이터 읽기",
         "kvWrite": "플러그인 데이터 저장",
         "tagWrite": "태그 추가",
-        "exportWrite": "내보내기 파일 쓰기"
+        "exportWrite": "내보내기 파일 쓰기",
+        "assetReadLocation": "위치(관리 폴더 기준 상대 경로)·같은 폴더 파일 목록 읽기"
       },
       "consent": {
         "title": {
@@ -1146,6 +1244,7 @@
         "keepDataOn": "플러그인이 저장한 데이터를 남겨 둡니다. 같은 플러그인을 다시 설치하면 이어서 쓸 수 있습니다.",
         "keepDataOff": "플러그인이 저장한 데이터와 대기 중인 작업을 함께 삭제합니다.",
         "restoreNote": "제거할 때 남겨 둔 데이터도 이후 백업에서 DB를 복원하면 삭제됩니다.",
+        "bundledNote": "기본 플러그인은 제거해도 설정 > 플러그인 아래에서 다시 설치할 수 있습니다.",
         "confirm": "제거"
       }
     },

@@ -1,0 +1,291 @@
+//! 플러그인 구성 보기 command 의 본문 (명세 §7.2) — Tauri 상태·`spawn_blocking` 과 분리해 시험할 수 있게 한 서비스.
+//!
+//! 모든 구성 command 는 플러그인이 **설치·활성·상태 Ok** 이고 그 id 의 구성 provider 가 있을 때만 받는다(`ProviderInvoker::provider`).
+//! 꺼졌거나 깨졌으면 `plugin_disabled`(트리가 보이지 않는 상태), 없는 플러그인·구성이면 `not_found`. 인자 상한은 여기서 검사한다.
+//! 오류 변환은 [`struct_error`] 한 곳이다. 편집이 성공하면 `plugin://struct-changed` 를 바로 보낸다(피드의 스로틀 경로와 별개).
+
+use std::sync::Arc;
+
+use mam_core::plugin_struct::nav::{NodeInfo, PathEntry, path_entries};
+use mam_core::plugin_struct::{
+    AssetStructInfo, Census, ChildrenPage, NodeMatch, NodePath, StructParams, StructService,
+};
+use mam_core::scan::IngestError;
+use mam_plugin_runtime::{
+    PluginRuntime, PluginStatus, ProviderInvoker, ProviderKind, RunError, STRUCT_CHANGED_EVENT,
+    StructChanged,
+};
+
+use crate::ai::EventSink;
+pub(crate) use crate::struct_dto::{StructFail, StructMergeInfo, StructTreeInfo, StructUpdated};
+use crate::struct_dto::{check_assets, check_id, check_node, kind_name, params_of_spec};
+
+const MAX_QUERY_CHARS: usize = 100;
+const MAX_FIND_LIMIT: i64 = 50;
+const MAX_CHILDREN_LIMIT: i64 = 500;
+const MAX_INFO_ASSETS: usize = 200;
+const MAX_EDIT_ASSETS: usize = 5_000;
+
+pub struct StructApi {
+    runtime: Arc<PluginRuntime>,
+    svc: Arc<StructService>,
+    sink: Arc<dyn EventSink>,
+}
+
+impl StructApi {
+    pub fn new(
+        runtime: Arc<PluginRuntime>,
+        svc: Arc<StructService>,
+        sink: Arc<dyn EventSink>,
+    ) -> Self {
+        Self { runtime, svc, sink }
+    }
+
+    /// 활성·Ok 플러그인의 구성 provider 값 — `plugin_disabled`/`not_found` 게이트
+    fn params(&self, plugin: &str, provider: &str) -> Result<StructParams, StructFail> {
+        check_id(plugin)?;
+        check_id(provider)?;
+        let spec = self.runtime.provider(plugin, provider)?;
+        params_of_spec(&spec).ok_or(StructFail::Run(RunError::UnknownTarget))
+    }
+
+    fn changed(&self, plugin: &str, provider: &str) {
+        let payload = StructChanged {
+            plugin_id: plugin.to_owned(),
+            provider_id: provider.to_owned(),
+        };
+        match serde_json::to_value(payload) {
+            Ok(v) => self.sink.emit(STRUCT_CHANGED_EVENT, v),
+            Err(e) => tracing::debug!(%e, "cannot serialize struct event"),
+        }
+    }
+
+    /// 활성·Ok 플러그인의 구성 트리 머리 (제목 순). 아직 처리된 자산이 없어 레지스트리 행이 없으면 건수는 0
+    pub fn trees(&self, locale: &str) -> Result<Vec<StructTreeInfo>, StructFail> {
+        let mut out = Vec::new();
+        for info in self.runtime.list(locale) {
+            if !(info.enabled && info.status == PluginStatus::Ok) {
+                continue;
+            }
+            for p in info
+                .providers
+                .iter()
+                .filter(|p| p.kind == ProviderKind::Structure)
+            {
+                let Some(opts) = p.structure else { continue };
+                let params = StructParams {
+                    asset_kinds: p.asset_kinds.iter().copied().map(kind_name).collect(),
+                    min_members: opts.min_members,
+                    min_confidence: opts.min_confidence,
+                };
+                let counts = match self.svc.census(&info.id, &p.id, &params) {
+                    Ok(c) => (c.classified, c.unclassified, c.review, c.unprocessed),
+                    Err(IngestError::NotFound) => (0, 0, 0, 0),
+                    Err(e) => return Err(e.into()),
+                };
+                out.push(StructTreeInfo {
+                    plugin_id: info.id.clone(),
+                    provider_id: p.id.clone(),
+                    title: p.title.clone(),
+                    plugin_name: info.display_name.clone(),
+                    max_depth: opts.max_depth,
+                    classified: counts.0,
+                    unclassified: counts.1,
+                    review: counts.2,
+                    unprocessed: counts.3,
+                });
+            }
+        }
+        out.sort_by(|a, b| {
+            (a.title.to_lowercase(), &a.plugin_id, &a.provider_id).cmp(&(
+                b.title.to_lowercase(),
+                &b.plugin_id,
+                &b.provider_id,
+            ))
+        });
+        Ok(out)
+    }
+
+    pub fn children(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: Option<i64>,
+        cursor: Option<&str>,
+        limit: i64,
+    ) -> Result<ChildrenPage, StructFail> {
+        let params = self.params(plugin, provider)?;
+        if !(1..=MAX_CHILDREN_LIMIT).contains(&limit) {
+            return Err(StructFail::Invalid("limit"));
+        }
+        let node = node.map(check_node).transpose()?;
+        let limit = usize::try_from(limit).map_err(|_| StructFail::Invalid("limit"))?;
+        Ok(self
+            .svc
+            .children(plugin, provider, &params, node, cursor, limit)?)
+    }
+
+    /// 표시 노드의 경로·건수 — 합쳐 사라졌거나 숨겨진 노드는 `not_found`
+    pub fn node_path(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: i64,
+    ) -> Result<NodePath, StructFail> {
+        let params = self.params(plugin, provider)?;
+        Ok(self
+            .svc
+            .node_path(plugin, provider, &params, check_node(node)?)?)
+    }
+
+    /// 제목 부분 일치. **빈 질의는 표시 노드 전체를 제목 순으로** 돌려준다(이동·합치기 Dialog 가 열릴 때의 후보)
+    pub fn find_nodes(
+        &self,
+        plugin: &str,
+        provider: &str,
+        query: &str,
+        limit: i64,
+    ) -> Result<Vec<NodeMatch>, StructFail> {
+        let params = self.params(plugin, provider)?;
+        if query.chars().count() > MAX_QUERY_CHARS {
+            return Err(StructFail::Invalid("query"));
+        }
+        if !(1..=MAX_FIND_LIMIT).contains(&limit) {
+            return Err(StructFail::Invalid("limit"));
+        }
+        let limit = usize::try_from(limit).map_err(|_| StructFail::Invalid("limit"))?;
+        if query.trim().is_empty() {
+            let census = self.svc.census(plugin, provider, &params)?;
+            return Ok(all_visible(&census, limit));
+        }
+        Ok(self
+            .svc
+            .find_nodes(plugin, provider, &params, query, limit)?)
+    }
+
+    pub fn asset_info(
+        &self,
+        plugin: &str,
+        provider: &str,
+        asset_ids: Vec<i64>,
+    ) -> Result<Vec<AssetStructInfo>, StructFail> {
+        let params = self.params(plugin, provider)?;
+        let ids = check_assets(asset_ids, MAX_INFO_ASSETS, true)?;
+        Ok(self.svc.asset_infos(plugin, provider, &params, &ids)?)
+    }
+
+    /// 자산 옮기기 — `reset` 이면 수정을 지워 원래 분류로 되돌린다(`node` 무시), 아니면 `node` 로 옮긴다(`None` = 구성에서 제외)
+    pub fn move_assets(
+        &self,
+        plugin: &str,
+        provider: &str,
+        asset_ids: Vec<i64>,
+        node: Option<i64>,
+        reset: bool,
+    ) -> Result<StructUpdated, StructFail> {
+        self.params(plugin, provider)?;
+        let ids = check_assets(asset_ids, MAX_EDIT_ASSETS, false)?;
+        let updated = if reset {
+            self.svc.reset_assets(plugin, provider, ids)?
+        } else {
+            let node = node.map(check_node).transpose()?;
+            self.svc.move_assets(plugin, provider, ids, node)?
+        };
+        self.changed(plugin, provider);
+        Ok(StructUpdated { updated })
+    }
+
+    pub fn accept_suggestions(
+        &self,
+        plugin: &str,
+        provider: &str,
+        asset_ids: Vec<i64>,
+    ) -> Result<StructUpdated, StructFail> {
+        let params = self.params(plugin, provider)?;
+        let ids = check_assets(asset_ids, MAX_EDIT_ASSETS, false)?;
+        let updated = self
+            .svc
+            .accept_suggestions(plugin, provider, &params, ids)?;
+        self.changed(plugin, provider);
+        Ok(StructUpdated { updated })
+    }
+
+    /// `from`(과 하위)를 `to` 로 합친다 — 최종 대상 노드의 경로
+    pub fn merge_node(
+        &self,
+        plugin: &str,
+        provider: &str,
+        from: i64,
+        to: i64,
+    ) -> Result<NodePath, StructFail> {
+        let params = self.params(plugin, provider)?;
+        let (from, to) = (check_node(from)?, check_node(to)?);
+        let target = self.svc.merge_node(plugin, provider, from, to)?;
+        self.changed(plugin, provider);
+        // 합친 직후 대상은 표시 노드지만, 표시 규칙에 걸려도 성공을 `not_found` 로 바꾸지 않는다
+        let census = self.svc.census(plugin, provider, &params)?;
+        Ok(NodePath {
+            path: path_entries(&census, target),
+            count: census.nodes.get(&target).map_or(0, |n| n.total),
+        })
+    }
+
+    pub fn unmerge_node(&self, plugin: &str, provider: &str, from: i64) -> Result<(), StructFail> {
+        self.params(plugin, provider)?;
+        self.svc.unmerge_node(plugin, provider, check_node(from)?)?;
+        self.changed(plugin, provider);
+        Ok(())
+    }
+
+    /// 이 노드로 합쳐진 원래 노드
+    pub fn node_merges(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: i64,
+    ) -> Result<Vec<StructMergeInfo>, StructFail> {
+        self.params(plugin, provider)?;
+        Ok(self
+            .svc
+            .merged_origins(plugin, provider, check_node(node)?)?
+            .into_iter()
+            .map(|(node_id, title)| StructMergeInfo { node_id, title })
+            .collect())
+    }
+}
+
+/// 표시 노드 전체 — 제목(소문자) -> 깊이 -> id 순, 최대 `limit`
+fn all_visible(census: &Census, limit: usize) -> Vec<NodeMatch> {
+    let mut ids: Vec<(String, i64, i64)> = census
+        .nodes
+        .iter()
+        .filter(|(_, n)| n.visible)
+        .map(|(id, n)| (n.title.to_lowercase(), n.depth, *id))
+        .collect();
+    ids.sort();
+    ids.into_iter()
+        .take(limit)
+        .filter_map(|(_, _, id)| {
+            let n = census.nodes.get(&id)?;
+            let path: Vec<PathEntry> = path_entries(census, id);
+            Some(NodeMatch {
+                info: NodeInfo {
+                    node_id: id,
+                    title: n.title.clone(),
+                    depth: n.depth,
+                    count: n.total,
+                    has_children: census
+                        .children
+                        .get(&Some(id))
+                        .is_some_and(|k| !k.is_empty()),
+                    merged: !n.merged_from.is_empty(),
+                },
+                path,
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "struct_api_tests.rs"]
+mod tests;

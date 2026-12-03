@@ -4,24 +4,32 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { useRetryPluginFailed, useRunAllPlugin, useSetPluginEnabled } from "@/hooks/usePlugins"
+import { usePluginEnable, useRetryPluginFailed, useRunAllPlugin } from "@/hooks/usePlugins"
 import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
 import type { PluginInfo, PluginTaskCount } from "@/lib/ipc-plugin"
 import { usePermissionLabel } from "./pluginPermissions"
+import { PluginCopySourceDialog } from "./PluginCopySourceDialog"
+import { PluginEnableConsentDialog } from "./PluginEnableConsentDialog"
+import { PluginRevertDialog } from "./PluginRevertDialog"
+import { PluginRowMenu } from "./PluginRowMenu"
 import { PluginScopeField } from "./PluginScopeField"
 
 /** 전체 실행 대상 — 내보내기 제공자는 대기열 작업이 아니라 선택 자산 내보내기로만 쓴다 */
 const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) => p.kind !== "export")
 
-/** 설치된 플러그인 한 카드 — 제목·버전·미서명·ID·권한·활성 스위치 / 작업 수·재시도·전체 실행·제거. 작업 실패는 카드 안 인라인. */
+/**
+ * 설치된 플러그인 한 카드 — 제목·버전·출처(기본 제공/사용자 설치)·미서명·ID·권한·활성 스위치 / 작업 수·재시도·전체 실행·⋯ 메뉴·제거. 작업 실패는 카드 안 인라인.
+ * 기본 제공 플러그인은 켜기 전에 권한 동의 Dialog 를 거친다(O3). 기본 제공본은 미서명 경고 대신 "기본 제공" 배지를 보인다.
+ */
 export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo; counts: PluginTaskCount | undefined; onUninstall: () => void }) {
   const { t } = useTranslation()
   const permissionLabel = usePermissionLabel()
-  const setEnabled = useSetPluginEnabled()
   const runAll = useRunAllPlugin()
   const retry = useRetryPluginFailed()
   const [error, setError] = useState<unknown>(null)
+  const [dialog, setDialog] = useState<"copy" | "revert" | null>(null)
+  const enable = usePluginEnable(plugin, setError)
   const usable = plugin.status === "ok"
   const pending = counts?.pending ?? 0
   const failed = counts?.failed ?? 0
@@ -36,10 +44,21 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="min-w-0 text-sm font-semibold break-all">{plugin.displayName}</h3>
           <span className="text-xs text-muted-foreground">v{plugin.version}</span>
-          {plugin.unsigned && (
-            <Badge variant="destructive" className="rounded-sm">
-              <TriangleAlert aria-hidden="true" />
-              {t("settings.plugins.unsigned")}
+          {plugin.origin === "bundled" ? (
+            <Badge variant="secondary" className="rounded-sm">
+              {t("settings.plugins.origin.bundled")}
+            </Badge>
+          ) : (
+            plugin.unsigned && (
+              <Badge variant="destructive" className="rounded-sm">
+                <TriangleAlert aria-hidden="true" />
+                {t("settings.plugins.unsigned")}
+              </Badge>
+            )
+          )}
+          {plugin.origin === "user" && plugin.bundledAvailable && (
+            <Badge variant="outline" className="rounded-sm">
+              {t("settings.plugins.origin.user")}
             </Badge>
           )}
           {plugin.status !== "ok" && (
@@ -50,9 +69,12 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
         </div>
         <Switch
           checked={plugin.enabled}
-          disabled={!usable || setEnabled.isPending}
+          disabled={!usable || enable.pending}
           aria-label={t("settings.plugins.enableLabel", { name: plugin.displayName })}
-          onCheckedChange={(enabled) => setEnabled.mutate({ pluginId: plugin.id, enabled }, track)}
+          onCheckedChange={(enabled) => {
+            setError(null)
+            enable.request(enabled)
+          }}
         />
       </div>
       <p className="text-xs break-all text-muted-foreground">{plugin.id}</p>
@@ -90,6 +112,7 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
                   : t("settings.plugins.runAll")}
             </Button>
           ))}
+          <PluginRowMenu plugin={plugin} onCopy={() => setDialog("copy")} onRevert={() => setDialog("revert")} />
           <Button size="sm" variant="outline" onClick={onUninstall}>
             <Trash2 aria-hidden="true" />
             {t("settings.plugins.remove")}
@@ -101,6 +124,16 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
           {t(errorKey(error))}
         </p>
       )}
+      <PluginEnableConsentDialog
+        plugin={plugin}
+        open={enable.consentOpen}
+        pending={enable.consentPending}
+        error={enable.consentError}
+        onConfirm={enable.confirm}
+        onCancel={enable.cancel}
+      />
+      <PluginCopySourceDialog plugin={dialog === "copy" ? plugin : null} onClose={() => setDialog(null)} />
+      <PluginRevertDialog plugin={dialog === "revert" ? plugin : null} onClose={() => setDialog(null)} />
     </li>
   )
 }

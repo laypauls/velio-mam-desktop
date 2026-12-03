@@ -63,7 +63,8 @@
     "plugin_disabled": "The plugin is turned off. Turn it back on in Settings > Plugins.",
     "plugin_permission_denied": "This plugin isn't allowed to use that feature. Check its permissions in Settings > Plugins.",
     "plugin_timeout": "The plugin didn't finish within the time limit and was stopped.",
-    "plugin_error": "An error occurred while running the plugin."
+    "plugin_error": "An error occurred while running the plugin.",
+    "plugin_consent_required": "To turn on a built-in plugin, allow all of the permissions it requests."
   },
   "startup": {
     "restored": "Restored from the backup ({{date}}). Rebuilding the search index.",
@@ -270,7 +271,8 @@
       "size": "Size",
       "duration": "Duration",
       "rating": "Rating",
-      "collectionOrder": "Collection order"
+      "collectionOrder": "Collection order",
+      "structOrder": "Structure order"
     }
   },
   "view": {
@@ -856,6 +858,64 @@
     "sceneExtract": "Extract scene cuts",
     "resumeClear": "Reset resume position"
   },
+  "struct": {
+    "review": "Needs review",
+    "unclassified": "Unclassified",
+    "collapse": "Collapse {{name}}",
+    "expand": "Expand {{name}}",
+    "loadError": "Couldn't load the structure.",
+    "loadMore": "Show more",
+    "nodeMenu": "{{name}} menu",
+    "merge": "Merge into another node…",
+    "mergesView": "View merged names / Unmerge",
+    "unprocessed": "{{count}} files haven't been classified yet",
+    "runAll": "Run all in scope",
+    "searchDisabled": "Search isn't available in a structure view. Only the type, offline and missing-file filters apply.",
+    "filtersLimited": "In a structure view only the type, offline and missing-file filters apply.",
+    "breadcrumb": "Structure path",
+    "count": "{{count}} items",
+    "cardSuggestion": "Suggested: {{path}} ?",
+    "cardOverridden": "Moved manually",
+    "menu": {
+      "accept": "Accept suggestion",
+      "move": "Move to another series…",
+      "exclude": "Remove from structure",
+      "reset": "Restore original classification"
+    },
+    "picker": {
+      "label": "Search nodes",
+      "placeholder": "Find by name",
+      "empty": "No matching nodes.",
+      "results": "Search results"
+    },
+    "move": {
+      "title": "Move to another series",
+      "description": "Move {{count}} selected files to another node in this structure. The move is kept even if the plugin runs again.",
+      "confirm": "Move"
+    },
+    "mergeDialog": {
+      "title": "Merge '{{name}}'",
+      "description": "Choose the node to merge into. Only nodes at the same depth can be chosen.",
+      "note": "From now on, files with the same name will also go into '{{target}}'.",
+      "confirm": "Merge"
+    },
+    "merges": {
+      "title": "Names merged into '{{name}}'",
+      "description": "After unmerging, files with that name are shown separately again.",
+      "empty": "No merged names.",
+      "list": "Merged names",
+      "unmerge": "Unmerge",
+      "unmergeLabel": "Unmerge {{name}}"
+    },
+    "toast": {
+      "moved": "Moved {{count}} items.",
+      "excluded": "Removed {{count}} items from the structure.",
+      "reset": "Restored {{count}} items to their original classification.",
+      "accepted": "Accepted {{count}} suggestions.",
+      "merged": "Merged '{{name}}' into '{{target}}'.",
+      "unmerged": "Unmerged '{{name}}'."
+    }
+  },
   "pluginCommands": {
     "done": "{{title}} finished.",
     "exportItem": "{{title}}...",
@@ -1071,6 +1131,43 @@
       "plugins": "Install plugins, review their permissions, and turn them on, off, or remove them."
     },
     "plugins": {
+      "origin": {
+        "bundled": "Built-in",
+        "user": "User-installed"
+      },
+      "menu": "More for {{name}}",
+      "copySource": "Make an editable copy…",
+      "revertBundled": "Restore the built-in version",
+      "reinstalled": "Installed the {{name}} plugin. It is off — turn it on if you need it.",
+      "enableConsent": {
+        "title": "Turn on {{name}}",
+        "description": "This plugin can only be turned on once all of the permissions below are allowed. Allow them and turn it on?",
+        "confirm": "Allow and turn on"
+      },
+      "copy": {
+        "title": "Editable copy of {{name}}",
+        "description": "Copies the bundled source into a folder you choose. After editing, install it with \"Install from folder\" and it becomes a user-installed plugin. You can't choose a managed folder or the app data folder.",
+        "pick": "Choose folder…",
+        "noFolder": "No folder chosen.",
+        "confirm": "Make copy",
+        "done": "Copy created: {{path}}",
+        "error": {
+          "overlapManaged": "That location overlaps a managed folder. Choose another folder.",
+          "overlapAppData": "That location overlaps the app data folder. Choose another folder.",
+          "exists": "A folder or file with the same name already exists. Choose another folder.",
+          "notFolder": "Choose an existing folder."
+        }
+      },
+      "revert": {
+        "title": "Restore the built-in version of {{name}}?",
+        "description": "Replaces the version you installed with the built-in version bundled with the app. It starts off; stored data and your manual edits are kept.",
+        "confirm": "Restore"
+      },
+      "bundledBanner": {
+        "label": "Removed built-in plugins",
+        "message": "Removed built-in plugins: {{count}}",
+        "reinstall": "Reinstall {{name}}"
+      },
       "install": "Install from folder…",
       "listLabel": "Installed plugins",
       "loadError": "Couldn't load the plugin list.",
@@ -1121,7 +1218,8 @@
         "kvRead": "Read plugin data",
         "kvWrite": "Save plugin data",
         "tagWrite": "Add tags",
-        "exportWrite": "Write export files"
+        "exportWrite": "Write export files",
+        "assetReadLocation": "Read location (path relative to the managed folder) and sibling file list"
       },
       "consent": {
         "title": {
@@ -1147,6 +1245,7 @@
         "keepDataOn": "Data saved by the plugin is kept. If you reinstall the same plugin, you can pick up where you left off.",
         "keepDataOff": "Data saved by the plugin and its pending tasks are deleted too.",
         "restoreNote": "Data kept after removal is also deleted if you later restore the database from a backup.",
+        "bundledNote": "A built-in plugin can be reinstalled from Settings > Plugins after you remove it.",
         "confirm": "Remove"
       }
     },

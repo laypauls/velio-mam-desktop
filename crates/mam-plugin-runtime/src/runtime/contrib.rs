@@ -29,6 +29,7 @@ impl PluginRuntime {
     /// 목록 항목 - 적용 범위는 DB 가 원천이다(관리 폴더 삭제가 CASCADE 로 바꾼다). 읽지 못하면 경고만 남기고 `all` 로 둔다.
     pub(crate) fn info_of(&self, entry: &Entry, locale: &str) -> PluginInfo {
         let mut info = entry.info(locale, self.worker_available);
+        info.bundled_available = self.is_bundled_id(&entry.id);
         if info.status != PluginStatus::Broken {
             let id = entry.id.clone();
             match self.db_read(|c| Ok(get_scope(c, &id)?)) {

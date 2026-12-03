@@ -7,8 +7,10 @@ use std::sync::atomic::Ordering;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use mam_core::assets::{AssetDetail, detail};
+use mam_core::plugin_struct::location::folder_rel_path;
 use mam_media::thumbnail::{ThumbSize, thumbnail_path};
 use mam_plugin_host::CallCx;
+use mam_plugin_manifest::Permission;
 use serde_json::{Value, json};
 
 use crate::errors::GwError;
@@ -26,7 +28,7 @@ impl Gateway {
         let id = asset_id(&parse::<AssetParams>(params)?.asset_id)?;
         Self::in_scope(cx, id)?;
         let d = self.load_detail(cx, id)?;
-        Ok(json!({
+        let mut out = json!({
             "assetId": id,
             "mediaType": d.media_type,
             "status": d.status,
@@ -37,7 +39,21 @@ impl Gateway {
             "durationMs": d.duration_ms,
             "width": d.width,
             "height": d.height,
-        }))
+            "sizeBytes": d.file_size,
+        });
+        // 관리 폴더 기준 상대 경로 — `asset.read.location` 이 있을 때만 키를 넣는다(없으면 키 자체가 없다). 계산 불가면 null
+        if self
+            .grants
+            .allows(cx.plugin.as_str(), Permission::AssetReadLocation)
+        {
+            let rel = self
+                .pool
+                .read_until(self.read_deadline(cx), move |c| {
+                    Ok(folder_rel_path(c, id)?)
+                })?;
+            out["relPath"] = rel.map_or(Value::Null, Value::String);
+        }
+        Ok(out)
     }
 
     pub(crate) fn asset_get_derived(

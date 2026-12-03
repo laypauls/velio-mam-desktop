@@ -65,6 +65,7 @@ impl Env {
             invoker: Arc::clone(&rt) as _,
             gateway: rt.gateway(),
             protected: vec![root.to_path_buf(), root.join("backups")],
+            on_struct_change: Arc::new(|_| {}),
         });
         rt.set_job_hooks(Arc::clone(&jobs) as _);
         let userdata = Arc::new(UserData::new(Arc::clone(&pool), Arc::clone(&clock)));

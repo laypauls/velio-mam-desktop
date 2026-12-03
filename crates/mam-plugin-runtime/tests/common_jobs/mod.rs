@@ -180,6 +180,7 @@ impl Env {
             invoker: Arc::clone(invoker) as Arc<dyn mam_plugin_runtime::ProviderInvoker>,
             gateway: Arc::clone(gw),
             protected: protected.to_vec(),
+            on_struct_change: Arc::new(|_| {}),
         })
     }
 

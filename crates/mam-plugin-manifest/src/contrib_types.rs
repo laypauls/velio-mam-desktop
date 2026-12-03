@@ -71,6 +71,7 @@ pub struct Providers {
     pub metadata: Vec<Provider>,
     pub analysis: Vec<Provider>,
     pub export: Vec<ExportProvider>,
+    pub structure: Vec<StructureProvider>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -88,4 +89,17 @@ pub struct ExportProvider {
     pub title: TitleKey,
     pub asset_kinds: Vec<AssetKind>,
     pub file_extension: String,
+}
+
+/// 구성 보기(structure) provider — 자산을 트리 노드 경로로 분류한다(기록은 호스트가 한다).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StructureProvider {
+    pub id: ProviderId,
+    pub title: TitleKey,
+    pub asset_kinds: Vec<AssetKind>,
+    pub max_depth: u8,
+    pub min_members: u32,
+    pub min_confidence: f64,
+    pub uses_siblings: bool,
 }

@@ -297,6 +297,7 @@ fn keyword(query: &str) -> SearchRequest {
             rating_min: None,
             rating_max: None,
             user_fields: vec![],
+            struct_node: None,
         },
         sort: SortSpec {
             field: SortField::Name,

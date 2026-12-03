@@ -19,6 +19,7 @@ serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
 base64 = "0.22"
+blake3 = "1"
 
 [target.'cfg(windows)'.dependencies]
 # 내보내기 임시 파일의 실제 위치(GetFinalPathNameByHandleW) — TOCTOU 재검사
@@ -35,3 +36,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 [[test]]
 name = "it"
 path = "tests/it.rs"
+
+[target.'cfg(windows)'.dev-dependencies]
+# T-pseries-05: 워커 프로세스의 CPU 시간(GetProcessTimes)
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

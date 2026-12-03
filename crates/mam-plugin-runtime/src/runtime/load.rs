@@ -7,7 +7,7 @@ use mam_plugin_host::{HostApi, HostConfig, PluginHost};
 use mam_plugin_manifest::check_engine;
 
 use super::{Entry, Pkg, PluginRuntime};
-use crate::api::{Permission, PluginStatus};
+use crate::api::{Origin, Permission, PluginStatus};
 use crate::install::package::Package;
 
 impl PluginRuntime {
@@ -42,6 +42,7 @@ impl PluginRuntime {
         enabled: bool,
         granted: BTreeSet<Permission>,
         installed_at: i64,
+        origin: Origin,
     ) -> Entry {
         let compatible = check_engine(&pkg.manifest, &self.deps.app_version).is_ok();
         let host = compatible.then(|| {
@@ -62,6 +63,7 @@ impl PluginRuntime {
             enabled,
             granted,
             installed_at,
+            origin,
             host,
             pkg: Some(Arc::new(Pkg {
                 manifest: pkg.manifest,

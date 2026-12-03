@@ -62,7 +62,7 @@ fn t_db_08_every_v1_table_is_strict() {
         .collect();
 
     // Assert: refinery 이력 테이블을 뺀 모든 테이블이 STRICT (새 마이그레이션이 STRICT 를 빼먹으면 실패)
-    assert_eq!(tables.len(), 47, "{tables:?}"); // V1 10개 + V2 5개 + V3 1개 + V4 3개 + V5 2개(V20 에서 saved_searches 삭제 -1) + V6 8개 + V13 1개 + V15 1개 + V19 3개 + V22 1개 + V23 2개 + V24 1개 + V26 4개 + V32 4개 + V34 2개
+    assert_eq!(tables.len(), 52, "{tables:?}"); // V1 10개 + V2 5개 + V3 1개 + V4 3개 + V5 2개(V20 에서 saved_searches 삭제 -1) + V6 8개 + V13 1개 + V15 1개 + V19 3개 + V22 1개 + V23 2개 + V24 1개 + V26 4개 + V32 4개 + V34 2개 + V35 5개
     let non_strict: Vec<_> = tables.iter().filter(|(_, strict)| !strict).collect();
     assert!(non_strict.is_empty(), "non-STRICT tables: {non_strict:?}");
 }

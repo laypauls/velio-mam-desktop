@@ -67,6 +67,8 @@ pub enum ManifestError {
     InvalidFileExtension { path: String, value: String },
     #[error("value at `{path}` is too long (max {max})")]
     TooLong { path: String, max: usize },
+    #[error("value at `{path}` is out of range ({min}..={max})")]
+    OutOfRange { path: String, min: f64, max: f64 },
     #[error("too many entries at `{path}` (max {max})")]
     TooMany { path: String, max: usize },
     #[error("invalid when expression at `{path}`: {error}")]

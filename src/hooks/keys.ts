@@ -78,6 +78,23 @@ export const qk = {
   pluginCounts: ["pluginCounts"] as const,
   /** 자산 메뉴의 플러그인 기여 항목 — `plugin://changed` 로 무효화 */
   pluginContributions: ["pluginContributions"] as const,
+  /**
+   * 구성 보기(플러그인 구성) — `all` = 전체 접두, `trees` = 트리 목록, `tree(p,v)` = 한 구성의 모든 조회(자식·경로·합침·카드 정보·노드 검색)의 접두.
+   * 노드 id(DB 로컬 정수)는 키에만 쓰고 저장하지 않는다.
+   */
+  struct: {
+    all: ["struct"] as const,
+    trees: ["struct", "trees"] as const,
+    tree: (pluginId: string, providerId: string) => ["struct", "tree", pluginId, providerId] as const,
+    children: (pluginId: string, providerId: string, nodeId: number | null) => ["struct", "tree", pluginId, providerId, "children", nodeId] as const,
+    path: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "path", nodeId] as const,
+    merges: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "merges", nodeId] as const,
+    find: (pluginId: string, providerId: string, query: string) => ["struct", "tree", pluginId, providerId, "find", query] as const,
+    /** 카드 보조 표시 — 자산 1건 단위 키지만 조회는 배치(200개)로 묶는다 */
+    asset: (pluginId: string, providerId: string, assetId: number) => ["struct", "tree", pluginId, providerId, "asset", assetId] as const,
+  },
+  /** 기본(동봉) 플러그인 목록 — `plugin://changed` 로 무효화 */
+  bundledPlugins: ["bundledPlugins"] as const,
   /** 장면 검색 결과 (접두 무효화용 `momentsAll`) — 요청(커서 제외)이 키다 */
   momentsAll: ["moments"] as const,
   moments: (req: unknown) => ["moments", req] as const,

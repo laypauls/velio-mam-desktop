@@ -16,6 +16,7 @@ import { useOriginalActions } from "@/hooks/useReuse"
 import { useSetFavorite, useSetRating, useToastError } from "@/hooks/useUserData"
 import type { AssetSummary } from "@/lib/ipc-contract"
 import { CONTEXT_MENU_PRIMITIVES, CollectionCheckItems } from "@/components/collections/CollectionCheckItems"
+import { StructContextItems } from "@/components/struct/StructContextItems"
 import { CollectionOrderItems, CollectionPlayItem } from "./CollectionContextItems"
 import { ContextMenuAiItem } from "./ContextMenuAiItem"
 import { ContextMenuSubtitleItem } from "./ContextMenuSubtitleItem"
@@ -117,6 +118,7 @@ export function AssetMenuBody({
         </ContextMenuSubContent>
       </ContextMenuSub>
       <CollectionOrderItems ids={ids} />
+      <StructContextItems assetId={asset.assetId} ids={ids} />
       <ContextMenuItem onSelect={() => useActionsStore.getState().openBulkTags(ids)}>
         <Tag aria-hidden="true" />
         {t("context.tags")}

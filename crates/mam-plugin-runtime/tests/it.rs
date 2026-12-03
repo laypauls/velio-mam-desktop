@@ -11,6 +11,7 @@ mod common_rt;
 mod test_registration;
 
 // 테스트 모듈 — 파일 위치는 그대로(tests/<이름>.rs)
+mod bundled;
 mod export_sec;
 mod install_boot;
 mod install_flow;
@@ -33,7 +34,12 @@ mod jobs_runall;
 mod jobs_scope;
 mod jobs_state;
 mod jobs_stop;
+mod reprocess;
+mod reprocess_install;
 mod runtime_run;
 mod runtime_scope;
 mod sample_exif;
+mod sample_series;
+mod sample_series_pipeline;
+mod struct_jobs;
 mod worker_isolation;

@@ -3,11 +3,12 @@
 //! fixture `plugin_ipc_fixture.json` 은 프론트 `ipc-plugin.test.ts` 도 읽는다 — 한쪽만 바꾸면 이 시험이 깨진다.
 
 use mam_plugin_runtime::{
-    AssetKind, ChangeReason, CommandInfo, EngineError, ExportProviderInfo, ExportResult,
-    InstallChange, InstallError, InstalledSummary, InvokeError, LocaleError, ManifestError,
-    MenuItemInfo, PLUGIN_CHANGED_EVENT, Permission, PluginChanged, PluginCommandResult,
-    PluginContributions, PluginInfo, PluginPreview, PluginProviderInfo, PluginScope, PluginStatus,
-    PluginTaskCount, ProviderKind, RunAllResult, RunError, ScopeTooLarge,
+    AssetKind, BundledCopyResult, BundledPluginInfo, ChangeReason, CommandInfo, EngineError,
+    ExportProviderInfo, ExportResult, InstallChange, InstallError, InstalledSummary, InvokeError,
+    LocaleError, ManifestError, MenuItemInfo, Origin, PLUGIN_CHANGED_EVENT, Permission,
+    PluginChanged, PluginCommandResult, PluginContributions, PluginInfo, PluginPreview,
+    PluginProviderInfo, PluginScope, PluginStatus, PluginTaskCount, ProviderKind, RunAllResult,
+    RunError, STRUCT_CHANGED_EVENT, ScopeTooLarge, StructChanged, StructOpts,
 };
 use serde_json::{Value, json};
 
@@ -54,6 +55,7 @@ fn info(id: &str) -> PluginInfo {
                 kind: ProviderKind::Metadata,
                 asset_kinds: vec![AssetKind::Image],
                 file_extension: None,
+                structure: None,
             },
             PluginProviderInfo {
                 id: "csv".into(),
@@ -61,6 +63,20 @@ fn info(id: &str) -> PluginInfo {
                 kind: ProviderKind::Export,
                 asset_kinds: vec![],
                 file_extension: Some("csv".into()),
+                structure: None,
+            },
+            PluginProviderInfo {
+                id: "tv".into(),
+                title: "TV series".into(),
+                kind: ProviderKind::Structure,
+                asset_kinds: vec![AssetKind::Video],
+                file_extension: None,
+                structure: Some(StructOpts {
+                    max_depth: 2,
+                    min_members: 1,
+                    min_confidence: 0.6,
+                    uses_siblings: true,
+                }),
             },
         ],
         installed_at: 1_700_000_000_000,
@@ -68,6 +84,8 @@ fn info(id: &str) -> PluginInfo {
         scope: PluginScope::Folders {
             folder_ids: vec![1, 2],
         },
+        origin: Origin::Bundled,
+        bundled_available: true,
     }
 }
 
@@ -88,6 +106,8 @@ fn t_ipc_plugin_01_every_dto_serializes_to_the_shared_fixture() {
         providers: vec![],
         worker_available: false,
         scope: PluginScope::All,
+        origin: Origin::User,
+        bundled_available: false,
         ..info("com.example.gone")
     };
     let preview = PluginPreview {
@@ -110,6 +130,7 @@ fn t_ipc_plugin_01_every_dto_serializes_to_the_shared_fixture() {
             kind: ProviderKind::Analysis,
             asset_kinds: vec![AssetKind::Image, AssetKind::Video, AssetKind::Audio],
             file_extension: None,
+            structure: None,
         }],
         unsigned: true,
         installed: Some(InstalledSummary {
@@ -183,6 +204,23 @@ fn t_ipc_plugin_01_every_dto_serializes_to_the_shared_fixture() {
 }
 
 #[test]
+fn t_ipc_struct_01_struct_changed_event_payload_is_camel_case_and_the_name_is_fixed() {
+    // Arrange / Act
+    let payload = serde_json::to_value(StructChanged {
+        plugin_id: "app.velio.series-mapper".into(),
+        provider_id: "tv".into(),
+    })
+    .unwrap();
+
+    // Assert — 프론트 `STRUCT_CHANGED_EVENT`·`StructChanged` 와 같은 계약 (명세 §7.1)
+    assert_eq!(STRUCT_CHANGED_EVENT, "plugin://struct-changed");
+    assert_eq!(
+        payload,
+        json!({ "pluginId": "app.velio.series-mapper", "providerId": "tv" })
+    );
+}
+
+#[test]
 fn t_ipc_plugin_02_permission_list_change_reasons_and_error_codes_match_the_fixture() {
     // Arrange
     let fx = fixture();
@@ -202,6 +240,7 @@ fn t_ipc_plugin_02_permission_list_change_reasons_and_error_codes_match_the_fixt
         ErrorCode::PluginPermissionDenied,
         ErrorCode::PluginTimeout,
         ErrorCode::PluginError,
+        ErrorCode::PluginConsentRequired,
     ];
 
     // Act / Assert
@@ -292,6 +331,14 @@ fn t_ipc_plugin_04_install_errors_map_to_contract_codes_without_host_paths() {
         (InstallError::PreviewMismatch, ErrorCode::InvalidInput),
         (InstallError::UnknownPermission, ErrorCode::InvalidInput),
         (InstallError::InvalidScope, ErrorCode::InvalidInput),
+        (
+            InstallError::InvalidDest("destination already exists"),
+            ErrorCode::InvalidInput,
+        ),
+        (
+            InstallError::ConsentRequired,
+            ErrorCode::PluginConsentRequired,
+        ),
         (InstallError::ManifestMissing, ErrorCode::PluginInvalid),
         (
             InstallError::Manifest(ManifestError::MissingField { path: "id".into() }),
@@ -403,4 +450,225 @@ fn t_pscope_41_set_scope_errors_map_to_not_found_and_invalid_input_without_paths
     assert_eq!(invalid_msg, "invalid plugin scope");
     assert_eq!(missing, ErrorCode::NotFound);
     assert_eq!(busy, ErrorCode::Busy);
+}
+
+#[test]
+fn t_ipc_struct_02_bundled_dtos_serialize_to_the_shared_fixture() {
+    // Arrange
+    let fx = fixture();
+    let listed = |installed: bool, removed: bool| BundledPluginInfo {
+        id: "app.velio.series-mapper".into(),
+        version: "1.0.0".into(),
+        display_name: "Series mapper".into(),
+        installed,
+        removed,
+    };
+
+    // Act / Assert
+    assert_eq!(ser(&listed(true, false)), fx["bundledPluginInfo"]);
+    assert_eq!(ser(&listed(false, true)), fx["bundledPluginInfoRemoved"]);
+    assert_eq!(
+        ser(&BundledCopyResult {
+            path: "D:/Work/series-mapper".into()
+        }),
+        fx["bundledCopyResult"]
+    );
+    assert_eq!(ser(&Origin::Bundled), "bundled");
+    assert_eq!(ser(&Origin::User), "user");
+    assert_eq!(fx["pluginInfo"]["origin"], "bundled");
+    assert_eq!(fx["pluginInfoBroken"]["bundledAvailable"], false);
+}
+
+#[test]
+fn t_ipc_struct_03_consent_required_has_its_own_code_distinct_from_the_ai_consent_code() {
+    // Arrange / Act
+    let (code, message) = code_of(InstallError::ConsentRequired);
+
+    // Assert
+    assert_eq!(ser(&code), "plugin_consent_required");
+    assert_ne!(ser(&code), ser(&ErrorCode::ConsentRequired));
+    assert!(!message.contains("Users"));
+    // 복사본 거부 메시지는 계약 상수 그대로 전달된다 (프론트가 문자열로 전용 문구를 고른다)
+    for m in [
+        mam_plugin_runtime::install::bundled_copy::MSG_OVERLAPS_MANAGED,
+        mam_plugin_runtime::install::bundled_copy::MSG_OVERLAPS_DATA,
+        mam_plugin_runtime::install::bundled_copy::MSG_EXISTS,
+        mam_plugin_runtime::install::bundled_copy::MSG_BAD_DEST,
+    ] {
+        let (code, message) = code_of(InstallError::InvalidDest(m));
+        assert_eq!((code, message.as_str()), (ErrorCode::InvalidInput, m));
+    }
+}
+
+// ── 구성 보기 계약 (T-ipc-struct-04..06) ──────────────────────────────────────────────
+
+fn path_entries(items: &[(i64, &str)]) -> Vec<mam_core::plugin_struct::PathEntry> {
+    items
+        .iter()
+        .map(|(node_id, title)| mam_core::plugin_struct::PathEntry {
+            node_id: *node_id,
+            title: (*title).into(),
+        })
+        .collect()
+}
+
+fn node_info(
+    node_id: i64,
+    title: &str,
+    depth: i64,
+    count: i64,
+    has_children: bool,
+    merged: bool,
+) -> mam_core::plugin_struct::NodeInfo {
+    mam_core::plugin_struct::NodeInfo {
+        node_id,
+        title: title.into(),
+        depth,
+        count,
+        has_children,
+        merged,
+    }
+}
+
+#[test]
+fn t_ipc_struct_04_tree_node_children_and_path_dtos_serialize_to_the_shared_fixture() {
+    // Arrange
+    let fx = fixture();
+    let tree = crate::struct_api::StructTreeInfo {
+        plugin_id: "app.velio.series-mapper".into(),
+        provider_id: "tv".into(),
+        title: "TV series".into(),
+        plugin_name: "Series mapper".into(),
+        max_depth: 2,
+        classified: 120,
+        unclassified: 4,
+        review: 3,
+        unprocessed: 0,
+    };
+    let page = mam_core::plugin_struct::ChildrenPage {
+        items: vec![
+            node_info(12, "Season 1", 2, 7, false, false),
+            node_info(13, "Season 2", 2, 13, false, true),
+        ],
+        next_cursor: Some("c1:2".into()),
+    };
+    let last = mam_core::plugin_struct::ChildrenPage {
+        items: vec![],
+        next_cursor: None,
+    };
+    let path = mam_core::plugin_struct::NodePath {
+        path: path_entries(&[(11, "Breaking Bad"), (12, "Season 1")]),
+        count: 7,
+    };
+
+    // Act / Assert
+    assert_eq!(ser(&tree), fx["structTreeInfo"]);
+    assert_eq!(
+        ser(&node_info(11, "Breaking Bad", 1, 62, true, false)),
+        fx["structNodeInfo"]
+    );
+    assert_eq!(ser(&page), fx["structChildrenPage"]);
+    assert_eq!(ser(&last), fx["structChildrenPageLast"]);
+    assert_eq!(ser(&path), fx["structNodePath"]);
+}
+
+#[test]
+fn t_ipc_struct_05_match_asset_info_merge_updated_and_event_dtos_match_the_fixture() {
+    // Arrange
+    let fx = fixture();
+    let found = mam_core::plugin_struct::NodeMatch {
+        info: node_info(12, "Season 1", 2, 7, false, true),
+        path: path_entries(&[(11, "Breaking Bad"), (12, "Season 1")]),
+    };
+    let review = mam_core::plugin_struct::AssetStructInfo {
+        asset_id: 501,
+        label: Some("S01E03".into()),
+        overridden: false,
+        suggestion: Some(path_entries(&[(11, "Breaking Bad"), (12, "Season 1")])),
+    };
+    let plain = mam_core::plugin_struct::AssetStructInfo {
+        asset_id: 502,
+        label: None,
+        overridden: true,
+        suggestion: None,
+    };
+
+    // Act / Assert
+    assert_eq!(ser(&found), fx["structNodeMatch"], "NodeMatch flattens NodeInfo");
+    assert_eq!(ser(&review), fx["structAssetInfo"]);
+    assert_eq!(ser(&plain), fx["structAssetInfoPlain"]);
+    assert_eq!(
+        ser(&crate::struct_api::StructMergeInfo {
+            node_id: 30,
+            title: "Breaking Bad (2008)".into()
+        }),
+        fx["structMergeInfo"]
+    );
+    assert_eq!(
+        ser(&crate::struct_api::StructUpdated { updated: 3 }),
+        fx["structUpdated"]
+    );
+    assert_eq!(
+        ser(&StructChanged {
+            plugin_id: "app.velio.series-mapper".into(),
+            provider_id: "tv".into()
+        }),
+        fx["structChanged"]
+    );
+    assert_eq!(STRUCT_CHANGED_EVENT, fx["structEventName"]);
+}
+
+#[test]
+fn t_ipc_struct_06_search_filters_accept_the_ts_struct_node_shapes_and_reject_unknown_ones() {
+    // Arrange: 프론트가 보내는 모양 — 노드 id(숫자) 또는 "unclassified"/"review"
+    use mam_core::query::{SearchFilters, StructNodeSel, StructVirtualNode};
+    let base = ser(&SearchFilters {
+        media_types: vec![],
+        include_offline: true,
+        include_missing: false,
+        captured_from: None,
+        captured_to: None,
+        size_min: None,
+        size_max: None,
+        duration_min_ms: None,
+        duration_max_ms: None,
+        folder: None,
+        favorites_only: false,
+        collection_id: None,
+        tag_ids: vec![],
+        person_ids: vec![],
+        rating_min: None,
+        rating_max: None,
+        user_fields: vec![],
+        struct_node: None,
+    });
+    assert!(base.get("structNode").is_none(), "absent when not used (old saved searches stay equal)");
+    let with = |node: Value| {
+        let mut v = base.clone();
+        v["structNode"] = json!({"pluginId": "p", "providerId": "v", "node": node});
+        serde_json::from_value::<SearchFilters>(v)
+    };
+
+    // Act
+    let numeric = with(json!(11)).unwrap();
+    let unclassified = with(json!("unclassified")).unwrap();
+    let review = with(json!("review")).unwrap();
+
+    // Assert
+    assert_eq!(numeric.struct_node.unwrap().node, StructNodeSel::Node(11));
+    assert_eq!(
+        unclassified.struct_node.unwrap().node,
+        StructNodeSel::Virtual(StructVirtualNode::Unclassified)
+    );
+    assert_eq!(
+        review.struct_node.unwrap().node,
+        StructNodeSel::Virtual(StructVirtualNode::Review)
+    );
+    assert!(with(json!("bogus")).is_err());
+    assert!(with(json!(null)).is_err());
+    assert_eq!(
+        ser(&mam_core::query::SortField::StructOrder),
+        "structOrder",
+        "sort field wire name"
+    );
 }

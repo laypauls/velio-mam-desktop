@@ -68,6 +68,8 @@ pub enum ErrorCode {
     PluginIncompatible,
     /// 플러그인이 꺼져 있다 (사용자 또는 반복 결함 자동 비활성)
     PluginDisabled,
+    /// 기본 제공 플러그인을 켜려면 선언한 권한을 모두 허용해야 한다 (AI 외부 전송 동의 `consent_required` 와 다르다)
+    PluginConsentRequired,
     /// 플러그인에 필요한 권한이 허용되지 않았다
     PluginPermissionDenied,
     /// 플러그인 호출이 시간 안에 끝나지 않았다
@@ -235,6 +237,7 @@ mod tests {
             (ErrorCode::PluginInvalid, "plugin_invalid"),
             (ErrorCode::PluginIncompatible, "plugin_incompatible"),
             (ErrorCode::PluginDisabled, "plugin_disabled"),
+            (ErrorCode::PluginConsentRequired, "plugin_consent_required"),
             (
                 ErrorCode::PluginPermissionDenied,
                 "plugin_permission_denied",

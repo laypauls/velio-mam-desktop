@@ -28,6 +28,7 @@ pub const ALLOWED_MESSAGES: &[&str] = &[
     "permission denied: kv.write",
     "permission denied: tag.write",
     "permission denied: export.write",
+    "permission denied: asset.read.location",
     "invalid params",
     "invalid asset id",
     "invalid key",
@@ -83,6 +84,7 @@ fn permission_message(perm: Permission) -> &'static str {
         Permission::KvWrite => "permission denied: kv.write",
         Permission::TagWrite => "permission denied: tag.write",
         Permission::ExportWrite => "permission denied: export.write",
+        Permission::AssetReadLocation => "permission denied: asset.read.location",
     }
 }
 

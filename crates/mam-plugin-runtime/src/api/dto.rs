@@ -4,7 +4,7 @@
 use mam_plugin_manifest::{AssetKind, Permission};
 use serde::{Deserialize, Serialize};
 
-use super::ProviderKind;
+use super::{ProviderKind, StructOpts};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -31,7 +31,7 @@ pub struct CommandInfo {
     pub title: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginProviderInfo {
     pub id: String,
@@ -39,6 +39,8 @@ pub struct PluginProviderInfo {
     pub kind: ProviderKind,
     pub asset_kinds: Vec<AssetKind>,
     pub file_extension: Option<String>,
+    /// `kind == structure` 일 때만, 아니면 `null`
+    pub structure: Option<StructOpts>,
 }
 
 /// 자동 처리 범위 - `{"mode":"all"}` 또는 `{"mode":"folders","folderIds":[1,2]}`. 수동 실행(메뉴 명령·내보내기)에는 적용하지 않는다.
@@ -57,7 +59,34 @@ pub enum PluginScope {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// 설치 출처 - `bundled` 는 앱이 동봉한(기본 제공) 플러그인. 설정 키 `plugin_origin:<id>` 가 없으면 `user`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Origin {
+    Bundled,
+    #[default]
+    User,
+}
+
+impl Origin {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Bundled => "bundled",
+            Self::User => "user",
+        }
+    }
+
+    /// 저장 원문 -> 출처. `bundled` 가 아니면(없음·손상 포함) `user` - 사용자 수정본 보호 쪽으로 닫는다
+    pub fn parse(raw: Option<&str>) -> Self {
+        if raw == Some("bundled") {
+            Self::Bundled
+        } else {
+            Self::User
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInfo {
     pub id: String,
@@ -76,6 +105,28 @@ pub struct PluginInfo {
     pub worker_available: bool,
     /// 자동 처리 범위 (설치돼 있고 범위 행이 없으면 `all`)
     pub scope: PluginScope,
+    pub origin: Origin,
+    /// 같은 id 의 동봉본이 있다 (되돌리기·편집용 복사본 가능)
+    pub bundled_available: bool,
+}
+
+/// 동봉 플러그인 목록 항목 (설치 여부와 무관)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundledPluginInfo {
+    pub id: String,
+    pub version: String,
+    pub display_name: String,
+    pub installed: bool,
+    /// 사용자가 제거해 시작 시 다시 설치하지 않는 상태
+    pub removed: bool,
+}
+
+/// `plugin_copy_bundled_source` 결과
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundledCopyResult {
+    pub path: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -85,7 +136,7 @@ pub struct InstalledSummary {
     pub granted: Vec<Permission>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginPreview {
     pub id: String,

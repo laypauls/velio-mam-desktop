@@ -136,6 +136,7 @@ impl Gateway {
         let perm = match method {
             "asset.get" => Permission::AssetReadMetadata,
             "asset.getDerived" => Permission::AssetReadDerived,
+            "asset.siblings" => Permission::AssetReadLocation,
             "kv.get" | "kv.list" => Permission::KvRead,
             "kv.set" | "kv.delete" => Permission::KvWrite,
             "tag.add" => Permission::TagWrite,
@@ -147,6 +148,7 @@ impl Gateway {
         match method {
             "asset.get" => self.asset_get(cx, params),
             "asset.getDerived" => self.asset_get_derived(cx, params),
+            "asset.siblings" => self.asset_siblings(cx, params),
             "kv.get" => self.kv_get(cx, params),
             "kv.list" => self.kv_list(cx, params),
             "kv.set" => self.kv_set(cx, params),

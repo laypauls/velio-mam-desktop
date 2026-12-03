@@ -1,0 +1,118 @@
+import { ChevronDown, ChevronRight, Layers, MoreHorizontal, Merge, Undo2 } from "lucide-react"
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useStructChildren } from "@/hooks/useStruct"
+import { formatNumber } from "@/lib/format"
+import type { StructNodeInfo } from "@/lib/ipc-contract-plugin"
+import { cn } from "@/lib/utils"
+import { useSearchStore, useStructUiStore } from "@/stores"
+
+interface Ref {
+  pluginId: string
+  providerId: string
+}
+
+/** 노드 ⋯ 메뉴 — 다른 노드에 합치기, 합쳐진 이름 보기·분리(합쳐진 노드일 때만). */
+function NodeMenu({ struct, node }: { struct: Ref; node: StructNodeInfo }) {
+  const { t } = useTranslation()
+  const openMerge = useStructUiStore((s) => s.openMerge)
+  const openMerges = useStructUiStore((s) => s.openMerges)
+  const target = { ...struct, nodeId: node.nodeId, title: node.title, depth: node.depth }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon-xs" variant="ghost" aria-label={t("struct.nodeMenu", { name: node.title })}>
+          <MoreHorizontal aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuItem onSelect={() => openMerge(target)}>
+          <Merge aria-hidden="true" />
+          {t("struct.merge")}
+        </DropdownMenuItem>
+        {node.merged && (
+          <DropdownMenuItem onSelect={() => openMerges(target)}>
+            <Undo2 aria-hidden="true" />
+            {t("struct.mergesView")}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** 구성 트리의 노드 한 줄 — 자식은 펼칠 때만 조회한다(지연 로딩). 들여쓰기는 깊이별 동적 값이라 style 을 쓴다(`FolderTree` 와 같다). */
+export function StructTreeNode({ struct, node, indent }: { struct: Ref; node: StructNodeInfo; indent: number }) {
+  const { t } = useTranslation()
+  const [expanded, setExpanded] = useState(false)
+  const view = useSearchStore((s) => s.view)
+  const setView = useSearchStore((s) => s.setView)
+  const active = view.kind === "structNode" && view.pluginId === struct.pluginId && view.providerId === struct.providerId && view.node === node.nodeId
+  const Chevron = expanded ? ChevronDown : ChevronRight
+  return (
+    <li>
+      <div
+        className={cn("flex items-center gap-1 rounded-md pr-1 text-sm hover:bg-muted", active && "bg-accent text-accent-foreground")}
+        style={{ paddingLeft: indent * 12 }}
+      >
+        {node.hasChildren ? (
+          <button
+            type="button"
+            aria-label={t(expanded ? "struct.collapse" : "struct.expand", { name: node.title })}
+            aria-expanded={expanded}
+            onClick={() => setExpanded((v) => !v)}
+            className="flex size-6 shrink-0 items-center justify-center rounded-sm"
+          >
+            <Chevron aria-hidden="true" className="size-4" />
+          </button>
+        ) : (
+          <span className="size-6 shrink-0" />
+        )}
+        <button
+          type="button"
+          aria-current={active ? "true" : undefined}
+          title={node.title}
+          onClick={() => setView({ kind: "structNode", ...struct, node: node.nodeId })}
+          className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
+        >
+          <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate">{node.title}</span>
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums">{formatNumber(node.count)}</span>
+        </button>
+        <NodeMenu struct={struct} node={node} />
+      </div>
+      {expanded && <StructNodeList struct={struct} parentId={node.nodeId} indent={indent + 1} />}
+    </li>
+  )
+}
+
+/** 한 부모의 자식 노드 목록 — `parentId = null` 은 구성의 1단. 100개씩 이어 받는다. */
+export function StructNodeList({ struct, parentId, indent }: { struct: Ref; parentId: number | null; indent: number }) {
+  const { t } = useTranslation()
+  const q = useStructChildren(struct.pluginId, struct.providerId, parentId, true)
+  if (q.isPending) return <p className="px-3 py-1 text-xs text-muted-foreground">{t("common.loading")}</p>
+  if (q.isError) {
+    return (
+      <p role="alert" className="px-3 py-1 text-xs text-destructive">
+        {t("struct.loadError")}
+      </p>
+    )
+  }
+  const nodes = q.data.pages.flatMap((p) => p.items)
+  return (
+    <ul>
+      {nodes.map((node) => (
+        <StructTreeNode key={node.nodeId} struct={struct} node={node} indent={indent} />
+      ))}
+      {q.hasNextPage && (
+        <li style={{ paddingLeft: indent * 12 + 24 }}>
+          <Button size="xs" variant="ghost" disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>
+            {t("struct.loadMore")}
+          </Button>
+        </li>
+      )}
+    </ul>
+  )
+}

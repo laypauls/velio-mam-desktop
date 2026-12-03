@@ -98,6 +98,7 @@ fn filters() -> SearchFilters {
         rating_min: None,
         rating_max: None,
         user_fields: vec![],
+        struct_node: None,
     }
 }
 

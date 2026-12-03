@@ -1,0 +1,19 @@
+{
+  "apiVersion": 1,
+  "id": "app.velio.series-mapper",
+  "version": "1.0.1",
+  "engines": { "mam": ">=0.1.1" },
+  "main": "main.js",
+  "displayName": "plugin.name",
+  "description": "plugin.description",
+  "permissions": ["asset.read.metadata", "asset.read.location"],
+  "activationEvents": ["onProvider:tv", "onProvider:movies"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "tv", "title": "provider.tv", "assetKinds": ["video"], "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "usesSiblings": true },
+        { "id": "movies", "title": "provider.movies", "assetKinds": ["video"], "maxDepth": 1, "minMembers": 2, "minConfidence": 0.6, "usesSiblings": true }
+      ]
+    }
+  }
+}

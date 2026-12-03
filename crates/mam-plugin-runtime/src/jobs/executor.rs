@@ -12,11 +12,11 @@ use mam_db::plugin_tasks::{
     PendingTask, active_media_type, close_out_of_scope, complete, delete_task, fail,
     mark_inactive_done, pending_for_asset, retry_later, with_immediate_tx,
 };
-use mam_plugin_gateway::{Completion, RecordError};
+use mam_plugin_gateway::{Completion, RecordError, StructOpts};
 use serde_json::{Value, json};
 
 use super::core::Core;
-use crate::api::{AssetKind, InvokeError, ProviderKind, RunError};
+use crate::api::{AssetKind, InvokeError, ProviderKind, ProviderSpec, RunError};
 
 /// 한 작업을 처리한 뒤의 흐름
 enum Step {
@@ -146,19 +146,38 @@ impl PluginExecutor {
         ctx: &JobContext<'_>,
         asset: i64,
         task: &PendingTask,
+        spec: &ProviderSpec,
         out: Value,
     ) -> Step {
         let done = Completion {
             task_id: task.task_id,
             processed_rev: task.target_revision,
         };
-        match self.core.gateway.record_provider_output(
-            &task.plugin_id,
-            asset,
-            out,
-            done,
-            self.core.deadline(),
-        ) {
+        // 구성 provider 는 반환값(트리 경로)을 구성 표에 기록한다 — 권한 오류는 이 경로에서 나오지 않는다
+        let result = match spec.structure {
+            Some(opts) => self.core.gateway.record_structure_output(
+                &task.plugin_id,
+                &task.provider,
+                asset,
+                out,
+                done,
+                StructOpts {
+                    max_depth: opts.max_depth,
+                },
+                self.core.deadline(),
+            ),
+            None => self.core.gateway.record_provider_output(
+                &task.plugin_id,
+                asset,
+                out,
+                done,
+                self.core.deadline(),
+            ),
+        };
+        if result.is_ok() && spec.structure.is_some() {
+            self.core.notifier.notify(&task.plugin_id, &task.provider);
+        }
+        match result {
             Ok(_) | Err(RecordError::NotInstalled | RecordError::TaskGone) => Step::Continue,
             Err(RecordError::OutputInvalid(_)) => self.fail_task(task, "output_invalid"),
             Err(RecordError::PermissionDenied(_)) => self.fail_task(task, "permission_denied"),
@@ -245,6 +264,7 @@ impl PluginExecutor {
         let kind = match spec.kind {
             ProviderKind::Metadata => "metadata",
             ProviderKind::Analysis => "analysis",
+            ProviderKind::Structure => "structure",
             ProviderKind::Export => return self.delete(task), // 내보내기는 자동 실행하지 않는다
         };
         if let Some(step) = self.close_if_out_of_scope(asset, task) {
@@ -260,7 +280,7 @@ impl PluginExecutor {
             vec![asset],
             params,
         ) {
-            Ok(out) => self.record(job, ctx, asset, task, out),
+            Ok(out) => self.record(job, ctx, asset, task, &spec, out),
             Err(e) => self.on_error(job, ctx, task, e),
         }
     }

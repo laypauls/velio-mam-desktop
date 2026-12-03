@@ -15,6 +15,7 @@ export const PLUGIN_PERMISSIONS = [
   "kv.write",
   "tag.write",
   "export.write",
+  "asset.read.location",
 ] as const
 export type PluginPermission = (typeof PLUGIN_PERMISSIONS)[number]
 
@@ -23,9 +24,18 @@ export type PluginAssetKind = "image" | "video" | "audio"
 export interface PluginProviderInfo {
   id: string
   title: string
-  kind: "metadata" | "analysis" | "export"
+  kind: "metadata" | "analysis" | "export" | "structure"
   assetKinds: PluginAssetKind[]
   fileExtension: string | null
+  /** kind = structure 일 때만 값이 있다(아니면 null) */
+  structure: PluginStructureInfo | null
+}
+
+export interface PluginStructureInfo {
+  maxDepth: number
+  minMembers: number
+  minConfidence: number
+  usesSiblings: boolean
 }
 
 export interface PluginCommandInfo {
@@ -57,6 +67,21 @@ export interface PluginInfo {
   workerAvailable: boolean
   /** 자동 처리 적용 범위 (기본 전체) */
   scope: PluginScope
+  /** 설치 출처 — bundled = 앱에 동봉된 기본 제공본, user = 사용자가 폴더에서 설치 */
+  origin: PluginOrigin
+  /** 같은 id 의 동봉본이 있다("기본 제공본으로 되돌리기" 가능) */
+  bundledAvailable: boolean
+}
+
+export type PluginOrigin = "bundled" | "user"
+
+/** 동봉 플러그인 한 건 — removed = 사용자가 제거해 다시 설치하지 않는 상태 */
+export interface BundledPluginInfo {
+  id: string
+  version: string
+  displayName: string
+  installed: boolean
+  removed: boolean
 }
 
 export interface PluginPreview {
@@ -145,6 +170,108 @@ export type PluginErrorCode =
   | "plugin_permission_denied"
   | "plugin_timeout"
   | "plugin_error"
+  /** 기본 제공 플러그인을 켜려는데 선언한 권한이 모두 허용되지 않았다 — 동의 Dialog 로 전부 허용한 뒤 다시 켠다. AI 외부 전송용 `consent_required` 와 다르다 */
+  | "plugin_consent_required"
+
+
+// ─── 구성 보기 (structure provider) — 명세 §7 ────────────────────────────────
+
+/** 갤러리·트리에서 노드를 가리키는 값 — 숫자 = 구성 노드(DB 로컬 정수, UI 상태에만 둔다), 문자열 = 가상 노드 */
+export type StructNodeSel = number | "unclassified" | "review"
+
+export interface StructNodeRef {
+  pluginId: string
+  providerId: string
+  node: StructNodeSel
+}
+
+export interface StructTreeInfo {
+  pluginId: string
+  providerId: string
+  /** 번역된 구성 제목 */
+  title: string
+  /** 번역된 플러그인 이름 (트리 머리 툴팁) */
+  pluginName: string
+  maxDepth: number
+  /** 모두 숨김 폴더 제외 값 */
+  classified: number
+  unclassified: number
+  review: number
+  unprocessed: number
+}
+
+export interface StructNodeInfo {
+  nodeId: number
+  title: string
+  depth: number
+  /** 하위 포함 건수 */
+  count: number
+  hasChildren: boolean
+  /** 다른 노드가 합쳐져 있다 */
+  merged: boolean
+}
+
+export interface StructChildrenPage {
+  items: StructNodeInfo[]
+  nextCursor: string | null
+}
+
+export interface StructPathEntry {
+  nodeId: number
+  title: string
+}
+
+export interface StructNodePath {
+  path: StructPathEntry[]
+  count: number
+}
+
+export interface StructNodeMatch extends StructNodeInfo {
+  path: StructPathEntry[]
+}
+
+export interface StructAssetInfo {
+  assetId: number
+  /** 플러그인이 준 카드 보조 표시 */
+  label: string | null
+  /** 사용자가 직접 옮긴·제외한 자산 */
+  overridden: boolean
+  /** 확인 필요 자산의 제안 경로 */
+  suggestion: StructPathEntry[] | null
+}
+
+export interface StructMergeInfo {
+  nodeId: number
+  title: string
+}
+
+export interface StructChanged {
+  pluginId: string
+  providerId: string
+}
+
+export const STRUCT_CHANGED_EVENT = "plugin://struct-changed"
+
+/** `struct_move_asset` / `struct_accept_suggestion` 한 번에 보낼 수 있는 자산 수 상한 */
+export const STRUCT_MAX_ASSETS = 5_000
+/** `struct_asset_info` 한 번에 물을 수 있는 자산 수 상한 */
+export const STRUCT_ASSET_INFO_MAX = 200
+
+/** 구성 보기 command — Tauri 구현은 `ipc-plugin.ts` 래퍼, mock 은 `lib/api/mock-struct.ts` */
+export interface StructApi {
+  structTrees(): Promise<StructTreeInfo[]>
+  structChildren(pluginId: string, providerId: string, nodeId: number | null, cursor: string | null, limit: number): Promise<StructChildrenPage>
+  structNodePath(pluginId: string, providerId: string, nodeId: number): Promise<StructNodePath>
+  structFindNodes(pluginId: string, providerId: string, query: string, limit: number): Promise<StructNodeMatch[]>
+  structAssetInfo(pluginId: string, providerId: string, assetIds: number[]): Promise<StructAssetInfo[]>
+  /** reset = true 면 nodeId 는 무시하고 사용자 수정을 지운다(원래 분류로 되돌리기) */
+  structMoveAsset(pluginId: string, providerId: string, assetIds: number[], nodeId: number | null, reset?: boolean): Promise<{ updated: number }>
+  structAcceptSuggestion(pluginId: string, providerId: string, assetIds: number[]): Promise<{ updated: number }>
+  structMergeNode(pluginId: string, providerId: string, fromNodeId: number, toNodeId: number): Promise<StructNodePath>
+  structUnmergeNode(pluginId: string, providerId: string, fromNodeId: number): Promise<void>
+  structNodeMerges(pluginId: string, providerId: string, nodeId: number): Promise<StructMergeInfo[]>
+  onStructChanged(handler: (change: StructChanged) => void): Promise<() => void>
+}
 
 // ─── API (래퍼 시그니처 — `ipc-plugin.ts`) ───────────────────────────────────
 
@@ -162,4 +289,7 @@ export interface PluginApi {
   pluginExport(pluginId: string, providerId: string, assetIds: number[], destPath: string): Promise<ExportResult>
   pluginTaskCounts(): Promise<PluginTaskCount[]>
   pluginRetryFailed(pluginId: string): Promise<number>
+  pluginListBundled(): Promise<BundledPluginInfo[]>
+  pluginReinstallBundled(pluginId: string): Promise<PluginInfo>
+  pluginCopyBundledSource(pluginId: string, destDir: string): Promise<{ path: string }>
 }

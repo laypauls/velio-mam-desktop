@@ -14,3 +14,4 @@ pub use mam_plugin_gateway::GatewayConfig;
 pub use mam_plugin_host::SystemClock as HostSystemClock;
 pub use mam_plugin_manifest::clean_text;
 pub use runtime::{PluginRuntime, RuntimeDeps, locate_worker, locate_worker_default};
+pub use install::bundled::LockRetry;

@@ -9,7 +9,11 @@ mod export;
 pub mod export_fs;
 mod feed;
 mod hooks;
+mod housekeeping;
+mod reprocess;
 mod run_all;
+mod siblings;
+mod struct_notify;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -23,12 +27,14 @@ use mam_db::{DbPool, PoolError};
 use mam_plugin_gateway::Gateway;
 
 use self::core::Core;
-use crate::api::{ExportResult, PluginTaskCount, ProviderInvoker, RunAllResult};
+use crate::api::{ExportResult, PluginTaskCount, ProviderInvoker, RunAllResult, StructSink};
 
 pub use self::core::{
-    FEED_BATCH, FEED_BUSY_PAUSE, FEED_IDLE, JobsTuning, PENDING_CAP, ProtectedSource, WRITE_WAIT,
+    FEED_BATCH, FEED_BUSY_PAUSE, FEED_IDLE, JobsTuning, PENDING_CAP, PRUNE_INTERVAL, PRUNE_LIMIT,
+    ProtectedSource, WRITE_WAIT,
 };
 pub use self::export::{ExportError, MAX_EXPORT_ASSETS, MAX_EXPORT_BYTES};
+pub use self::reprocess::REPROCESS_PRIORITY;
 pub use self::run_all::RunAllError;
 
 pub struct PluginJobsDeps {
@@ -42,6 +48,8 @@ pub struct PluginJobsDeps {
     pub gateway: Arc<Gateway>,
     /// 내보내기 대상으로 금지하는 경로 (MAMData 루트·백업 폴더). 관리 폴더 루트는 실행 시 DB 에서 읽는다
     pub protected: Vec<PathBuf>,
+    /// 구성 데이터 기록 알림 (구성당 최대 1회/초, 마지막 변경은 반드시 1회) — `plugin://struct-changed` 로 내보낸다
+    pub on_struct_change: StructSink,
 }
 
 /// `retry_failed` 오류
@@ -68,6 +76,7 @@ impl PluginJobs {
             deps.invoker,
             deps.gateway,
             deps.protected,
+            deps.on_struct_change,
         ));
         Arc::new(Self {
             core,

@@ -25,6 +25,7 @@ mod keyrange;
 pub mod processing;
 pub mod protect;
 pub mod protocol;
+pub mod plugin_struct;
 pub mod purge;
 pub mod query;
 pub mod reconcile;

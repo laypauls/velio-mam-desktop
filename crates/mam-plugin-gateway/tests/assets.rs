@@ -46,11 +46,11 @@ fn t_pgw_07_asset_get_returns_all_fields_for_image_video_audio() {
     // Assert: 모든 키가 항상 존재하고 nullable 은 null
     assert_eq!(
         i,
-        json!({"assetId": img, "mediaType": "image", "status": "active", "availability": "online", "presence": "present", "fileName": "photo.jpg", "capturedAt": 1_700_000_000_000i64, "durationMs": null, "width": 4000, "height": 3000})
+        json!({"assetId": img, "mediaType": "image", "status": "active", "availability": "online", "presence": "present", "fileName": "photo.jpg", "capturedAt": 1_700_000_000_000i64, "durationMs": null, "width": 4000, "height": 3000, "sizeBytes": 1, "relPath": null})
     );
     assert_eq!(
         v,
-        json!({"assetId": vid, "mediaType": "video", "status": "active", "availability": "online", "presence": "present", "fileName": "clip.mp4", "capturedAt": null, "durationMs": 5000, "width": 1920, "height": 1080})
+        json!({"assetId": vid, "mediaType": "video", "status": "active", "availability": "online", "presence": "present", "fileName": "clip.mp4", "capturedAt": null, "durationMs": 5000, "width": 1920, "height": 1080, "sizeBytes": 1, "relPath": null})
     );
     assert_eq!(a["mediaType"], "audio");
     assert_eq!(
@@ -61,7 +61,7 @@ fn t_pgw_07_asset_get_returns_all_fields_for_image_video_audio() {
         ),
         (json!(61000), Value::Null, Value::Null)
     );
-    assert_eq!(a.as_object().unwrap().len(), 10);
+    assert_eq!(a.as_object().unwrap().len(), 12);
 }
 
 #[test]

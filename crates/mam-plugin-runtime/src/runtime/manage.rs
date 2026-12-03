@@ -10,7 +10,9 @@ use mam_db::{DbError, Priority};
 use mam_plugin_manifest::check_engine;
 
 use super::{Entry, PluginRuntime};
-use crate::api::{ChangeReason, InstallError, Permission, PluginInfo, PluginScope, PluginStatus};
+use crate::api::{
+    ChangeReason, InstallError, Origin, Permission, PluginInfo, PluginScope, PluginStatus,
+};
 use crate::install::store::{granted_raw, put_row};
 
 impl PluginRuntime {
@@ -40,6 +42,14 @@ impl PluginRuntime {
             let _guard = self.try_lifecycle()?;
             let entry = self.manageable(id)?;
             let pid = entry.plugin_id().ok_or(InstallError::NotInstalled)?;
+            // B2 — 기본 제공 플러그인은 선언한 권한을 모두 허용해야 켠다 (사용자 설치본은 일부만 허용해도 켤 수 있다)
+            if enabled
+                && entry.origin == Origin::Bundled
+                && let Some(pkg) = entry.pkg.as_ref()
+                && !pkg.manifest.permissions.is_subset(&entry.granted)
+            {
+                return Err(InstallError::ConsentRequired);
+            }
             if let (true, Some(host)) = (enabled, entry.host.as_ref()) {
                 host.reenable(); // 차단기 이력을 지운다
             }

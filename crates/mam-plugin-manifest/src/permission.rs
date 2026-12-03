@@ -5,7 +5,7 @@ use serde::{Serialize, Serializer};
 
 use crate::error::ManifestError;
 
-/// 알려진 권한 6종. 그 외 문자열은 `UnknownPermission`.
+/// 알려진 권한 7종. 그 외 문자열은 `UnknownPermission`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Permission {
     AssetReadMetadata,
@@ -14,16 +14,18 @@ pub enum Permission {
     KvWrite,
     TagWrite,
     ExportWrite,
+    AssetReadLocation,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 6] = [
+    pub const ALL: [Permission; 7] = [
         Permission::AssetReadMetadata,
         Permission::AssetReadDerived,
         Permission::KvRead,
         Permission::KvWrite,
         Permission::TagWrite,
         Permission::ExportWrite,
+        Permission::AssetReadLocation,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -34,6 +36,7 @@ impl Permission {
             Permission::KvWrite => "kv.write",
             Permission::TagWrite => "tag.write",
             Permission::ExportWrite => "export.write",
+            Permission::AssetReadLocation => "asset.read.location",
         }
     }
 }

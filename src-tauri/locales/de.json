@@ -63,7 +63,8 @@
     "plugin_disabled": "Das Plugin ist ausgeschaltet. Schalten Sie es unter Einstellungen > Plugins wieder ein.",
     "plugin_permission_denied": "Diese Funktion ist für dieses Plugin nicht erlaubt. Prüfen Sie die Berechtigungen unter Einstellungen > Plugins.",
     "plugin_timeout": "Das Plugin wurde nicht innerhalb des Zeitlimits beendet und abgebrochen.",
-    "plugin_error": "Beim Ausführen des Plugins ist ein Fehler aufgetreten."
+    "plugin_error": "Beim Ausführen des Plugins ist ein Fehler aufgetreten.",
+    "plugin_consent_required": "Um ein mitgeliefertes Plugin einzuschalten, müssen alle angeforderten Berechtigungen erlaubt werden."
   },
   "startup": {
     "restored": "Aus dem Backup ({{date}}) wiederhergestellt. Der Suchindex wird neu erstellt.",
@@ -270,7 +271,8 @@
       "size": "Größe",
       "duration": "Dauer",
       "rating": "Bewertung",
-      "collectionOrder": "Sammlungsreihenfolge"
+      "collectionOrder": "Sammlungsreihenfolge",
+      "structOrder": "Strukturreihenfolge"
     }
   },
   "view": {
@@ -856,6 +858,64 @@
     "sceneExtract": "Szenenwechsel erkennen",
     "resumeClear": "Fortsetzen zurücksetzen"
   },
+  "struct": {
+    "review": "Zu prüfen",
+    "unclassified": "Nicht eingeordnet",
+    "collapse": "{{name}} einklappen",
+    "expand": "{{name}} ausklappen",
+    "loadError": "Die Struktur konnte nicht geladen werden.",
+    "loadMore": "Mehr anzeigen",
+    "nodeMenu": "Menü für {{name}}",
+    "merge": "In anderen Knoten zusammenführen…",
+    "mergesView": "Zusammengeführte Namen anzeigen / trennen",
+    "unprocessed": "{{count}} Dateien wurden noch nicht eingeordnet",
+    "runAll": "Alle im Bereich ausführen",
+    "searchDisabled": "In einer Strukturansicht ist keine Suche möglich. Es gelten nur die Filter für Typ, Offline und fehlende Dateien.",
+    "filtersLimited": "In einer Strukturansicht gelten nur die Filter für Typ, Offline und fehlende Dateien.",
+    "breadcrumb": "Strukturpfad",
+    "count": "{{count}} Elemente",
+    "cardSuggestion": "Vorschlag: {{path}} ?",
+    "cardOverridden": "Manuell verschoben",
+    "menu": {
+      "accept": "Vorschlag übernehmen",
+      "move": "In andere Serie verschieben…",
+      "exclude": "Aus der Struktur entfernen",
+      "reset": "Ursprüngliche Einordnung wiederherstellen"
+    },
+    "picker": {
+      "label": "Knoten suchen",
+      "placeholder": "Nach Namen suchen",
+      "empty": "Keine passenden Knoten.",
+      "results": "Suchergebnisse"
+    },
+    "move": {
+      "title": "In andere Serie verschieben",
+      "description": "{{count}} ausgewählte Dateien in einen anderen Knoten dieser Struktur verschieben. Die Änderung bleibt auch erhalten, wenn das Plugin erneut läuft.",
+      "confirm": "Verschieben"
+    },
+    "mergeDialog": {
+      "title": "„{{name}}“ zusammenführen",
+      "description": "Wählen Sie den Zielknoten. Es sind nur Knoten derselben Ebene wählbar.",
+      "note": "Künftig werden Dateien mit demselben Namen ebenfalls in „{{target}}“ eingeordnet.",
+      "confirm": "Zusammenführen"
+    },
+    "merges": {
+      "title": "In „{{name}}“ zusammengeführte Namen",
+      "description": "Nach dem Trennen werden Dateien mit diesem Namen wieder getrennt angezeigt.",
+      "empty": "Keine zusammengeführten Namen.",
+      "list": "Zusammengeführte Namen",
+      "unmerge": "Trennen",
+      "unmergeLabel": "{{name}} trennen"
+    },
+    "toast": {
+      "moved": "{{count}} Elemente verschoben.",
+      "excluded": "{{count}} Elemente aus der Struktur entfernt.",
+      "reset": "{{count}} Elemente auf die ursprüngliche Einordnung zurückgesetzt.",
+      "accepted": "{{count}} Vorschläge übernommen.",
+      "merged": "„{{name}}“ wurde in „{{target}}“ zusammengeführt.",
+      "unmerged": "„{{name}}“ wurde getrennt."
+    }
+  },
   "pluginCommands": {
     "done": "{{title}} wurde abgeschlossen.",
     "exportItem": "{{title}}...",
@@ -1071,6 +1131,43 @@
       "plugins": "Plugins installieren, ihre Berechtigungen prüfen sowie ein- und ausschalten oder entfernen."
     },
     "plugins": {
+      "origin": {
+        "bundled": "Mitgeliefert",
+        "user": "Vom Benutzer installiert"
+      },
+      "menu": "Mehr für {{name}}",
+      "copySource": "Bearbeitbare Kopie erstellen…",
+      "revertBundled": "Mitgelieferte Version wiederherstellen",
+      "reinstalled": "Das Plugin {{name}} wurde installiert. Es ist ausgeschaltet – schalten Sie es bei Bedarf ein.",
+      "enableConsent": {
+        "title": "{{name}} einschalten",
+        "description": "Dieses Plugin kann nur eingeschaltet werden, wenn alle folgenden Berechtigungen erlaubt sind. Erlauben und einschalten?",
+        "confirm": "Erlauben und einschalten"
+      },
+      "copy": {
+        "title": "Bearbeitbare Kopie von {{name}}",
+        "description": "Kopiert den mitgelieferten Quellcode in einen von Ihnen gewählten Ordner. Nach dem Bearbeiten installieren Sie ihn über „Aus Ordner installieren“; er gilt dann als vom Benutzer installiert. Verwaltete Ordner und der App-Datenordner sind nicht wählbar.",
+        "pick": "Ordner wählen…",
+        "noFolder": "Kein Ordner gewählt.",
+        "confirm": "Kopie erstellen",
+        "done": "Kopie erstellt: {{path}}",
+        "error": {
+          "overlapManaged": "Dieser Ort überschneidet sich mit einem verwalteten Ordner. Wählen Sie einen anderen Ordner.",
+          "overlapAppData": "Dieser Ort überschneidet sich mit dem App-Datenordner. Wählen Sie einen anderen Ordner.",
+          "exists": "Ein Ordner oder eine Datei mit demselben Namen existiert bereits. Wählen Sie einen anderen Ordner.",
+          "notFolder": "Wählen Sie einen vorhandenen Ordner."
+        }
+      },
+      "revert": {
+        "title": "Mitgelieferte Version von {{name}} wiederherstellen?",
+        "description": "Ersetzt die von Ihnen installierte Version durch die mit der App mitgelieferte. Sie startet ausgeschaltet; gespeicherte Daten und manuelle Änderungen bleiben erhalten.",
+        "confirm": "Wiederherstellen"
+      },
+      "bundledBanner": {
+        "label": "Entfernte mitgelieferte Plugins",
+        "message": "Entfernte mitgelieferte Plugins: {{count}}",
+        "reinstall": "{{name}} erneut installieren"
+      },
       "install": "Aus Ordner installieren…",
       "listLabel": "Installierte Plugins",
       "loadError": "Die Plugin-Liste konnte nicht geladen werden.",
@@ -1121,7 +1218,8 @@
         "kvRead": "Plugin-Daten lesen",
         "kvWrite": "Plugin-Daten speichern",
         "tagWrite": "Tags hinzufügen",
-        "exportWrite": "Exportdateien schreiben"
+        "exportWrite": "Exportdateien schreiben",
+        "assetReadLocation": "Speicherort (relativ zum verwalteten Ordner) und Dateiliste des Ordners lesen"
       },
       "consent": {
         "title": {
@@ -1147,6 +1245,7 @@
         "keepDataOn": "Vom Plugin gespeicherte Daten bleiben erhalten. Wenn Sie dasselbe Plugin erneut installieren, können Sie dort weitermachen.",
         "keepDataOff": "Vom Plugin gespeicherte Daten und ausstehende Aufgaben werden ebenfalls gelöscht.",
         "restoreNote": "Nach dem Entfernen behaltene Daten werden ebenfalls gelöscht, wenn Sie die Datenbank später aus einem Backup wiederherstellen.",
+        "bundledNote": "Ein mitgeliefertes Plugin kann nach dem Entfernen unter Einstellungen > Plugins erneut installiert werden.",
         "confirm": "Entfernen"
       }
     },

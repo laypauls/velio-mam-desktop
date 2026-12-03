@@ -1,7 +1,7 @@
 //! P5 전체 실행 (T-pjob-19) — 2,500 자산을 배치 1,000 으로 3 배치에 등록한다.
 //!
 //! 분류: Happy(전부 등록·실행) / Boundary(배치 경계·PENDING_CAP 무시·kind 필터) / Concurrency(single-flight, 정지, 배치 사이 제거) /
-//! Business rule(최신 revision 건너뜀·내보내기 거부).
+//! Business rule(강제 재실행 — 끝난 작업도 다시 대기·내보내기 거부).
 //! 실제 SQLite·실제 워커. 대기는 큐 condvar 뿐이다. 자산은 DB 에만 만든다(파일 없음 — 원본 보호는 T-pjob-01 이 본다).
 
 use crate::common_jobs;
@@ -44,10 +44,9 @@ fn started(env: &Env) -> bool {
 }
 
 #[test]
-fn t_pjob_19_run_all_tasks_every_active_asset_in_three_batches_then_skips_up_to_date_work() {
+fn t_pjob_19_run_all_tasks_every_active_asset_in_three_batches_then_forces_a_rerun_of_finished_work() {
     // Arrange
     let (mut env, images) = world();
-    env.exec("CREATE TABLE t_touch (n INTEGER); CREATE TRIGGER t_touch_upd AFTER UPDATE ON plugin_tasks BEGIN INSERT INTO t_touch VALUES (1); END");
 
     // Act 1: 전체 실행 -> 3 배치 (1,000 / 1,000 / 550 중 이미지 500). 끝나면 재시작해 스레드를 join 한다
     assert!(started(&env));
@@ -79,37 +78,37 @@ fn t_pjob_19_run_all_tasks_every_active_asset_in_three_batches_then_skips_up_to_
     );
     assert_eq!(env.count(&format!("SELECT COUNT(*) FROM plugin_tasks JOIN plugins USING (plugin_ref) WHERE plugin_id = '{P}' AND status = 'done' AND done_revision = 1")), 2_500);
 
-    // Act 3: 다시 전체 실행 — 2,500 행을 모두 훑지만(UPDATE 트리거) 현재 revision 이 끝난 행은 되살리지 않는다
-    env.exec("DELETE FROM t_touch");
+    // Act 3: 다시 전체 실행 — 강제(사용자 결정 2026-12-03): 현재 revision 이 끝난 행도 모두 다시 대기하고 다시 실행한다
     assert!(started(&env));
-    env.wait_until("rerun scanned every row", |e| {
-        e.count("SELECT COUNT(*) FROM t_touch") == 2_500
-    });
+    env.run(2_500);
 
-    // Assert 3: 새 대기 작업·jobs 행·호출 없음
+    // Assert 3: 2,500 호출이 더 있었고 모두 끝났다 (같은 revision 으로 다시 계산)
     assert_eq!(
         (
             env.pending_tasks(P),
             env.plugin_jobs(),
             env.invoker.call_count()
         ),
-        (0, 0, calls)
+        (0, 0, calls + 2_500)
     );
 
-    // Act 4: 자산 하나만 편집(revision 2) 후 다시 전체 실행 -> 그 자산만 다시 대기
+    // Act 4: 자산 하나만 편집(revision 2) 후 다시 전체 실행 -> 편집한 자산은 새 revision 으로 다시 계산된다
     env.restart();
     tune(&env);
     env.edit(images[7]);
-    env.exec("DELETE FROM t_touch");
     assert!(started(&env));
-    env.wait_until("rerun after edit", |e| e.plugin_jobs() == 1);
-    env.run(1);
+    env.run(2_500);
 
     // Assert 4
-    let last = env.invoker.calls().pop().unwrap();
+    let last = env
+        .invoker
+        .calls()
+        .into_iter()
+        .rfind(|c| c.asset == images[7])
+        .unwrap();
     assert_eq!(
-        (env.invoker.call_count(), last.asset, last.revision),
-        (calls + 1, images[7], 2)
+        (env.invoker.call_count(), last.revision),
+        (calls + 5_000, 2)
     );
     assert_eq!(
         env.task(P, "meta.run", images[7])

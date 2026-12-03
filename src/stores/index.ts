@@ -10,6 +10,7 @@ import { useUpdateStore } from "./update"
 import { useViewerNavStore } from "./viewerNav"
 import { usePersonLabels } from "./personLabels"
 import { useViewStore } from "./view"
+import { useStructUiStore } from "./struct"
 import { useScenesStore } from "./scenes"
 import { usePlayerClockStore } from "./playerClock"
 
@@ -21,9 +22,11 @@ export {
   effectiveFilters,
   activeFilterCount,
   isSemanticActive,
+  isStructView,
   DEFAULT_FILTERS,
   DEFAULT_SORT,
   COLLECTION_SORT,
+  STRUCT_SORT,
   SEMANTIC_SORT,
   requestSort,
   canReorder,
@@ -38,6 +41,8 @@ export { useSelectionStore } from "./selection"
 export { usePlayerVolumeStore } from "./playerVolume"
 export { useSubtitleStore } from "./subtitle"
 export { useViewStore } from "./view"
+export { useStructUiStore, structTreeKey } from "./struct"
+export type { StructMoveTarget, StructNodeTarget } from "./struct"
 export { useScenesStore } from "./scenes"
 export { usePlayerClockStore } from "./playerClock"
 export { usePersonLabels } from "./personLabels"
@@ -60,4 +65,5 @@ export function resetAllStores(): void {
   usePersonLabels.setState(usePersonLabels.getInitialState(), true)
   useScenesStore.setState(useScenesStore.getInitialState(), true)
   usePlayerClockStore.setState(usePlayerClockStore.getInitialState(), true)
+  useStructUiStore.setState(useStructUiStore.getInitialState(), true)
 }

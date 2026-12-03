@@ -115,6 +115,7 @@ import {
 import { createTauriAi } from "./tauri-ai"
 import { createTauriFaces } from "./tauri-faces"
 import { createTauriMoments } from "./tauri-moments"
+import { createTauriStruct } from "./tauri-struct"
 import type { UiApi } from "./types"
 import { createProtocolUrls, detectWindows } from "./urls"
 
@@ -289,6 +290,7 @@ export function createTauriApi(): UiApi {
     ...createTauriAi(call, guard),
     ...createTauriFaces(call),
     ...createTauriMoments(call),
+    ...createTauriStruct(),
     onAnalysisChanged: (handler) => onAnalysisChanged(handler),
   }
 }

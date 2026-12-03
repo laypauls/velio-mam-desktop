@@ -42,6 +42,14 @@ interface MamAssetInfo {
   durationMs: number | null;
   width: number | null;
   height: number | null;
+  /** 파일 크기(바이트). `asset.read.metadata` 만으로 항상 포함 */
+  sizeBytes: number;
+  /**
+   * 관리 폴더 기준 상대 경로(`/` 구분, 파일 이름 포함). 드라이브 문자·UNC·볼륨 이름은 없다.
+   * `asset.read.location` 권한이 허용된 경우에만 키가 있고(없으면 키 자체가 없다), 활성 위치가 관리 폴더 밖이면 `null` 이다 —
+   * 플러그인이 `null` 을 처리해야 한다.
+   */
+  relPath?: string | null;
 }
 
 /** `asset.getDerived` (권한 `asset.read.derived`). v1 은 썸네일만 — 원본 파일은 열지 않는다 */
@@ -53,9 +61,25 @@ interface MamDerivedData {
   dataBase64: string;
 }
 
+/** `asset.siblings` 결과 항목 — 같은 폴더의 직계 파일(자기 자신 포함). `assetId` 는 데이터일 뿐 `asset.get` 으로 열 수 없다(범위 밖이면 `not_found`) */
+interface MamSiblingItem {
+  assetId: number;
+  fileName: string;
+  sizeBytes: number;
+  mediaType: MamAssetKind;
+}
+
+/** `asset.siblings` (권한 `asset.read.location`). 직계 2,000개·훑은 행 50,000개에 닿으면 `truncated: true` */
+interface MamSiblingsResult {
+  items: MamSiblingItem[];
+  truncated: boolean;
+}
+
 interface MamHostMethods {
   'asset.get': { params: { assetId: number }; result: MamAssetInfo };
   'asset.getDerived': { params: { assetId: number; kind: 'thumbnail'; size?: 'small' | 'large' }; result: MamDerivedData };
+  /** `asset.read.location`. 호출 범위 안의 자산이어야 한다(밖이면 `not_found`) */
+  'asset.siblings': { params: { assetId: number }; result: MamSiblingsResult };
   /** KV 는 플러그인별 네임스페이스. `assetId` 를 생략하면 플러그인 전역 키. key 1~128자(제어문자 불가) */
   'kv.get': { params: { key: string; assetId?: number | null }; result: { found: false } | { found: true; value: unknown } };
   /** `kv.write`. 값은 JSON 직렬화 65,536 바이트 이하 */
@@ -94,7 +118,14 @@ interface MamExportProviderParams {
   kind: 'export';
 }
 
-type MamProviderParams = MamAutoProviderParams | MamExportProviderParams;
+/** `contributes.providers.structure` 호출 인자 — 자산 1개 */
+interface MamStructureProviderParams {
+  assetId: number;
+  kind: 'structure';
+  revision: number;
+}
+
+type MamProviderParams = MamAutoProviderParams | MamExportProviderParams | MamStructureProviderParams;
 
 /**
  * metadata/analysis provider 반환값. 호스트가 검증해 한 트랜잭션으로 기록한다(자산 단위 KV, 태그).
@@ -106,10 +137,36 @@ interface MamAutoProviderOutput {
   tags?: string[];
 }
 
+/** 구성 노드 하나 — `key` 가 같으면 같은 노드(관리 폴더를 가로질러 합쳐진다) */
+interface MamStructureNode {
+  /** 앞뒤 공백 제거 후 1~128자, 제어문자 불가 */
+  key: string;
+  /** 표시 이름. 1~200자 */
+  title: string;
+  /** 형제 정렬 키 — 문자열(≤ 64자) 또는 정수 0..=999,999,999 (실수·음수 불가) */
+  sort?: string | number;
+}
+
+/**
+ * structure provider 반환값. `null` = 이 구성에 속하지 않음. `path` 길이는 1..=`maxDepth`.
+ * `sort`(자산): 문자열 ≤ 64자 또는 정수 0..=999,999,999 — 숫자는 호스트가 10자리 0 채움 문자열로 저장하므로
+ * 문자열 정렬과 섞여도 숫자 순서가 유지된다. 그 밖의 필드·형식 오류는 작업 실패(output_invalid)다.
+ * `sort` 는 **자기 노드 안**의 순서다(노드 간 순서는 노드의 `sort`·제목). 같은 `sort` 의 자산은 같은 항목의 중복으로 본다 —
+ * manifest `minMembers` 는 파일 수가 아니라 1단 노드 하위의 **서로 다른 `sort` 값 수**로 판정한다(빈 `sort` 는 각각 다른 값으로 센다).
+ */
+type MamStructureResult = {
+  path: MamStructureNode[];
+  sort?: string | number;
+  /** 자산 표시 이름(예: 에피소드 제목). ≤ 200자 */
+  label?: string;
+  /** 0.0..=1.0, 기본 1.0. `minConfidence` 미만이면 "확인 필요" 로 분류된다 */
+  confidence?: number;
+} | null;
+
 /** export provider 반환값 — `text` 와 `dataBase64` 중 정확히 하나. 디코딩 후 3 MiB − 4 KiB 이하, 자산 5,000개 이하 */
 type MamExportProviderOutput = { text: string } | { dataBase64: string };
 
-type MamProviderResult = MamAutoProviderOutput | MamExportProviderOutput | null | void | undefined;
+type MamProviderResult = MamAutoProviderOutput | MamExportProviderOutput | MamStructureResult | null | void | undefined;
 
 interface MamLog {
   /** `debug` 는 디버그 로깅일 때만 남는다. 4,096 바이트 초과는 잘림, 제어문자·비밀 형태 문자열은 마스킹, 초당 20건 제한 */

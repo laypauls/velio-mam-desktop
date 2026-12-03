@@ -58,6 +58,7 @@ pub(crate) struct RawProviders {
     pub metadata: Option<Vec<RawProvider>>,
     pub analysis: Option<Vec<RawProvider>>,
     pub export: Option<Vec<RawExportProvider>>,
+    pub structure: Option<Vec<RawStructureProvider>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -75,4 +76,16 @@ pub(crate) struct RawExportProvider {
     pub title: Option<String>,
     pub asset_kinds: Option<Vec<String>>,
     pub file_extension: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct RawStructureProvider {
+    pub id: Option<String>,
+    pub title: Option<String>,
+    pub asset_kinds: Option<Vec<String>>,
+    pub max_depth: Option<u32>,
+    pub min_members: Option<u32>,
+    pub min_confidence: Option<f64>,
+    pub uses_siblings: Option<bool>,
 }

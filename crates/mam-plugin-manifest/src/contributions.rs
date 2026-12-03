@@ -6,9 +6,10 @@ use crate::error::{ManifestError, required};
 use crate::ids::{CommandId, ProviderId, TitleKey};
 use crate::limits::{
     MAX_ACTIVATION_EVENTS, MAX_COMMANDS, MAX_MENU_ITEMS, MAX_PROVIDERS_PER_KIND,
-    MAX_PROVIDERS_TOTAL,
+    MAX_PROVIDERS_TOTAL, MAX_STRUCTURE_PROVIDERS,
 };
 use crate::raw::{RawContributes, RawMenus, RawProviders};
+use crate::structure::build_structure;
 use crate::when::WhenExpr;
 
 pub use crate::contrib_types::*;
@@ -92,9 +93,9 @@ fn build_menus(raw: Option<RawMenus>, commands: &[Command]) -> Result<Menus, Man
     Ok(Menus { asset_context: out })
 }
 
-type Common = (ProviderId, TitleKey, Vec<AssetKind>);
+pub(crate) type Common = (ProviderId, TitleKey, Vec<AssetKind>);
 
-fn build_common(
+pub(crate) fn build_common(
     id: Option<String>,
     title: Option<String>,
     kinds: Option<Vec<String>>,
@@ -145,16 +146,25 @@ fn build_providers(raw: Option<RawProviders>) -> Result<Providers, ManifestError
         metadata: None,
         analysis: None,
         export: None,
+        structure: None,
     });
     let (metadata, analysis, export) = (
         raw.metadata.unwrap_or_default(),
         raw.analysis.unwrap_or_default(),
         raw.export.unwrap_or_default(),
     );
+    let structure = raw.structure.unwrap_or_default();
+    if structure.len() > MAX_STRUCTURE_PROVIDERS {
+        return Err(too_many(
+            "contributes.providers.structure",
+            MAX_STRUCTURE_PROVIDERS,
+        ));
+    }
     for (name, len) in [
         ("metadata", metadata.len()),
         ("analysis", analysis.len()),
         ("export", export.len()),
+        ("structure", structure.len()),
     ] {
         if len > MAX_PROVIDERS_PER_KIND {
             return Err(too_many(
@@ -163,7 +173,7 @@ fn build_providers(raw: Option<RawProviders>) -> Result<Providers, ManifestError
             ));
         }
     }
-    if metadata.len() + analysis.len() + export.len() > MAX_PROVIDERS_TOTAL {
+    if metadata.len() + analysis.len() + export.len() + structure.len() > MAX_PROVIDERS_TOTAL {
         return Err(too_many("contributes.providers", MAX_PROVIDERS_TOTAL));
     }
     let mut seen = HashSet::new();
@@ -204,10 +214,12 @@ fn build_providers(raw: Option<RawProviders>) -> Result<Providers, ManifestError
             file_extension,
         });
     }
+    let structure = build_structure(structure, &mut seen)?;
     Ok(Providers {
         metadata,
         analysis,
         export: exports,
+        structure,
     })
 }
 
@@ -237,7 +249,8 @@ pub(crate) fn build_activation(
             let id = ProviderId::parse(id, &path).map_err(|_| invalid())?;
             let p = &c.providers;
             let declared = p.metadata.iter().chain(&p.analysis).any(|x| x.id == id)
-                || p.export.iter().any(|x| x.id == id);
+                || p.export.iter().any(|x| x.id == id)
+                || p.structure.iter().any(|x| x.id == id);
             if !declared {
                 return Err(ManifestError::UnknownProviderRef {
                     path,

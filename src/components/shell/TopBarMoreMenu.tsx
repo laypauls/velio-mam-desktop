@@ -33,7 +33,7 @@ export function TopBarMoreMenu() {
   const version = useUpdateStore((s) => s.available?.version)
   const viewMode = useViewStore((s) => s.viewMode)
   const setViewMode = useViewStore((s) => s.setViewMode)
-  const { fields, sort, semantic, orderPinned, desc, onField, toggleDirection } = useSortModel()
+  const { fields, sort, semantic, locked, orderPinned, desc, onField, toggleDirection } = useSortModel()
   const updateLabel = version ? t("update.indicator", { version }) : null
   const label = updateLabel ? `${t("shell.more")} — ${updateLabel}` : t("shell.more")
   return (
@@ -46,7 +46,7 @@ export function TopBarMoreMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuSub>
-          <DropdownMenuSubTrigger disabled={semantic} title={semantic ? t("sort.semanticOnly") : undefined}>
+          <DropdownMenuSubTrigger disabled={semantic || locked} title={semantic ? t("sort.semanticOnly") : undefined}>
             {t("sort.label")}
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className={SUB_CLASS}>
@@ -59,7 +59,7 @@ export function TopBarMoreMenu() {
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuItem disabled={semantic || orderPinned} onSelect={toggleDirection}>
+        <DropdownMenuItem disabled={semantic || locked || orderPinned} onSelect={toggleDirection}>
           {desc ? <ArrowDownWideNarrow aria-hidden="true" /> : <ArrowUpNarrowWide aria-hidden="true" />}
           {t("sort.direction", { dir: t(desc ? "sort.desc" : "sort.asc") })}
         </DropdownMenuItem>

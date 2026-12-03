@@ -65,6 +65,8 @@ pub struct PluginRuntime {
     pub(crate) lifecycle: Mutex<()>,
     pub(crate) hooks: RwLock<Arc<dyn JobHooks>>,
     pub(crate) knobs: RwLock<TestKnobs>,
+    /// 동봉 플러그인 목록 — `set_bundled_root` 가 채운다 (비어 있으면 동봉본 없음)
+    pub(crate) bundled: RwLock<crate::install::bundled::BundledCatalog>,
     pub(crate) worker_available: bool,
 }
 
@@ -87,6 +89,7 @@ impl PluginRuntime {
             lifecycle: Mutex::new(()),
             hooks: RwLock::new(Arc::new(NoopHooks)),
             knobs: RwLock::new(TestKnobs::default()),
+            bundled: RwLock::new(Default::default()),
             worker_available,
         });
         crate::install::boot::load_all(&rt);

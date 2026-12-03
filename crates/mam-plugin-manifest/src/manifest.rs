@@ -117,6 +117,15 @@ fn build(raw: RawManifest, api_version: u32) -> Result<Manifest, ManifestError> 
         });
     }
 
+    for (i, s) in contributes.providers.structure.iter().enumerate() {
+        if s.uses_siblings && !permissions.contains(&Permission::AssetReadLocation) {
+            return Err(ManifestError::MissingPermissionFor {
+                path: format!("contributes.providers.structure[{i}].usesSiblings"),
+                permission: Permission::AssetReadLocation,
+            });
+        }
+    }
+
     Ok(Manifest {
         api_version,
         id,

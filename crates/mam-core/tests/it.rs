@@ -11,6 +11,8 @@ mod common;
 mod faces_env;
 #[path = "common/protect_env.rs"]
 mod protect_env;
+#[path = "common/struct_env.rs"]
+mod struct_env;
 mod scene_support;
 mod subtitle_support;
 #[path = "../../test_registration.rs"]
@@ -83,6 +85,16 @@ mod original_guard;
 mod os_identity;
 mod play_ranges;
 mod plugin_kind;
+mod plugin_struct_cache;
+mod plugin_struct_eqp;
+mod plugin_struct_gallery;
+mod plugin_struct_hidden;
+mod plugin_struct_location;
+mod plugin_struct_order;
+mod plugin_struct_place;
+mod plugin_struct_purge;
+mod plugin_struct_service;
+mod plugin_struct_total;
 mod plugin_tags_low;
 mod processing;
 mod processing_merge;

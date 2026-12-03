@@ -17,7 +17,7 @@ pub(crate) fn delete_all_rows(c: &Connection, id: &str) -> Result<(), DbError> {
     ps::delete_plugin(c, id).map_err(put_err)
 }
 
-fn put_err(e: PutError) -> DbError {
+pub(crate) fn put_err(e: PutError) -> DbError {
     match e {
         PutError::Db(e) => DbError::Sqlite(e),
         PutError::Id(_) => DbError::Sqlite(rusqlite::Error::InvalidParameterName(

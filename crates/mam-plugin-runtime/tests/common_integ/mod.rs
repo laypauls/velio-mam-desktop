@@ -17,6 +17,7 @@ use mam_core::jobs::{
 use mam_core::userdata::{UpdateTagsInput, UserData};
 use mam_plugin_runtime::{
     Permission, PluginJobs, PluginJobsDeps, PluginRuntime, ProviderInvoker, ProviderSpec, RunError,
+    StructChanged,
 };
 use serde_json::Value;
 
@@ -80,6 +81,8 @@ pub struct Integ {
     done_rx: Mutex<Receiver<Result<JobOutcome, JobError>>>,
     /// `with_spy` 일 때만: provider 호출이 시작될 때마다 신호
     pub started: Option<Receiver<()>>,
+    /// `plugin://struct-changed` 로 나갈 알림 (스로틀 뒤)
+    pub struct_events: Arc<Mutex<Vec<StructChanged>>>,
 }
 
 impl Integ {
@@ -96,6 +99,7 @@ impl Integ {
         let clock: SharedClock = Arc::new(FixedClock(T0));
         let queue = JobQueue::new(Arc::clone(&rt.pool), Arc::clone(&clock));
         let (tx, rx) = channel();
+        let struct_events = Arc::new(Mutex::new(Vec::new()));
         let invoker: Arc<dyn ProviderInvoker> = if spy {
             Arc::new(Spy {
                 inner: Arc::clone(&rt.rt),
@@ -111,6 +115,10 @@ impl Integ {
             invoker,
             gateway: rt.rt.gateway(),
             protected: vec![rt.data_root.clone(), rt.data_root.join("backups")],
+            on_struct_change: {
+                let events = Arc::clone(&struct_events);
+                Arc::new(move |c| events.lock().unwrap().push(c))
+            },
         });
         rt.rt.set_job_hooks(Arc::clone(&jobs) as _);
         let userdata = Arc::new(UserData::new(Arc::clone(&rt.pool), clock));
@@ -124,6 +132,7 @@ impl Integ {
             done_tx,
             done_rx: Mutex::new(done_rx),
             started: spy.then_some(rx),
+            struct_events,
         }
     }
 

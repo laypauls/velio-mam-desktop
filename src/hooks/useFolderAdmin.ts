@@ -209,7 +209,8 @@ export function useSetFolderHidden() {
       void qc.invalidateQueries({ queryKey: qk.folders })
       // 검색 색인 키에 숨김 폴더 목록이 들어 있어 폴더 목록이 갱신되면 새 질의로 바뀐다 — 옛 키를 즉시 다시 받으면 옛 커서가 거부되므로 표시만 한다
       void qc.invalidateQueries({ queryKey: qk.search, refetchType: "none" })
-      for (const key of [qk.ratingCounts, qk.similarAll, qk.jobs]) void qc.invalidateQueries({ queryKey: key })
+      // 구성 보기 트리의 건수·노드·갤러리도 숨김 폴더를 제외한다(V13) — 숨김/해제로 노드가 생기거나 사라진다
+      for (const key of [qk.ratingCounts, qk.similarAll, qk.jobs, qk.struct.all]) void qc.invalidateQueries({ queryKey: key })
     },
   })
 }

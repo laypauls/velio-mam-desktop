@@ -3268,6 +3268,7 @@ name = "mam-plugin-runtime"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "blake3",
  "image",
  "mam-core",
  "mam-db",
@@ -3292,6 +3293,7 @@ dependencies = [
  "mam-plugin-host",
  "rquickjs",
  "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

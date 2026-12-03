@@ -101,6 +101,7 @@ fn request(user_fields: Vec<UserFieldFilter>) -> SearchRequest {
             rating_min: None,
             rating_max: None,
             user_fields,
+            struct_node: None,
         },
         sort: SortSpec {
             field: SortField::Name,

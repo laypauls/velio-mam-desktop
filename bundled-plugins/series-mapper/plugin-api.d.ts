@@ -1,0 +1,195 @@
+// MAM 플러그인 API v1 (apiVersion 1) 타입 선언.
+// 플러그인 스크립트에서 `/// <reference path="…/plugin-api.d.ts" />` 로 참조한다.
+//
+// 실행 환경: 호스트가 띄운 별도 프로세스의 QuickJS(ES2020+) — 모듈(import/require)·Node API·네트워크·파일·타이머 없음.
+// 전역은 동결된 `mam` 하나뿐이다. 핸들러는 동기 함수여야 한다(Promise 를 돌려주면 호출이 실패한다).
+// 한도(제안값): 힙 64 MiB, 스택 512 KiB, 호출당 CPU 2 s, 호출 1회 10 s, 호출당 메시지(host.call·log) 10,000,
+// 워커 출력 줄 4 MiB, 소스 main.js 2 MiB. 10분 안에 결함 3회면 플러그인이 자동 비활성된다.
+
+/** 호스트가 거절·실패시킬 때 `mam.host.call` 이 던지는 오류의 `code`. 메시지는 고정 문자열이며 입력을 되돌려주지 않는다 */
+type MamHostErrorCode =
+  | 'permission_denied' // 매니페스트에 선언하고 사용자가 허용한 권한이 아니거나 플러그인이 비활성
+  | 'bad_request' // 알 수 없는 파라미터, 잘못된 id·키·태그 이름·limit (`pluginId` 같은 추가 필드 포함)
+  | 'unknown_method' // 아래 `MamHostMethods` 에 없는 메서드
+  | 'not_found' // 자산이 없거나, 비활성이거나, 이 호출의 범위(선택·작업 자산) 밖 — 모두 같은 응답
+  | 'too_large' // KV 값 64 KiB 초과, 썸네일 1 MiB 초과
+  | 'quota_exceeded' // KV 총량 256 MiB, 자산당 태그 100개, 호출당 새 태그 200개, 호출당 파생 데이터 32 MiB
+  | 'unavailable' // 썸네일이 아직 없음(재시도 가능)
+  | 'busy' // DB 대기 마감 도달(재시도 가능)
+  | 'internal' // 호스트 내부 오류 — 상세는 앱 로그에만 남는다
+  | 'host_panic';
+
+interface MamHostError extends Error {
+  readonly code: MamHostErrorCode;
+}
+
+type MamAssetKind = 'image' | 'video' | 'audio';
+
+// ---- 호스트 함수 ----------------------------------------------------------------------------
+
+/** `asset.get` (권한 `asset.read.metadata`). 경로·태그·메모·내용 해시는 주지 않는다. 오프라인 자산도 반환(오류 아님) */
+interface MamAssetInfo {
+  assetId: number;
+  mediaType: MamAssetKind;
+  /** `superseded`·`deleted` 도 그대로 돌려준다 */
+  status: 'active' | 'superseded' | 'deleted';
+  availability: 'online' | 'offline';
+  presence: 'present' | 'missing' | null;
+  /** 마지막 경로 구성요소(제어문자 제거, 200자) */
+  fileName: string | null;
+  /** 촬영 시각(ms, epoch) */
+  capturedAt: number | null;
+  durationMs: number | null;
+  width: number | null;
+  height: number | null;
+  /** 파일 크기(바이트). `asset.read.metadata` 만으로 항상 포함 */
+  sizeBytes: number;
+  /**
+   * 관리 폴더 기준 상대 경로(`/` 구분, 파일 이름 포함). 드라이브 문자·UNC·볼륨 이름은 없다.
+   * `asset.read.location` 권한이 허용된 경우에만 키가 있고(없으면 키 자체가 없다), 활성 위치가 관리 폴더 밖이면 `null` 이다 —
+   * 플러그인이 `null` 을 처리해야 한다.
+   */
+  relPath?: string | null;
+}
+
+/** `asset.getDerived` (권한 `asset.read.derived`). v1 은 썸네일만 — 원본 파일은 열지 않는다 */
+interface MamDerivedData {
+  kind: 'thumbnail';
+  size: 'small' | 'large';
+  mime: 'image/webp';
+  byteLength: number;
+  dataBase64: string;
+}
+
+/** `asset.siblings` 결과 항목 — 같은 폴더의 직계 파일(자기 자신 포함). `assetId` 는 데이터일 뿐 `asset.get` 으로 열 수 없다(범위 밖이면 `not_found`) */
+interface MamSiblingItem {
+  assetId: number;
+  fileName: string;
+  sizeBytes: number;
+  mediaType: MamAssetKind;
+}
+
+/** `asset.siblings` (권한 `asset.read.location`). 직계 2,000개·훑은 행 50,000개에 닿으면 `truncated: true` */
+interface MamSiblingsResult {
+  items: MamSiblingItem[];
+  truncated: boolean;
+}
+
+interface MamHostMethods {
+  'asset.get': { params: { assetId: number }; result: MamAssetInfo };
+  'asset.getDerived': { params: { assetId: number; kind: 'thumbnail'; size?: 'small' | 'large' }; result: MamDerivedData };
+  /** `asset.read.location`. 호출 범위 안의 자산이어야 한다(밖이면 `not_found`) */
+  'asset.siblings': { params: { assetId: number }; result: MamSiblingsResult };
+  /** KV 는 플러그인별 네임스페이스. `assetId` 를 생략하면 플러그인 전역 키. key 1~128자(제어문자 불가) */
+  'kv.get': { params: { key: string; assetId?: number | null }; result: { found: false } | { found: true; value: unknown } };
+  /** `kv.write`. 값은 JSON 직렬화 65,536 바이트 이하 */
+  'kv.set': { params: { key: string; value: unknown; assetId?: number | null }; result: Record<string, never> };
+  /** `kv.write`. 없는 키도 오류 아님 */
+  'kv.delete': { params: { key: string; assetId?: number | null }; result: { deleted: boolean } };
+  /** `kv.read`. 키 이름만 돌려준다. limit 기본 50, 1..=200. `nextCursor` 가 null 이면 끝 */
+  'kv.list': {
+    params: { assetId?: number | null; prefix?: string; cursor?: string; limit?: number };
+    result: { keys: string[]; nextCursor: string | null };
+  };
+  /** `tag.write`. tags 1~20개, 이름 1~100자. 이미 붙은 태그는 건너뛴다. 제거 API 는 없다 */
+  'tag.add': { params: { assetId: number; tags: string[] }; result: { added: number } };
+}
+
+// ---- 진입점 ---------------------------------------------------------------------------------
+
+/** 메뉴 명령 호출 인자 — 사용자가 선택한 자산 (중복 제거, 최대 10,000). 이 자산들만 `assetId` 로 접근할 수 있다 */
+interface MamCommandParams {
+  assetIds: number[];
+}
+
+/** 명령 반환값: 문자열이면 사용자에게 토스트로 보인다(제어문자 제거, 200자 절단). 그 밖의 값은 무시 */
+type MamCommandResult = string | void | null | undefined;
+
+/** `contributes.providers.metadata|analysis` 호출 인자 — 자산 1개, `revision` 은 처리 대상 자산 revision */
+interface MamAutoProviderParams {
+  assetId: number;
+  kind: 'metadata' | 'analysis';
+  revision: number;
+}
+
+/** `contributes.providers.export` 호출 인자 — 사용자가 고른 자산(1~5,000) */
+interface MamExportProviderParams {
+  assetIds: number[];
+  kind: 'export';
+}
+
+/** `contributes.providers.structure` 호출 인자 — 자산 1개 */
+interface MamStructureProviderParams {
+  assetId: number;
+  kind: 'structure';
+  revision: number;
+}
+
+type MamProviderParams = MamAutoProviderParams | MamExportProviderParams | MamStructureProviderParams;
+
+/**
+ * metadata/analysis provider 반환값. 호스트가 검증해 한 트랜잭션으로 기록한다(자산 단위 KV, 태그).
+ * `kv` 는 최대 32개 항목(키·값 규칙은 `kv.set` 과 같음, `kv.write` 필요), `tags` 는 1~20개(`tag.write` 필요).
+ * 그 밖의 필드·형식 오류는 작업 실패(output_invalid)다.
+ */
+interface MamAutoProviderOutput {
+  kv?: Record<string, unknown>;
+  tags?: string[];
+}
+
+/** 구성 노드 하나 — `key` 가 같으면 같은 노드(관리 폴더를 가로질러 합쳐진다) */
+interface MamStructureNode {
+  /** 앞뒤 공백 제거 후 1~128자, 제어문자 불가 */
+  key: string;
+  /** 표시 이름. 1~200자 */
+  title: string;
+  /** 형제 정렬 키 — 문자열(≤ 64자) 또는 정수 0..=999,999,999 (실수·음수 불가) */
+  sort?: string | number;
+}
+
+/**
+ * structure provider 반환값. `null` = 이 구성에 속하지 않음. `path` 길이는 1..=`maxDepth`.
+ * `sort`(자산): 문자열 ≤ 64자 또는 정수 0..=999,999,999 — 숫자는 호스트가 10자리 0 채움 문자열로 저장하므로
+ * 문자열 정렬과 섞여도 숫자 순서가 유지된다. 그 밖의 필드·형식 오류는 작업 실패(output_invalid)다.
+ * `sort` 는 **자기 노드 안**의 순서다(노드 간 순서는 노드의 `sort`·제목). 같은 `sort` 의 자산은 같은 항목의 중복으로 본다 —
+ * manifest `minMembers` 는 파일 수가 아니라 1단 노드 하위의 **서로 다른 `sort` 값 수**로 판정한다(빈 `sort` 는 각각 다른 값으로 센다).
+ */
+type MamStructureResult = {
+  path: MamStructureNode[];
+  sort?: string | number;
+  /** 자산 표시 이름(예: 에피소드 제목). ≤ 200자 */
+  label?: string;
+  /** 0.0..=1.0, 기본 1.0. `minConfidence` 미만이면 "확인 필요" 로 분류된다 */
+  confidence?: number;
+} | null;
+
+/** export provider 반환값 — `text` 와 `dataBase64` 중 정확히 하나. 디코딩 후 3 MiB − 4 KiB 이하, 자산 5,000개 이하 */
+type MamExportProviderOutput = { text: string } | { dataBase64: string };
+
+type MamProviderResult = MamAutoProviderOutput | MamExportProviderOutput | MamStructureResult | null | void | undefined;
+
+interface MamLog {
+  /** `debug` 는 디버그 로깅일 때만 남는다. 4,096 바이트 초과는 잘림, 제어문자·비밀 형태 문자열은 마스킹, 초당 20건 제한 */
+  debug(...args: unknown[]): void;
+  info(...args: unknown[]): void;
+  warn(...args: unknown[]): void;
+  error(...args: unknown[]): void;
+}
+
+interface Mam {
+  readonly host: {
+    /** 호스트 함수를 동기 호출한다. 실패하면 `MamHostError` 를 던진다 */
+    call<M extends keyof MamHostMethods>(method: M, params: MamHostMethods[M]['params']): MamHostMethods[M]['result'];
+  };
+  readonly commands: {
+    /** id 는 plugin.json `contributes.commands[].id` 와 같아야 호출된다. 중복 등록은 오류 */
+    register(id: string, handler: (params: MamCommandParams) => MamCommandResult): void;
+  };
+  readonly providers: {
+    /** id 는 plugin.json 의 provider id. `params.kind` 로 종류를 구분한다 */
+    register(id: string, handler: (params: MamProviderParams) => MamProviderResult): void;
+  };
+  readonly log: MamLog;
+}
+
+declare const mam: Mam;

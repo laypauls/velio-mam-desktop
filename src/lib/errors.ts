@@ -9,7 +9,7 @@ const KNOWN: Record<ErrorCode, true> = {
   backup_invalid: true, backup_too_new: true, backup_failed: true, volume_has_folders: true, busy: true,
   player_unavailable: true, asset_offline: true, open_failed: true, audio_device_unavailable: true,
   player_timeout: true, player_restarting: true, player_restart_failed: true, player_worker_crashed: true,
-  plugin_invalid: true, plugin_incompatible: true, plugin_disabled: true, plugin_permission_denied: true, plugin_timeout: true, plugin_error: true,
+  plugin_invalid: true, plugin_incompatible: true, plugin_disabled: true, plugin_permission_denied: true, plugin_timeout: true, plugin_error: true, plugin_consent_required: true,
 }
 const CODES: ReadonlySet<string> = new Set(Object.keys(KNOWN))
 

@@ -3,6 +3,10 @@
 //! | 키 | 복원 규칙 |
 //! |---|---|
 //! | `plugin_installed:<id>` | 현재 값으로 대체 (`MAMData/plugins` 패키지는 복원으로 되감기지 않는다) |
+//! | `plugin_origin:<id>` | 현재 값으로 대체 (`plugin_installed` 와 같다 — 패키지를 되감지 않으므로 출처도 되감지 않는다) |
+//! | `plugin_pkg_hash:<id>` | 현재 값으로 대체 (디스크의 패키지가 되감기지 않으므로 그 내용 해시도 되감지 않는다) |
+//! | `plugin_reprocess:<id>` | 백업 값 유지 (`plugin_tasks` 와 함께 되감긴다 — 진행 위치가 작업 행과 맞아야 한다) |
+//! | `plugin_bundled_removed:<id>` | 현재 값으로 대체, 설치 여부와 무관 (사용자가 제거한 기본 제공 플러그인이 복원으로 되살아나지 않는다) |
 //! | `plugin_enabled:<id>` | 현재 && 백업 (키 없음 = false) |
 //! | `plugin_granted:<id>` | 현재 ∩ 백업 |
 //! | `plugin_feed_cursor:<id>` | 백업 값 유지 (`search_outbox`·`plugin_tasks` 와 함께 되감긴다) |
@@ -14,8 +18,9 @@
 use std::collections::BTreeSet;
 
 use mam_db::plugin_settings::{
-    ENABLED, FEED_CURSOR, GRANTED, INSTALLED, PutError, delete_plugin, delete_prefixed,
-    granted_to_raw, load_prefixed, parse_enabled, parse_granted, put,
+    BUNDLED_REMOVED, ENABLED, FEED_CURSOR, GRANTED, INSTALLED, ORIGIN, PKG_HASH, PutError,
+    delete_plugin, delete_prefixed, granted_to_raw, load_prefixed, parse_enabled, parse_granted,
+    put,
 };
 use rusqlite::Connection;
 
@@ -34,10 +39,26 @@ pub fn read_plugins(conn: &Connection) -> rusqlite::Result<KeptPlugins> {
         .filter(|(id, _)| installed.contains_key(id))
         .map(|(id, raw)| (id, parse_granted(&raw)))
         .collect();
+    let origin = load_prefixed(conn, ORIGIN)?
+        .into_iter()
+        .filter(|(id, _)| installed.contains_key(id))
+        .collect();
+    let pkg_hash = load_prefixed(conn, PKG_HASH)?
+        .into_iter()
+        .filter(|(id, _)| installed.contains_key(id))
+        .collect();
+    let bundled_removed = load_prefixed(conn, BUNDLED_REMOVED)?
+        .into_iter()
+        .filter(|(_, raw)| raw == "true")
+        .map(|(id, _)| id)
+        .collect();
     Ok(KeptPlugins {
         installed,
         enabled,
         granted,
+        origin,
+        pkg_hash,
+        bundled_removed,
     })
 }
 
@@ -59,8 +80,20 @@ pub fn merge_plugins(conn: &Connection, kept: &KeptPlugins) -> rusqlite::Result<
     delete_prefixed(conn, INSTALLED)?;
     delete_prefixed(conn, ENABLED)?;
     delete_prefixed(conn, GRANTED)?;
+    delete_prefixed(conn, ORIGIN)?;
+    delete_prefixed(conn, PKG_HASH)?;
+    delete_prefixed(conn, BUNDLED_REMOVED)?;
+    for id in &kept.bundled_removed {
+        put_row(conn, BUNDLED_REMOVED, id, "true")?;
+    }
     for (id, raw) in &kept.installed {
         put_row(conn, INSTALLED, id, raw)?;
+        if let Some(origin) = kept.origin.get(id) {
+            put_row(conn, ORIGIN, id, origin)?;
+        }
+        if let Some(hash) = kept.pkg_hash.get(id) {
+            put_row(conn, PKG_HASH, id, hash)?;
+        }
         let enabled = kept.enabled.contains(id)
             && backup_enabled.get(id).is_some_and(|raw| parse_enabled(raw));
         put_row(conn, ENABLED, id, &enabled.to_string())?;

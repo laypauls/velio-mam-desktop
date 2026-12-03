@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core"
 import { listen, type UnlistenFn } from "@tauri-apps/api/event"
 import {
   PLUGIN_CHANGED_EVENT,
+  STRUCT_CHANGED_EVENT,
+  type BundledPluginInfo,
   type ExportResult,
   type PluginChanged,
   type PluginCommandResult,
@@ -12,10 +14,18 @@ import {
   type PluginScope,
   type PluginTaskCount,
   type RunAllResult,
+  type StructAssetInfo,
+  type StructChanged,
+  type StructChildrenPage,
+  type StructMergeInfo,
+  type StructNodeMatch,
+  type StructNodePath,
+  type StructTreeInfo,
 } from "./ipc-contract-plugin"
 
-export { PLUGIN_CHANGED_EVENT, PLUGIN_PERMISSIONS } from "./ipc-contract-plugin"
+export { PLUGIN_CHANGED_EVENT, PLUGIN_PERMISSIONS, STRUCT_ASSET_INFO_MAX, STRUCT_CHANGED_EVENT, STRUCT_MAX_ASSETS } from "./ipc-contract-plugin"
 export type {
+  BundledPluginInfo,
   ChangeReason,
   ExportResult,
   PluginApi,
@@ -30,10 +40,24 @@ export type {
   PluginMenuItem,
   PluginPermission,
   PluginPreview,
+  PluginOrigin,
   PluginProviderInfo,
   PluginScope,
+  PluginStructureInfo,
   PluginTaskCount,
   RunAllResult,
+  StructApi,
+  StructAssetInfo,
+  StructChanged,
+  StructChildrenPage,
+  StructMergeInfo,
+  StructNodeInfo,
+  StructNodeMatch,
+  StructNodePath,
+  StructNodeRef,
+  StructNodeSel,
+  StructPathEntry,
+  StructTreeInfo,
 } from "./ipc-contract-plugin"
 
 // 플러그인 래퍼 — `ipc.ts` 가 다시 내보낸다. 정본 계약: `ipc-contract-plugin.ts`.
@@ -110,4 +134,81 @@ export function pluginRetryFailed(pluginId: string): Promise<number> {
 /** `plugin://changed` 구독 — 설치·활성·권한·자동 비활성 등 변경. 반환 함수로 해제한다 */
 export function onPluginChanged(handler: (change: PluginChanged) => void): Promise<UnlistenFn> {
   return listen<PluginChanged>(PLUGIN_CHANGED_EVENT, (e) => handler(e.payload))
+}
+
+// ─── 기본(동봉) 플러그인 ─────────────────────────────────────────────────────
+
+/** 앱에 동봉된 플러그인 목록 — 설치 여부·제거 기록(removed = 다시 설치하지 않는 상태) */
+export function pluginListBundled(): Promise<BundledPluginInfo[]> {
+  return invoke<BundledPluginInfo[]>("plugin_list_bundled")
+}
+
+/** 동봉본을 (다시) 설치한다 — 비활성·기존 허용 권한 ∩ 동봉 권한. 사용자 설치본을 되돌리는 데도 쓴다 */
+export function pluginReinstallBundled(pluginId: string): Promise<PluginInfo> {
+  return invoke<PluginInfo>("plugin_reinstall_bundled", { pluginId })
+}
+
+/** 동봉 소스를 `destDir/<폴더>` 로 복사한다(편집용 복사본) — 관리 폴더·앱 데이터와 겹치거나 이미 있으면 invalid_input */
+export function pluginCopyBundledSource(pluginId: string, destDir: string): Promise<{ path: string }> {
+  return invoke<{ path: string }>("plugin_copy_bundled_source", { pluginId, destDir })
+}
+
+// ─── 구성 보기 (structure provider) ──────────────────────────────────────────
+
+/** 활성·정상 플러그인의 구성(트리) 목록 — 숨김 폴더 제외 건수 */
+export function structTrees(): Promise<StructTreeInfo[]> {
+  return invoke<StructTreeInfo[]>("struct_trees")
+}
+
+/** 자식 노드 한 페이지 — nodeId = null 이면 1단. limit 1..=500 */
+export function structChildren(pluginId: string, providerId: string, nodeId: number | null, cursor: string | null, limit: number): Promise<StructChildrenPage> {
+  return invoke<StructChildrenPage>("struct_children", { pluginId, providerId, nodeId, cursor, limit })
+}
+
+export function structNodePath(pluginId: string, providerId: string, nodeId: number): Promise<StructNodePath> {
+  return invoke<StructNodePath>("struct_node_path", { pluginId, providerId, nodeId })
+}
+
+/** 이동·합치기 Dialog 의 노드 검색 — query ≤ 100자, limit 1..=50 */
+export function structFindNodes(pluginId: string, providerId: string, query: string, limit: number): Promise<StructNodeMatch[]> {
+  return invoke<StructNodeMatch[]>("struct_find_nodes", { pluginId, providerId, query, limit })
+}
+
+/** 카드 보조 표시·제안 경로 — assetIds ≤ 200, 소속 없는 자산은 결과에서 빠진다 */
+export function structAssetInfo(pluginId: string, providerId: string, assetIds: number[]): Promise<StructAssetInfo[]> {
+  return invoke<StructAssetInfo[]>("struct_asset_info", { pluginId, providerId, assetIds })
+}
+
+/** 자산을 다른 노드로 옮긴다(nodeId = null 이면 구성에서 제외). reset = true 면 nodeId 를 무시하고 사용자 수정을 지운다 */
+export function structMoveAsset(
+  pluginId: string,
+  providerId: string,
+  assetIds: number[],
+  nodeId: number | null,
+  reset?: boolean,
+): Promise<{ updated: number }> {
+  return invoke<{ updated: number }>("struct_move_asset", { pluginId, providerId, assetIds, nodeId, ...(reset ? { reset: true } : {}) })
+}
+
+export function structAcceptSuggestion(pluginId: string, providerId: string, assetIds: number[]): Promise<{ updated: number }> {
+  return invoke<{ updated: number }>("struct_accept_suggestion", { pluginId, providerId, assetIds })
+}
+
+/** from 을 to 에 합친다(같은 깊이만) — 최종 대상의 경로를 돌려준다 */
+export function structMergeNode(pluginId: string, providerId: string, fromNodeId: number, toNodeId: number): Promise<StructNodePath> {
+  return invoke<StructNodePath>("struct_merge_node", { pluginId, providerId, fromNodeId, toNodeId })
+}
+
+export function structUnmergeNode(pluginId: string, providerId: string, fromNodeId: number): Promise<void> {
+  return invoke<void>("struct_unmerge_node", { pluginId, providerId, fromNodeId })
+}
+
+/** 이 노드로 합쳐진 원래 노드 목록 */
+export function structNodeMerges(pluginId: string, providerId: string, nodeId: number): Promise<StructMergeInfo[]> {
+  return invoke<StructMergeInfo[]>("struct_node_merges", { pluginId, providerId, nodeId })
+}
+
+/** `plugin://struct-changed` 구독 — 구성 기록이 커밋되거나 구성 편집이 끝나면 온다(구성당 최대 1회/초) */
+export function onStructChanged(handler: (change: StructChanged) => void): Promise<UnlistenFn> {
+  return listen<StructChanged>(STRUCT_CHANGED_EVENT, (e) => handler(e.payload))
 }

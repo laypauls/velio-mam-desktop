@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mam_plugin_runtime::{
-    PluginCommandResult, PluginContributions, PluginInfo, PluginPreview, PluginRuntime, PluginScope,
+    BundledCopyResult, BundledPluginInfo, PluginCommandResult, PluginContributions, PluginInfo,
+    PluginPreview, PluginRuntime, PluginScope,
 };
 use tauri::State;
 
@@ -18,7 +19,7 @@ type Runtime<'a> = State<'a, Arc<PluginRuntime>>;
 type Settings<'a> = State<'a, Arc<Storage>>;
 
 /// 표시 언어 코드 — 설정을 읽지 못하면 `en`
-fn language(storage: &Storage) -> String {
+pub(crate) fn language(storage: &Storage) -> String {
     storage
         .get_settings()
         .map_or_else(|_| "en".to_owned(), |v| v.settings.language)
@@ -131,6 +132,48 @@ pub async fn plugin_uninstall(
 ) -> Result<(), CommandError> {
     let rt = Arc::clone(&runtime);
     blocking(move || Ok(rt.uninstall(&plugin_id, keep_data)?)).await
+}
+
+/// 동봉(기본 제공) 플러그인 목록 — 설치·제거 상태 포함
+#[tauri::command]
+pub async fn plugin_list_bundled(
+    runtime: Runtime<'_>,
+    storage: Settings<'_>,
+) -> Result<Vec<BundledPluginInfo>, CommandError> {
+    let (rt, st) = (Arc::clone(&runtime), Arc::clone(&storage));
+    blocking(move || Ok(rt.list_bundled(&language(&st)))).await
+}
+
+/// 동봉본을 다시 설치한다 (제거 기록 삭제, 꺼진 채). 사용자 설치본을 동봉본으로 되돌리는 데도 쓴다
+#[tauri::command]
+pub async fn plugin_reinstall_bundled(
+    runtime: Runtime<'_>,
+    storage: Settings<'_>,
+    plugin_id: String,
+) -> Result<PluginInfo, CommandError> {
+    let (rt, st) = (Arc::clone(&runtime), Arc::clone(&storage));
+    blocking(move || Ok(rt.reinstall_bundled(&plugin_id, &language(&st))?)).await
+}
+
+/// 동봉 소스를 `dest_dir/<폴더>` 로 복사한다 (편집용). 관리 폴더·MAMData·백업 폴더와 겹치거나 이미 있으면 `invalid_input`
+#[tauri::command]
+pub async fn plugin_copy_bundled_source(
+    runtime: Runtime<'_>,
+    storage: Settings<'_>,
+    plugin_id: String,
+    dest_dir: String,
+) -> Result<BundledCopyResult, CommandError> {
+    let dest = dir_arg(dest_dir)?;
+    let (rt, st) = (Arc::clone(&runtime), Arc::clone(&storage));
+    let root = st.paths.root().to_path_buf();
+    let protected = crate::plugin_job_commands::plugin_protected_source(st, root);
+    blocking(move || {
+        let path = rt.copy_bundled_source(&plugin_id, &dest, &*protected)?;
+        Ok(BundledCopyResult {
+            path: path.to_string_lossy().into_owned(),
+        })
+    })
+    .await
 }
 
 /// 메뉴 명령 실행 — 선택 자산 0..=10,000개(중복 제거). 결과는 사용자에게 보일 짧은 메시지 또는 `null`

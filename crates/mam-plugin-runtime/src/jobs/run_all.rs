@@ -1,5 +1,5 @@
 //! 전체 실행 (B6) — provider 하나를 모든 활성 자산에 등록한다. 플러그인+provider 당 하나만(single-flight) 도는 백그라운드 스레드가
-//! `asset_id` 키셋 배치(기본 5,000)마다 한 Low 트랜잭션으로 작업·`jobs` 를 올린다. 이미 현재 revision 이 끝난 행은 건드리지 않는다.
+//! `asset_id` 키셋 배치(기본 5,000)마다 한 Low 트랜잭션으로 작업·`jobs` 를 올린다. **강제** — 이미 끝난(`done`·`failed`) 행도 다시 대기시킨다.
 //! `PENDING_CAP` 은 적용하지 않는다(피드가 백로그 동안 기다린다 — 명세 E5). 제거·종료 시 멈춘다.
 
 use std::collections::HashSet;
@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use mam_core::jobs::JobKind;
-use mam_db::plugin_tasks::{enqueue_jobs_tx, run_all_batch};
+use mam_db::plugin_tasks::{enqueue_jobs_tx, run_all_batch_with};
 
 use super::core::Core;
 use super::feed::media_type;
@@ -126,13 +126,15 @@ fn worker(core: &Core, plugin: &str, provider: &str, kinds: &[&'static str]) {
             t.run_all_batch,
         );
         let done = core.write_installed(plugin, move |tx, now| {
-            let page = run_all_batch(
+            // 강제 — 이미 끝난 자산도 다시 대기시킨다 (규칙을 고친 플러그인의 결과를 기존 자산에 반영)
+            let page = run_all_batch_with(
                 tx,
                 &id,
                 &[(prov.as_str(), ks.as_slice())],
                 after,
                 limit,
                 now,
+                true,
             )?;
             enqueue_jobs_tx(tx, &page.pending, priority, now)?;
             Ok((page.last, page.scanned, page.pending.len()))

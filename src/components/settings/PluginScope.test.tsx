@@ -21,7 +21,8 @@ vi.mock("@/lib/ipc-plugin", () => ({
 }))
 
 const fixture = fixtureJson as unknown as { pluginInfo: PluginInfo }
-const base: PluginInfo = { ...fixture.pluginInfo, scope: { mode: "all" } }
+// 공유 픽스처의 pluginInfo 는 기본 제공(bundled)·구성 provider 를 포함한다 — 이 파일은 구성 provider 가 없는 사용자 설치본의 동작(전체 실행 한 개 라벨 등)을 시험한다
+const base: PluginInfo = { ...fixture.pluginInfo, origin: "user", bundledAvailable: false, providers: fixture.pluginInfo.providers.filter((p) => p.kind !== "structure"), scope: { mode: "all" } }
 const withScope = (scope: PluginScope, extra: Partial<PluginInfo> = {}): PluginInfo => ({ ...base, scope, ...extra })
 
 let plugins: PluginInfo[] = []

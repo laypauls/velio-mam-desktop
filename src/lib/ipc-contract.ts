@@ -10,7 +10,7 @@
 
 import type { AiApi, AiErrorCode, SearchMode } from "./ipc-contract-ai"
 import type { PlayerApi, PlayerErrorCode } from "./ipc-contract-player"
-import type { PluginErrorCode } from "./ipc-contract-plugin"
+import type { PluginErrorCode, StructNodeRef } from "./ipc-contract-plugin"
 import type { PlayRangeKeys, RangesApi } from "./ipc-contract-ranges"
 export type { PlayRange, PlayRangeKeys, PlayRangeSummary, RangesApi } from "./ipc-contract-ranges"
 import type { ResumeApi } from "./ipc-contract-resume"
@@ -501,6 +501,8 @@ export type SortField =
   | "rating"
   /** 컬렉션 안 순서 — `filters.collectionId` 가 있을 때만 유효(없으면 invalid_input). 프론트는 asc 로 고정 */
   | "collectionOrder"
+  /** 구성 보기(플러그인 구성) 안 순서 — `filters.structNode` 가 있을 때만 유효. 프론트는 asc 로 고정 */
+  | "structOrder"
 export type SortDirection = "asc" | "desc"
 
 export interface SortSpec {
@@ -540,6 +542,8 @@ export interface SearchFilters {
   personIds?: number[]
   /** 사용자 정의 필드 조건 (AND). 생략 = 없음 — 서버는 빈 값이면 기록용 JSON 에도 싣지 않는다 */
   userFields?: UserFieldFilter[]
+  /** 플러그인 구성 노드 보기 — 있으면 질의 없음·`structOrder` 정렬만 허용, 종류·오프라인·파일 없음 필터만 반영된다. 생략·null = 없음 */
+  structNode?: StructNodeRef | null
 }
 
 /** `search_assets` 인자. query 가 빈 문자열이면 필터·정렬만으로 조회(탐색) */

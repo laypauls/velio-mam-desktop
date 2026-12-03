@@ -15,12 +15,13 @@ mod main_path;
 mod manifest;
 mod permission;
 mod raw;
+mod structure;
 mod text;
 pub mod when;
 
 pub use contrib_types::{
     ActivationEvent, AssetKind, Command, Contributes, ExportProvider, MenuItem, Menus, Provider,
-    Providers,
+    Providers, StructureProvider,
 };
 pub use contributions::{EXPORT_EXTENSIONS, export_extension_allowed};
 pub use engine::check_engine;
@@ -50,6 +51,7 @@ pub mod limits {
     pub const MAX_MENU_ITEMS: usize = 32;
     pub const MAX_PROVIDERS_PER_KIND: usize = 16;
     pub const MAX_PROVIDERS_TOTAL: usize = 32;
+    pub const MAX_STRUCTURE_PROVIDERS: usize = 8;
     pub const MAX_ACTIVATION_EVENTS: usize = 64;
     pub const MAX_WHEN_LEN: usize = 256;
     pub const MAX_WHEN_DEPTH: usize = 16;

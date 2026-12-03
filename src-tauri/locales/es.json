@@ -63,7 +63,8 @@
     "plugin_disabled": "El plugin está desactivado. Vuelva a activarlo en Configuración > Plugins.",
     "plugin_permission_denied": "Este plugin no tiene permiso para usar esa función. Revise los permisos en Configuración > Plugins.",
     "plugin_timeout": "El plugin no terminó dentro del tiempo límite y se detuvo.",
-    "plugin_error": "Se produjo un error al ejecutar el plugin."
+    "plugin_error": "Se produjo un error al ejecutar el plugin.",
+    "plugin_consent_required": "Para activar un plugin incluido, debe permitir todos los permisos que solicita."
   },
   "startup": {
     "restored": "Se restauró la copia de seguridad ({{date}}). Se está reconstruyendo el índice de búsqueda.",
@@ -270,7 +271,8 @@
       "size": "Tamaño",
       "duration": "Duración",
       "rating": "Valoración",
-      "collectionOrder": "Orden de la colección"
+      "collectionOrder": "Orden de la colección",
+      "structOrder": "Orden de la estructura"
     }
   },
   "view": {
@@ -856,6 +858,64 @@
     "sceneExtract": "Detectar cambios de escena",
     "resumeClear": "Restablecer reanudación"
   },
+  "struct": {
+    "review": "Por revisar",
+    "unclassified": "Sin clasificar",
+    "collapse": "Contraer {{name}}",
+    "expand": "Expandir {{name}}",
+    "loadError": "No se pudo cargar la estructura.",
+    "loadMore": "Mostrar más",
+    "nodeMenu": "Menú de {{name}}",
+    "merge": "Combinar con otro nodo…",
+    "mergesView": "Ver nombres combinados / separar",
+    "unprocessed": "Aún hay {{count}} archivos sin clasificar",
+    "runAll": "Ejecutar todo en el ámbito",
+    "searchDisabled": "La búsqueda no está disponible en una vista de estructura. Solo se aplican los filtros de tipo, sin conexión y archivos que faltan.",
+    "filtersLimited": "En una vista de estructura solo se aplican los filtros de tipo, sin conexión y archivos que faltan.",
+    "breadcrumb": "Ruta de la estructura",
+    "count": "{{count}} elementos",
+    "cardSuggestion": "Sugerencia: {{path}} ?",
+    "cardOverridden": "Movido manualmente",
+    "menu": {
+      "accept": "Aceptar sugerencia",
+      "move": "Mover a otra serie…",
+      "exclude": "Quitar de la estructura",
+      "reset": "Restaurar la clasificación original"
+    },
+    "picker": {
+      "label": "Buscar nodos",
+      "placeholder": "Buscar por nombre",
+      "empty": "No hay nodos que coincidan.",
+      "results": "Resultados de la búsqueda"
+    },
+    "move": {
+      "title": "Mover a otra serie",
+      "description": "Se moverán {{count}} archivos seleccionados a otro nodo de esta estructura. El cambio se conserva aunque el plugin vuelva a ejecutarse.",
+      "confirm": "Mover"
+    },
+    "mergeDialog": {
+      "title": "Combinar «{{name}}»",
+      "description": "Elija el nodo de destino. Solo se pueden elegir nodos del mismo nivel.",
+      "note": "A partir de ahora, los archivos con el mismo nombre también irán a «{{target}}».",
+      "confirm": "Combinar"
+    },
+    "merges": {
+      "title": "Nombres combinados en «{{name}}»",
+      "description": "Al separarlo, los archivos con ese nombre vuelven a mostrarse por separado.",
+      "empty": "No hay nombres combinados.",
+      "list": "Nombres combinados",
+      "unmerge": "Separar",
+      "unmergeLabel": "Separar {{name}}"
+    },
+    "toast": {
+      "moved": "Se movieron {{count}} elementos.",
+      "excluded": "Se quitaron {{count}} elementos de la estructura.",
+      "reset": "Se restauró la clasificación original de {{count}} elementos.",
+      "accepted": "Se aceptaron {{count}} sugerencias.",
+      "merged": "«{{name}}» se combinó con «{{target}}».",
+      "unmerged": "«{{name}}» se separó."
+    }
+  },
   "pluginCommands": {
     "done": "{{title}} ha finalizado.",
     "exportItem": "{{title}}...",
@@ -1071,6 +1131,43 @@
       "plugins": "Instale plugins, revise sus permisos, y actívelos, desactívelos o elimínelos."
     },
     "plugins": {
+      "origin": {
+        "bundled": "Incluido",
+        "user": "Instalado por el usuario"
+      },
+      "menu": "Más opciones de {{name}}",
+      "copySource": "Crear una copia editable…",
+      "revertBundled": "Restaurar la versión incluida",
+      "reinstalled": "Se instaló el plugin {{name}}. Está desactivado; actívelo si lo necesita.",
+      "enableConsent": {
+        "title": "Activar {{name}}",
+        "description": "Este plugin solo se puede activar si se permiten todos los permisos siguientes. ¿Permitirlos y activarlo?",
+        "confirm": "Permitir y activar"
+      },
+      "copy": {
+        "title": "Copia editable de {{name}}",
+        "description": "Copia el código fuente incluido en una carpeta que elija. Después de editarlo, instálelo con «Instalar desde carpeta» y pasará a ser un plugin instalado por el usuario. No se puede elegir una carpeta administrada ni la carpeta de datos de la app.",
+        "pick": "Elegir carpeta…",
+        "noFolder": "No se ha elegido ninguna carpeta.",
+        "confirm": "Crear copia",
+        "done": "Copia creada: {{path}}",
+        "error": {
+          "overlapManaged": "Esa ubicación se superpone con una carpeta administrada. Elija otra carpeta.",
+          "overlapAppData": "Esa ubicación se superpone con la carpeta de datos de la app. Elija otra carpeta.",
+          "exists": "Ya existe una carpeta o un archivo con el mismo nombre. Elija otra carpeta.",
+          "notFolder": "Elija una carpeta existente."
+        }
+      },
+      "revert": {
+        "title": "¿Restaurar la versión incluida de {{name}}?",
+        "description": "Sustituye la versión que instaló por la incluida con la app. Empieza desactivada; los datos guardados y sus cambios manuales se conservan.",
+        "confirm": "Restaurar"
+      },
+      "bundledBanner": {
+        "label": "Plugins incluidos eliminados",
+        "message": "Plugins incluidos eliminados: {{count}}",
+        "reinstall": "Reinstalar {{name}}"
+      },
       "install": "Instalar desde carpeta…",
       "listLabel": "Plugins instalados",
       "loadError": "No se pudo cargar la lista de plugins.",
@@ -1121,7 +1218,8 @@
         "kvRead": "Leer datos del plugin",
         "kvWrite": "Guardar datos del plugin",
         "tagWrite": "Añadir etiquetas",
-        "exportWrite": "Escribir archivos de exportación"
+        "exportWrite": "Escribir archivos de exportación",
+        "assetReadLocation": "Leer la ubicación (ruta relativa a la carpeta administrada) y la lista de archivos de la misma carpeta"
       },
       "consent": {
         "title": {
@@ -1147,6 +1245,7 @@
         "keepDataOn": "Se conservan los datos guardados por el plugin. Si vuelve a instalar el mismo plugin, podrá continuar donde lo dejó.",
         "keepDataOff": "Se eliminan también los datos guardados por el plugin y sus tareas pendientes.",
         "restoreNote": "Los datos conservados tras la eliminación también se borran si después restaura la base de datos desde una copia de seguridad.",
+        "bundledNote": "Un plugin incluido se puede reinstalar desde Ajustes > Plugins después de eliminarlo.",
         "confirm": "Eliminar"
       }
     },

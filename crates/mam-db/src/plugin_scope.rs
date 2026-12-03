@@ -15,6 +15,7 @@ use crate::plugin_settings::{InvalidPluginId, PutError};
 
 /// 범위 조건 SQL 조각 — `?1` = `plugin_ref`, `a` = `media_assets` 별칭. 작업 질의(`FEED_SQL`·`RUN_ALL_SQL`)와
 /// 실행 시점 확인([`in_scope`])이 같은 식을 쓴다. 범위 행이 없거나 `all` 이면 첫 항(비상관 서브쿼리)에서 끝난다.
+#[macro_export]
 macro_rules! asset_in_scope {
     () => {
         "(NOT EXISTS (SELECT 1 FROM plugin_scopes ps WHERE ps.plugin_ref = ?1 AND ps.mode = 'folders')

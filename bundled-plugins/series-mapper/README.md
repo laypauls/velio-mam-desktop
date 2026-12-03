@@ -1,0 +1,82 @@
+# series-mapper (시리즈 정리)
+
+파일 이름과 폴더 이름만 보고 동영상을 **TV 시리즈 › 시즌 › 회차**(`tv` 구성)와 **영화 시리즈**(`movies` 구성)로 묶어, 라이브러리에 구성 보기를 만드는 기본 제공 플러그인입니다. 기본은 꺼져 있고, 설정 > 플러그인에서 권한(메타데이터 읽기, 위치(상대 경로) 읽기)에 동의한 뒤 켭니다.
+
+- 네트워크를 쓰지 않고 원본 파일을 열지 않습니다. 호스트가 주는 `asset.get`(파일 이름·크기·관리 폴더 기준 상대 경로)과 `asset.siblings`(같은 폴더의 파일 목록)만 사용합니다. 자산 하나당 호스트 호출은 2회입니다.
+- 결과는 판단 근거별 신뢰도(`confidence`)와 함께 돌려줍니다. 0.6 미만이면 앱이 "확인 필요"로 분류하므로 사용자가 제안을 수락하거나 다른 시리즈로 옮길 수 있습니다.
+- 구성 2개: `tv`(시리즈 › 시즌, 노드 2단) / `movies`(시리즈 1단, 2편 이상 있어야 묶임 — 단독 영화는 "분류되지 않음").
+
+## 판단 순서 (요약)
+
+1. 파일 이름·폴더 이름을 NFC로 정규화(macOS·일부 NAS의 분해형 한글도 같은 이름이 됨).
+2. 구성 밖(`null`): Extras류 폴더 안, 샘플·예고편·카메라/화면 녹화 이름, 같은 폴더 최대 영상의 5% 이하이면서 200MB 미만인 영상.
+3. TV 회차 패턴이 있으면 TV, 제목은 패턴 앞부분(없으면 상위 폴더, 시즌 폴더는 건너뜀). 시즌은 패턴 → 가장 가까운 시즌 폴더 → 없음 순.
+4. TV가 아니고 제목을 정할 수 있으면 영화. key = 연도·속편 표시를 뺀 제목, 정렬 = 속편 번호 → 연도.
+5. key = 소문자 + 문자·숫자(`\p{L}\p{N}`)만 남김. 한글을 지우지 않습니다(라틴 문자만 남기는 방식은 한글 제목을 통째로 지웁니다).
+
+## RULES 항목 (`main.js` 맨 위 — 고치는 곳은 여기뿐)
+
+| 항목 | 역할 | 예 |
+|---|---|---|
+| `episode` | 회차 패턴. 위에서부터 먼저 맞는 것 하나. 이름 있는 그룹 `season`·`eps`·`date`, `conf`는 `confidence` 키 | `Show.S01E03` · `S01E01E02`(첫 회차로 정렬, 라벨에 범위) · `S00E01`(스페셜) · `1x03` · `Season 1 Episode 3` · `시즌2 03화` · `프로그램.E123.240101`(정렬은 회차, 날짜는 라벨) · `3화`/`제3회` · `E03` · `Show - 03` · `프로그램 240102`(날짜만) · `프로그램.060506.e001`(날짜가 회차 앞 — 날짜는 제목에서 빼고 라벨로) · `드라마 1-2회 합본`(범위·합본은 제목에서 뺌, 첫 회차로 정렬) · `dashNumber` 는 이름에 연도가 있으면 건너뜀(`Title (2023) - 2` 는 영화) |
+| `seasonFolder` | 시즌 폴더 이름. 그룹 `n`(필수), `title`(선택) | `Season 01` · `시즌 2` · `S1` · `2기` · `Breaking Bad Season 1`(제목 포함) |
+| `specialFolder` | 시즌 0(스페셜) 폴더 | `Specials` · `스페셜` · `특집` |
+| `specialSuffix` | 스페셜 폴더 안 파일 제목 끝에서 뺄 낱말 | `겨울 항구 스페셜 01화` → `겨울 항구` |
+| `titleStrip` | 제목 끝에서 지울 꼬리: 합본·회차 범위·`최종` | `1-2회 합본` · `합본` · `1-2회` · `최종` |
+| `titleDate` | 제목 끝의 방송 날짜(그룹 `date`) — 제목에서 빼고 라벨 날짜로 | `예능 060506` + `e001` |
+| `titleSeason` | 제목 끝 `시즌N`/`Season N` → 시즌 노드 (방송 클립 프로그램명에도 사용) | `슈가맨 시즌2.E19` → 시리즈 `슈가맨` › 시즌 2 |
+| `trailTag` | `제목 01 <꼬리>` 형태에서 번호 뒤에 와도 되는 낱말 | `자체자막` · `완결` · `final` |
+| `clipTail` · `clipProgramSep` | 방송 클립 이름 `[클립 제목] … [프로그램명 시즌4_English] _ KBS 220814 방송` — 끝의 `_ 채널 날짜 방송` 이 맞으면 마지막 `[...]` 의 `_` 앞이 시리즈, 클립 제목은 라벨, 날짜가 정렬. 채널 목록(KBS·MBC·SBS·JTBC·tvN·EBS·…)은 `clipTail` 안 | 신뢰도 `clip 0.8` |
+| `noise` | 제목에서 뺄 잡음 낱말(대소문자 무시, 첫 낱말 제외). 영화는 첫 잡음부터 뒤를 버림 | `WEB-DL` · `BluRay` · `NEXT` · `한글자막` |
+| `noisePattern` | 정규식 잡음(`g` 필수): 해상도·코덱(`-릴리스그룹` 포함)·오디오·비트 | `1080p` · `1920x1080` · `H.264-GRP` · `DDP5.1` · `5.1`·`2.0`·`7.1`·`6CH`(오디오 채널 — 회차로 읽히지 않게) |
+| `idTag` | 이름 속 ID → TV key 가 `tmdb:123`·`imdb:tt…`·`tvdb:…`. 영화에는 쓰지 않음(ID 가 작품마다 달라 속편이 묶이지 않음) | `Show (2019) [tmdbid-99001]` · `{imdb-tt1234567}` |
+| `extraFolder` | 이 이름의 폴더(경로 어느 단계든) 아래는 구성 밖 | `Extras` · `Featurettes` · `Trailers` · `부가영상` · `예고편` |
+| `genericFolder` | 제목으로 쓰지 않을 일반 폴더 | `TV` · `Movies` · `드라마` · `다운로드` |
+| `sample` | 샘플 크기 규칙: 최대 영상의 `maxShare` 이하이고 `maxBytes` 미만 | 8GB 옆 150MB 영상 → 구성 밖 (작은 회차가 큰 파일 옆에 있으면 같이 걸릴 수 있음) |
+| `exclude` | 파일 이름이 맞으면 구성 밖 | `sample` · `trailer` · `예고편` · `VID_2024…` · `IMG_1234` · `녹화_…` |
+| `genericName` | 영화 파일 이름이 일반 이름이면 폴더 이름을 제목으로 | `movie.mkv` · `CD1.mkv` · `본편.mkv` |
+| `notMovie` | 연도 없는 숫자뿐인 이름은 영화가 아님(연도 꼴 `1917`·`2012`는 제외) | `1234567.mp4` |
+| `sequel` | 영화 속편 표시(끝에서 제거) | `Starfall 2` · `Starfall II` · `Starfall Part 2` · `별빛 전쟁 4편` · `별빛전쟁3` · `Starfall 2 - Rising`(부제가 붙은 속편 — 번호 뒤를 뗌) |
+| `aliases` | 표기 변형(정규화 key 비교) → 표시 제목. 시리즈 제목과 영화 제목에 적용 | `"breaking bad": "브레이킹 배드"` · `"aliens": "에이리언 2"` |
+| `confidence` | 판단 근거별 신뢰도. 최종값 = 회차 근거와 제목 근거 중 낮은 쪽 | `pattern 0.9` · `folderTitle 0.8` · `bareNumber 0.5`(→ 확인 필요) · `byOrder 0.4`(→ 확인 필요) · `clip 0.8` · `prefixFolder 0.7` · `prefixSiblings 0.5`(→ 확인 필요) |
+| `text` | 시즌 노드 표시 이름 | `시즌 {n}` · `스페셜` |
+| `limits` | 형제 검사 상한(호출당 CPU)·다회차 범위·연도 허용 범위 | `maxSiblingsScanned 200` |
+
+### 형제(같은 폴더) 맥락
+
+- **영화 모음 폴더**: 회차 패턴이 있는 형제가 없고 제목 key 가 2개 이상 다르면 모음 폴더로 보고 폴더 이름을 제목으로 쓰지 않습니다.
+- **제목 + 번호 이름**(`드라마 01.mp4`, `드라마 16 자체자막.mp4`): 같은 접두의 번호 형제가 3개 이상이고 접두가 폴더 이름과 같으면 회차(`prefixFolder 0.7`). 폴더 이름이 다르면 0 채운(`01`)·10 이상 번호일 때만 확인 필요(`prefixSiblings 0.5`). 연도가 있는 이름(`Title 2 (2002)`)과 형제 2개 이하는 영화로 둡니다.
+- **영화 분할 파일**(`splitPart`): `CD1`·`Disc 2`·`DVD1`·`_1`/`_2` 는 제목·속편 판정 전에 지워 같은 영화(같은 key·같은 정렬)가 됩니다. `Part 2` 는 속편 표시라 지우지 않습니다.
+- **번호만 있는 파일**(`03.mkv`, `01 - 제목.mkv`): 시즌 폴더 안이거나 같은 폴더에 그런 영상이 2개 이상일 때만 회차로 봅니다. 신뢰도 0.5 → 확인 필요.
+- **번호가 전혀 없는 회차**: 시즌 폴더 안에 번호 없는 영상만 2개 이상 있을 때(목록이 잘리지 않았을 때) 자연 정렬 이름 순서로 회차를 배정합니다. 신뢰도 0.4 → 확인 필요. 이름 순서는 방영 순서와 다를 수 있으므로 반드시 확인하세요.
+- 형제 목록을 못 받으면(권한·범위 오류) 형제 없이 계속합니다.
+
+## 수정해서 쓰기
+
+1. 설정 > 플러그인에서 `series-mapper` 카드의 `⋯` > **편집용 복사본 만들기…** 로 원하는 폴더에 소스를 복사합니다(관리 폴더·MAMData 안은 거부됩니다).
+2. 복사본의 `main.js` 맨 위 `RULES` 만 고칩니다. 예: `aliases` 에 `"표기 변형": "표시 제목"` 추가, `noise` 에 릴리스 그룹 이름 추가.
+3. **폴더에서 설치** 로 같은 id(`app.velio.series-mapper`)를 설치하면 출처가 "사용자 설치"로 바뀝니다. 이후 앱 업데이트가 이 플러그인을 자동으로 바꾸지 않습니다(사용자 수정 유지). 기본 제공본으로 되돌리려면 "기본 제공본으로 되돌리기"(다시 설치)를 씁니다.
+4. `plugin.json` 의 id 를 바꿔 설치하면 별도 플러그인으로 동작하고 별도 트리가 생깁니다.
+5. 타입 점검: 복사본 폴더에서 `tsc --ignoreConfig --noEmit --allowJs --checkJs main.js` (같은 폴더의 `plugin-api.d.ts` 를 참조).
+
+규칙을 고친 뒤에는 설정에서 범위 내 전체 실행을 해야 기존 파일에도 반영됩니다. 앞에서 사용자가 직접 옮기거나 합친 결과는 유지됩니다.
+
+## 한계
+
+- 오프라인 휴리스틱입니다. 외부 메타데이터(TMDB 등)·포스터·줄거리·NFO 파일은 읽지 않습니다. 파일 이름과 폴더 이름이 틀리면 결과도 틀립니다.
+- 영화 시리즈는 **같은 제목 + 속편 표시**일 때만 묶입니다(최소 2편). 제목이 다른 속편(`Aliens`)은 `aliases` 로 맞춰야 합니다. 같은 영화의 중복 릴리스·분할 파일(`CD1`·`Disc 2`·`_1`)은 같은 key·같은 정렬 값이라 시리즈(2개 이상)로 보이지 않습니다. 연도 없는 파일과 연도 있는 파일은 정렬 값이 달라 같은 영화여도 따로 셉니다.
+- 스페셜 폴더 안 파일 이름의 제목 끝 `스페셜`(`겨울 항구 스페셜 01화`)은 `specialSuffix` 로 제목에서 뺍니다. 폴더 밖의 스페셜은 여전히 다른 시리즈가 될 수 있습니다.
+- 같은 key 에 제목 표기가 다르면 마지막으로 처리된 표기가 노드 이름이 됩니다(별칭 표로 통일).
+- 정확도는 합성 코퍼스(`test/corpus/`) 기준입니다. 개발용 측정: `node scripts/series-mapper-accuracy.mjs` (V8 기준 빠른 확인 — 권위 있는 실행은 실제 QuickJS 워커를 쓰는 Rust 시험).
+
+---
+
+## English summary
+
+`series-mapper` is a bundled, off-by-default plugin that groups videos into **TV series › season › episode** (`tv` tree) and **movie series** (`movies` tree) using file and folder names only. No network, never opens the file; it uses only `asset.get` (name, size, managed-folder-relative path) and `asset.siblings` (same-folder files), 2 host calls per asset.
+
+- **Customize**: Settings > Plugins > `⋯` > *Create editable copy…*, edit the `RULES` block at the top of `main.js`, then *Install from folder* with the same id. The plugin becomes "user-installed" and stops auto-updating. Change the id in `plugin.json` to run it as a separate plugin with its own trees.
+- **RULES**: `episode` (patterns such as `S01E03`, `1x03`, `E123.240101`, `3화`), `seasonFolder`/`specialFolder`, `noise`/`noisePattern`, `idTag` (`[tmdbid-123]` → key `tmdb:123`, TV only), `extraFolder`, `genericFolder`, `sample` (≤ 5% of the largest sibling and < 200 MB → outside), `exclude`, `genericName`, `notMovie`, `sequel`, `aliases`, `confidence`, `text`, `limits`.
+- **Confidence** below 0.6 lands in "needs review": bare numbers (0.5) and name-ordered episodes (0.4).
+- **Limits**: heuristics only; movie series need ≥ 2 members with the same title plus a sequel marker (use `aliases` for differently titled sequels); accuracy figures come from the synthetic corpus in `test/corpus/`.
+- **1.0.1**: handles compilation tags (`1-2회 합본`), a date before the episode token, `Title 01` files whose prefix equals the folder name (≥3 numbered siblings), YouTube-style broadcast clips (`[clip] … [Program 시즌4_English] _ KBS 220814 방송`), audio channel tokens (`5.1 - 2.0`), and collapses duplicate releases / split files (`CD1`, `_1`) of one film into the same key and sort value.

@@ -3,10 +3,10 @@
 
 use mam_db::Priority;
 use mam_db::plugin_data::{BATCH, delete_plugin_batch};
-use mam_db::plugin_settings::{INSTALLED, get, valid_id};
+use mam_db::plugin_settings::{BUNDLED_REMOVED, INSTALLED, get, valid_id};
 
 use super::fsx::remove_confined;
-use super::store::delete_all_rows;
+use super::store::{delete_all_rows, put_row};
 use crate::api::{ChangeReason, InstallError, PluginId};
 use crate::runtime::PluginRuntime;
 
@@ -43,9 +43,14 @@ impl PluginRuntime {
         }
         // 4. 설정 행 삭제 — 1 트랜잭션
         let key = id.to_owned();
+        // 동봉 목록에 있는 id 면 "제거함" 기록을 같은 트랜잭션에 남긴다 — 다음 시작의 reconcile 이 되살리지 않는다 (B3)
+        let mark_removed = self.is_bundled_id(id);
         let deleted = self.db_write(Priority::High, move |c| {
             let tx = c.transaction()?;
             delete_all_rows(&tx, &key)?;
+            if mark_removed {
+                put_row(&tx, BUNDLED_REMOVED, &key, "true")?;
+            }
             tx.commit()?;
             Ok(())
         });

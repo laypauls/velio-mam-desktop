@@ -128,6 +128,8 @@ pub struct SearchService {
     pub(crate) pool: Arc<DbPool>,
     /// 질의 임베딩·원시 임베딩 저장소 주입 슬롯 (하이브리드·유사 미디어, `search_hybrid`)
     pub(crate) vectors: VectorSlots,
+    /// 플러그인 구성 보기 연결 (`search_struct`) — 연결 전에는 구성 노드 요청이 `not_found`
+    pub(crate) struct_view: crate::search_struct::StructSlot,
     wake: Arc<Wake>,
     stop: Arc<AtomicBool>,
     thread: Mutex<Option<JoinHandle<()>>>,
@@ -167,6 +169,7 @@ impl SearchService {
             query,
             pool,
             vectors: VectorSlots::default(),
+            struct_view: Default::default(),
             wake,
             stop,
             thread: Mutex::new(thread),
@@ -204,6 +207,10 @@ impl SearchService {
 
     /// 검색 한 페이지 (blocking — `spawn_blocking` 에서 호출).
     pub fn search(&self, req: &SearchRequest) -> Result<SearchPage, SearchFailure> {
+        // 플러그인 구성 노드 보기는 Tantivy 를 거치지 않는다 (SQLite 직접 — `search_struct`)
+        if let Some(node) = &req.filters.struct_node {
+            return self.struct_search(node, req);
+        }
         let started = Instant::now();
         let mut coord = self.coord_request(req)?;
         self.attach_collection_order(&mut coord, req.filters.collection_id)?;
@@ -277,6 +284,8 @@ impl SearchService {
                         SortField::CollectionOrder
                     }
                     ApiSortField::CollectionOrder => return Err(invalid("sort")),
+                    // 구성 정렬은 `filters.structNode` 가 있을 때만 유효하고 그 분기(`search_struct`)가 먼저 처리한다 — 여기까지 오면 잘못된 요청
+                    ApiSortField::StructOrder => return Err(invalid("sort")),
                 },
                 descending: req.sort.direction == SortDirection::Desc,
             },
@@ -296,6 +305,9 @@ impl SearchService {
 
     /// 목차·행 모델용 구간 분포 (blocking). 월 경계는 OS 로컬 시간대 — 프론트 월 머리글과 같다.
     pub fn search_index(&self, req: &SearchIndexRequest) -> Result<SearchIndex, SearchFailure> {
+        if let Some(node) = &req.filters.struct_node {
+            return self.struct_index(node, req);
+        }
         let as_search = SearchRequest {
             query: req.query.clone(),
             filters: req.filters.clone(),
