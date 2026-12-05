@@ -544,6 +544,11 @@ export interface SearchFilters {
   userFields?: UserFieldFilter[]
   /** 플러그인 구성 노드 보기 — 있으면 질의 없음·`structOrder` 정렬만 허용, 종류·오프라인·파일 없음 필터만 반영된다. 생략·null = 없음 */
   structNode?: StructNodeRef | null
+  /**
+   * 라이브러리 그룹 보기 — 그 그룹의 연결 관리 폴더 안 자산만(없는 그룹 not_found). `structNode` 와 함께 쓰면 교집합.
+   * 스토어 `filters` 에는 넣지 않는다(최근 검색 기록 미저장) — `effectiveFilters` 가 보기에서 만든다. 생략·null = 없음
+   */
+  groupId?: number | null
 }
 
 /** `search_assets` 인자. query 가 빈 문자열이면 필터·정렬만으로 조회(탐색) */

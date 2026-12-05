@@ -12,6 +12,7 @@ import type {
 } from "@/lib/ipc-contract-plugin"
 import type { MockCtx } from "./mock-ctx"
 import type { MockDb, Rec } from "./mock-data"
+import { groupFolderSet } from "./mock-groups"
 import { TREES, type MockNode, type MockTree } from "./mock-struct-trees"
 
 /** 구성 보기 mock — TV·영화 두 트리(합친 노드·확인 필요·분류되지 않음 포함). 정의 데이터는 `mock-struct-trees.ts`. */
@@ -36,7 +37,8 @@ interface StructState {
   trees: Map<string, TreeState>
   gen: number
   listeners: Set<(c: StructChanged) => void>
-  cache: { key: string; byNode: Map<StructNodeSel, Rec[]>; counts: Map<number, number> } | null
+  /** 키 = 구성·db 버전·수정 세대·숨김 폴더·그룹 범위 — 그룹 트리와 전역 트리가 번갈아 조회돼도 서로 밀어내지 않게 몇 건 보관한다 */
+  cache: Map<string, { byNode: Map<StructNodeSel, Rec[]>; counts: Map<number, number> }>
 }
 
 const states = new WeakMap<MockDb, StructState>()
@@ -44,7 +46,7 @@ const states = new WeakMap<MockDb, StructState>()
 function stateOf(db: MockDb): StructState {
   let s = states.get(db)
   if (!s) {
-    s = { trees: new Map(), gen: 0, listeners: new Set(), cache: null }
+    s = { trees: new Map(), gen: 0, listeners: new Set(), cache: new Map() }
     states.set(db, s)
   }
   return s
@@ -98,10 +100,11 @@ function isClassified(db: MockDb, providerId: string, r: Rec): boolean {
 }
 
 /** 숨김 폴더를 제외한 자산을 노드별로 배치한다 — 자산 id 순. db 버전·수정 세대가 같으면 재사용 */
-function census(db: MockDb, tree: MockTree) {
+function census(db: MockDb, tree: MockTree, scope: Set<number> | null = null) {
   const st = stateOf(db)
-  const key = `${tree.providerId}:${db.version}:${st.gen}:${[...hiddenFolders(db)].join(",")}`
-  if (st.cache?.key === key) return st.cache
+  const key = `${tree.providerId}:${db.version}:${st.gen}:${[...hiddenFolders(db)].join(",")}:${scope === null ? "all" : [...scope].sort((a, b) => a - b).join(",")}`
+  const hit = st.cache.get(key)
+  if (hit) return hit
   const hidden = hiddenFolders(db)
   const byNode = new Map<StructNodeSel, Rec[]>()
   const push = (sel: StructNodeSel, r: Rec) => {
@@ -110,7 +113,7 @@ function census(db: MockDb, tree: MockTree) {
     else byNode.set(sel, [r])
   }
   for (const r of db.recs) {
-    if (r.status !== "active" || hidden.has(r.folderId)) continue
+    if (r.status !== "active" || hidden.has(r.folderId) || (scope !== null && !scope.has(r.folderId))) continue
     const sel = placementOf(db, tree, r)
     if (sel === undefined) continue
     // 다른 구성(excludeClassifiedBy)이 노드로 분류한 자산은 "분류되지 않음"에서 뺀다
@@ -127,16 +130,18 @@ function census(db: MockDb, tree: MockTree) {
     }
     counts.set(node.id, total)
   }
-  st.cache = { key, byNode, counts }
-  return st.cache
+  if (st.cache.size >= 8) st.cache.clear()
+  const entry = { byNode, counts }
+  st.cache.set(key, entry)
+  return entry
 }
 
 /** 사용자가 합쳐서 더는 따로 보이지 않는 노드 */
 const isMergedAway = (ts: TreeState, id: number) => ts.merges.has(id)
 
-function infoOf(db: MockDb, tree: MockTree, node: MockNode): StructNodeInfo {
+function infoOf(db: MockDb, tree: MockTree, node: MockNode, scope: Set<number> | null = null): StructNodeInfo {
   const ts = treeState(db, tree)
-  const c = census(db, tree)
+  const c = census(db, tree, scope)
   return {
     nodeId: node.id,
     title: node.title,
@@ -147,9 +152,9 @@ function infoOf(db: MockDb, tree: MockTree, node: MockNode): StructNodeInfo {
   }
 }
 
-const visibleNodes = (db: MockDb, tree: MockTree) => {
+const visibleNodes = (db: MockDb, tree: MockTree, scope: Set<number> | null = null) => {
   const ts = treeState(db, tree)
-  const c = census(db, tree)
+  const c = census(db, tree, scope)
   return tree.nodes.filter((x) => !isMergedAway(ts, x.id) && (c.counts.get(x.id) ?? 0) > 0)
 }
 
@@ -190,7 +195,7 @@ export function structRecs(db: MockDb, req: Pick<SearchRequest, "query" | "sort"
     throw err("invalid_input", "structNode")
   }
   const tree = findTree(ref.pluginId, ref.providerId)
-  const c = census(db, tree)
+  const c = census(db, tree, f.groupId == null ? null : groupFolderSet(db, f.groupId))
   let recs: Rec[]
   if (typeof ref.node === "number") {
     nodeOrThrow(tree, ref.node)
@@ -210,17 +215,17 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
   const emit = (tree: MockTree) => {
     const st = stateOf(db())
     st.gen++
-    st.cache = null
+    st.cache.clear()
     db().version++
     for (const h of st.listeners) h({ pluginId: MOCK_STRUCT_PLUGIN, providerId: tree.providerId })
   }
 
-  const treeInfo = (tree: MockTree): StructTreeInfo => {
+  const treeInfo = (tree: MockTree, scope: Set<number> | null = null): StructTreeInfo => {
     const d = db()
-    const c = census(d, tree)
+    const c = census(d, tree, scope)
     const classified = tree.nodes.reduce((sum, x) => sum + (c.byNode.get(x.id)?.length ?? 0), 0)
     const hidden = hiddenFolders(d)
-    const unprocessed = d.recs.filter((r) => r.status === "active" && r.type === "video" && !hidden.has(r.folderId) && tree.place(r) === undefined && r.id % 9 === 0).length
+    const unprocessed = d.recs.filter((r) => r.status === "active" && r.type === "video" && !hidden.has(r.folderId) && (scope === null || scope.has(r.folderId)) && tree.place(r) === undefined && r.id % 9 === 0).length
     return {
       pluginId: MOCK_STRUCT_PLUGIN,
       providerId: tree.providerId,
@@ -250,11 +255,12 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
   }
 
   return {
-    structTrees: async () => {
+    structTrees: async (groupId) => {
       await wait()
-      return TREES.map(treeInfo).sort(byTitle)
+      const scope = groupId == null ? null : groupFolderSet(db(), groupId)
+      return TREES.map((t) => treeInfo(t, scope)).sort(byTitle)
     },
-    structChildren: async (pluginId, providerId, nodeId, cursor, limit) => {
+    structChildren: async (pluginId, providerId, nodeId, cursor, limit, groupId) => {
       await wait()
       if (!Number.isInteger(limit) || limit < 1 || limit > 500) throw err("invalid_input", "limit")
       const tree = findTree(pluginId, providerId)
@@ -262,18 +268,19 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
       if (nodeId !== null) nodeOrThrow(tree, nodeId)
       const offset = cursor === null ? 0 : Number(cursor)
       if (!Number.isInteger(offset) || offset < 0) throw err("invalid_input", "cursor")
-      const all = visibleNodes(d, tree)
+      const scope = groupId == null ? null : groupFolderSet(d, groupId)
+      const all = visibleNodes(d, tree, scope)
         .filter((x) => x.parent === nodeId)
         .sort(byTitle)
-      const items = all.slice(offset, offset + limit).map((x) => infoOf(d, tree, x))
+      const items = all.slice(offset, offset + limit).map((x) => infoOf(d, tree, x, scope))
       return { items, nextCursor: offset + limit < all.length ? String(offset + limit) : null }
     },
-    structNodePath: async (pluginId, providerId, nodeId): Promise<StructNodePath> => {
+    structNodePath: async (pluginId, providerId, nodeId, groupId): Promise<StructNodePath> => {
       await wait()
       const tree = findTree(pluginId, providerId)
       const node = nodeOrThrow(tree, nodeId)
       if (isMergedAway(treeState(db(), tree), nodeId)) throw err("not_found", "node merged")
-      const count = census(db(), tree).counts.get(nodeId) ?? 0
+      const count = census(db(), tree, groupId == null ? null : groupFolderSet(db(), groupId)).counts.get(nodeId) ?? 0
       if (count === 0) throw err("not_found", "node not visible") // 백엔드와 같다 — 숨김 폴더뿐인 노드는 보이지 않는다
       return { path: pathOf(tree, node), count }
     },

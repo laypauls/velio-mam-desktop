@@ -305,6 +305,7 @@ fn filters(query_tag: i64) -> SearchFilters {
         rating_max: None,
         user_fields: vec![],
         struct_node: None,
+        group_id: None,
     }
 }
 
@@ -317,6 +318,7 @@ fn default_filters() -> SearchFilters {
         rating_max: None,
         user_fields: vec![],
         struct_node: None,
+        group_id: None,
         folder: None,
         ..filters(0)
     }

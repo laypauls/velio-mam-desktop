@@ -102,9 +102,9 @@ fn t_pimage_19_v36_upgrades_empty_and_v35_data_dbs_keeping_rows_and_rejects_bad_
     // Act
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
-    // Assert: V36 만 적용, 기존 행 불변, STRICT·WITHOUT ROWID, FK 위반 0
-    assert_eq!(report.applied, vec![36]);
-    assert_eq!(latest_version(), 36);
+    // Assert: V36·V37 적용, 기존 행 불변, STRICT·WITHOUT ROWID, FK 위반 0
+    assert_eq!(report.applied, vec![36, 37]);
+    assert_eq!(latest_version(), 37);
     assert_eq!(dump(&db.conn, "plugin_kv"), kv_before);
     assert_eq!(dump(&db.conn, "plugins"), reg_before);
     let (strict, without_rowid): (bool, bool) = db

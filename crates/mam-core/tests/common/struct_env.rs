@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use mam_core::SharedClock;
+use mam_core::library_groups::LibraryGroups;
 use mam_core::plugin_struct::{ExcludeRef, StructParams, StructService};
 use mam_db::plugin_registry::{ensure, ensure_provider};
 use mam_db::plugin_struct::edits::move_assets;
@@ -21,6 +22,8 @@ pub struct SEnv {
     pub dir: TempDir,
     pub pool: Arc<DbPool>,
     pub svc: StructService,
+    /// 라이브러리 그룹 서비스 (같은 풀)
+    pub groups: LibraryGroups,
     pub vol: i64,
     pub pr: i64,
     pub vr: i64,
@@ -45,11 +48,13 @@ impl SEnv {
             (vol, pr, vr)
         };
         let pool = Arc::new(DbPool::open(&db_path, 2).unwrap());
+        let groups = LibraryGroups::new(Arc::clone(&pool), Arc::clone(&clock));
         let svc = StructService::new(Arc::clone(&pool), clock);
         Self {
             dir,
             pool,
             svc,
+            groups,
             vol,
             pr,
             vr,
@@ -91,6 +96,18 @@ impl SEnv {
                 Ok(c.last_insert_rowid())
             })
             .unwrap()
+    }
+
+    /// 그룹 만들기 (연결 폴더 id) -> group_id
+    pub fn grp(&self, name: &str, folders: &[i64]) -> i64 {
+        self.groups.create(name, folders).unwrap().group_id
+    }
+
+    /// 자산 변경 흉내 — 실제 코드는 위치·상태 변경마다 outbox 이벤트를 남긴다 (캐시 지문·폴더 건수 도장이 이 값을 본다)
+    pub fn bump_outbox(&self) {
+        self.exec(
+            "INSERT INTO search_outbox (asset_id, revision, event_type, created_at) VALUES (1, 1, 'upsert', 1)",
+        );
     }
 
     pub fn set_hidden(&self, folder_id: i64, hidden: bool) {

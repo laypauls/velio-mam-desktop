@@ -211,6 +211,7 @@ fn filters() -> SearchFilters {
         rating_max: None,
         user_fields: vec![],
         struct_node: None,
+        group_id: None,
     }
 }
 
@@ -807,6 +808,58 @@ fn t_ipc_moment_01_request_and_response_match_the_typescript_contract_shape() {
         serde_json::from_value::<mam_core::query::SubtitleExportFormat>(json!("vtt")).unwrap(),
         mam_core::query::SubtitleExportFormat::Vtt
     );
+}
+
+#[test]
+fn t_libgrp_62d_scene_search_with_group_id_keeps_only_members_of_the_group_folders() {
+    // Arrange: 폴더 1(videos)=자산 1·5·6(+missing 4), 폴더 2(music)=자산 2, 자산 3 은 폴더 밖(USB). 그룹 1 = videos, 2 = music, 3 = 연결 없음
+    let fx = fixture();
+    let all = wait_files(&fx, &request("예산"), 3);
+    assert_eq!(sorted_assets(&all), [1, 2, 3]);
+    fx.pool
+        .write(Priority::High, |c| {
+            Ok(c.execute_batch(
+                "INSERT INTO library_groups (group_id, name, name_key, sort_order, created_at) VALUES
+                   (1, 'V', 'v', 0, 0), (2, 'M', 'm', 1, 0), (3, 'E', 'e', 2, 0);
+                 INSERT INTO library_group_folders (group_id, folder_id) VALUES (1, 1), (2, 2);",
+            ))
+        })
+        .unwrap()
+        .unwrap();
+    let with_group = |g: i64| {
+        let mut r = request("예산");
+        r.filters.group_id = Some(g);
+        fx.search.search_moments(&r)
+    };
+
+    // Act / Assert: 그룹 소속 파일만 (전역에서는 [1, 2, 3])
+    assert_eq!(sorted_assets(&with_group(1).unwrap()), [1]);
+    assert_eq!(sorted_assets(&with_group(2).unwrap()), [2]);
+    let empty = with_group(3).unwrap();
+    assert_eq!(
+        (empty.total_files, empty.items.len()),
+        (0, 0),
+        "no linked folder -> empty, not an error"
+    );
+    // 범위·제외 폴더와 결합: 그룹 1 에서 음성만 -> 비어 있다
+    let mut r = request("예산");
+    r.filters.group_id = Some(1);
+    r.scope = scope(MomentMedia::Audio);
+    assert_eq!(
+        sorted_assets(&fx.search.search_moments(&r).unwrap()),
+        Vec::<i64>::new()
+    );
+    // 숨김 폴더는 그룹에서도 빠진다 (연결은 유지)
+    fx.pool
+        .write(Priority::High, |c| {
+            Ok(mam_core::scan::set_hidden(c, 1, true))
+        })
+        .unwrap()
+        .unwrap();
+    assert_eq!(with_group(1).unwrap().total_files, 0);
+    // 없는 그룹 / 잘못된 번호
+    assert_eq!(code_of(with_group(999).unwrap_err()), ErrorCode::NotFound);
+    assert_eq!(code_of(with_group(0).unwrap_err()), ErrorCode::InvalidInput);
 }
 
 #[test]

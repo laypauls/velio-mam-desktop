@@ -91,7 +91,7 @@ fn t_pstruct_01_empty_db_has_five_strict_tables_and_v34_data_survives_the_upgrad
     let db = migrated_db();
 
     // Assert
-    assert_eq!(mam_db::latest_version(), 36);
+    assert_eq!(mam_db::latest_version(), 37);
     for t in [
         "plugin_struct_nodes",
         "plugin_struct_members",

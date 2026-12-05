@@ -15,6 +15,7 @@ mod analyzers;
 mod commit_failure;
 mod coordinator;
 mod coordinator_collection_order;
+mod coordinator_group;
 mod coordinator_hidden;
 mod coordinator_sync;
 mod index_ops;

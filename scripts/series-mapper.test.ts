@@ -33,6 +33,15 @@ describe("series-mapper 번들 플러그인", () => {
     for (const s of m.contributes.providers.structure) expect(m.activationEvents).toContain(`onProvider:${s.id}`)
   })
 
+  it("T-sm-06 [Business rule] 구성은 `series` 하나뿐이고 `excludeClassifiedBy` 가 없으며 버전이 2.0.0 이상이다(동봉 자동 업그레이드는 버전이 오를 때만 재설치)", () => {
+    const m = JSON.parse(read(join(PLUGIN, "plugin.json")))
+    const structure: { id: string; excludeClassifiedBy?: unknown }[] = m.contributes.providers.structure
+    expect(structure.map((x) => x.id)).toEqual(["series"])
+    expect(structure[0].excludeClassifiedBy).toBeUndefined()
+    expect(m.activationEvents).toEqual(["onProvider:series"])
+    expect(Number(String(m.version).split(".")[0])).toBeGreaterThanOrEqual(2)
+  })
+
   it("T-sm-03 [Boundary] 동봉 제외 대상(test/)은 있고 설치 대상 3종(plugin.json·main.js·l10n)이 갖춰져 있다", () => {
     for (const f of ["plugin.json", "main.js", "README.md", "l10n/ko.json", "l10n/en.json", "test/corpus"]) {
       expect(existsSync(join(PLUGIN, f)), f).toBe(true)

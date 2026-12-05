@@ -20,15 +20,24 @@ import * as ipc from "@/lib/ipc-plugin"
 
 const P = MOCK_STRUCT_PLUGIN
 const nav = () => screen.getByRole("navigation", { name: "라이브러리 탐색" })
-const tv = () => within(nav()).getByRole("region", { name: "TV 시리즈" })
+const groupsRegion = () => within(nav()).getByRole("region", { name: "그룹" })
+// 구성 트리는 그룹 안에서만 보인다 — 폴더 전체를 연결한 그룹 "모음"을 펼친 상태로 시작한다 (구성이 2개라 구성 이름 소제목 region 이 생긴다)
+const tv = () => within(groupsRegion()).getByRole("region", { name: "TV 시리즈" })
+const GID = 1
+async function openGroup(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await within(groupsRegion()).findByRole("button", { name: "모음 펼치기" }))
+  await within(groupsRegion()).findByRole("region", { name: "영화 시리즈" })
+}
 
-async function setup(opts: { hidden?: boolean } = {}) {
+async function setup() {
   stubLayout()
   const api = createMockApi({ count: 1500, seed: 3 })
+  await api.libraryGroupCreate("모음", [1, 2, 3])
   renderApp(api)
   await within(await screen.findByRole("navigation", { name: "라이브러리 탐색" })).findByRole("region", { name: "라이브러리" })
-  void opts
-  return { api, user: userEvent.setup() }
+  const user = userEvent.setup()
+  await openGroup(user)
+  return { api, user }
 }
 
 beforeEach(() => {
@@ -40,29 +49,27 @@ afterEach(() => {
 })
 
 describe("library sidebar structure trees", () => {
-  it("T-ui-struct-01 [Happy] two trees appear under the fixed items behind a separator, with counts, in title order", async () => {
+  it("T-ui-struct-01 [Happy] two trees appear inside the group (sub-headings in title order, no global tree), with counts", async () => {
     // Arrange + Act
     await setup()
     // Assert
-    const trees = await within(nav()).findAllByRole("region", { name: /시리즈$/ })
+    const trees = await within(groupsRegion()).findAllByRole("region", { name: /시리즈$/ })
     expect(trees.map((r) => r.getAttribute("aria-label"))).toEqual(["TV 시리즈", "영화 시리즈"])
-    expect(within(nav()).getByRole("separator")).toBeInTheDocument()
+    expect(within(nav()).getAllByRole("region", { name: /시리즈/ })).toHaveLength(2)
     expect(await within(tv()).findByRole("button", { name: /^브레이킹 배드\d/ })).toBeInTheDocument()
     // 고정 5항목은 그대로
     expect(within(nav()).getByRole("button", { name: /^전체 미디어/ })).toBeInTheDocument()
-    // 트리 머리 툴팁 = 플러그인 이름
-    expect(within(tv()).getByRole("button", { name: "TV 시리즈", expanded: true })).toHaveAttribute("title", "시리즈 맵핑")
   })
 
-  it("T-ui-struct-02 [Boundary] collapsing a tree hides its nodes and virtual rows; expanding restores them", async () => {
+  it("T-ui-struct-02 [Boundary] collapsing the group hides its nodes and virtual rows; expanding restores them", async () => {
     const { user } = await setup()
     await within(tv()).findByRole("button", { name: /^브레이킹 배드\d/ })
     // Act
-    await user.click(within(tv()).getByRole("button", { name: "TV 시리즈", expanded: true }))
+    await user.click(within(groupsRegion()).getByRole("button", { name: "모음 접기", expanded: true }))
     // Assert
-    expect(within(tv()).queryByRole("button", { name: /^브레이킹 배드\d/ })).not.toBeInTheDocument()
-    expect(within(tv()).queryByRole("button", { name: /^분류되지 않음/ })).not.toBeInTheDocument()
-    await user.click(within(tv()).getByRole("button", { name: "TV 시리즈", expanded: false }))
+    expect(within(groupsRegion()).queryByRole("button", { name: /^브레이킹 배드\d/ })).not.toBeInTheDocument()
+    expect(within(groupsRegion()).queryByRole("button", { name: /^분류되지 않음/ })).not.toBeInTheDocument()
+    await user.click(within(groupsRegion()).getByRole("button", { name: "모음 펼치기", expanded: false }))
     expect(await within(tv()).findByRole("button", { name: /^브레이킹 배드\d/ })).toBeInTheDocument()
   })
 
@@ -80,15 +87,17 @@ describe("library sidebar structure trees", () => {
     expect(within(tv()).queryByRole("button", { name: "나의 아저씨 펼치기" })).not.toBeInTheDocument()
   })
 
-  it("T-ui-struct-04 [Boundary] no active structure hides the separator and the whole tree area (existing library panel unchanged)", async () => {
+  it("T-ui-struct-04 [Boundary] no active structure: the group shows a hint instead of trees (existing library panel unchanged)", async () => {
     // Arrange
     stubLayout()
     const api = createMockApi({ count: 50 })
+    await api.libraryGroupCreate("모음", [1])
     vi.spyOn(api, "structTrees").mockResolvedValue([])
     renderApp(api)
     await within(await screen.findByRole("navigation", { name: "라이브러리 탐색" })).findByRole("region", { name: "라이브러리" })
+    await userEvent.setup().click(await within(groupsRegion()).findByRole("button", { name: "모음 펼치기" }))
     // Assert
-    await waitFor(() => expect(api.structTrees).toHaveBeenCalled())
+    expect(await within(groupsRegion()).findByText(/구성 플러그인을 켜면/)).toBeInTheDocument()
     expect(within(nav()).queryByRole("separator")).not.toBeInTheDocument()
     expect(within(nav()).queryByRole("region", { name: "TV 시리즈" })).not.toBeInTheDocument()
     expect(within(nav()).getByRole("button", { name: /^전체 미디어/ })).toBeInTheDocument()
@@ -99,17 +108,17 @@ describe("library sidebar structure trees", () => {
     // Act: 가상 노드
     await user.click(await within(tv()).findByRole("button", { name: /^확인 필요\d/ }))
     // Assert
-    expect(useSearchStore.getState().view).toEqual({ kind: "structNode", pluginId: P, providerId: "tv", node: "review" })
+    expect(useSearchStore.getState().view).toEqual({ kind: "structNode", pluginId: P, providerId: "tv", node: "review", groupId: GID })
     expect(useSearchStore.getState().sort).toEqual({ field: "structOrder", direction: "asc" })
-    const crumb = await screen.findByRole("navigation", { name: "구성 경로" })
+    const crumb = await screen.findByRole("navigation", { name: "그룹 경로" })
     expect(within(crumb).getByText("확인 필요")).toHaveAttribute("aria-current", "page")
     // Act: 숫자 노드(시즌) — 경로
     await user.click(within(tv()).getByRole("button", { name: "브레이킹 배드 펼치기" }))
     await user.click(await within(tv()).findByRole("button", { name: /^시즌 1\d/ }))
     // Assert
-    expect(useSearchStore.getState().view).toMatchObject({ kind: "structNode", node: 2 })
-    await waitFor(() => expect(within(screen.getByRole("navigation", { name: "구성 경로" })).getByText("시즌 1")).toHaveAttribute("aria-current", "page"))
-    expect(within(screen.getByRole("navigation", { name: "구성 경로" })).getByRole("button", { name: "브레이킹 배드" })).toBeInTheDocument()
+    expect(useSearchStore.getState().view).toMatchObject({ kind: "structNode", node: 2, groupId: GID })
+    await waitFor(() => expect(within(screen.getByRole("navigation", { name: "그룹 경로" })).getByText("시즌 1")).toHaveAttribute("aria-current", "page"))
+    expect(within(screen.getByRole("navigation", { name: "그룹 경로" })).getByRole("button", { name: "브레이킹 배드" })).toBeInTheDocument()
     expect(within(tv()).getByRole("button", { name: /^시즌 1\d/ })).toHaveAttribute("aria-current", "true")
   })
 
@@ -174,13 +183,15 @@ describe("library sidebar structure trees", () => {
     // Arrange
     stubLayout()
     const api = createMockApi({ count: 400, seed: 3 })
+    await api.libraryGroupCreate("모음", [1, 2, 3])
     const real = api.structChildren.bind(api)
-    vi.spyOn(api, "structChildren").mockImplementation((p, v, n, c, l) => (v === "tv" ? Promise.reject({ code: "plugin_disabled", message: "off" }) : real(p, v, n, c, l)))
+    vi.spyOn(api, "structChildren").mockImplementation((p, v, n, c, l, g) => (v === "tv" ? Promise.reject({ code: "plugin_disabled", message: "off" }) : real(p, v, n, c, l, g)))
     renderApp(api)
     await within(await screen.findByRole("navigation", { name: "라이브러리 탐색" })).findByRole("region", { name: "라이브러리" })
+    await openGroup(userEvent.setup())
     // Assert
     expect(await within(tv()).findByRole("alert")).toHaveTextContent("구성을 불러오지 못했습니다.")
-    expect(await within(nav()).findByRole("region", { name: "영화 시리즈" })).toBeInTheDocument()
+    expect(within(groupsRegion()).getByRole("region", { name: "영화 시리즈" })).toBeInTheDocument()
     void useViewStore
   })
 })
@@ -190,11 +201,12 @@ describe("unclassified excluded note", () => {
   async function setupPatched(patch: (t: StructTreeInfo) => StructTreeInfo) {
     stubLayout()
     const api = createMockApi({ count: 1500, seed: 3 })
+    await api.libraryGroupCreate("모음", [1, 2, 3])
     const real = api.structTrees.bind(api)
-    vi.spyOn(api, "structTrees").mockImplementation(async () => (await real()).map(patch))
+    vi.spyOn(api, "structTrees").mockImplementation(async (g) => (await real(g)).map(patch))
     renderApp(api)
     await within(await screen.findByRole("navigation", { name: "라이브러리 탐색" })).findByRole("region", { name: "라이브러리" })
-    await within(nav()).findByRole("region", { name: "영화 시리즈" })
+    await openGroup(userEvent.setup())
     return { api, user: userEvent.setup() }
   }
 

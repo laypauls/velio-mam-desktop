@@ -126,6 +126,15 @@ impl QueryService {
         self.read(crate::scan::hidden_folder_ids)
     }
 
+    /// 그룹에 연결된 관리 폴더 id (숨김·제거 중 제외, 오름차순) — Tantivy `folder_any` 필터용.
+    /// 없는 그룹은 `NotFound`, 연결 0개·모두 숨김은 빈 목록(= 결과 없음, 오류 아님).
+    pub fn group_folder_ids(&self, group_id: i64) -> Result<Vec<u64>, IngestError> {
+        let ranges = self
+            .read(|c| crate::library_groups::ranges::ranges(c, group_id))?
+            .ok_or(IngestError::NotFound)?;
+        Ok(ranges.iter().map(|r| r.folder_id as u64).collect())
+    }
+
     /// 폴더 범위 -> (관리 폴더 id, 폴더 루트 기준 `path_key`). 없는 폴더는 `NotFound`.
     pub fn resolve_folder(&self, scope: &FolderScope) -> Result<(u64, String), IngestError> {
         let exists = self.read(|c| {

@@ -12,6 +12,7 @@ mod faces;
 mod faces_commands;
 mod folder_detection_commands;
 mod ingest_commands;
+mod library_group_commands;
 #[cfg(test)]
 mod load_soak;
 mod locale;
@@ -473,9 +474,15 @@ pub fn run() {
         Arc::clone(&storage.pool),
         Arc::new(SystemClock),
     ));
+    // 8b-3. 라이브러리 그룹: 서비스 1개를 그룹 command 와 구성 command(`struct_api` 의 그룹 존재 확인)가 공유한다 (폴더별 건수 캐시 공유)
+    let library_groups = Arc::new(mam_core::library_groups::LibraryGroups::new(
+        Arc::clone(&storage.pool),
+        Arc::new(SystemClock),
+    ));
     let struct_api = Arc::new(struct_api::StructApi::new(
         Arc::clone(&plugin_runtime),
         Arc::clone(&struct_service),
+        Arc::clone(&library_groups),
         Arc::clone(&ai_sink) as _,
     ));
     let struct_runtime = Arc::clone(&plugin_runtime);
@@ -583,6 +590,7 @@ pub fn run() {
         .manage(plugin_jobs)
         .manage(struct_service)
         .manage(struct_api)
+        .manage(library_groups)
         .setup(move |app| {
             // 동봉 언어팩 첫 실행 복사 — 없는 파일만, 실패해도 시작을 막지 않는다 (검증 모드는 setup 에 오지 않는다)
             match app.path().resource_dir() {
@@ -819,6 +827,11 @@ pub fn run() {
             struct_commands::struct_merge_node,
             struct_commands::struct_unmerge_node,
             struct_commands::struct_node_merges,
+            library_group_commands::library_groups_list,
+            library_group_commands::library_group_create,
+            library_group_commands::library_group_update,
+            library_group_commands::library_group_delete,
+            library_group_commands::library_group_reorder,
             plugin_settings_commands::plugin_settings_status,
             plugin_settings_commands::plugin_open_settings,
             plugin_job_commands::plugin_run_all,

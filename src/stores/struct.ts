@@ -17,12 +17,12 @@ export interface StructNodeTarget {
 }
 
 interface StructUiState {
-  /** 접어 둔 트리 (`pluginId/providerId`) — 접기 상태만 메모리에 기억한다(V11(a)) */
-  collapsed: Record<string, true>
+  /** 펼친 라이브러리 그룹 (`groupId`) — 메모리에만 기억한다. 펼친 그룹만 구성 트리를 조회한다 */
+  expandedGroups: Record<number, true>
   move: StructMoveTarget | null
   merge: StructNodeTarget | null
   merges: StructNodeTarget | null
-  toggleTree: (key: string) => void
+  toggleGroup: (groupId: number) => void
   openMove: (t: StructMoveTarget) => void
   openMerge: (t: StructNodeTarget) => void
   openMerges: (t: StructNodeTarget) => void
@@ -31,18 +31,18 @@ interface StructUiState {
   closeMerges: () => void
 }
 
-/** 구성 보기 UI 상태 — 트리 접기와 이동·합치기 Dialog 의 열림 상태(여러 화면이 연다). */
+/** 구성 보기 UI 상태 — 그룹 펼침과 이동·합치기 Dialog 의 열림 상태(여러 화면이 연다). */
 export const useStructUiStore = create<StructUiState>()((set) => ({
-  collapsed: {},
+  expandedGroups: {},
   move: null,
   merge: null,
   merges: null,
-  toggleTree: (key) =>
+  toggleGroup: (groupId) =>
     set((s) => {
-      const next = { ...s.collapsed }
-      if (next[key]) delete next[key]
-      else next[key] = true
-      return { collapsed: next }
+      const next = { ...s.expandedGroups }
+      if (next[groupId]) delete next[groupId]
+      else next[groupId] = true
+      return { expandedGroups: next }
     }),
   openMove: (move) => set({ move }),
   openMerge: (merge) => set({ merge }),
@@ -52,4 +52,3 @@ export const useStructUiStore = create<StructUiState>()((set) => ({
   closeMerges: () => set({ merges: null }),
 }))
 
-export const structTreeKey = (pluginId: string, providerId: string) => `${pluginId}/${providerId}`

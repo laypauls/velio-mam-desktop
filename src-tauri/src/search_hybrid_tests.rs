@@ -298,6 +298,7 @@ fn keyword(query: &str) -> SearchRequest {
             rating_max: None,
             user_fields: vec![],
             struct_node: None,
+            group_id: None,
         },
         sort: SortSpec {
             field: SortField::Name,
@@ -1173,6 +1174,79 @@ fn t_search_rating_h01_hybrid_applies_the_rating_range_before_ranking() {
     rated.sort_unstable();
     assert_eq!(rated, [451, 452]);
     assert!(!unrated.contains(&451) && !unrated.contains(&452) && !unrated.is_empty());
+}
+
+#[test]
+fn t_libgrp_62c_hybrid_candidates_are_limited_to_the_group_and_the_allowed_set_cache_is_per_group()
+{
+    // Arrange: 폴더 `hid`(folder_id 1) 안은 1·3(이미지)·5(영상), 밖은 2·4·6. 그룹 G = 폴더 1
+    let mut specs = semantic_specs();
+    for s in specs.iter_mut().filter(|s| [1, 3, 5].contains(&s.id)) {
+        s.rel = format!("hid/{}", s.rel);
+    }
+    let fx = Fx::new(&specs);
+    fx.inject(embedder(Ok(dir(0.0, 0))));
+    let db = fx._dir.path().join("mam.sqlite");
+    let conn = open(&db).unwrap();
+    conn.execute_batch(
+        "INSERT INTO library_groups (group_id, name, name_key, sort_order, created_at) VALUES (1, 'G', 'g', 0, 0);
+         INSERT INTO library_group_folders (group_id, folder_id) VALUES (1, 1);",
+    )
+    .unwrap();
+    drop(conn);
+    let with_group = |g: Option<i64>| {
+        let mut r = keyword("beach");
+        r.mode = Some(SearchMode::Hybrid);
+        r.sort = SortSpec {
+            field: SortField::Relevance,
+            direction: SortDirection::Desc,
+        };
+        r.filters.group_id = g;
+        fx.search.search(&r).unwrap()
+    };
+
+    // Act: 전체 -> 그룹 -> 전체 -> 없는 그룹 (같은 허용 집합 캐시를 거친다)
+    let all = with_group(None);
+    let grouped = with_group(Some(1));
+    let all_again = with_group(None);
+    let missing = {
+        let mut r = keyword("beach");
+        r.mode = Some(SearchMode::Hybrid);
+        r.filters.group_id = Some(4242);
+        code_of(fx.search.search(&r).unwrap_err())
+    };
+
+    // Assert: 하이브리드(비 degraded) 결과가 그룹 소속에만 한정되고, 그룹 없는 결과는 그룹 밖 자산을 포함한다
+    let ids = |p: &mam_core::query::SearchPage| -> Vec<i64> {
+        let mut v: Vec<i64> = p.items.iter().map(|i| i.asset_id).collect();
+        v.sort_unstable();
+        v
+    };
+    assert_eq!(
+        grouped.degraded, None,
+        "real hybrid, not the keyword fallback"
+    );
+    assert!(grouped.total_is_estimate);
+    let in_group = ids(&grouped);
+    assert!(
+        !in_group.is_empty() && in_group.iter().all(|id| [1, 3, 5].contains(id)),
+        "{in_group:?}"
+    );
+    assert!(
+        in_group.contains(&1) && in_group.contains(&3),
+        "{in_group:?}"
+    );
+    assert!(
+        ids(&all).contains(&2),
+        "without a group the outside asset ranks: {:?}",
+        ids(&all)
+    );
+    assert_eq!(
+        ids(&all),
+        ids(&all_again),
+        "group request did not poison the cache"
+    );
+    assert_eq!(missing, ErrorCode::NotFound);
 }
 
 #[path = "search_hide_hyb_tests.rs"]

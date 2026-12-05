@@ -10,12 +10,13 @@
 //!   `failed` 는 새 코드가 성공할 수 있으므로 시도 횟수·오류를 지우고 함께 되돌린다. 비활성 자산·적용 범위 밖 자산은 제외한다.
 //! - 되돌린 행은 `target_revision == done_revision` 인 `pending` 이다(재처리 표시) — 실행기는 `status` 만 보고 처리한다.
 
-use rusqlite::{Transaction, params};
+use rusqlite::{Connection, Transaction, params};
 use serde_json::{Value, json};
 
 use crate::plugin_registry;
 use crate::plugin_scope::asset_in_scope;
 use crate::plugin_settings::{self as ps, PutError, REPROCESS};
+use crate::plugin_tasks::run_all_batch_with;
 
 /// 한 배치에서 훑는 행 수 (피드가 `JobsTuning` 으로 조절한다)
 pub const REPROCESS_BATCH: i64 = 5_000;
@@ -40,6 +41,9 @@ pub const MARK_SQL: &str = concat!(
 
 const PROVIDER_NAME_SQL: &str = "SELECT name FROM plugin_providers WHERE provider_ref = ?1";
 
+/// 새로 선언된 provider — 이름과 대상 미디어 종류(`media_assets.media_type` 값, 비면 전체)
+pub type Enroll = (String, Vec<String>);
+
 /// 표지 내용
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Marker {
@@ -47,31 +51,91 @@ struct Marker {
     /// 마지막으로 훑은 행의 provider 이름 (`None` = 처음부터)
     provider: Option<String>,
     asset: i64,
+    /// 작업이 한 번도 없던 새 선언 provider — 재설정(되돌리기)보다 먼저 범위 내 대상 자산 전체에 작업을 만든다 (`enroll_after` 까지 진행)
+    enroll: Vec<Enroll>,
+    enroll_after: i64,
 }
 
 impl Marker {
     fn raw(&self) -> String {
-        json!({ "since": self.since, "p": self.provider, "a": self.asset }).to_string()
+        let mut v = json!({ "since": self.since, "p": self.provider, "a": self.asset });
+        if !self.enroll.is_empty() {
+            v["n"] = self.enroll.iter().map(|(p, t)| json!({ "p": p, "t": t })).collect();
+            v["ea"] = json!(self.enroll_after);
+        }
+        v.to_string()
     }
 
     fn parse(raw: &str) -> Option<Self> {
         let v: Value = serde_json::from_str(raw).ok()?;
+        let enroll = v
+            .get("n")
+            .and_then(Value::as_array)
+            .map(|list| {
+                list.iter()
+                    .filter_map(|e| {
+                        let name = e.get("p")?.as_str()?.to_owned();
+                        let kinds = e
+                            .get("t")
+                            .and_then(Value::as_array)
+                            .map(|k| k.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
+                            .unwrap_or_default();
+                        Some((name, kinds))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
         Some(Self {
             since: v.get("since")?.as_i64()?,
             provider: v.get("p").and_then(Value::as_str).map(str::to_owned),
             asset: v.get("a").and_then(Value::as_i64).unwrap_or(0).max(0),
+            enroll,
+            enroll_after: v.get("ea").and_then(Value::as_i64).unwrap_or(0).max(0),
         })
     }
 }
 
 /// 새 재처리 표지 원문 — 처음부터, 이 시각 이전에 갱신된 행이 대상
 pub fn start_raw(since: i64) -> String {
+    start_raw_with(since, &[])
+}
+
+/// [`start_raw`] + 새로 선언된 provider(`enroll`) 등록 — 이 provider 들은 작업 행이 없어 되돌릴 것이 없으므로,
+/// 재처리 배치가 범위 내 활성 대상 자산 전체에 작업을 먼저 만든다 (전체 실행과 같은 `run_all_batch_with`)
+pub fn start_raw_with(since: i64, enroll: &[Enroll]) -> String {
     Marker {
         since,
         provider: None,
         asset: 0,
+        enroll: enroll.to_vec(),
+        enroll_after: 0,
     }
     .raw()
+}
+
+/// `provider` 중 이 플러그인의 작업 행이 하나도 없는(레지스트리에 없거나 작업이 없는) 것의 이름 — 새 선언 provider 판정
+pub fn providers_without_tasks(
+    conn: &Connection,
+    plugin: &str,
+    providers: &[Enroll],
+) -> rusqlite::Result<Vec<Enroll>> {
+    let plugin_ref = plugin_registry::lookup(conn, plugin)?;
+    let mut out = Vec::new();
+    for (name, kinds) in providers {
+        let has = match plugin_ref {
+            Some(pr) => match plugin_registry::lookup_provider(conn, pr, name)? {
+                Some(vr) => conn
+                    .prepare_cached("SELECT 1 FROM plugin_tasks WHERE plugin_ref = ?1 AND provider_ref = ?2 LIMIT 1")?
+                    .exists(params![pr, vr])?,
+                None => false,
+            },
+            None => false,
+        };
+        if !has {
+            out.push((name.clone(), kinds.clone()));
+        }
+    }
+    Ok(out)
 }
 
 /// 배치 하나의 결과
@@ -99,6 +163,41 @@ pub fn pending_plugins(conn: &rusqlite::Connection) -> rusqlite::Result<Vec<Stri
     Ok(ps::load_prefixed(conn, REPROCESS)?.into_keys().collect())
 }
 
+/// 새 선언 provider 의 등록 한 배치 — 범위 내 활성 대상 자산에 `pending` 작업을 만들고(이미 끝난 행은 건드리지 않는다) 위치를 표지에 쓴다.
+/// 끝나면 `enroll` 을 비운 표지로 이어 가 (되돌리기 단계) 같은 표지가 두 단계를 모두 끝낸다.
+fn enroll_batch(
+    tx: &Transaction<'_>,
+    plugin: &str,
+    m: &Marker,
+    limit: i64,
+    now: i64,
+) -> rusqlite::Result<Step> {
+    let kinds: Vec<Vec<&str>> = m.enroll.iter().map(|(_, k)| k.iter().map(String::as_str).collect()).collect();
+    let providers: Vec<(&str, &[&str])> = m
+        .enroll
+        .iter()
+        .zip(&kinds)
+        .map(|((n, _), k)| (n.as_str(), k.as_slice()))
+        .collect();
+    let page = run_all_batch_with(tx, plugin, &providers, m.enroll_after, limit, now, false)?;
+    let finished = !page.last.is_some_and(|_| i64::try_from(page.scanned).is_ok_and(|n| n >= limit));
+    let next = Marker {
+        enroll: if finished { Vec::new() } else { m.enroll.clone() },
+        enroll_after: if finished { 0 } else { page.last.unwrap_or(m.enroll_after) },
+        ..m.clone()
+    };
+    ps::put(tx, REPROCESS, plugin, &next.raw()).map_err(put_err)?;
+    let mut assets = page.pending;
+    assets.sort_unstable();
+    assets.dedup();
+    Ok(Step {
+        marked: assets.len(),
+        scanned: page.scanned,
+        assets,
+        done: false,
+    })
+}
+
 /// 표지가 있으면 한 배치를 진행한다 (호출자의 쓰기 트랜잭션 안에서 — 커밋·롤백은 호출자 몫). 표지가 없거나 손상됐거나
 /// 플러그인 레지스트리 행이 없으면(처리할 작업 없음) 표지를 지우고 `None`.
 pub fn step(
@@ -111,6 +210,10 @@ pub fn step(
         return Ok(None);
     };
     let marker = Marker::parse(&raw);
+    // 새 선언 provider 먼저 — 작업 행이 없어 레지스트리에도 없을 수 있다(전체 실행 SQL 이 `ensure`)
+    if let Some(m) = marker.as_ref().filter(|m| !m.enroll.is_empty()) {
+        return enroll_batch(tx, plugin, m, limit, now).map(Some);
+    }
     let plugin_ref = plugin_registry::lookup(tx, plugin)?;
     let (Some(marker), Some(plugin_ref)) = (marker, plugin_ref) else {
         ps::delete(tx, REPROCESS, plugin).map_err(put_err)?;
@@ -173,6 +276,8 @@ pub fn step(
             since: marker.since,
             provider: name,
             asset: last_asset,
+            enroll: Vec::new(),
+            enroll_after: 0,
         };
         ps::put(tx, REPROCESS, plugin, &next.raw()).map_err(put_err)?;
     }
@@ -196,6 +301,8 @@ mod tests {
             since: 42,
             provider: Some("tv".to_owned()),
             asset: 7,
+            enroll: vec![("series".to_owned(), vec!["video".to_owned()])],
+            enroll_after: 3,
         };
         assert_eq!(Marker::parse(&m.raw()), Some(m));
         assert_eq!(
@@ -203,7 +310,9 @@ mod tests {
             Some(Marker {
                 since: 5,
                 provider: None,
-                asset: 0
+                asset: 0,
+                enroll: vec![],
+                enroll_after: 0
             })
         );
         assert_eq!(Marker::parse("not json"), None);

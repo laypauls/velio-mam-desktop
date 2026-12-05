@@ -29,17 +29,18 @@ where
         .map_err(struct_error)
 }
 
-/// 활성·Ok 플러그인의 구성 트리 머리와 건수 (구성이 없으면 `[]`)
+/// 활성·Ok 플러그인의 구성 트리 머리와 건수 (구성이 없으면 `[]`). `group_id` 가 있으면 그 라이브러리 그룹 범위의 건수
 #[tauri::command]
 pub async fn struct_trees(
     api: Api<'_>,
     storage: State<'_, Arc<Storage>>,
+    group_id: Option<i64>,
 ) -> Result<Vec<StructTreeInfo>, CommandError> {
     let locale = language(&storage);
-    run(&api, move |a| a.trees(&locale)).await
+    run(&api, move |a| a.trees_in(&locale, group_id)).await
 }
 
-/// 자식 노드(표시 노드만) — `node_id = null` 은 1단. `limit` 1..=500
+/// 자식 노드(표시 노드만) — `node_id = null` 은 1단. `limit` 1..=500. `group_id` 가 있으면 그룹 건수 > 0 인 노드만
 #[tauri::command]
 pub async fn struct_children(
     api: Api<'_>,
@@ -48,22 +49,32 @@ pub async fn struct_children(
     node_id: Option<i64>,
     cursor: Option<String>,
     limit: i64,
+    group_id: Option<i64>,
 ) -> Result<ChildrenPage, CommandError> {
     run(&api, move |a| {
-        a.children(&plugin_id, &provider_id, node_id, cursor.as_deref(), limit)
+        a.children_in(
+            &plugin_id,
+            &provider_id,
+            node_id,
+            cursor.as_deref(),
+            limit,
+            group_id,
+        )
     })
     .await
 }
 
+/// 표시 노드의 경로·건수. `group_id` 가 있으면 그룹에서 안 보이는 노드는 `not_found`, 건수는 그룹 건수
 #[tauri::command]
 pub async fn struct_node_path(
     api: Api<'_>,
     plugin_id: String,
     provider_id: String,
     node_id: i64,
+    group_id: Option<i64>,
 ) -> Result<NodePath, CommandError> {
     run(&api, move |a| {
-        a.node_path(&plugin_id, &provider_id, node_id)
+        a.node_path_in(&plugin_id, &provider_id, node_id, group_id)
     })
     .await
 }

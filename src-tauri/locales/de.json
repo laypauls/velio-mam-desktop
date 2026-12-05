@@ -858,6 +858,47 @@
     "sceneExtract": "Szenenwechsel erkennen",
     "resumeClear": "Fortsetzen zurücksetzen"
   },
+  "libraryGroups": {
+    "title": "Gruppen",
+    "create": "Gruppe erstellen",
+    "menu": "Menü für {{name}}",
+    "expand": "{{name}} aufklappen",
+    "collapse": "{{name}} zuklappen",
+    "rename": "Umbenennen",
+    "editFolders": "Verknüpfte Ordner bearbeiten",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "delete": "Löschen",
+    "noFolders": "Es sind keine verwalteten Ordner verknüpft.",
+    "allHidden": "Alle verknüpften Ordner sind ausgeblendet.",
+    "noStructHint": "Aktivieren Sie ein Struktur-Plugin (z. B. Serien), um diese Ansicht zu gruppieren.",
+    "outOfScope": "{{count}} Ordner außerhalb des Bereichs von {{plugin}} werden nicht klassifiziert.",
+    "loadError": "Die Gruppen konnten nicht geladen werden.",
+    "breadcrumb": "Gruppenpfad",
+    "dialog": {
+      "createTitle": "Gruppe erstellen",
+      "editTitle": "Gruppe bearbeiten",
+      "description": "Vergeben Sie einen Namen und wählen Sie verwaltete Ordner aus. Ordner und Dateien bleiben unverändert.",
+      "nameLabel": "Name",
+      "namePlaceholder": "z. B. TV",
+      "foldersLabel": "Verwaltete Ordner",
+      "hiddenBadge": "Ausgeblendet",
+      "noManagedFolders": "Noch keine verwalteten Ordner.",
+      "submitCreate": "Erstellen",
+      "submitSave": "Speichern",
+      "error": {
+        "nameRequired": "Geben Sie einen Namen ein.",
+        "nameTooLong": "Verwenden Sie höchstens 64 Zeichen.",
+        "nameTaken": "Eine Gruppe mit diesem Namen existiert bereits.",
+        "folderGone": "Einige ausgewählte Ordner existieren nicht mehr. Aktualisieren Sie die Liste und versuchen Sie es erneut."
+      }
+    },
+    "deleteDialog": {
+      "title": "Gruppe löschen",
+      "description": "Nur die Gruppe „{{name}}“ wird gelöscht; Ordner und Dateien bleiben erhalten.",
+      "confirm": "Löschen"
+    }
+  },
   "struct": {
     "review": "Zu prüfen",
     "unclassified": "Nicht eingeordnet",

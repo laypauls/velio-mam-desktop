@@ -64,6 +64,7 @@ fn rows_from_sql(
     online: Option<&str>,
     fetch: i64,
     at: i64,
+    group: Option<&str>,
 ) -> Result<Vec<Row>, IngestError> {
     let review = req.sel == NodeSel::Review;
     let include_missing = i64::from(req.include_missing);
@@ -84,19 +85,23 @@ fn rows_from_sql(
     let sql = match (cursor.is_some(), req.backward) {
         (false, _) => {
             binds.extend::<[&dyn ToSql; 3]>([&zero, &fetch, &at]);
-            virtual_page_after_sql(review, slots)
+            virtual_page_after_sql(review, slots, group.is_some())
         }
         (true, false) => {
             binds.extend::<[&dyn ToSql; 3]>([&after_id, &fetch, &zero]);
-            virtual_page_after_sql(review, slots)
+            virtual_page_after_sql(review, slots, group.is_some())
         }
         (true, true) => {
             binds.extend::<[&dyn ToSql; 2]>([&after_id, &fetch]);
-            virtual_page_before_sql(review, slots)
+            virtual_page_before_sql(review, slots, group.is_some())
         }
     };
     if !review {
         binds.extend(exclude::binds(&census.exclude));
+    }
+    // 그룹 JSON 은 마지막 번호 인자 (꼬리 인자·제외 슬롯 뒤)
+    if let Some(g) = &group {
+        binds.push(g);
     }
     let mut stmt = conn.prepare_cached(&sql)?;
     let mapped = stmt.query_map(binds.as_slice(), |r| {
@@ -118,6 +123,7 @@ pub(super) fn page(
     kinds: &str,
     online: Option<&str>,
     total: i64,
+    group: Option<&str>,
 ) -> Result<StructPage, IngestError> {
     let fetch = req.limit + 1;
     let at = req.at.unwrap_or(0);
@@ -139,6 +145,7 @@ pub(super) fn page(
             online,
             i64::try_from(fetch).unwrap_or(i64::MAX),
             at,
+            group,
         )?,
     };
     Ok(finish(rows, req, cursor, at, total, census.generation()))

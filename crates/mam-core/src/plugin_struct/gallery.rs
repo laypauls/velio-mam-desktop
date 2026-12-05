@@ -13,7 +13,10 @@ use serde::{Deserialize, Serialize};
 
 use super::StructParams;
 use super::census::Census;
-use super::placement::{NODE_PAGE_AFTER_SQL, NODE_PAGE_BEFORE_SQL, NODE_PAGE_FIRST_SQL};
+use super::placement::{
+    NODE_PAGE_AFTER_GROUP_SQL, NODE_PAGE_AFTER_SQL, NODE_PAGE_BEFORE_GROUP_SQL,
+    NODE_PAGE_BEFORE_SQL, NODE_PAGE_FIRST_GROUP_SQL, NODE_PAGE_FIRST_SQL,
+};
 use crate::scan::IngestError;
 
 /// 커서 접두어 — 다른 형식(Tantivy 커서)이 들어오면 `InvalidInput`
@@ -137,6 +140,8 @@ pub(super) fn ids_json(ids: &[i64]) -> String {
 }
 
 /// 페이지 한 개를 읽는다. 노드가 표시 노드가 아니면(작은 1단 노드·숨김 폴더에만 있음·없음) `NotFound`.
+/// `group` = 그룹 범위 JSON (있으면 그룹 거름 질의 — 마지막 번호 인자). 집계 `census` 는 같은 범위의 것이어야 한다.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn page(
     conn: &Connection,
     plugin_ref: i64,
@@ -145,6 +150,7 @@ pub(super) fn page(
     params: &StructParams,
     req: &PageRequest,
     total: i64,
+    group: Option<&str>,
 ) -> Result<StructPage, IngestError> {
     if req.limit == 0 || req.limit > 5_000 {
         return Err(IngestError::InvalidInput("limit"));
@@ -198,6 +204,7 @@ pub(super) fn page(
             &kinds,
             online.as_deref(),
             total,
+            group,
         );
     }
     let limit = i64::try_from(req.limit).unwrap_or(i64::MAX);
@@ -221,7 +228,11 @@ pub(super) fn page(
     let sql = match (cursor.is_some(), req.backward) {
         (false, _) => {
             binds.extend::<[&dyn ToSql; 4]>([&set_b, &set_s, &fetch, &at]);
-            NODE_PAGE_FIRST_SQL
+            if group.is_some() {
+                NODE_PAGE_FIRST_GROUP_SQL
+            } else {
+                NODE_PAGE_FIRST_SQL
+            }
         }
         (true, false) => {
             binds.extend::<[&dyn ToSql; 6]>([
@@ -232,7 +243,11 @@ pub(super) fn page(
                 &after_id,
                 &fetch,
             ]);
-            NODE_PAGE_AFTER_SQL
+            if group.is_some() {
+                NODE_PAGE_AFTER_GROUP_SQL
+            } else {
+                NODE_PAGE_AFTER_SQL
+            }
         }
         (true, true) => {
             binds.extend::<[&dyn ToSql; 6]>([
@@ -243,9 +258,17 @@ pub(super) fn page(
                 &after_id,
                 &fetch,
             ]);
-            NODE_PAGE_BEFORE_SQL
+            if group.is_some() {
+                NODE_PAGE_BEFORE_GROUP_SQL
+            } else {
+                NODE_PAGE_BEFORE_SQL
+            }
         }
     };
+    // 그룹 JSON 은 마지막 번호 인자 (첫 페이지 ?11, 다음·이전 ?13)
+    if let Some(g) = &group {
+        binds.push(g);
+    }
     // (asset_id, sort_key, rank)
     let rows: Vec<(i64, String, i64)> = {
         let mut stmt = conn.prepare_cached(sql)?;

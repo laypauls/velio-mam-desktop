@@ -6,9 +6,11 @@
 
 use std::sync::Arc;
 
+use mam_core::library_groups::LibraryGroups;
 use mam_core::plugin_struct::nav::{NodeInfo, PathEntry, path_entries};
 use mam_core::plugin_struct::{
-    AssetStructInfo, Census, ChildrenPage, NodeMatch, NodePath, StructParams, StructService,
+    AssetStructInfo, Census, ChildrenPage, NodeMatch, NodePath, StructParams, StructScope,
+    StructService,
 };
 use mam_core::scan::IngestError;
 use mam_plugin_runtime::{
@@ -31,6 +33,7 @@ const MAX_EDIT_ASSETS: usize = 5_000;
 pub struct StructApi {
     runtime: Arc<PluginRuntime>,
     svc: Arc<StructService>,
+    groups: Arc<LibraryGroups>,
     sink: Arc<dyn EventSink>,
 }
 
@@ -38,9 +41,15 @@ impl StructApi {
     pub fn new(
         runtime: Arc<PluginRuntime>,
         svc: Arc<StructService>,
+        groups: Arc<LibraryGroups>,
         sink: Arc<dyn EventSink>,
     ) -> Self {
-        Self { runtime, svc, sink }
+        Self {
+            runtime,
+            svc,
+            groups,
+            sink,
+        }
     }
 
     /// 활성·Ok 플러그인의 구성 provider 값 — `plugin_disabled`/`not_found` 게이트
@@ -63,8 +72,34 @@ impl StructApi {
         }
     }
 
-    /// 활성·Ok 플러그인의 구성 트리 머리 (제목 순). 아직 처리된 자산이 없어 레지스트리 행이 없으면 건수는 0
+    /// 전역 구성 트리 머리 ([`Self::trees_in`] 의 `group = None`)
+    #[cfg(test)]
     pub fn trees(&self, locale: &str) -> Result<Vec<StructTreeInfo>, StructFail> {
+        self.trees_in(locale, None)
+    }
+
+    /// `group` 인자 -> 집계 범위. 생략 = 전역, `< 1` = `invalid_input("groupId")`. 그룹 존재는 호출하는 쪽이 범위 질의에서 확인한다
+    fn scope(group: Option<i64>) -> Result<StructScope, StructFail> {
+        match group {
+            None => Ok(StructScope::All),
+            Some(g) if g < 1 => Err(StructFail::Invalid("groupId")),
+            Some(g) => Ok(StructScope::Group(g)),
+        }
+    }
+
+    /// 활성·Ok 플러그인의 구성 트리 머리 (제목 순). 아직 처리된 자산이 없어 레지스트리 행이 없으면 건수는 0.
+    /// `group` 이 있으면 건수는 그 그룹 폴더 범위 안의 값이다 — 없는 그룹은 `not_found`(구성이 하나도 없어도)
+    pub fn trees_in(
+        &self,
+        locale: &str,
+        group: Option<i64>,
+    ) -> Result<Vec<StructTreeInfo>, StructFail> {
+        let scope = Self::scope(group)?;
+        if let StructScope::Group(g) = scope
+            && self.groups.ranges(g)?.is_none()
+        {
+            return Err(IngestError::NotFound.into());
+        }
         let mut out = Vec::new();
         for info in self.runtime.list(locale) {
             if !(info.enabled && info.status == PluginStatus::Ok) {
@@ -81,10 +116,16 @@ impl StructApi {
                     continue;
                 };
                 let params = params_from(&p.asset_kinds, opts, &view);
-                let census = match self.svc.census(&info.id, &p.id, &params) {
+                let census = match self.svc.census_in(scope, &info.id, &p.id, &params) {
                     Ok(c) => Some(c),
                     Err(IngestError::NotFound) => None,
                     Err(e) => return Err(e.into()),
+                };
+                // 아직 한 번도 기록되지 않은 구성(레지스트리 행 없음) — 범위 안 대상 자산 전부가 "처리 전"이다 (읽기 전용 계산)
+                let unregistered = if census.is_none() {
+                    self.svc.unprocessed_unregistered(scope, &info.id, &params)?
+                } else {
+                    0
                 };
                 let n = |f: fn(&Census) -> i64| census.as_deref().map_or(0, f);
                 out.push(StructTreeInfo {
@@ -96,7 +137,7 @@ impl StructApi {
                     classified: n(|c| c.classified),
                     unclassified: n(|c| c.unclassified),
                     review: n(|c| c.review),
-                    unprocessed: n(|c| c.unprocessed),
+                    unprocessed: if census.is_some() { n(|c| c.unprocessed) } else { unregistered },
                     excluded_by: view
                         .exclude
                         .iter()
@@ -118,6 +159,7 @@ impl StructApi {
         Ok(out)
     }
 
+    #[cfg(test)]
     pub fn children(
         &self,
         plugin: &str,
@@ -126,7 +168,22 @@ impl StructApi {
         cursor: Option<&str>,
         limit: i64,
     ) -> Result<ChildrenPage, StructFail> {
+        self.children_in(plugin, provider, node, cursor, limit, None)
+    }
+
+    /// 자식 노드 — 게이트 순서: `params()`(`plugin_disabled`/`not_found`) -> 인자 검사(`groupId`·`limit`·`nodeId`) -> 그룹 범위(`not_found`).
+    /// 그룹이면 그룹 건수 > 0 인 노드만 보인다
+    pub fn children_in(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: Option<i64>,
+        cursor: Option<&str>,
+        limit: i64,
+        group: Option<i64>,
+    ) -> Result<ChildrenPage, StructFail> {
         let params = self.params(plugin, provider)?;
+        let scope = Self::scope(group)?;
         if !(1..=MAX_CHILDREN_LIMIT).contains(&limit) {
             return Err(StructFail::Invalid("limit"));
         }
@@ -134,20 +191,34 @@ impl StructApi {
         let limit = usize::try_from(limit).map_err(|_| StructFail::Invalid("limit"))?;
         Ok(self
             .svc
-            .children(plugin, provider, &params, node, cursor, limit)?)
+            .children_in(scope, plugin, provider, &params, node, cursor, limit)?)
     }
 
     /// 표시 노드의 경로·건수 — 합쳐 사라졌거나 숨겨진 노드는 `not_found`
+    #[cfg(test)]
     pub fn node_path(
         &self,
         plugin: &str,
         provider: &str,
         node: i64,
     ) -> Result<NodePath, StructFail> {
+        self.node_path_in(plugin, provider, node, None)
+    }
+
+    /// [`Self::node_path`] 의 그룹 판 — 그룹에서 안 보이는 노드는 `not_found`, `count` 는 그룹 건수
+    pub fn node_path_in(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: i64,
+        group: Option<i64>,
+    ) -> Result<NodePath, StructFail> {
         let params = self.params(plugin, provider)?;
+        let scope = Self::scope(group)?;
+        let node = check_node(node)?;
         Ok(self
             .svc
-            .node_path(plugin, provider, &params, check_node(node)?)?)
+            .node_path_in(scope, plugin, provider, &params, node)?)
     }
 
     /// 제목 부분 일치. **빈 질의는 표시 노드 전체를 제목 순으로** 돌려준다(이동·합치기 Dialog 가 열릴 때의 후보)

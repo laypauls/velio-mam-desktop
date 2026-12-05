@@ -44,12 +44,14 @@ function NodeMenu({ struct, node }: { struct: Ref; node: StructNodeInfo }) {
 }
 
 /** 구성 트리의 노드 한 줄 — 자식은 펼칠 때만 조회한다(지연 로딩). 들여쓰기는 깊이별 동적 값이라 style 을 쓴다(`FolderTree` 와 같다). */
-export function StructTreeNode({ struct, node, indent }: { struct: Ref; node: StructNodeInfo; indent: number }) {
+export function StructTreeNode({ struct, node, indent, groupId }: { struct: Ref; node: StructNodeInfo; indent: number; groupId?: number }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const view = useSearchStore((s) => s.view)
   const setView = useSearchStore((s) => s.setView)
-  const active = view.kind === "structNode" && view.pluginId === struct.pluginId && view.providerId === struct.providerId && view.node === node.nodeId
+  // 전역 트리와 그룹 안 트리는 같은 노드 id 라도 다른 보기다 — groupId 까지 같아야 강조한다
+  const active =
+    view.kind === "structNode" && view.pluginId === struct.pluginId && view.providerId === struct.providerId && view.node === node.nodeId && view.groupId === groupId
   const Chevron = expanded ? ChevronDown : ChevronRight
   return (
     <li>
@@ -74,7 +76,7 @@ export function StructTreeNode({ struct, node, indent }: { struct: Ref; node: St
           type="button"
           aria-current={active ? "true" : undefined}
           title={node.title}
-          onClick={() => setView({ kind: "structNode", ...struct, node: node.nodeId })}
+          onClick={() => setView({ kind: "structNode", ...struct, node: node.nodeId, ...(groupId !== undefined ? { groupId } : {}) })}
           className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
         >
           <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
@@ -83,15 +85,15 @@ export function StructTreeNode({ struct, node, indent }: { struct: Ref; node: St
         </button>
         <NodeMenu struct={struct} node={node} />
       </div>
-      {expanded && <StructNodeList struct={struct} parentId={node.nodeId} indent={indent + 1} />}
+      {expanded && <StructNodeList struct={struct} parentId={node.nodeId} indent={indent + 1} groupId={groupId} />}
     </li>
   )
 }
 
-/** 한 부모의 자식 노드 목록 — `parentId = null` 은 구성의 1단. 100개씩 이어 받는다. */
-export function StructNodeList({ struct, parentId, indent }: { struct: Ref; parentId: number | null; indent: number }) {
+/** 한 부모의 자식 노드 목록 — `parentId = null` 은 구성의 1단. 100개씩 이어 받는다. `groupId` 가 있으면 그 그룹 안 건수·노드. */
+export function StructNodeList({ struct, parentId, indent, groupId }: { struct: Ref; parentId: number | null; indent: number; groupId?: number }) {
   const { t } = useTranslation()
-  const q = useStructChildren(struct.pluginId, struct.providerId, parentId, true)
+  const q = useStructChildren(struct.pluginId, struct.providerId, parentId, true, groupId)
   if (q.isPending) return <p className="px-3 py-1 text-xs text-muted-foreground">{t("common.loading")}</p>
   if (q.isError) {
     return (
@@ -104,7 +106,7 @@ export function StructNodeList({ struct, parentId, indent }: { struct: Ref; pare
   return (
     <ul>
       {nodes.map((node) => (
-        <StructTreeNode key={node.nodeId} struct={struct} node={node} indent={indent} />
+        <StructTreeNode key={node.nodeId} struct={struct} node={node} indent={indent} groupId={groupId} />
       ))}
       {q.hasNextPage && (
         <li style={{ paddingLeft: indent * 12 + 24 }}>

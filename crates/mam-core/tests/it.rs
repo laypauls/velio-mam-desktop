@@ -80,6 +80,7 @@ mod job_pause;
 mod jobs;
 mod known_volumes;
 mod legacy_cleanup;
+mod library_groups;
 mod new_volume;
 mod ntfs_case_table;
 mod original_guard;
@@ -93,8 +94,10 @@ mod plugin_images_store;
 mod plugin_kind;
 mod plugin_struct_cache;
 mod plugin_struct_eqp;
+
 mod plugin_struct_exclude;
 mod plugin_struct_gallery;
+mod plugin_struct_group;
 mod plugin_struct_idlist;
 mod plugin_struct_hidden;
 mod plugin_struct_location;

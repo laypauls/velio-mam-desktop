@@ -84,6 +84,9 @@ pub struct SearchFilters {
     /// 플러그인 구성 노드 보기 — 있으면 SQLite 경로로 분기한다 (질의 없음·`structOrder` 정렬만). 저장한 검색 JSON 에 없으면 `None`
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub struct_node: Option<StructNodeFilter>,
+    /// 라이브러리 그룹 보기 — 그룹에 연결된 관리 폴더 안의 자산만 (Tantivy `folder_any`, 구성 분기에서는 SQL 그룹 거름). 저장한 검색 JSON 에 없으면 `None`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_id: Option<i64>,
 }
 
 /// 구성 노드 필터 — 문자열 ID 만 쓴다 (`plugin_ref`·`provider_ref` 는 IPC 로 보내지 않는다)
@@ -133,6 +136,7 @@ impl SearchFilters {
                 rating_max: None,
                 user_fields: vec![],
                 struct_node: None,
+                group_id: None,
             }
     }
 }

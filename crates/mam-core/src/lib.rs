@@ -22,6 +22,7 @@ pub mod ingest;
 pub mod jobs;
 pub mod join;
 mod keyrange;
+pub mod library_groups;
 pub mod plugin_files;
 pub mod plugin_struct;
 pub mod processing;

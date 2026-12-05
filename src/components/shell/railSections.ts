@@ -25,6 +25,8 @@ export function viewSection(view: SidebarView): SidebarTab {
       return "folders"
     case "collection":
       return "collections"
+    case "group": // 라이브러리 패널의 그룹 섹션
+      return "library"
     default:
       return "library"
   }

@@ -8,8 +8,12 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::Connection;
 
 use super::StructParams;
+use super::census_tally::{RootKeys, Tally};
 use super::exclude::{self, ExcludeSlot};
-use super::placement::{NODES_SQL, REMAPS_SQL, UNPROCESSED_SQL, census_sql};
+use super::placement::{
+    NODES_SQL, REMAPS_SQL, UNPROCESSED_RANGE_SQL, UNPROCESSED_SQL, census_range_sql, census_sql,
+};
+use crate::library_groups::FolderRange;
 
 /// 노드 한 개의 집계 보기
 #[derive(Debug, Clone, PartialEq)]
@@ -121,31 +125,6 @@ struct RawNode {
     sort_key: Option<String>,
 }
 
-/// 1단 노드 하위에서 지금까지 본 서로 다른 정렬 키 — 상한(`cap`)에 닿으면 더 담지 않는다 (메모리 상한)
-#[derive(Default)]
-struct RootKeys {
-    keys: HashSet<String>,
-    /// 빈 정렬 키 소속 수 — 각각 다른 키로 센다
-    empties: i64,
-}
-
-impl RootKeys {
-    fn distinct(&self) -> i64 {
-        self.keys.len() as i64 + self.empties
-    }
-
-    fn add(&mut self, sort: &str, files: i64, cap: i64) {
-        if self.distinct() >= cap {
-            return;
-        }
-        if sort.is_empty() {
-            self.empties += files;
-        } else {
-            self.keys.insert(sort.to_owned());
-        }
-    }
-}
-
 pub(super) fn sort_children(ids: &mut [i64], nodes: &HashMap<i64, NodeView>) {
     ids.sort_by(|a, b| {
         let (x, y) = (&nodes[a], &nodes[b]);
@@ -158,21 +137,46 @@ pub(super) fn sort_children(ids: &mut [i64], nodes: &HashMap<i64, NodeView>) {
     });
 }
 
-/// 쉼표로 이은 asset_id 목록을 정렬해 돌려준다 — 상한(`cap`)을 넘거나 형식이 틀리면 `None`
-fn parse_ids(text: &str, cap: usize) -> Option<Vec<i64>> {
-    let mut ids = Vec::new();
-    for part in text.split(',') {
-        if ids.len() >= cap {
-            return None;
+/// 분류 전(소속 행 없음) 자산 수 — `bind5` = `[plugin_ref, provider_ref, min_confidence, kinds_json, 0]`. 범위가 있으면 폴더 범위별 합
+fn unprocessed_count(
+    conn: &Connection,
+    bind5: [&dyn rusqlite::ToSql; 5],
+    ranges: Option<&[FolderRange]>,
+) -> rusqlite::Result<i64> {
+    match ranges {
+        None => conn
+            .prepare_cached(UNPROCESSED_SQL)?
+            .query_row(bind5, |r| r.get(0)),
+        Some(ranges) => {
+            let mut sum = 0i64;
+            let mut stmt = conn.prepare_cached(UNPROCESSED_RANGE_SQL)?;
+            for r in ranges {
+                let mut b = bind5.to_vec();
+                b.extend::<[&dyn rusqlite::ToSql; 3]>([&r.volume_id, &r.lo, &r.hi]);
+                sum += stmt.query_row(b.as_slice(), |row| row.get::<_, i64>(0))?;
+            }
+            Ok(sum)
         }
-        ids.push(part.parse().ok()?);
     }
-    // 집계 순서는 보장되지 않는다 (GROUP BY 정렬기)
-    ids.sort_unstable();
-    Some(ids)
+}
+
+/// 레지스트리에 아직 없는(한 번도 기록되지 않은) 구성의 "분류 전" 수 — 대상 종류·적용 범위(플러그인이 등록돼 있으면 그 범위)·숨김 규칙을 따르는
+/// 활성 자산 전부. 읽기만 한다(레지스트리 행을 만들지 않는다 — db.md §2). `plugin_ref` 가 없으면 `-1`(범위 행 없음 = 전체)
+pub(super) fn unprocessed_unregistered(
+    conn: &Connection,
+    plugin_ref: Option<i64>,
+    params: &StructParams,
+    ranges: Option<&[FolderRange]>,
+) -> rusqlite::Result<i64> {
+    let (pr, vr, zero) = (plugin_ref.unwrap_or(-1), -1i64, 0i64);
+    let kinds = params.kinds_json();
+    let bind5: [&dyn rusqlite::ToSql; 5] = [&pr, &vr, &params.min_confidence, &kinds, &zero];
+    unprocessed_count(conn, bind5, ranges)
 }
 
 /// 집계를 계산한다 — 소속 전체를 한 번 훑는 질의 한 번(`census_sql`) + 노드·재매핑 두 번 + 분류 전 한 번.
+/// `ranges` = `Some` 이면 **그룹 집계** — 폴더 범위마다 `census_range_sql`·`UNPROCESSED_RANGE_SQL` 을 실행해 합산하고(빈 범위 = 모두 0),
+/// 합계가 0 인 노드는 `nodes` 에 담지 않는다 (메모리). `None` 은 전역 집계.
 /// `id_cap` = "분류되지 않음"·"확인 필요" id 목록 상한 ([`DEFAULT_ID_LIST_CAP`]) — 넘으면 그 목록은 만들지 않는다.
 pub(super) fn compute(
     conn: &Connection,
@@ -181,6 +185,7 @@ pub(super) fn compute(
     params: &StructParams,
     fingerprint: u64,
     id_cap: usize,
+    ranges: Option<&[FolderRange]>,
 ) -> rusqlite::Result<Census> {
     let kinds = params.kinds_json();
     let exclude = exclude::resolve(conn, plugin_ref, &params.exclude_by)?;
@@ -241,47 +246,48 @@ pub(super) fn compute(
         id
     };
 
-    // 2. 배치 위치별 건수 + 1단 노드별 서로 다른 정렬 키 수 (minMembers 판정용, 상한 `min_members` 까지만 센다)
-    let mut own: HashMap<i64, i64> = HashMap::new();
-    let mut root_keys: HashMap<i64, RootKeys> = HashMap::new();
-    let (mut unclassified, mut review, mut excluded) = (0i64, 0i64, 0i64);
-    // 목록은 행이 없으면 빈 목록이다 (건수 0 과 일치) — 상한 초과·형식 오류만 `None`
-    let (mut unclassified_ids, mut review_ids) = (Some(Vec::new()), Some(Vec::new()));
+    // 2. 배치 위치별 건수 + 1단 노드별 서로 다른 정렬 키 수 (minMembers 판정용, 상한 `min_members` 까지만 센다).
+    //    전역은 질의 1회, 그룹은 폴더 범위마다 `census_range_sql` 1회 — 행은 같은 누적기에 더한다 (id 목록은 이어 붙여 정렬)
+    let mut tally = Tally::new(min_members, id_cap);
     {
-        let mut stmt = conn.prepare_cached(&census_sql(exclude.len()))?;
-        let rows = stmt.query_map(bind.as_slice(), |r| {
-            Ok((
-                r.get::<_, Option<i64>>(0)?,
-                r.get::<_, Option<String>>(1)?,
-                r.get::<_, i64>(2)?,
-                r.get::<_, i64>(3)?,
-                r.get::<_, Option<String>>(4)?,
-            ))
-        })?;
-        for row in rows {
-            match row? {
-                (None, _, 1, n, _) => excluded += n,
-                (None, _, _, n, ids) => {
-                    unclassified += n;
-                    unclassified_ids = ids.and_then(|t| parse_ids(&t, id_cap));
-                }
-                (Some(-1), _, _, n, ids) => {
-                    review += n;
-                    review_ids = ids.and_then(|t| parse_ids(&t, id_cap));
-                }
-                (Some(node), sort, _, n, _) => {
-                    *own.entry(node).or_default() += n;
-                    if min_members > 1 && raw.contains_key(&node) {
-                        root_keys.entry(root_of(node)).or_default().add(
-                            sort.as_deref().unwrap_or(""),
-                            n,
-                            min_members,
-                        );
-                    }
+        let root_lookup = |node: i64| raw.contains_key(&node).then(|| root_of(node));
+        let mut scan = |sql: &str, binds: &[&dyn rusqlite::ToSql]| -> rusqlite::Result<()> {
+            let mut stmt = conn.prepare_cached(sql)?;
+            let rows = stmt.query_map(binds, |r| {
+                Ok((
+                    r.get::<_, Option<i64>>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    r.get::<_, i64>(2)?,
+                    r.get::<_, i64>(3)?,
+                    r.get::<_, Option<String>>(4)?,
+                ))
+            })?;
+            for row in rows {
+                tally.add(row?, root_lookup);
+            }
+            Ok(())
+        };
+        match ranges {
+            None => scan(&census_sql(exclude.len()), bind.as_slice())?,
+            Some(ranges) => {
+                let sql = census_range_sql(exclude.len());
+                for r in ranges {
+                    let mut b = bind.clone();
+                    b.extend::<[&dyn rusqlite::ToSql; 3]>([&r.volume_id, &r.lo, &r.hi]);
+                    scan(&sql, b.as_slice())?;
                 }
             }
         }
     }
+    let (unclassified_ids, review_ids) = tally.take_ids();
+    let Tally {
+        own,
+        root_keys,
+        mut unclassified,
+        review,
+        excluded,
+        ..
+    } = tally;
 
     // 3. 하위 포함 합계 — 깊은 노드부터 부모에 더한다
     let mut order: Vec<i64> = raw.keys().copied().collect();
@@ -319,9 +325,14 @@ pub(super) fn compute(
     }
     let small_set: HashSet<i64> = small_roots.iter().copied().collect();
 
-    let mut nodes: HashMap<i64, NodeView> = HashMap::with_capacity(raw.len());
+    // 그룹 집계는 합계가 0 인 노드를 담지 않는다 — 그룹 소속이 없는 노드는 표시도 건수 질의도 필요 없다 (메모리)
+    let mut nodes: HashMap<i64, NodeView> =
+        HashMap::with_capacity(if ranges.is_some() { 0 } else { raw.len() });
     let mut small_nodes = Vec::new();
     for (id, n) in &raw {
+        if ranges.is_some() && total[id] == 0 {
+            continue;
+        }
         let under_small = small_set.contains(&root_of(*id));
         if under_small {
             small_nodes.push(*id);
@@ -363,9 +374,7 @@ pub(super) fn compute(
         .map(|roots| roots.iter().map(|r| nodes[r].total).sum())
         .unwrap_or(0);
 
-    let unprocessed: i64 = conn
-        .prepare_cached(UNPROCESSED_SQL)?
-        .query_row(bind5, |r| r.get(0))?;
+    let unprocessed = unprocessed_count(conn, bind5, ranges)?;
 
     for sources in remap_sources.values_mut() {
         sources.sort_unstable();

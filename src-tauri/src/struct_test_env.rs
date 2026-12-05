@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use mam_core::SharedClock;
+use mam_core::library_groups::LibraryGroups;
 use mam_core::plugin_struct::StructService;
 use mam_core::query::QueryService;
 use mam_db::plugin_registry::{ensure, ensure_provider};
@@ -102,6 +103,7 @@ pub struct SEnv {
     pub rt: Arc<PluginRuntime>,
     pub svc: Arc<StructService>,
     pub api: StructApi,
+    pub groups: Arc<LibraryGroups>,
     pub sink: Arc<RecSink>,
     pub vol: i64,
     pub pr: i64,
@@ -179,13 +181,20 @@ impl SEnv {
         let clock: SharedClock = Arc::new(SystemClock);
         let svc = Arc::new(StructService::new(Arc::clone(&pool), clock));
         let sink = Arc::new(RecSink::default());
-        let api = StructApi::new(Arc::clone(&rt), Arc::clone(&svc), sink.clone() as _);
+        let groups = Arc::new(LibraryGroups::new(Arc::clone(&pool), Arc::new(SystemClock)));
+        let api = StructApi::new(
+            Arc::clone(&rt),
+            Arc::clone(&svc),
+            Arc::clone(&groups),
+            sink.clone() as _,
+        );
         Self {
             dir,
             pool,
             rt,
             svc,
             api,
+            groups,
             sink,
             vol,
             pr,

@@ -10,7 +10,7 @@ use super::StructParams;
 use super::census::Census;
 use super::exclude;
 use super::gallery::{NodeSel, PageRequest, ids_json, kinds_json};
-use super::placement::{NODE_COUNT_SQL, virtual_count_sql};
+use super::placement::{NODE_COUNT_GROUP_SQL, NODE_COUNT_SQL, virtual_count_sql};
 use crate::scan::IngestError;
 
 /// 선택 노드가 표시 노드인지 확인하고 집계 기준 건수를 돌려준다 — 아니면 `NotFound`
@@ -45,7 +45,7 @@ pub(super) fn filter_key(params: &StructParams, req: &PageRequest) -> Option<Str
     })
 }
 
-/// 필터를 반영해 `COUNT(*)` 로 센다 (캐시 미적중 경로)
+/// 필터를 반영해 `COUNT(*)` 로 센다 (캐시 미적중 경로). `group` = 그룹 범위 JSON (있으면 그룹 거름 질의 — 마지막 번호 인자)
 pub(super) fn count(
     conn: &Connection,
     plugin_ref: i64,
@@ -53,6 +53,7 @@ pub(super) fn count(
     census: &Census,
     params: &StructParams,
     req: &PageRequest,
+    group: Option<&str>,
 ) -> Result<i64, IngestError> {
     let Some(kinds) = kinds_json(params, &req.media_types) else {
         return Ok(0); // 요청 종류가 manifest 종류와 겹치지 않는다
@@ -64,14 +65,27 @@ pub(super) fn count(
         NodeSel::Node(n) => {
             let s = census.visible_subtree(n).ok_or(IngestError::NotFound)?;
             let b = census.origin_set(&s);
-            (ids_json(&b), ids_json(&s), NODE_COUNT_SQL.to_owned())
+            (
+                ids_json(&b),
+                ids_json(&s),
+                if group.is_some() {
+                    NODE_COUNT_GROUP_SQL
+                } else {
+                    NODE_COUNT_SQL
+                }
+                .to_owned(),
+            )
         }
         NodeSel::Unclassified => (
             String::new(),
             String::new(),
-            virtual_count_sql(false, census.exclude.len()),
+            virtual_count_sql(false, census.exclude.len(), group.is_some()),
         ),
-        NodeSel::Review => (String::new(), String::new(), virtual_count_sql(true, 0)),
+        NodeSel::Review => (
+            String::new(),
+            String::new(),
+            virtual_count_sql(true, 0, group.is_some()),
+        ),
     };
     let mut binds: Vec<&dyn ToSql> = vec![
         &plugin_ref,
@@ -89,6 +103,10 @@ pub(super) fn count(
             binds.extend(exclude::binds(&census.exclude));
         }
         NodeSel::Review => {}
+    }
+    // 그룹 JSON 은 어느 질의에서나 마지막 번호 인자
+    if let Some(g) = &group {
+        binds.push(g);
     }
     let mut stmt = conn.prepare_cached(&sql)?;
     Ok(stmt.query_row(binds.as_slice(), |r| r.get(0))?)

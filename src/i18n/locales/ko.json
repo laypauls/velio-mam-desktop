@@ -857,6 +857,47 @@
     "sceneExtract": "장면전환점 추출",
     "resumeClear": "이어보기 초기화"
   },
+  "libraryGroups": {
+    "title": "그룹",
+    "create": "그룹 만들기",
+    "menu": "{{name}} 메뉴",
+    "expand": "{{name}} 펼치기",
+    "collapse": "{{name}} 접기",
+    "rename": "이름 바꾸기",
+    "editFolders": "폴더 연결 편집",
+    "moveUp": "위로",
+    "moveDown": "아래로",
+    "delete": "삭제",
+    "noFolders": "연결된 관리 폴더가 없습니다.",
+    "allHidden": "연결한 관리 폴더가 모두 숨김 상태입니다.",
+    "noStructHint": "시리즈 등 구성 플러그인을 켜면 이 그룹을 묶어서 보여 줍니다.",
+    "outOfScope": "{{plugin}} 적용 범위 밖 폴더 {{count}}개는 분류되지 않습니다.",
+    "loadError": "그룹을 불러오지 못했습니다.",
+    "breadcrumb": "그룹 경로",
+    "dialog": {
+      "createTitle": "그룹 만들기",
+      "editTitle": "그룹 편집",
+      "description": "이름을 정하고 연결할 관리 폴더를 고릅니다. 폴더·파일은 바뀌지 않습니다.",
+      "nameLabel": "이름",
+      "namePlaceholder": "예: TV",
+      "foldersLabel": "연결할 관리 폴더",
+      "hiddenBadge": "숨김",
+      "noManagedFolders": "관리 폴더가 없습니다.",
+      "submitCreate": "만들기",
+      "submitSave": "저장",
+      "error": {
+        "nameRequired": "이름을 입력하세요.",
+        "nameTooLong": "이름은 64자 이하로 입력하세요.",
+        "nameTaken": "같은 이름의 그룹이 있습니다.",
+        "folderGone": "선택한 폴더 중 사라진 폴더가 있습니다. 목록을 새로 고친 뒤 다시 시도하세요."
+      }
+    },
+    "deleteDialog": {
+      "title": "그룹 삭제",
+      "description": "'{{name}}' 그룹만 삭제되며 폴더·파일은 그대로입니다.",
+      "confirm": "삭제"
+    }
+  },
   "struct": {
     "review": "확인 필요",
     "unclassified": "분류되지 않음",

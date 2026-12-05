@@ -858,6 +858,47 @@
     "sceneExtract": "Detectar cambios de escena",
     "resumeClear": "Restablecer reanudación"
   },
+  "libraryGroups": {
+    "title": "Grupos",
+    "create": "Crear grupo",
+    "menu": "Menú de {{name}}",
+    "expand": "Expandir {{name}}",
+    "collapse": "Contraer {{name}}",
+    "rename": "Renombrar",
+    "editFolders": "Editar carpetas vinculadas",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "delete": "Eliminar",
+    "noFolders": "No hay carpetas administradas vinculadas.",
+    "allHidden": "Todas las carpetas vinculadas están ocultas.",
+    "noStructHint": "Activa un plugin de estructura (como Series) para agrupar esta vista.",
+    "outOfScope": "{{count}} carpeta(s) fuera del alcance de {{plugin}} no se clasifican.",
+    "loadError": "No se pudieron cargar los grupos.",
+    "breadcrumb": "Ruta del grupo",
+    "dialog": {
+      "createTitle": "Crear grupo",
+      "editTitle": "Editar grupo",
+      "description": "Pon un nombre al grupo y elige carpetas administradas. Las carpetas y los archivos no se modifican.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "p. ej. TV",
+      "foldersLabel": "Carpetas administradas",
+      "hiddenBadge": "Oculta",
+      "noManagedFolders": "Aún no hay carpetas administradas.",
+      "submitCreate": "Crear",
+      "submitSave": "Guardar",
+      "error": {
+        "nameRequired": "Introduce un nombre.",
+        "nameTooLong": "Usa 64 caracteres como máximo.",
+        "nameTaken": "Ya existe un grupo con este nombre.",
+        "folderGone": "Algunas carpetas seleccionadas ya no existen. Actualiza la lista e inténtalo de nuevo."
+      }
+    },
+    "deleteDialog": {
+      "title": "Eliminar grupo",
+      "description": "Solo se elimina el grupo «{{name}}»; las carpetas y los archivos se conservan.",
+      "confirm": "Eliminar"
+    }
+  },
   "struct": {
     "review": "Por revisar",
     "unclassified": "Sin clasificar",

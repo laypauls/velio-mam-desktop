@@ -1012,6 +1012,7 @@ export * from "./ipc-watch" // listChangeDetectors, setFolderWatchMode, setFolde
 export * from "./ipc-remote" // listRemoteSources, createRemoteSource, updateRemoteSource, deleteRemoteSource, testRemoteSource
 export * from "./ipc-scene" // sceneCuts*, sceneCut*, sceneDetect*, sceneBackfillCount, onSceneUpdated
 export * from "./ipc-plugin" // plugin*, onPluginChanged, PLUGIN_CHANGED_EVENT, PLUGIN_PERMISSIONS (+ 계약 타입)
+export * from "./ipc-groups" // libraryGroupsList, libraryGroupCreate, libraryGroupUpdate, libraryGroupDelete, libraryGroupReorder
 export * from "./ipc-metadata" // listMetadataFields, createMetadataField, ..., getAssetMetadata, setAssetMetadata, bulkSetAssetMetadata
 import type { CanvasSize, PlayerControlAction, PlayerOpenResult, PlayerStatePayload } from "./ipc-contract-player"
 import type { ReleaseMsg } from "./ipc-player-wire"

@@ -858,6 +858,47 @@
     "sceneExtract": "シーン切替点を抽出",
     "resumeClear": "続きから再生をリセット"
   },
+  "libraryGroups": {
+    "title": "グループ",
+    "create": "グループを作成",
+    "menu": "{{name}} のメニュー",
+    "expand": "{{name}} を展開",
+    "collapse": "{{name}} を折りたたむ",
+    "rename": "名前を変更",
+    "editFolders": "リンクするフォルダーを編集",
+    "moveUp": "上へ",
+    "moveDown": "下へ",
+    "delete": "削除",
+    "noFolders": "リンクされた管理フォルダーがありません。",
+    "allHidden": "リンクしたフォルダーはすべて非表示です。",
+    "noStructHint": "シリーズなどの構成プラグインを有効にすると、このグループをまとめて表示します。",
+    "outOfScope": "{{plugin}} の適用範囲外のフォルダー {{count}} 件は分類されません。",
+    "loadError": "グループを読み込めませんでした。",
+    "breadcrumb": "グループのパス",
+    "dialog": {
+      "createTitle": "グループを作成",
+      "editTitle": "グループを編集",
+      "description": "名前を付けて、リンクする管理フォルダーを選びます。フォルダーとファイルは変更されません。",
+      "nameLabel": "名前",
+      "namePlaceholder": "例: TV",
+      "foldersLabel": "リンクする管理フォルダー",
+      "hiddenBadge": "非表示",
+      "noManagedFolders": "管理フォルダーがありません。",
+      "submitCreate": "作成",
+      "submitSave": "保存",
+      "error": {
+        "nameRequired": "名前を入力してください。",
+        "nameTooLong": "名前は 64 文字以内で入力してください。",
+        "nameTaken": "同じ名前のグループが既にあります。",
+        "folderGone": "選択したフォルダーの一部が存在しません。一覧を更新して、もう一度お試しください。"
+      }
+    },
+    "deleteDialog": {
+      "title": "グループを削除",
+      "description": "グループ「{{name}}」のみ削除されます。フォルダーとファイルはそのまま残ります。",
+      "confirm": "削除"
+    }
+  },
   "struct": {
     "review": "要確認",
     "unclassified": "未分類",

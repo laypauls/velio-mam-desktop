@@ -56,6 +56,7 @@ fn base_filters() -> SearchFilters {
         rating_max: None,
         user_fields: vec![],
         struct_node: None,
+        group_id: None,
     }
 }
 

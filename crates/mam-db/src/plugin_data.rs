@@ -195,3 +195,75 @@ pub fn purge_uninstalled_with(
     }
     Ok(removed)
 }
+
+/// 구성 데이터 삭제 질의 — 한 구성 한정판 (`?1` = plugin_ref, `?2` = provider_ref, `?3` = 배치 크기). 순서·FK 이유는 [`DELETE_STRUCT_SQLS`] 와 같다.
+/// 앞 세 문장(재매핑·수정·소속)이 0행일 때만 노드 문장을 실행한다.
+pub const DELETE_PROVIDER_STRUCT_SQLS: [&str; 4] = [
+    "DELETE FROM plugin_struct_remaps WHERE from_node_id IN
+       (SELECT from_node_id FROM plugin_struct_remaps WHERE plugin_ref = ?1 AND provider_ref = ?2 LIMIT ?3)",
+    "DELETE FROM plugin_struct_overrides WHERE (plugin_ref, provider_ref, asset_id) IN
+       (SELECT plugin_ref, provider_ref, asset_id FROM plugin_struct_overrides WHERE plugin_ref = ?1 AND provider_ref = ?2 LIMIT ?3)",
+    "DELETE FROM plugin_struct_members WHERE (plugin_ref, provider_ref, asset_id) IN
+       (SELECT plugin_ref, provider_ref, asset_id FROM plugin_struct_members WHERE plugin_ref = ?1 AND provider_ref = ?2 LIMIT ?3)",
+    "DELETE FROM plugin_struct_nodes WHERE node_id IN
+       (SELECT node_id FROM plugin_struct_nodes WHERE plugin_ref = ?1 AND provider_ref = ?2 ORDER BY depth DESC LIMIT ?3)",
+];
+const DELETE_PROVIDER_GENS_SQL: &str =
+    "DELETE FROM plugin_struct_gens WHERE plugin_ref = ?1 AND provider_ref = ?2";
+const PROVIDERS_OF_SQL: &str =
+    "SELECT provider_ref, name FROM plugin_providers WHERE plugin_ref = ?1 ORDER BY provider_ref";
+
+/// 설치·업그레이드로 manifest 에서 사라진 구성의 파생 데이터(소속·수정·재매핑·노드·세대)를 지운다.
+/// `declared` = 새 manifest 가 선언한 **구성(structure) provider id**. 레지스트리에 있으나 여기 없는 provider 가 대상이다.
+///
+/// 호출자의 트랜잭션 안에서 실행한다 — `limit` 행씩 반복하지만 커밋하지 않으므로 오류가 나면 호출자가 설치 전체를 롤백한다.
+/// **레지스트리 행(`plugins`·`plugin_providers`)은 지우지 않는다** (db.md §2 — 같은 구성이 돌아오면 같은 ref 재사용).
+/// 구성 표가 없거나 레지스트리에 플러그인이 없으면 0. 지운 행 수를 돌려준다.
+pub fn purge_removed_struct_providers(
+    tx: &Connection,
+    plugin_id: &str,
+    declared: &BTreeSet<String>,
+    limit: usize,
+) -> rusqlite::Result<usize> {
+    if !struct_tables_exist(tx)? {
+        return Ok(0);
+    }
+    let Some(plugin_ref) = plugin_registry::lookup(tx, plugin_id)? else {
+        return Ok(0);
+    };
+    let removed: Vec<i64> = {
+        let mut st = tx.prepare_cached(PROVIDERS_OF_SQL)?;
+        st.query_map([plugin_ref], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
+            .filter_map(|r| match r {
+                Ok((vr, name)) if !declared.contains(&name) => Some(Ok(vr)),
+                Ok(_) => None,
+                Err(e) => Some(Err(e)),
+            })
+            .collect::<Result<_, _>>()?
+    };
+    let limit = i64::try_from(limit.max(1)).unwrap_or(i64::MAX);
+    let mut total = 0;
+    for vr in removed {
+        loop {
+            let mut refs = 0;
+            for sql in &DELETE_PROVIDER_STRUCT_SQLS[..3] {
+                refs += tx.prepare_cached(sql)?.execute(params![plugin_ref, vr, limit])?;
+            }
+            if refs > 0 {
+                total += refs;
+                continue;
+            }
+            let nodes = tx
+                .prepare_cached(DELETE_PROVIDER_STRUCT_SQLS[3])?
+                .execute(params![plugin_ref, vr, limit])?;
+            if nodes == 0 {
+                break;
+            }
+            total += nodes;
+        }
+        total += tx
+            .prepare_cached(DELETE_PROVIDER_GENS_SQL)?
+            .execute(params![plugin_ref, vr])?;
+    }
+    Ok(total)
+}

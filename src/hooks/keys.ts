@@ -87,14 +87,23 @@ export const qk = {
   struct: {
     all: ["struct"] as const,
     trees: ["struct", "trees"] as const,
+    /** 라이브러리 그룹 안의 트리 목록 — `trees` 접두 아래라 기존 무효화가 닿는다 */
+    groupTrees: (groupId: number) => ["struct", "trees", "group", groupId] as const,
     tree: (pluginId: string, providerId: string) => ["struct", "tree", pluginId, providerId] as const,
     children: (pluginId: string, providerId: string, nodeId: number | null) => ["struct", "tree", pluginId, providerId, "children", nodeId] as const,
     path: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "path", nodeId] as const,
+    /** 그룹 안 자식·경로 — `tree(p,v)` 접두 아래 */
+    groupChildren: (pluginId: string, providerId: string, groupId: number, nodeId: number | null) =>
+      ["struct", "tree", pluginId, providerId, "group", groupId, "children", nodeId] as const,
+    groupPath: (pluginId: string, providerId: string, groupId: number, nodeId: number) =>
+      ["struct", "tree", pluginId, providerId, "group", groupId, "path", nodeId] as const,
     merges: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "merges", nodeId] as const,
     find: (pluginId: string, providerId: string, query: string) => ["struct", "tree", pluginId, providerId, "find", query] as const,
     /** 카드 보조 표시 — 자산 1건 단위 키지만 조회는 배치(200개)로 묶는다 */
     asset: (pluginId: string, providerId: string, assetId: number) => ["struct", "tree", pluginId, providerId, "asset", assetId] as const,
   },
+  /** 라이브러리 그룹 목록(이름·연결 폴더·자산 수) */
+  libraryGroups: ["libraryGroups"] as const,
   /** 기본(동봉) 플러그인 목록 — `plugin://changed` 로 무효화 */
   bundledPlugins: ["bundledPlugins"] as const,
   /** 장면 검색 결과 (접두 무효화용 `momentsAll`) — 요청(커서 제외)이 키다 */

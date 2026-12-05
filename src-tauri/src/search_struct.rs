@@ -3,7 +3,7 @@
 //! 둘 수 없다(V8(a)).
 //!
 //! 허용 요청(O1): 질의 없음 + 정렬 필드 `structOrder`(asc/desc) + 반영 필터는 `mediaTypes`(manifest 종류와 교집합)·`includeOffline`·
-//! `includeMissing` 뿐. 그 밖의 필터가 기본값이 아니거나 질의가 있으면 `invalid_input("structNode")`. 플러그인이 활성·Ok·구성 provider 가
+//! `includeMissing` 뿐(+ 라이브러리 그룹 `groupId` — 그룹 ∩ 노드). 그 밖의 필터가 기본값이 아니거나 질의가 있으면 `invalid_input("structNode")`. 플러그인이 활성·Ok·구성 provider 가
 //! 아니면(resolver 가 `None`) `not_found`. 커서는 `st1:` 형식(mam-core)이며 아니면 `invalid_input`.
 //!
 //! 내림차순은 같은 질의의 반대 방향이다: 커서 요청은 방향을 뒤집고, 첫 페이지·`at` 은 끝에서부터 읽은 뒤 순서를 뒤집는다.
@@ -11,7 +11,7 @@
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
-use mam_core::plugin_struct::{NodeSel, PageRequest, StructParams, StructService};
+use mam_core::plugin_struct::{NodeSel, PageRequest, StructParams, StructScope, StructService};
 use mam_core::query::{
     IndexKind, IndexSection, MediaKind, PageDirection, SearchFilters, SearchIndex,
     SearchIndexRequest, SearchPage, SearchRequest, SortDirection, SortField, SortSpec,
@@ -44,10 +44,20 @@ fn check_shape(query: &str, filters: &SearchFilters, sort: SortSpec) -> Result<(
     rest.include_offline = true;
     rest.include_missing = false;
     rest.struct_node = None;
+    rest.group_id = None; // 그룹 ∩ 노드 — `group_scope` 가 검증한다
     if !query.trim().is_empty() || sort.field != SortField::StructOrder || !rest.is_default() {
         return Err(invalid("structNode"));
     }
     Ok(())
+}
+
+/// `filters.groupId` -> 집계 범위. `< 1` 은 `invalid_input("groupId")`, 없는 그룹은 집계 단계에서 `not_found`
+fn group_scope(filters: &SearchFilters) -> Result<StructScope, SearchFailure> {
+    match filters.group_id {
+        None => Ok(StructScope::All),
+        Some(g) if g < 1 => Err(invalid("groupId")),
+        Some(g) => Ok(StructScope::Group(g)),
+    }
 }
 
 fn node_sel(sel: StructNodeSel) -> NodeSel {
@@ -139,6 +149,7 @@ impl SearchService {
             return Err(invalid("direction"));
         }
         let (svc, params) = self.struct_params(f)?;
+        let scope = group_scope(&req.filters)?;
         let sel = node_sel(f.node);
         let mut page_req = self.filter_request(sel, &req.filters)?;
         page_req.limit = limit;
@@ -153,7 +164,8 @@ impl SearchService {
                 page_req.backward = !backward;
             } else {
                 // 필터를 반영한 건수 — 페이지 `total` 과 같은 값이어야 끝 위치가 맞는다
-                let total = svc.total(&f.plugin_id, &f.provider_id, &params, &page_req)?;
+                let total =
+                    svc.total_in(scope, &f.plugin_id, &f.provider_id, &params, &page_req)?;
                 want_at = at.unwrap_or(0);
                 let take = i64::try_from(limit)
                     .unwrap_or(i64::MAX)
@@ -167,7 +179,7 @@ impl SearchService {
                 }
             }
         }
-        let mut page = svc.page(&f.plugin_id, &f.provider_id, &params, &page_req)?;
+        let mut page = svc.page_in(scope, &f.plugin_id, &f.provider_id, &params, &page_req)?;
         if desc {
             page.ids.reverse();
             std::mem::swap(&mut page.next_cursor, &mut page.prev_cursor);
@@ -198,9 +210,10 @@ impl SearchService {
     ) -> Result<SearchIndex, SearchFailure> {
         check_shape(&req.query, &req.filters, req.sort)?;
         let (svc, params) = self.struct_params(f)?;
-        let census = svc.census(&f.plugin_id, &f.provider_id, &params)?;
+        let scope = group_scope(&req.filters)?;
+        let census = svc.census_in(scope, &f.plugin_id, &f.provider_id, &params)?;
         let page_req = self.filter_request(node_sel(f.node), &req.filters)?;
-        let total = svc.total(&f.plugin_id, &f.provider_id, &params, &page_req)?;
+        let total = svc.total_in(scope, &f.plugin_id, &f.provider_id, &params, &page_req)?;
         Ok(SearchIndex {
             total,
             generation: census.generation(),

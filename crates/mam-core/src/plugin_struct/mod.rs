@@ -7,7 +7,7 @@
 //! - [`census`]: 배치 위치별 건수 -> 하위 포함 합계·minMembers·표시 트리 ([`Census`])
 //! - [`gallery`]: 노드·가상 노드(분류되지 않음·확인 필요) 갤러리 페이지 (키셋 커서)
 //! - [`nav`]: 자식 목록·경로·노드 검색
-//! - [`cache`]: 구성별 [`Census`] 캐시와 지문
+//! - [`cache`]: 구성별 [`Census`] 캐시(전역 32 + 그룹 16)와 지문
 //! - [`location`]: `asset.get` 의 관리 폴더 기준 상대 경로
 //! - [`siblings`]: 같은 폴더의 직계 파일 (`asset.siblings`·형제 재처리)
 //!
@@ -16,6 +16,7 @@
 
 pub mod cache;
 pub mod census;
+mod census_tally;
 mod count;
 pub mod edit;
 mod exclude;
@@ -24,6 +25,7 @@ pub mod info;
 pub mod location;
 pub mod nav;
 pub mod placement;
+mod scoped;
 pub mod siblings;
 mod virtual_nodes;
 
@@ -87,6 +89,14 @@ impl StructParams {
     pub fn kinds_json(&self) -> String {
         kinds_json_of(&self.asset_kinds)
     }
+}
+
+/// 집계·갤러리의 범위 — `All` = 전체(현행), `Group(group_id)` = 그룹에 연결된 관리 폴더 안의 소속만 (`library_groups`).
+/// 전역 메서드(`census`·`page` …)는 `All` 로 위임한다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StructScope {
+    All,
+    Group(i64),
 }
 
 /// 구성 서비스 — 집계 캐시를 가진다. 읽기는 읽기 연결, 수정은 쓰기 스레드(High)에서 실행한다.
@@ -167,10 +177,10 @@ impl StructService {
         provider_id: &str,
         params: &StructParams,
     ) -> Result<Arc<Census>, IngestError> {
-        self.read(|c| Ok(self.census_on(c, plugin_id, provider_id, params)?.0))
+        self.census_in(StructScope::All, plugin_id, provider_id, params)
     }
 
-    /// 주어진 연결에서 집계를 얻는다 (읽기 연결 하나로 집계·질의를 이어 쓸 때). `(집계, plugin_ref, provider_ref)`
+    /// 주어진 연결에서 전역 집계를 얻는다 (읽기 연결 하나로 집계·질의를 이어 쓸 때). `(집계, plugin_ref, provider_ref)`
     fn census_on(
         &self,
         conn: &Connection,
@@ -178,14 +188,8 @@ impl StructService {
         provider_id: &str,
         params: &StructParams,
     ) -> Result<(Arc<Census>, i64, i64), IngestError> {
-        let (pr, vr) = refs(conn, plugin_id, provider_id)?;
-        let fp = cache::fingerprint(conn, pr, vr, params)?;
-        if let Some(hit) = self.lock().get((pr, vr), fp) {
-            return Ok((hit, pr, vr));
-        }
-        let fresh = Arc::new(census::compute(conn, pr, vr, params, fp, self.id_list_cap)?);
-        self.lock().put((pr, vr), Arc::clone(&fresh));
-        Ok((fresh, pr, vr))
+        let s = self.census_scoped(conn, StructScope::All, plugin_id, provider_id, params)?;
+        Ok((s.census, s.pr, s.vr))
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, cache::CensusCache> {
@@ -202,8 +206,15 @@ impl StructService {
         cursor: Option<&str>,
         limit: usize,
     ) -> Result<ChildrenPage, IngestError> {
-        let census = self.census(plugin_id, provider_id, params)?;
-        nav::children_page(&census, parent, cursor, limit)
+        self.children_in(
+            StructScope::All,
+            plugin_id,
+            provider_id,
+            params,
+            parent,
+            cursor,
+            limit,
+        )
     }
 
     /// 표시 노드의 경로·건수
@@ -214,8 +225,7 @@ impl StructService {
         params: &StructParams,
         node: i64,
     ) -> Result<NodePath, IngestError> {
-        let census = self.census(plugin_id, provider_id, params)?;
-        nav::node_path(&census, node)
+        self.node_path_in(StructScope::All, plugin_id, provider_id, params, node)
     }
 
     /// 제목 부분 일치 노드 검색 (이동·합치기 Dialog) — 표시 노드만
@@ -239,11 +249,7 @@ impl StructService {
         params: &StructParams,
         req: &PageRequest,
     ) -> Result<StructPage, IngestError> {
-        self.read(|c| {
-            let (census, pr, vr) = self.census_on(c, plugin_id, provider_id, params)?;
-            let total = self.total_on(c, pr, vr, &census, params, req)?;
-            gallery::page(c, pr, vr, &census, params, req, total)
-        })
+        self.page_in(StructScope::All, plugin_id, provider_id, params, req)
     }
 
     /// 필터(`media_types`·`include_missing`·`online_volumes`)를 반영한 선택 노드의 건수 — 페이지 `total` 과 같은 값.
@@ -255,36 +261,7 @@ impl StructService {
         params: &StructParams,
         req: &PageRequest,
     ) -> Result<i64, IngestError> {
-        self.read(|c| {
-            let (census, pr, vr) = self.census_on(c, plugin_id, provider_id, params)?;
-            self.total_on(c, pr, vr, &census, params, req)
-        })
-    }
-
-    fn total_on(
-        &self,
-        conn: &Connection,
-        pr: i64,
-        vr: i64,
-        census: &Census,
-        params: &StructParams,
-        req: &PageRequest,
-    ) -> Result<i64, IngestError> {
-        let base = count::census_total(census, req.sel)?;
-        let Some(filter) = count::filter_key(params, req) else {
-            return Ok(base);
-        };
-        let key = (pr, vr, census.fingerprint, filter);
-        if let Some(hit) = self.counts().get(&key) {
-            return Ok(*hit);
-        }
-        let n = count::count(conn, pr, vr, census, params, req)?;
-        let mut counts = self.counts();
-        if counts.len() >= COUNT_CACHE_MAX {
-            counts.clear();
-        }
-        counts.insert(key, n);
-        Ok(n)
+        self.total_in(StructScope::All, plugin_id, provider_id, params, req)
     }
 
     fn counts(&self) -> std::sync::MutexGuard<'_, HashMap<CountKey, i64>> {

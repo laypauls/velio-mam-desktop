@@ -649,6 +649,7 @@ fn t_ipc_struct_06_search_filters_accept_the_ts_struct_node_shapes_and_reject_un
         rating_max: None,
         user_fields: vec![],
         struct_node: None,
+        group_id: None,
     });
     assert!(
         base.get("structNode").is_none(),

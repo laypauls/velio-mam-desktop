@@ -672,3 +672,30 @@ fn t_struct_15_a_disabled_plugin_has_no_trees_or_params() {
     assert!(off_params.is_none());
     assert!(crate::struct_dto::resolve_params(&env.rt, PLUGIN, "nope").is_none());
 }
+
+#[test]
+fn t_struct_02b_unregistered_providers_report_in_scope_target_assets_as_unprocessed_globally_and_per_group() {
+    // Arrange — 레지스트리에 구성 행이 없고(업그레이드 직후 새 구성), 영상 2·이미지 1(범위 안) + 다른 폴더 영상 1
+    let env = SEnv::new();
+    let shows = env.folder("shows", false);
+    env.folder("other", false);
+    env.asset_of("shows/a.mkv", "video");
+    env.asset_of("shows/b.mkv", "video");
+    env.asset_of("shows/c.png", "image");
+    env.asset_of("other/d.mkv", "video");
+    env.exec("DELETE FROM plugin_providers");
+    let group = env.groups.create("Shows", &[shows]).unwrap().group_id;
+
+    // Act
+    let global = env.api.trees("en").unwrap();
+    let in_group = env.api.trees_in("en", Some(group)).unwrap();
+    let rows = env.count("SELECT count(*) FROM plugin_providers");
+    let missing = env.api.trees_in("en", Some(group + 99));
+
+    // Assert — tv(이미지·영상) 4/3, movies(영상) 3/2. 읽기는 레지스트리 행을 만들지 않는다. 없는 그룹은 오류
+    let un = |v: &[StructTreeInfo], id: &str| v.iter().find(|t| t.provider_id == id).unwrap().unprocessed;
+    assert_eq!((un(&global, TV), un(&global, MOVIES)), (4, 3));
+    assert_eq!((un(&in_group, TV), un(&in_group, MOVIES)), (3, 2));
+    assert_eq!(rows, 0);
+    assert!(missing.is_err());
+}

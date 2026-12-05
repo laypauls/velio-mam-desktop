@@ -18,13 +18,13 @@ use mam_db::Priority;
 use serde_json::Value;
 
 /// 파일 하나 (`rel` 은 볼륨 기준)
-struct File {
+pub struct File {
     rel: String,
     size: i64,
     media: String,
 }
 
-fn file(rel: &str, size: i64) -> File {
+pub fn file(rel: &str, size: i64) -> File {
     File {
         rel: rel.to_owned(),
         size,
@@ -33,7 +33,7 @@ fn file(rel: &str, size: i64) -> File {
 }
 
 /// 한 트랜잭션으로 자산·위치를 만든다 -> 자산 id (입력 순)
-fn add_files(it: &Integ, files: Vec<File>) -> Vec<i64> {
+pub fn add_files(it: &Integ, files: Vec<File>) -> Vec<i64> {
     it.rt
         .pool
         .write(Priority::High, move |c| {
@@ -58,7 +58,7 @@ fn add_files(it: &Integ, files: Vec<File>) -> Vec<i64> {
         .unwrap()
 }
 
-fn add_folder(it: &Integ, rel_root: &str, hidden: bool) {
+pub fn add_folder(it: &Integ, rel_root: &str, hidden: bool) {
     it.rt.exec(&format!(
         "INSERT INTO managed_folders (volume_id, rel_root, path_key, display_path, created_at, hidden)
          SELECT volume_id, '{rel_root}', '{}', '{rel_root}', 1, {} FROM volumes LIMIT 1",
@@ -67,7 +67,7 @@ fn add_folder(it: &Integ, rel_root: &str, hidden: bool) {
     ));
 }
 
-fn install_bundle(it: &Integ) {
+pub fn install_bundle(it: &Integ) {
     let dir = bundle_dir();
     let preview = it.rt.rt.inspect_dir(&dir, EN).unwrap();
     it.rt
@@ -77,7 +77,7 @@ fn install_bundle(it: &Integ) {
 }
 
 /// 작업이 모두 끝날 때까지 (`n` 건이 만들어지고 `done`) 기다린다
-fn wait_all_done(it: &Integ, n: i64) {
+pub fn wait_all_done(it: &Integ, n: i64) {
     it.start_runner();
     it.wait_until("all plugin tasks done", |it| {
         it.count("SELECT COUNT(*) FROM plugin_tasks") == n
@@ -228,11 +228,11 @@ fn t_pseries_10_corpus_through_the_real_gateway_and_recorder_matches_the_snapsho
     }
     let video_assets = it.count("SELECT COUNT(*) FROM media_assets WHERE media_type = 'video'");
 
-    // Act — 두 구성을 모든 영상에 실행
+    // Act — 구성(series)을 모든 영상에 실행
     for p in PROVIDERS {
         assert!(it.jobs.run_all(ID, p).unwrap().started);
     }
-    wait_all_done(&it, video_assets * 2);
+    wait_all_done(&it, video_assets);
 
     // Assert — 작업이 모두 정상(failed 0 = 출력 계약 위반 없음), 기록 결과가 스냅샷과 같다
     eprintln!(
@@ -304,7 +304,7 @@ fn library(it: &Integ) {
     for p in PROVIDERS {
         assert!(it.jobs.run_all(ID, p).unwrap().started);
     }
-    wait_all_done(it, 14);
+    wait_all_done(it, 7);
 }
 
 fn census(it: &Integ, provider: &str, min_members: u32) -> Arc<mam_core::plugin_struct::Census> {
@@ -323,7 +323,7 @@ fn census(it: &Integ, provider: &str, min_members: u32) -> Arc<mam_core::plugin_
         .unwrap()
 }
 
-fn visible_titles(c: &mam_core::plugin_struct::Census) -> BTreeSet<String> {
+pub fn visible_titles(c: &mam_core::plugin_struct::Census) -> BTreeSet<String> {
     c.nodes
         .values()
         .filter(|n| n.visible)
@@ -332,44 +332,25 @@ fn visible_titles(c: &mam_core::plugin_struct::Census) -> BTreeSet<String> {
 }
 
 #[test]
-fn t_pseries_11_two_structures_are_separate_trees_and_min_members_sends_a_lone_movie_to_unclassified()
- {
+fn t_pseries_11_one_series_tree_holds_tv_and_movies_and_a_lone_film_stays_a_node() {
     // Arrange / Act
     let it = Integ::new();
     install_bundle(&it);
     library(&it);
-    let tv = census(&it, "tv", 1);
-    let movies = census(&it, "movies", 2);
+    let series = census(&it, "series", 1);
 
-    // Assert — TV 트리는 시리즈 > 시즌, 영화 트리는 시리즈(속편 묶음) 하나. 서로의 노드가 섞이지 않는다
-    let tv_titles = visible_titles(&tv);
-    let movie_titles = visible_titles(&movies);
+    // Assert — TV 3회차(시리즈 > 시즌)와 영화 3편(속편 묶음 + 단독)이 한 트리에 있다. 숨김 폴더 회차는 제외
+    let titles = visible_titles(&series);
     eprintln!(
-        "[T-pseries-11] tv nodes={tv_titles:?} classified={} | movies nodes={movie_titles:?} classified={} unclassified={}",
-        tv.classified, movies.classified, movies.unclassified
+        "[T-pseries-11] series nodes={titles:?} classified={} unclassified={}",
+        series.classified, series.unclassified
     );
-    assert_eq!(tv.classified, 3, "Library 의 3회차만 (숨김 폴더 제외)");
-    assert!(tv_titles.iter().any(|t| t == "시즌 1"));
-    assert!(
-        !tv_titles.iter().any(|t| t.contains("Alpha")),
-        "영화는 TV 트리에 없다"
-    );
-    assert_eq!(movies.classified, 2, "Alpha Run 과 속편 2편");
-    assert!(movie_titles.iter().any(|t| t.starts_with("Alpha Run")));
-    assert!(
-        movie_titles
-            .iter()
-            .all(|t| !t.contains("시즌") && !t.contains("Solo"))
-    );
-    // minMembers=2: 단독 영화(Solo Film)의 1단 노드는 숨겨지고(1.0.4 manifest 는 minMembers 1 이라 숨기지 않는다) 그 자산은 분류되지 않음
-    assert_eq!(movies.small_roots.len(), 1);
-    assert!(movies.unclassified >= 1);
-    // minMembers=1 이면 같은 영화도 보인다
-    assert!(
-        visible_titles(&census(&it, "movies", 1))
-            .iter()
-            .any(|t| t.contains("Solo"))
-    );
+    assert_eq!(series.classified, 6, "TV 3 + 영화 3 (숨김 폴더 제외)");
+    assert_eq!(series.unclassified, 0);
+    for t in ["브레이킹 배드", "시즌 1", "Alpha Run", "Solo Film"] {
+        assert!(titles.iter().any(|x| x.starts_with(t)), "{t} in {titles:?}");
+    }
+    assert!(series.small_roots.is_empty(), "minMembers 1 — 단독 영화도 노드");
 }
 
 /// 동봉 manifest 값(`struct_view_spec`)으로 만든 집계 값 — 실제 앱(`struct_dto::params_from`)과 같은 조립
@@ -402,52 +383,34 @@ fn census_from_manifest(it: &Integ, provider: &str) -> Arc<mam_core::plugin_stru
 }
 
 #[test]
-fn t_pseries_15_bundled_exclude_field_and_min_members_one_show_a_standalone_film_as_a_movies_node() {
-    // Arrange — 동봉 manifest 의 `excludeClassifiedBy` 와 movies `minMembers` 1
+fn t_pseries_15_bundled_manifest_has_one_provider_without_exclude_and_old_ids_are_gone() {
+    // Arrange — 동봉 manifest: `series` 하나, `excludeClassifiedBy` 없음
+    use mam_plugin_runtime::ProviderInvoker;
     let it = Integ::new();
     let before = snapshot(&bundle_dir());
     install_bundle(&it);
-    let tv_view = it.rt.rt.struct_view_spec(ID, "tv", "ko").unwrap();
-    let movies_view = it.rt.rt.struct_view_spec(ID, "movies", "ko").unwrap();
-    assert_eq!(tv_view.exclude.len(), 1);
-    assert_eq!(tv_view.exclude[0].provider_id, "movies");
-    assert_eq!(tv_view.exclude[0].title, "영화");
-    assert_eq!(movies_view.exclude[0].provider_id, "tv");
-    assert_eq!(movies_view.exclude[0].title, "TV");
-    assert_eq!(
-        it.rt
-            .rt
-            .struct_view_spec(ID, "tv", "fr")
-            .unwrap()
-            .exclude[0]
-            .title,
-        "Movies",
-        "로케일에 없으면 en"
-    );
+    let view = it.rt.rt.struct_view_spec(ID, "series", "ko").unwrap();
+    assert!(view.exclude.is_empty());
+    // 구 구성 id 는 더 이상 없다
+    assert!(it.rt.rt.provider(ID, "tv").is_err() && it.rt.rt.provider(ID, "movies").is_err());
+    assert!(it.rt.rt.struct_view_spec(ID, "tv", "ko").is_err());
 
     // Act
     library(&it);
-    let tv = census_from_manifest(&it, "tv");
-    let movies = census_from_manifest(&it, "movies");
+    let series = census_from_manifest(&it, "series");
 
-    // Assert — Solo Film 은 영화 트리의 1단 노드(minMembers 1)라 숨겨지지 않는다. 회차는 영화 분류되지 않음에서 빠지고
-    // 영화는 TV 분류되지 않음에서 빠진다. 숨김 폴더 회차는 어느 건수에도 없다
+    // Assert — Solo Film 도 1단 노드(minMembers 1)이고 분류되지 않음·제외 건수가 없다. 숨김 폴더 회차는 어느 건수에도 없다
     eprintln!(
-        "[T-pseries-15] movies classified={} unclassified={} excluded={} small_roots={} | tv unclassified={} excluded={}",
-        movies.classified,
-        movies.unclassified,
-        movies.excluded,
-        movies.small_roots.len(),
-        tv.unclassified,
-        tv.excluded
+        "[T-pseries-15] series classified={} unclassified={} excluded={} small_roots={}",
+        series.classified,
+        series.unclassified,
+        series.excluded,
+        series.small_roots.len()
     );
-    assert!(movies.small_roots.is_empty());
-    assert!(visible_titles(&movies).iter().any(|t| t.contains("Solo")));
-    assert_eq!(movies.classified, 3, "Alpha Run·속편·Solo Film");
-    assert_eq!(movies.unclassified, 0);
-    assert_eq!(movies.excluded, 3);
-    assert_eq!(tv.unclassified, 0);
-    assert_eq!(tv.excluded, 3);
+    assert!(series.small_roots.is_empty());
+    assert!(visible_titles(&series).iter().any(|t| t.contains("Solo")));
+    assert_eq!(series.classified, 6, "Breaking Bad 3 + Alpha Run 2 + Solo Film");
+    assert_eq!((series.unclassified, series.excluded), (0, 0));
     assert_eq!(snapshot(&bundle_dir()), before);
 }
 
@@ -457,20 +420,20 @@ fn t_pseries_12_hidden_folder_results_are_recorded_but_never_shown() {
     let it = Integ::new();
     install_bundle(&it);
     library(&it);
-    let tv = census(&it, "tv", 1);
+    let tv = census(&it, "series", 1);
 
     // Assert — 숨김 폴더의 회차도 처리돼 소속·노드가 DB 에 있지만, 표시 집계에는 나오지 않는다(V13)
     assert_eq!(
         it.count("SELECT COUNT(*) FROM plugin_struct_nodes WHERE key_path = 'secretshow'"),
         1
     );
-    assert_eq!(tv.classified, 3);
+    assert_eq!(tv.classified, 6, "TV 3 + 영화 3, 숨김 제외");
     assert!(!visible_titles(&tv).iter().any(|t| t.contains("Secret")));
     // 숨김을 풀면 재처리 없이 나타난다
     it.rt
         .exec("UPDATE managed_folders SET hidden = 0 WHERE rel_root = 'Hidden'");
-    let tv = census(&it, "tv", 1);
-    assert_eq!(tv.classified, 4);
+    let tv = census(&it, "series", 1);
+    assert_eq!(tv.classified, 7);
     assert!(visible_titles(&tv).iter().any(|t| t.contains("Secret")));
 }
 
@@ -488,13 +451,13 @@ fn t_pseries_13_a_modified_copy_reinstalled_under_the_same_id_changes_results_an
             500_000_000,
         )],
     )[0];
-    assert!(it.jobs.run_all(ID, "tv").unwrap().started);
+    assert!(it.jobs.run_all(ID, "series").unwrap().started);
     wait_all_done(&it, 1);
-    let before = recorded(&it, "tv");
+    let before = recorded(&it, "series");
     let old_key = before[&a].as_ref().unwrap().keys[0].clone();
     it.rt.exec(&format!(
         "INSERT INTO plugin_struct_overrides (plugin_ref, provider_ref, asset_id, node_id, updated_at)
-         SELECT v.plugin_ref, v.provider_ref, {a}, NULL, 1 FROM plugin_providers v WHERE v.name = 'tv'"
+         SELECT v.plugin_ref, v.provider_ref, {a}, NULL, 1 FROM plugin_providers v WHERE v.name = 'series'"
     ));
 
     // Act — 사본의 `aliases` 한 줄만 고쳐 같은 id·버전으로 다시 설치하고, 자산을 다시 처리시킨다
@@ -520,18 +483,18 @@ fn t_pseries_13_a_modified_copy_reinstalled_under_the_same_id_changes_results_an
     .unwrap();
     it.rt
         .rt
-        .install(&copy, ID, "1.0.4", perms(), EN)
+        .install(&copy, ID, "2.0.0", perms(), EN)
         .expect("reinstall the edited copy");
     it.edit(a, "again");
     it.jobs.feed_tick();
     it.wait_until("task re-run", |it| {
-        recorded(it, "tv")[&a]
+        recorded(it, "series")[&a]
             .as_ref()
             .is_some_and(|r| r.keys[0] != old_key)
     });
 
     // Assert — 수정본 규칙으로 key 가 바뀌고, 사용자 수정(제외)은 그대로다
-    let after = recorded(&it, "tv");
+    let after = recorded(&it, "series");
     let new_key = after[&a].as_ref().unwrap().keys[0].clone();
     eprintln!("[T-pseries-13] alias edit: key {old_key:?} -> {new_key:?}");
     assert_eq!(new_key, "bbremix");

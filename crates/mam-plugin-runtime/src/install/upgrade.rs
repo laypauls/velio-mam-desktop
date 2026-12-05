@@ -6,8 +6,9 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use mam_db::Priority;
+use mam_db::plugin_data::{BATCH, purge_removed_struct_providers};
 use mam_db::plugin_registry;
-use mam_db::plugin_reprocess::start_raw;
+use mam_db::plugin_reprocess::{Enroll, providers_without_tasks, start_raw_with};
 use mam_db::plugin_settings::{
     BUNDLED_REMOVED, ENABLED, GRANTED, INSTALLED, ORIGIN, PKG_HASH, REPROCESS, SETTINGS_APPLIED,
     delete, get,
@@ -131,7 +132,25 @@ impl PluginRuntime {
             installed_raw(&version, now),
             granted_raw(&mode.granted),
         );
+        // 자동 실행 대상(metadata·analysis·structure) provider 와 대상 미디어 종류 — 작업이 한 번도 없던 새 선언 provider 의 등록에 쓴다
+        let p = &m.contributes.providers;
+        let auto: Vec<Enroll> = p
+            .metadata
+            .iter()
+            .chain(&p.analysis)
+            .map(|x| (x.id.to_string(), &x.asset_kinds))
+            .chain(p.structure.iter().map(|x| (x.id.to_string(), &x.asset_kinds)))
+            .map(|(id, kinds)| (id, kinds.iter().map(|k| media_type_of(*k).to_owned()).collect()))
+            .collect();
         let (enabled, origin, clear_removed) = (mode.enabled, mode.origin, mode.clear_removed);
+        // 새 manifest 가 선언한 구성 provider — 레지스트리에 있으나 여기 없는 구성의 파생 데이터는 같은 트랜잭션에서 지운다
+        let declared: BTreeSet<String> = m
+            .contributes
+            .providers
+            .structure
+            .iter()
+            .map(|p| p.id.to_string())
+            .collect();
         let written = self.db_write(Priority::High, move |c| {
             let tx = c.transaction()?;
             put_row(&tx, INSTALLED, &key, &installed)?;
@@ -144,7 +163,9 @@ impl PluginRuntime {
             let marks_reprocess =
                 reprocess && (had_data || plugin_registry::lookup(&tx, &key)?.is_some());
             if marks_reprocess {
-                put_row(&tx, REPROCESS, &key, &start_raw(now))?;
+                // 새로 선언된 provider(작업 행 없음)는 되돌릴 행이 없으므로 표지에 실어 범위 내 대상 자산 전체에 작업을 만든다
+                let enroll = providers_without_tasks(&tx, &key, &auto)?;
+                put_row(&tx, REPROCESS, &key, &start_raw_with(now, &enroll))?;
             }
             // 재처리 표지를 쓰거나 새 설치면 "지금 설정이 적용된 것" — 이 시점의 설정 변경은 사용자에게 "바뀌었습니다" 로 보이지 않는다
             if let Some(h) = &applied_hash
@@ -155,6 +176,8 @@ impl PluginRuntime {
             if clear_removed {
                 delete(&tx, BUNDLED_REMOVED, &key).map_err(super::store::put_err)?;
             }
+            // 사라진 구성의 소속·수정·재매핑·노드·세대 삭제 (레지스트리 행은 남긴다 — 같은 구성이 돌아오면 같은 ref). 실패하면 설치 전체가 롤백된다
+            purge_removed_struct_providers(&tx, &key, &declared, BATCH)?;
             tx.commit()?;
             Ok(())
         });
@@ -185,5 +208,14 @@ impl PluginRuntime {
             pid,
             fresh: previous_raw.is_none(),
         })
+    }
+}
+
+/// 매니페스트 자산 종류 → `media_assets.media_type` 값
+fn media_type_of(kind: crate::api::AssetKind) -> &'static str {
+    match kind {
+        crate::api::AssetKind::Image => "image",
+        crate::api::AssetKind::Video => "video",
+        crate::api::AssetKind::Audio => "audio",
     }
 }

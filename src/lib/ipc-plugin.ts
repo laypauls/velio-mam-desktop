@@ -173,17 +173,25 @@ export function pluginCopyBundledSource(pluginId: string, destDir: string): Prom
 // ─── 구성 보기 (structure provider) ──────────────────────────────────────────
 
 /** 활성·정상 플러그인의 구성(트리) 목록 — 숨김 폴더 제외 건수 */
-export function structTrees(): Promise<StructTreeInfo[]> {
-  return invoke<StructTreeInfo[]>("struct_trees")
+export function structTrees(groupId?: number | null): Promise<StructTreeInfo[]> {
+  // groupId 가 없으면 키를 보내지 않는다 — 전역 요청의 wire payload 는 그대로
+  return groupId == null ? invoke<StructTreeInfo[]>("struct_trees") : invoke<StructTreeInfo[]>("struct_trees", { groupId })
 }
 
-/** 자식 노드 한 페이지 — nodeId = null 이면 1단. limit 1..=500 */
-export function structChildren(pluginId: string, providerId: string, nodeId: number | null, cursor: string | null, limit: number): Promise<StructChildrenPage> {
-  return invoke<StructChildrenPage>("struct_children", { pluginId, providerId, nodeId, cursor, limit })
+/** 자식 노드 한 페이지 — nodeId = null 이면 1단. limit 1..=500. groupId 가 있으면 그 그룹 안 건수 > 0 노드만 */
+export function structChildren(
+  pluginId: string,
+  providerId: string,
+  nodeId: number | null,
+  cursor: string | null,
+  limit: number,
+  groupId?: number | null,
+): Promise<StructChildrenPage> {
+  return invoke<StructChildrenPage>("struct_children", { pluginId, providerId, nodeId, cursor, limit, ...(groupId != null ? { groupId } : {}) })
 }
 
-export function structNodePath(pluginId: string, providerId: string, nodeId: number): Promise<StructNodePath> {
-  return invoke<StructNodePath>("struct_node_path", { pluginId, providerId, nodeId })
+export function structNodePath(pluginId: string, providerId: string, nodeId: number, groupId?: number | null): Promise<StructNodePath> {
+  return invoke<StructNodePath>("struct_node_path", { pluginId, providerId, nodeId, ...(groupId != null ? { groupId } : {}) })
 }
 
 /** 이동·합치기 Dialog 의 노드 검색 — query ≤ 100자, limit 1..=50 */

@@ -266,9 +266,10 @@ export const STRUCT_ASSET_INFO_MAX = 200
 
 /** 구성 보기 command — Tauri 구현은 `ipc-plugin.ts` 래퍼, mock 은 `lib/api/mock-struct.ts` */
 export interface StructApi {
-  structTrees(): Promise<StructTreeInfo[]>
-  structChildren(pluginId: string, providerId: string, nodeId: number | null, cursor: string | null, limit: number): Promise<StructChildrenPage>
-  structNodePath(pluginId: string, providerId: string, nodeId: number): Promise<StructNodePath>
+  /** `groupId` 가 있으면 그 라이브러리 그룹의 연결 폴더 안 자산만 센 값(없는 그룹 not_found). null·생략 = 전체 */
+  structTrees(groupId?: number | null): Promise<StructTreeInfo[]>
+  structChildren(pluginId: string, providerId: string, nodeId: number | null, cursor: string | null, limit: number, groupId?: number | null): Promise<StructChildrenPage>
+  structNodePath(pluginId: string, providerId: string, nodeId: number, groupId?: number | null): Promise<StructNodePath>
   structFindNodes(pluginId: string, providerId: string, query: string, limit: number): Promise<StructNodeMatch[]>
   structAssetInfo(pluginId: string, providerId: string, assetIds: number[]): Promise<StructAssetInfo[]>
   /** reset = true 면 nodeId 는 무시하고 사용자 수정을 지운다(원래 분류로 되돌리기) */

@@ -13,8 +13,10 @@ export type SidebarView =
   | { kind: "rating"; value: 0 | 1 | 2 | 3 | 4 | 5 }
   | { kind: "collection"; collectionId: number }
   | { kind: "folder"; folderId: number; relPath: string | null }
-  /** 플러그인 구성 트리의 노드 (`node` 숫자 = DB 로컬 노드 id — 저장하지 않는다) */
-  | { kind: "structNode"; pluginId: string; providerId: string; node: StructNodeSel }
+  /** 라이브러리 그룹 — 연결 관리 폴더 안 전체 미디어 (검색·필터·사용자 정렬 가능) */
+  | { kind: "group"; groupId: number }
+  /** 플러그인 구성 트리의 노드 (`node` 숫자 = DB 로컬 노드 id — 저장하지 않는다). `groupId` 가 있으면 그 그룹 안의 구성(전역 트리와 구분) */
+  | { kind: "structNode"; pluginId: string; providerId: string; node: StructNodeSel; groupId?: number }
 
 /** PL5 기본: 오프라인 표시, 파일 없음 숨김. */
 export const DEFAULT_FILTERS: SearchFilters = {
@@ -131,7 +133,10 @@ export function effectiveFilters(view: SidebarView, filters: SearchFilters): Sea
         includeOffline: filters.includeOffline,
         includeMissing: filters.includeMissing,
         structNode: { pluginId: view.pluginId, providerId: view.providerId, node: view.node },
+        ...(view.groupId !== undefined ? { groupId: view.groupId } : {}),
       }
+    case "group":
+      return { ...filters, groupId: view.groupId }
     default:
       return filters
   }

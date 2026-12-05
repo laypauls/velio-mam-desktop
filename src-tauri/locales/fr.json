@@ -858,6 +858,47 @@
     "sceneExtract": "Extraire les changements de scène",
     "resumeClear": "Réinitialiser la reprise"
   },
+  "libraryGroups": {
+    "title": "Groupes",
+    "create": "Créer un groupe",
+    "menu": "Menu de {{name}}",
+    "expand": "Développer {{name}}",
+    "collapse": "Réduire {{name}}",
+    "rename": "Renommer",
+    "editFolders": "Modifier les dossiers liés",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "delete": "Supprimer",
+    "noFolders": "Aucun dossier géré n'est lié.",
+    "allHidden": "Tous les dossiers liés sont masqués.",
+    "noStructHint": "Activez un plugin de structure (comme Séries) pour regrouper cette vue.",
+    "outOfScope": "{{count}} dossier(s) hors de la portée de {{plugin}} ne sont pas classés.",
+    "loadError": "Impossible de charger les groupes.",
+    "breadcrumb": "Chemin du groupe",
+    "dialog": {
+      "createTitle": "Créer un groupe",
+      "editTitle": "Modifier le groupe",
+      "description": "Nommez le groupe et choisissez des dossiers gérés. Les dossiers et les fichiers ne sont pas modifiés.",
+      "nameLabel": "Nom",
+      "namePlaceholder": "p. ex. TV",
+      "foldersLabel": "Dossiers gérés",
+      "hiddenBadge": "Masqué",
+      "noManagedFolders": "Aucun dossier géré pour le moment.",
+      "submitCreate": "Créer",
+      "submitSave": "Enregistrer",
+      "error": {
+        "nameRequired": "Saisissez un nom.",
+        "nameTooLong": "Utilisez 64 caractères au maximum.",
+        "nameTaken": "Un groupe portant ce nom existe déjà.",
+        "folderGone": "Certains dossiers sélectionnés n'existent plus. Actualisez la liste et réessayez."
+      }
+    },
+    "deleteDialog": {
+      "title": "Supprimer le groupe",
+      "description": "Seul le groupe « {{name}} » est supprimé ; les dossiers et les fichiers sont conservés.",
+      "confirm": "Supprimer"
+    }
+  },
   "struct": {
     "review": "À vérifier",
     "unclassified": "Non classés",

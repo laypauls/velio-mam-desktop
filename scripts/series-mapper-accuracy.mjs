@@ -28,6 +28,7 @@ export const TARGETS = {
   review: 0.9, // 확인 필요 여부
 }
 export const MIN_CASES = 150
+const PROVIDER = "series" // 구성 1개 — TV·영화를 구분하지 않는다
 const MAX_HOST_CALLS = 3 // settings.get + asset.get + asset.siblings
 
 /** @param {string} p */
@@ -135,7 +136,7 @@ export function runAccuracy({ update = false, verbose = false } = {}) {
       if (ids.has(c.id)) problems.push(`duplicate id ${c.id}`)
       ids.add(c.id)
       const got = {}
-      for (const p of ["tv", "movies"]) {
+      for (const p of [PROVIDER]) {
         state.current = c.input
         state.calls = 0
         let out
@@ -153,7 +154,7 @@ export function runAccuracy({ update = false, verbose = false } = {}) {
       snap[c.id] = got
 
       const bad = []
-      for (const p of ["tv", "movies"]) {
+      for (const p of [PROVIDER]) {
         const exp = c.expected[p] ?? null
         const g = got[p]
         hit(f.decision, exp === null ? g === null : g !== null)
@@ -161,7 +162,7 @@ export function runAccuracy({ update = false, verbose = false } = {}) {
           if (g !== null) bad.push(`${p}: expected null, got ${keyOf(g)}`)
           continue
         }
-        const isTv = p === "tv"
+        const isTv = c.kind !== "movie" // 지표 구분용(구성은 하나): 사례의 kind — tv 는 시리즈·시즌·회차, movie 는 제목·정렬
         const keyOk = g !== null && keyOf(g) === exp.path[0].key
         hit(isTv ? f.tvSeriesKey : f.movieKey, keyOk)
         if (isTv) {

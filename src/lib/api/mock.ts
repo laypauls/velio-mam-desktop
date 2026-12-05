@@ -13,6 +13,7 @@ import { createMockAi } from "./mock-ai"
 import { generateDb, toSummary, touch, type MockDb, type Rec } from "./mock-data"
 import { createMockFaces } from "./mock-faces"
 import { createMockMoments } from "./mock-moments"
+import { createMockGroups } from "./mock-groups"
 import { createMockStruct } from "./mock-struct"
 import { createMockOps, folderViewOf } from "./mock-ops"
 import { createMockRemote } from "./mock-remote"
@@ -170,6 +171,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     ...faces,
     ...createMockMoments(ctx),
     ...createMockStruct(ctx),
+    ...createMockGroups(ctx),
     ...createMockWatch(ctx, folderViewOf(ctx), remote),
     ...remote,
     ...createMockReuse(ctx),

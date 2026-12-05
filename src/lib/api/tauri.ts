@@ -113,6 +113,7 @@ import {
   verifyPassword,
 } from "@/lib/ipc"
 import { createTauriAi } from "./tauri-ai"
+import { createTauriGroups } from "./tauri-groups"
 import { createTauriFaces } from "./tauri-faces"
 import { createTauriMoments } from "./tauri-moments"
 import { createTauriStruct } from "./tauri-struct"
@@ -291,6 +292,7 @@ export function createTauriApi(): UiApi {
     ...createTauriFaces(call),
     ...createTauriMoments(call),
     ...createTauriStruct(),
+    ...createTauriGroups(guard),
     onAnalysisChanged: (handler) => onAnalysisChanged(handler),
   }
 }

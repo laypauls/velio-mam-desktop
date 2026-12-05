@@ -25,7 +25,8 @@ use mam_plugin_runtime::{InstallChange, Permission, PluginStatus, ProviderKind};
 use serde_json::{Value, json};
 
 pub const ID: &str = "app.velio.series-mapper";
-pub const PROVIDERS: [&str; 2] = ["tv", "movies"];
+/// 구성은 하나 — TV·영화를 구분하지 않는다(2.0.0). 코퍼스 사례의 `kind`(tv|movie)는 지표 구분용일 뿐이다.
+pub const PROVIDERS: [&str; 1] = ["series"];
 
 pub fn bundle_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -319,13 +320,12 @@ fn t_pseries_01_installs_the_real_bundle_through_the_real_path_and_copies_only_t
         .iter()
         .map(|p| (p.id.as_str(), p))
         .collect();
-    assert_eq!(by_id.len(), 2);
-    let (tv, movies) = (by_id["tv"], by_id["movies"]);
-    assert!(tv.kind == ProviderKind::Structure && movies.kind == ProviderKind::Structure);
-    let (t, m) = (tv.structure.unwrap(), movies.structure.unwrap());
+    assert_eq!(by_id.len(), 1, "one structure provider — no TV/movie split");
+    let series = by_id["series"];
+    assert!(series.kind == ProviderKind::Structure);
+    let t = series.structure.unwrap();
     assert_eq!((t.max_depth, t.min_members, t.uses_siblings), (2, 1, true));
-    assert_eq!((m.max_depth, m.min_members, m.uses_siblings), (1, 1, true));
-    assert!((t.min_confidence - 0.6).abs() < 1e-9 && (m.min_confidence - 0.6).abs() < 1e-9);
+    assert!((t.min_confidence - 0.6).abs() < 1e-9);
     assert_eq!((info.status, info.enabled), (PluginStatus::Ok, true));
     // 설치본에는 manifest·main·로케일·설정 템플릿만 — README·test/·plugin-api.d.ts 는 복사되지 않는다
     assert_eq!(
@@ -378,7 +378,7 @@ fn t_pseries_02_real_quickjs_matches_every_snapshot_and_meets_the_accuracy_targe
                     continue;
                 }
                 let key_ok = key_at(&got, 0) == key_at(exp, 0);
-                if p == "tv" {
+                if c["kind"] != "movie" {
                     tv_key.hit(key_ok);
                     tv_season.hit(key_at(&got, 1) == key_at(exp, 1) && !got.is_null());
                     tv_ep.hit(got["sort"] == exp["sort"] && !got.is_null());
@@ -442,7 +442,11 @@ fn t_pseries_03_unicode_normalization_works_in_quickjs_for_nfd_latin_and_hangul_
         })
     };
 
-    for (id, provider) in [("tvp-030", "tv"), ("tvp-031", "tv"), ("mov-038", "movies")] {
+    for (id, provider) in [
+        ("tvp-030", "series"),
+        ("tvp-031", "series"),
+        ("mov-038", "series"),
+    ] {
         let c = find(id);
         assert!(
             is_decomposed(c["input"]["fileName"].as_str().unwrap())
@@ -553,7 +557,7 @@ fn t_pseries_05_worst_case_provider_calls_stay_far_below_the_two_second_cpu_limi
     ];
 
     // Act — 호출마다 워커 프로세스의 CPU 시간 증가분을 잰다(벽시계는 정보용). 첫 호출은 워커 시작·모듈 로드라 예열로 뺀다
-    let _ = r.run("tv", &json!({ "fileName": "warm.up.S01E01.mkv", "relPath": "w/warm.up.S01E01.mkv", "sizeBytes": 1 }));
+    let _ = r.run("series", &json!({ "fileName": "warm.up.S01E01.mkv", "relPath": "w/warm.up.S01E01.mkv", "sizeBytes": 1 }));
     let mut report = Vec::new();
     let mut worst_cpu = Duration::ZERO;
     for (name, input) in &scenarios {
@@ -635,8 +639,8 @@ fn t_psettings_50_user_aliases_merge_titles_and_win_over_the_builtin_table() {
     let fb1 = tv_input("Foo.Bar.S01E01.mkv", "Foo Bar/Season 01/Foo.Bar.S01E01.mkv");
     let fb2 = tv_input("foo bar S01E02.mkv", "Other/foo bar S01E02.mkv");
     let movie = json!({ "fileName": "Foo Bar (2020).mkv", "relPath": "Movies/Foo Bar (2020).mkv", "sizeBytes": 1_500_000_000 });
-    let (_, _, _) = r.run("tv", &bb); // 워커 예열(설정 없음 = 기본 표)
-    assert_eq!(series_of(&r.run("tv", &bb).0).0, "브레이킹배드");
+    let (_, _, _) = r.run("series", &bb); // 워커 예열(설정 없음 = 기본 표)
+    assert_eq!(series_of(&r.run("series", &bb).0).0, "브레이킹배드");
 
     // Act — 별칭 2개: 새 통합 + 기본 표 덮어쓰기
     r.set_settings(Some((
@@ -644,10 +648,10 @@ fn t_psettings_50_user_aliases_merge_titles_and_win_over_the_builtin_table() {
         "r1",
     )));
     let got = (
-        series_of(&r.run("tv", &fb1).0),
-        series_of(&r.run("tv", &fb2).0),
-        series_of(&r.run("tv", &bb).0),
-        series_of(&r.run("movies", &movie).0),
+        series_of(&r.run("series", &fb1).0),
+        series_of(&r.run("series", &fb2).0),
+        series_of(&r.run("series", &bb).0),
+        series_of(&r.run("series", &movie).0),
     );
 
     // Assert — 두 표기가 한 시리즈로 모이고, 같은 변형이면 사용자 값이 기본 표를 이긴다. 영화 제목에도 적용된다
@@ -659,8 +663,8 @@ fn t_psettings_50_user_aliases_merge_titles_and_win_over_the_builtin_table() {
 
     // 설정을 비우면(새 revision) 기본 동작으로 돌아간다
     r.set_settings(Some((json!({}), DEFAULT_REVISION)));
-    assert_eq!(series_of(&r.run("tv", &bb).0).0, "브레이킹배드");
-    assert_eq!(series_of(&r.run("tv", &fb1).0).0, "foobar");
+    assert_eq!(series_of(&r.run("series", &bb).0).0, "브레이킹배드");
+    assert_eq!(series_of(&r.run("series", &fb1).0).0, "foobar");
 }
 
 #[test]
@@ -682,7 +686,7 @@ fn t_psettings_51_wrong_shapes_and_over_limit_items_are_ignored() {
         &alias_999,
         &alias_1000,
     ];
-    let default_out: Vec<Value> = inputs.iter().map(|i| r.run("tv", i).0).collect();
+    let default_out: Vec<Value> = inputs.iter().map(|i| r.run("series", i).0).collect();
 
     // Act 1 — 최상위 형식 불일치(호스트가 막지 못한 경우)와 잘못된 항목
     r.set_settings(Some((
@@ -693,12 +697,12 @@ fn t_psettings_51_wrong_shapes_and_over_limit_items_are_ignored() {
         }),
         "bad1",
     )));
-    let bad_items: Vec<Value> = inputs.iter().map(|i| r.run("tv", i).0).collect();
+    let bad_items: Vec<Value> = inputs.iter().map(|i| r.run("series", i).0).collect();
     r.set_settings(Some((
         json!({ "aliases": ["a"], "extraNoise": "x", "extraGenericFolders": 5 }),
         "bad2",
     )));
-    let bad_shapes: Vec<Value> = inputs.iter().map(|i| r.run("tv", i).0).collect();
+    let bad_shapes: Vec<Value> = inputs.iter().map(|i| r.run("series", i).0).collect();
 
     // Assert 1 — 아무것도 바뀌지 않는다(throw 도 없다)
     assert_eq!(bad_items, default_out);
@@ -715,10 +719,10 @@ fn t_psettings_51_wrong_shapes_and_over_limit_items_are_ignored() {
     )));
 
     // Assert 2 — 마지막(1001번째·201번째) 항목은 무시, 그 앞은 적용
-    assert_eq!(series_of(&r.run("tv", &alias_999).0).1, "Aliased");
-    assert_eq!(series_of(&r.run("tv", &alias_1000).0).1, "variant 1000");
-    assert_eq!(series_of(&r.run("tv", &noise_199).0).1, "Show");
-    assert_eq!(series_of(&r.run("tv", &noise_200).0).1, "Show n200");
+    assert_eq!(series_of(&r.run("series", &alias_999).0).1, "Aliased");
+    assert_eq!(series_of(&r.run("series", &alias_1000).0).1, "variant 1000");
+    assert_eq!(series_of(&r.run("series", &noise_199).0).1, "Show");
+    assert_eq!(series_of(&r.run("series", &noise_200).0).1, "Show n200");
 }
 
 #[test]
@@ -732,9 +736,9 @@ fn t_psettings_52_extra_noise_and_extra_generic_folders_change_titles() {
     let movie = json!({ "fileName": "Starfall GRPX 2020.mkv", "relPath": "m/Starfall GRPX 2020.mkv", "sizeBytes": 1_500_000_000 });
     let generic = tv_input("03.mkv", "Alpha Show/내 영상/Season 01/03.mkv");
     let before = (
-        series_of(&r.run("tv", &noisy).0).1,
-        series_of(&r.run("movies", &movie).0).1,
-        series_of(&r.run("tv", &generic).0).1,
+        series_of(&r.run("series", &noisy).0).1,
+        series_of(&r.run("series", &movie).0).1,
+        series_of(&r.run("series", &generic).0).1,
     );
 
     // Act
@@ -743,9 +747,9 @@ fn t_psettings_52_extra_noise_and_extra_generic_folders_change_titles() {
         "r1",
     )));
     let after = (
-        series_of(&r.run("tv", &noisy).0).1,
-        series_of(&r.run("movies", &movie).0).1,
-        series_of(&r.run("tv", &generic).0).1,
+        series_of(&r.run("series", &noisy).0).1,
+        series_of(&r.run("series", &movie).0).1,
+        series_of(&r.run("series", &generic).0).1,
     );
 
     // Assert — 잡음은 제목에서 빠지고(영화는 그 앞까지), 일반 폴더는 건너뛰어 상위 폴더가 제목이 된다
@@ -767,20 +771,58 @@ fn t_psettings_52_extra_noise_and_extra_generic_folders_change_titles() {
     );
 }
 
+/// 번호 + 제목 형제 `n` 개를 가진 폴더에서 `idx` 번째 파일을 부른 입력 (잘림 여부 지정)
+fn numbered_input(folder: &str, n: usize, idx: usize, truncated: bool) -> Value {
+    let names: Vec<String> = (1..=n).map(|i| format!("{i:02}.강의 제목 {i}.mp4")).collect();
+    let siblings: Vec<Value> = names
+        .iter()
+        .map(|f| json!({ "fileName": f, "sizeBytes": 500_000_000, "mediaType": "video" }))
+        .collect();
+    json!({ "fileName": names[idx], "relPath": format!("{folder}/{}", names[idx]), "sizeBytes": 500_000_000,
+            "siblings": siblings, "truncated": truncated })
+}
+
+#[test]
+fn t_pseries_06_numbered_folder_rule_r1_applies_only_to_non_generic_folders_with_three_or_more_untruncated_siblings() {
+    // Arrange — 분류: Happy / Boundary(2·3개) / Business rule(일반 폴더·사용자 일반 폴더·잘림)
+    let r = Runner::new(main_js(), 2000);
+    let hit = |v: Value| r.run("series", &v).0;
+
+    // Act / Assert — 3개 이상이면 폴더 이름 시리즈의 회차(E02, 신뢰도 0.7)
+    let ok = hit(numbered_input("한국/좋은 강의", 3, 1, false));
+    assert_eq!(series_of(&ok), ("좋은강의".to_owned(), "좋은 강의".to_owned()));
+    assert_eq!((ok["sort"].as_i64(), ok["label"].as_str()), (Some(2), Some("E02 — 강의 제목 2")));
+    assert!((ok["confidence"].as_f64().unwrap() - 0.7).abs() < 1e-9);
+    // 경계: 2개 → 영화 노드(파일 제목), 일반 폴더 `movie`·`영화` → 시리즈 아님, 잘린 형제 목록 → 시리즈 아님
+    for out in [
+        hit(numbered_input("한국/좋은 강의", 2, 0, false)),
+        hit(numbered_input("movie", 5, 0, false)),
+        hit(numbered_input("한국/영화", 5, 2, false)),
+        hit(numbered_input("한국/좋은 강의", 5, 0, true)),
+    ] {
+        assert_ne!(series_of(&out).1, "좋은 강의", "{out}");
+        assert!(out["path"].as_array().is_none_or(|p| p.len() == 1), "{out}");
+    }
+    // 사용자 일반 폴더(설정)도 막는다
+    r.set_settings(Some((json!({ "extraGenericFolders": ["좋은 강의"] }), "r1")));
+    let blocked = hit(numbered_input("한국/좋은 강의", 5, 0, false));
+    assert_ne!(series_of(&blocked).1, "좋은 강의");
+}
+
 #[test]
 fn t_psettings_53_tables_are_rebuilt_only_when_the_revision_changes() {
     // Arrange
     let r = Runner::new(main_js(), 2000);
     let fb = tv_input("Foo.Bar.S01E01.mkv", "Foo Bar/Season 01/Foo.Bar.S01E01.mkv");
     r.set_settings(Some((json!({ "aliases": { "foo bar": "First" } }), "m1")));
-    assert_eq!(series_of(&r.run("tv", &fb).0).1, "First");
+    assert_eq!(series_of(&r.run("series", &fb).0).1, "First");
 
     // Act 1 — 값만 바뀌고 revision 이 같으면(호스트 계약상 일어나지 않음) 다시 만들지 않는다
     r.set_settings(Some((json!({ "aliases": { "foo bar": "Second" } }), "m1")));
-    let same_rev = series_of(&r.run("tv", &fb).0).1;
+    let same_rev = series_of(&r.run("series", &fb).0).1;
     // Act 2 — revision 이 바뀌면 반영
     r.set_settings(Some((json!({ "aliases": { "foo bar": "Second" } }), "m2")));
-    let new_rev = series_of(&r.run("tv", &fb).0).1;
+    let new_rev = series_of(&r.run("series", &fb).0).1;
 
     // Assert
     assert_eq!(same_rev, "First");
@@ -817,7 +859,7 @@ fn t_psettings_54_a_failing_settings_get_means_empty_settings_and_the_call_still
             "Breaking.Bad.S01E01.mkv",
             "Breaking Bad/Season 01/Breaking.Bad.S01E01.mkv",
         );
-        assert_eq!(series_of(&r.run("tv", &bb).0).1, "브레이킹 배드");
+        assert_eq!(series_of(&r.run("series", &bb).0).1, "브레이킹 배드");
     }
 }
 
@@ -830,7 +872,7 @@ fn t_psettings_55_the_cached_revision_is_sent_and_an_unchanged_reply_keeps_the_t
     r.set_settings(Some((json!({ "aliases": { "foo bar": "First" } }), "m1")));
 
     // Act: 세 번 — 첫 호출은 `{}`, 이후는 마지막 revision 을 넘긴다
-    let outs: Vec<String> = (0..3).map(|_| series_of(&r.run("tv", &fb).0).1).collect();
+    let outs: Vec<String> = (0..3).map(|_| series_of(&r.run("series", &fb).0).1).collect();
 
     // Assert: unchanged 응답에도 사용자 표가 유지된다
     assert_eq!(outs, ["First", "First", "First"]);
@@ -845,13 +887,13 @@ fn t_psettings_55_the_cached_revision_is_sent_and_an_unchanged_reply_keeps_the_t
 
     // Act: revision 이 바뀌면 값을 받아 반영한다
     r.set_settings(Some((json!({ "aliases": { "foo bar": "Second" } }), "m2")));
-    assert_eq!(series_of(&r.run("tv", &fb).0).1, "Second");
+    assert_eq!(series_of(&r.run("series", &fb).0).1, "Second");
 
     // Arrange/Act: ifRevision 를 거절하는 호스트 — `{}` 로 다시 불러 값을 받는다
     r.reject_if_revision(true);
     r.set_settings(Some((json!({ "aliases": { "foo bar": "Third" } }), "m3")));
     let before = r.settings_params().len();
-    let third = series_of(&r.run("tv", &fb).0).1;
+    let third = series_of(&r.run("series", &fb).0).1;
 
     // Assert
     assert_eq!(third, "Third");

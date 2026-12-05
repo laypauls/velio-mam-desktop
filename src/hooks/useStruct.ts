@@ -16,12 +16,23 @@ export function useStructTrees() {
   return useQuery({ queryKey: qk.struct.trees, queryFn: () => api.structTrees(), retry: false })
 }
 
-/** 자식 노드 — 펼칠 때만 조회(`enabled`)하고 `limit` 단위로 이어 받는다 (지연 로딩). */
-export function useStructChildren(pluginId: string, providerId: string, nodeId: number | null, enabled: boolean) {
+/** 한 라이브러리 그룹 안의 구성 목록 — 건수는 그 그룹의 연결 폴더 안 값. `groupId` 가 null 이면 조회하지 않는다(펼친 그룹만 조회). */
+export function useGroupStructTrees(groupId: number | null) {
+  const api = useApi()
+  return useQuery({
+    queryKey: groupId === null ? ["struct", "trees", "group", "off"] : qk.struct.groupTrees(groupId),
+    queryFn: () => api.structTrees(groupId as number),
+    enabled: groupId !== null,
+    retry: false,
+  })
+}
+
+/** 자식 노드 — 펼칠 때만 조회(`enabled`)하고 `limit` 단위로 이어 받는다 (지연 로딩). `groupId` 가 있으면 그 그룹 안 노드. */
+export function useStructChildren(pluginId: string, providerId: string, nodeId: number | null, enabled: boolean, groupId?: number) {
   const api = useApi()
   return useInfiniteQuery({
-    queryKey: qk.struct.children(pluginId, providerId, nodeId),
-    queryFn: ({ pageParam }) => api.structChildren(pluginId, providerId, nodeId, pageParam, STRUCT_CHILDREN_PAGE),
+    queryKey: groupId === undefined ? qk.struct.children(pluginId, providerId, nodeId) : qk.struct.groupChildren(pluginId, providerId, groupId, nodeId),
+    queryFn: ({ pageParam }) => api.structChildren(pluginId, providerId, nodeId, pageParam, STRUCT_CHILDREN_PAGE, groupId),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
     enabled,
@@ -30,12 +41,14 @@ export function useStructChildren(pluginId: string, providerId: string, nodeId: 
 }
 
 /** 노드 경로·건수 — 머리글 경로 표시와 보기 보호(`useViewGuards`)가 쓴다. 숫자 노드가 아니면 조회하지 않는다. */
-export function useStructNodePath(pluginId: string | null, providerId: string | null, nodeId: number | null) {
+export function useStructNodePath(pluginId: string | null, providerId: string | null, nodeId: number | null, groupId?: number) {
   const api = useApi()
   const enabled = pluginId !== null && providerId !== null && nodeId !== null
+  let queryKey: readonly unknown[] = ["struct", "path", "off"]
+  if (enabled) queryKey = groupId === undefined ? qk.struct.path(pluginId, providerId, nodeId) : qk.struct.groupPath(pluginId, providerId, groupId, nodeId)
   return useQuery({
-    queryKey: enabled ? qk.struct.path(pluginId, providerId, nodeId) : ["struct", "path", "off"],
-    queryFn: () => api.structNodePath(pluginId as string, providerId as string, nodeId as number),
+    queryKey,
+    queryFn: () => api.structNodePath(pluginId as string, providerId as string, nodeId as number, groupId),
     enabled,
     retry: false,
   })
@@ -143,6 +156,7 @@ export function useStructSync(): void {
       onPluginChanged(() => {
         void qc.invalidateQueries({ queryKey: qk.struct.all })
         void qc.invalidateQueries({ queryKey: qk.bundledPlugins })
+        void qc.invalidateQueries({ queryKey: qk.plugins }) // 그룹 안내(적용 범위 밖 폴더)가 읽는 목록
       }),
     )
     return () => {

@@ -4,6 +4,9 @@
 //! 데이터셋은 `mam-search` 의 `gen_dataset` 이 만든다 (그 DB 에 관리 폴더 1개를 추가한다).
 //! 인덱스 디렉터리가 없으면 제품 `SyncWorker::open` 이 SQLite 에서 전체 재구축한다 (그 시간도 출력).
 //! 보고 단위: 시나리오별 P50/P95/P99 (ms) — 총 지연과 그중 Tantivy / 하이드레이션.
+//! `--group K` — 라이브러리 그룹 갤러리 측정 (명세 §7.1 G6): 가장 큰 (볼륨, 최상위 폴더) K 개(기본 6)를 관리 폴더로 등록하고 그 전체를
+//! 한 그룹(`Filters::folder_any`)으로 보아 첫 페이지 지연을 잰다 — 같은 정렬의 "전체 미디어"(S4) 대비 비율도 출력한다.
+//! 관리 폴더는 **인덱스를 만들기 전에** 등록해야 색인 문서에 폴더 토큰이 들어간다 (인덱스 디렉터리를 새로 만든다).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -132,18 +135,43 @@ fn main() {
             names.push(p);
         }
     }
+    let mut ranked: Vec<(&(i64, String), &u32)> = counts.iter().collect();
+    ranked.sort_by(|a, b| b.1.cmp(a.1).then(a.0.cmp(b.0)));
     let ((folder_vol, folder_root), _) = counts.iter().max_by_key(|(_, c)| **c).unwrap();
+    // `--group K` — 관리 폴더 K 개 (id 1..=K, 1 = 위의 가장 큰 폴더)
+    let group_k: usize = arg("group").map_or(0, |v| v.parse().unwrap_or(6));
     let have: i64 = conn
         .query_row("SELECT count(*) FROM managed_folders", [], |r| r.get(0))
         .unwrap();
     if have == 0 {
-        conn.execute(
-            "INSERT INTO managed_folders (folder_id, volume_id, rel_root, path_key, display_path, created_at)
-             VALUES (1, ?1, ?2, ?2, ?2, 0)",
-            rusqlite::params![folder_vol, folder_root],
-        )
-        .unwrap();
+        let picks: Vec<(i64, String)> = if group_k > 0 {
+            ranked
+                .iter()
+                .take(group_k)
+                .map(|(k, _)| (*k).clone())
+                .collect()
+        } else {
+            vec![(*folder_vol, folder_root.clone())]
+        };
+        for (i, (vol, root)) in picks.iter().enumerate() {
+            conn.execute(
+                "INSERT INTO managed_folders (folder_id, volume_id, rel_root, path_key, display_path, created_at)
+                 VALUES (?1, ?2, ?3, ?3, ?3, 0)",
+                rusqlite::params![i as i64 + 1, vol, root],
+            )
+            .unwrap();
+        }
     }
+    let group_ids: Vec<u64> = if group_k > 0 {
+        conn.prepare("SELECT folder_id FROM managed_folders ORDER BY folder_id")
+            .unwrap()
+            .query_map([], |r| r.get::<_, i64>(0))
+            .unwrap()
+            .map(|v| v.unwrap() as u64)
+            .collect()
+    } else {
+        vec![]
+    };
 
     let t = Instant::now();
     let (worker, outcome) = SyncWorker::open(
@@ -195,7 +223,7 @@ fn main() {
         "\n| scenario | n | total P50 / P95 / P99 ms | tantivy | hydrate |\n|---|---|---|---|---|"
     );
     type Build<'a> = Box<dyn FnMut(&mut Lcg) -> CoordRequest + 'a>;
-    let scenarios: Vec<(&str, Build)> = vec![
+    let mut scenarios: Vec<(&str, Build)> = vec![
         (
             "S1 keyword, relevance, default filters",
             Box::new(|r: &mut Lcg| CoordRequest {
@@ -253,6 +281,34 @@ fn main() {
             }),
         ),
     ];
+    // G6 — 그룹 갤러리 첫 페이지: 관리 폴더 전체를 한 그룹(`folder_any`)으로, 같은 정렬(촬영일 내림차순)의 S4 와 비교한다
+    if group_k > 0 {
+        let probe = {
+            let mut q = base();
+            q.filters.folder_any = Some(group_ids.clone());
+            handle.search(&q).expect("group probe")
+        };
+        println!(
+            "group: {} folders, total {} docs (folder_any)",
+            group_ids.len(),
+            probe.total
+        );
+        assert!(
+            probe.total > 0,
+            "그룹 결과가 비었다 — 인덱스를 새로 만들어야 한다 (관리 폴더 등록 뒤 색인)"
+        );
+        let ids = group_ids.clone();
+        scenarios.push((
+            "G6 group gallery first page (folder_any), captured desc",
+            Box::new(move |_: &mut Lcg| {
+                let mut q = base();
+                q.filters.folder_any = Some(ids.clone());
+                q.sort = sorted(SortField::CapturedAt, true);
+                q
+            }),
+        ));
+    }
+    let mut p95s: BTreeMap<String, f64> = BTreeMap::new();
     for (name, mut build) in scenarios {
         let mut s = Samples::default();
         for i in 0..(iters + warmup) {
@@ -260,6 +316,16 @@ fn main() {
             run_page(&conn, &handle, &req, &mut s, i >= warmup);
         }
         report(name, &mut s);
+        p95s.insert(name.to_owned(), pct(&s.total, 95.0));
+    }
+    if let (Some(all), Some(grp)) = (
+        p95s.get("S4 browse, captured desc"),
+        p95s.get("G6 group gallery first page (folder_any), captured desc"),
+    ) {
+        println!(
+            "G6 P95 {grp:.1} ms vs S4 전체 미디어 P95 {all:.1} ms = x{:.2} (목표: <= 300 ms, <= x1.10)",
+            grp / all
+        );
     }
 
     // S7: 깊은 페이지 — 촬영일 내림차순 탐색을 커서로 20페이지 걷는다 (2~20 페이지 지연)

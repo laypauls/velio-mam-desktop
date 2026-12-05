@@ -1,7 +1,7 @@
 /// <reference path="./plugin-api.d.ts" />
 // @ts-check
-// series-mapper — 파일명·폴더명만 보고 TV 시리즈/시즌/회차(`tv`)와 영화 시리즈(`movies`) 구성을 만든다. 네트워크·원본 파일 읽기 없음.
-// File/folder-name heuristics only: builds a TV tree (series > season) and a movie-series tree. No network, never opens the file.
+// series-mapper — 파일명·폴더명만 보고 시리즈 구성(`series` 하나)을 만든다. TV·영화를 구분하지 않는다: 회차가 있으면 시리즈 > (시즌), 없으면 제목 1단. 네트워크·원본 파일 읽기 없음.
+// File/folder-name heuristics only: ONE structure provider (`series`), no TV/movie split — episodes become series > (season), everything else a one-level title node. No network, never opens the file.
 //
 // 구성: ① RULES (사용자가 고치는 유일한 구역) ② 판단 함수(순수 — 코퍼스가 직접 검증) ③ provider 진입점.
 // Layout: (1) RULES — the only block users edit, (2) pure parsing functions, (3) provider registration.
@@ -157,6 +157,7 @@ const RULES = {
     folderTitle: 0.8, //  제목을 폴더 이름에서 가져옴 / title taken from a folder
     clip: 0.8, //         방송 클립 이름 "… _ KBS 220814 방송" / broadcast-clip name
     prefixFolder: 0.7, // "드라마/드라마 01.mp4": 접두 = 폴더 이름, 번호 형제 3개 이상 / prefix = folder, ≥3 numbered siblings
+    numberedFolder: 0.7, // "폴더/01.제목·02 제목": 번호 + 제목 형제 3개 이상 → 시리즈 = 폴더 이름 (R1) / ≥3 "NN title" siblings → series = folder (R1)
     prefixSiblings: 0.5, // 접두가 폴더와 다르지만 0 채운 번호 형제 3개 이상 / shared prefix, padded numbers, folder differs
     bareNumber: 0.5, //   "03.mkv" 처럼 번호만 있음 / bare number
     byOrder: 0.4, //      번호가 전혀 없어 이름 순서로 배정 / ordered by name only
@@ -419,6 +420,43 @@ function matchBare(/** @type {string} */ stem) {
   return m ? { ep: Number(m[1]), rest: m[2] ? cleanTitle(m[2].replace(/[._]+/g, ' ')) : '' } : null;
 }
 
+/**
+ * "NN 제목"·"NN.제목"·"NN-제목" 이름(R1) → 번호·제목, 아니면 null. 연도가 있거나 제목에 글자가 없으면 null(영화 모음 "12 Angry Men (1957)" 등).
+ * "NN title" file name → { n, title }, or null (names with a year or without letters are not numbered episodes).
+ */
+function numberedName(/** @type {string} */ stem) {
+  const s = scrub(stripSplit(stem));
+  if (s.year !== null) return null;
+  const pre = s.pre.split(' ').filter((t, i) => t !== '' && (i === 0 || !isNoiseToken(t))).join(' ');
+  const m = /^(\d{1,3})(?:[\s._)-]+)(\S.*)$/.exec(pre);
+  if (!m || !/\p{L}/u.test(m[2])) return null;
+  const title = cleanTitle(m[2].replace(/[._]+/g, ' '));
+  if (tooShort(title) || /(?:^|\s)(?:19|20)\d{2}(?:\s|$)/.test(title)) return null;
+  return { n: Number(m[1]), title };
+}
+
+/**
+ * R1: 회차 패턴이 없어도 같은 폴더에 "NN 제목" 영상이 서로 다른 번호로 3개 이상이면 폴더 이름 시리즈의 회차로 본다.
+ * 일반 폴더(`movie`·`영화`…)·시즌 폴더·잘린 형제 목록에는 적용하지 않는다. 시리즈 제목은 호출한 쪽이 폴더에서 가져온다.
+ * R1: ≥3 "NN title" videos with distinct numbers in one folder → episodes of a series named after the folder. Skipped for generic/season folders and truncated sibling lists.
+ */
+function numberedFolderEpisode(/** @type {string} */ stem, /** @type {string[]} */ folders, /** @type {SiblingInfo[]} */ vids, /** @type {SiblingsInput} */ siblings) {
+  if (isTruncated(siblings) || folders.length === 0) return null;
+  const own = numberedName(stem);
+  if (!own) return null;
+  const folder = folders[folders.length - 1];
+  if (isGenericFolder(folder) || seasonOf(folder)) return null;
+  const ft = cleanTitle(scrub(folder).text);
+  if (tooShort(ft) || isGenericFolder(ft)) return null;
+  const nums = new Set();
+  for (const v of vids) {
+    const vs = stripExt(v.fileName);
+    const nn = numberedName(vs);
+    if (nn && !episodeOf(vs)) nums.add(nn.n);
+  }
+  return nums.size >= 3 ? own : null;
+}
+
 /** 같은 폴더 영상 목록(자기 자신 포함, 상한 적용) / video siblings including self, capped */
 function videoSiblings(/** @type {string} */ name, /** @type {SiblingsInput} */ siblings) {
   const items = Array.isArray(siblings) ? siblings : (siblings && siblings.items) || [];
@@ -634,6 +672,7 @@ function analyze(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ sibl
   let fileTitle = '';
   let suffix = '';
   let fromOrder = false;
+  let numbered = false;
 
   if (hit) {
     ({ ep, epLast, date } = hit.em);
@@ -677,9 +716,14 @@ function analyze(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ sibl
       epConf = 'byOrder';
       fromOrder = true;
     } else {
-      return { kind: 'none' };
+      const nf = numberedFolderEpisode(stem, folders, vids, siblings);
+      if (!nf) return { kind: 'none' };
+      ep = nf.n;
+      epConf = 'numberedFolder';
+      suffix = truncate(nf.title, 80);
+      numbered = true;
     }
-    if (!px && !fromOrder && !inSeasonFolder && isLooseFolder(vids)) return { kind: 'none' };
+    if (!px && !fromOrder && !numbered && !inSeasonFolder && isLooseFolder(vids)) return { kind: 'none' };
   }
 
   const useFile = !tooShort(fileTitle);
@@ -714,11 +758,9 @@ function node(key, title, sort) {
   return sort === undefined ? { key: k, title: t } : { key: k, title: t, sort };
 }
 
-/** TV 판단: 시리즈 > (시즌) 경로 / TV judgement: series > (season) path
+/** 회차 경로: 시리즈 > (시즌) / episode path: series > (season)
  * @returns {MamStructureResult} */
-function parseTv(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ siblings) {
-  const a = analyze(file, siblings);
-  if (a.kind !== 'episode') return null;
+function episodeResult(/** @type {Extract<Analysis, { kind: 'episode' }>} */ a) {
   const title = aliasTitle(a.series);
   const series = node(a.id ? a.id : makeKey(title), title);
   if (!series) return null;
@@ -744,11 +786,9 @@ function parseTv(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ sibl
   return { path, sort, label, confidence: conf };
 }
 
-/** 영화 판단: 시리즈 1단 경로, 정렬 = 속편 번호 → 연도 / movie judgement: one-level path, sort = sequel number then year
+/** 제목 1단 경로(회차 없음): 정렬 = 속편 번호 → 연도 / one-level title path (no episode): sort = sequel number then year
  * @returns {MamStructureResult} */
-function parseMovie(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ siblings) {
-  const a = analyze(file, siblings);
-  if (a.kind !== 'none') return null;
+function titleResult(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ siblings) {
   const name = sanitize(str(file.fileName));
   const folders = folderList(file.relPath);
   let { title, year } = movieParts(stripExt(name));
@@ -862,14 +902,17 @@ function loadContext(/** @type {number} */ assetId) {
   return { file, siblings };
 }
 
-mam.providers.register('tv', (p) => {
-  if (p.kind !== 'structure') return null;
-  const ctx = loadContext(p.assetId);
-  return ctx ? parseTv(ctx.file, ctx.siblings) : null;
-});
+/** 판단: 회차면 시리즈 > (시즌), 아니면 제목 1단. 같은 제목이면 TV·영화가 한 노드(key = 제목)로 합쳐진다.
+ * Judgement: episode → series > (season); otherwise one-level title. Same title ⇒ one node (key = title) for TV and movies.
+ * @returns {MamStructureResult} */
+function parseSeries(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ siblings) {
+  const a = analyze(file, siblings);
+  if (a.kind === 'episode') return episodeResult(a);
+  return a.kind === 'none' ? titleResult(file, siblings) : null;
+}
 
-mam.providers.register('movies', (p) => {
+mam.providers.register('series', (p) => {
   if (p.kind !== 'structure') return null;
   const ctx = loadContext(p.assetId);
-  return ctx ? parseMovie(ctx.file, ctx.siblings) : null;
+  return ctx ? parseSeries(ctx.file, ctx.siblings) : null;
 });

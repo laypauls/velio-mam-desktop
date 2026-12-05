@@ -14,9 +14,12 @@ use rusqlite::{Connection, OptionalExtension};
 
 use super::census::Census;
 use super::{StructParams, kinds_json_of};
+use crate::library_groups::{self, FolderRange};
 
-/// 보관하는 구성 수 상한
+/// 전역 집계로 보관하는 구성 수 상한
 pub const MAX_CACHED: usize = 32;
+/// 그룹 집계로 보관하는 (구성, 그룹) 수 상한 — 전역과 따로 센다
+pub const MAX_GROUP_CACHED: usize = 16;
 
 /// 구성의 현재 지문 — 같은 값이면 [`Census`] 를 다시 계산하지 않아도 된다
 pub fn fingerprint(
@@ -72,15 +75,40 @@ pub fn fingerprint(
     Ok(h.finish())
 }
 
-/// 최근 사용 순 캐시 — 맨 뒤가 가장 최근
-#[derive(Default)]
-pub(super) struct CensusCache {
-    entries: Vec<((i64, i64), Arc<Census>)>,
+/// 그룹 지문 (명세 §4.1) — 전역 지문 `base_fp` ⊕ `group_id` ⊕ 그룹 소속 폴더 범위 목록(`RANGES_SQL` 행, `folder_id` 순).
+/// 그룹이 없으면 `None`. 범위를 함께 돌려줘 **지문과 계산이 같은 범위**를 쓴다 (질의 2개 — 1ms 미만).
+/// 이름·순서 변경은 지문에 닿지 않는다 (캐시 유지가 의도). 연결 추가·삭제·폴더 이전·숨김은 범위 행·전역 지문으로 반영된다.
+/// 전역 [`fingerprint`] 는 바꾸지 않는다.
+pub fn group_fingerprint(
+    conn: &Connection,
+    base_fp: u64,
+    group_id: i64,
+) -> rusqlite::Result<Option<(u64, Vec<FolderRange>)>> {
+    let Some(ranges) = library_groups::ranges::load(conn, group_id)? else {
+        return Ok(None);
+    };
+    let mut h = DefaultHasher::new();
+    base_fp.hash(&mut h);
+    group_id.hash(&mut h);
+    ranges.hash(&mut h);
+    Ok(Some((h.finish(), ranges)))
 }
 
-impl CensusCache {
-    /// 지문이 같은 항목만 돌려준다 (다르면 `None` — 호출자가 다시 계산해 [`put`](Self::put) 한다)
-    pub(super) fn get(&mut self, key: (i64, i64), fingerprint: u64) -> Option<Arc<Census>> {
+/// 최근 사용 순 목록 — 맨 뒤가 가장 최근. 상한을 넘으면 가장 오래 쓰지 않은 것부터 버린다
+struct Lru<K> {
+    entries: Vec<(K, Arc<Census>)>,
+    cap: usize,
+}
+
+impl<K: PartialEq + Copy> Lru<K> {
+    fn new(cap: usize) -> Self {
+        Self {
+            entries: Vec::new(),
+            cap,
+        }
+    }
+
+    fn get(&mut self, key: K, fingerprint: u64) -> Option<Arc<Census>> {
         let pos = self.entries.iter().position(|(k, _)| *k == key)?;
         if self.entries[pos].1.fingerprint != fingerprint {
             return None;
@@ -91,17 +119,67 @@ impl CensusCache {
         Some(hit)
     }
 
-    pub(super) fn put(&mut self, key: (i64, i64), census: Arc<Census>) {
+    fn put(&mut self, key: K, census: Arc<Census>) {
         self.entries.retain(|(k, _)| *k != key);
         self.entries.push((key, census));
-        if self.entries.len() > MAX_CACHED {
+        if self.entries.len() > self.cap {
             self.entries.remove(0);
         }
+    }
+}
+
+/// 집계 캐시 — 전역(`(plugin_ref, provider_ref)`, 상한 [`MAX_CACHED`])과 그룹(`(plugin_ref, provider_ref, group_id)`,
+/// 상한 [`MAX_GROUP_CACHED`])을 **따로** 보관한다 — 그룹 집계가 전역 항목을 밀어내지 않는다
+pub(super) struct CensusCache {
+    global: Lru<(i64, i64)>,
+    group: Lru<(i64, i64, i64)>,
+}
+
+impl Default for CensusCache {
+    fn default() -> Self {
+        Self {
+            global: Lru::new(MAX_CACHED),
+            group: Lru::new(MAX_GROUP_CACHED),
+        }
+    }
+}
+
+impl CensusCache {
+    /// 지문이 같은 항목만 돌려준다 (다르면 `None` — 호출자가 다시 계산해 [`put`](Self::put) 한다)
+    pub(super) fn get(&mut self, key: (i64, i64), fingerprint: u64) -> Option<Arc<Census>> {
+        self.global.get(key, fingerprint)
+    }
+
+    pub(super) fn put(&mut self, key: (i64, i64), census: Arc<Census>) {
+        self.global.put(key, census);
+    }
+
+    /// 그룹 집계 — 지문(그룹 지문)이 같을 때만
+    pub(super) fn get_group(
+        &mut self,
+        key: (i64, i64, i64),
+        fingerprint: u64,
+    ) -> Option<Arc<Census>> {
+        self.group.get(key, fingerprint)
+    }
+
+    pub(super) fn put_group(&mut self, key: (i64, i64, i64), census: Arc<Census>) {
+        self.group.put(key, census);
+    }
+
+    /// 그룹이 지워졌을 때 그 그룹의 항목을 비운다 (메모리 회수 — 정확성과 무관: 번호는 다시 쓰이지 않는다)
+    pub(super) fn forget_group(&mut self, group_id: i64) {
+        self.group.entries.retain(|((_, _, g), _)| *g != group_id);
     }
 
     #[cfg(test)]
     pub(super) fn len(&self) -> usize {
-        self.entries.len()
+        self.global.entries.len()
+    }
+
+    #[cfg(test)]
+    pub(super) fn group_len(&self) -> usize {
+        self.group.entries.len()
     }
 }
 
@@ -152,5 +230,33 @@ mod tests {
         assert_eq!(cache.len(), MAX_CACHED);
         assert!(cache.get((1, 1), 7).is_some(), "최근에 쓴 항목은 남는다");
         assert!(cache.get((3, 0), 1).is_none());
+    }
+
+    #[test]
+    fn t_libgrp_38a_group_entries_are_capped_at_16_apart_from_global_ones_and_can_be_forgotten() {
+        // Arrange
+        let mut cache = CensusCache::default();
+        cache.put((1, 1), census(7));
+
+        // Act: 그룹 17 개
+        for g in 0..=MAX_GROUP_CACHED as i64 {
+            cache.put_group((1, 1, g), census(g as u64));
+        }
+
+        // Assert: 그룹은 16 개, 가장 오래된 것(0)이 밀려나고 전역 항목은 그대로
+        assert_eq!(cache.group_len(), MAX_GROUP_CACHED);
+        assert!(cache.get_group((1, 1, 0), 0).is_none());
+        assert!(cache.get_group((1, 1, 1), 1).is_some());
+        assert!(
+            cache.get_group((1, 1, 1), 99).is_none(),
+            "지문이 다르면 미적중"
+        );
+        assert!(cache.get((1, 1), 7).is_some());
+        assert_eq!(cache.len(), 1);
+
+        // Act: 그룹 삭제 시 비우기
+        cache.forget_group(2);
+        assert!(cache.get_group((1, 1, 2), 2).is_none());
+        assert_eq!(cache.group_len(), MAX_GROUP_CACHED - 1);
     }
 }

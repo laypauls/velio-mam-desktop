@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
-import { SidebarStructTrees } from "@/components/shell/SidebarStructTrees"
+import { StructTreeBody } from "@/components/shell/SidebarStructTrees"
+import { useStructTrees } from "@/hooks/useStruct"
 import { AssetContextMenu } from "@/components/gallery/AssetContextMenu"
 import { ApiProvider } from "@/lib/api"
 import { createMockApi } from "@/lib/api/mock"
@@ -20,6 +21,20 @@ vi.mock("@/lib/ipc-plugin", async (importOriginal) => ({
 }))
 
 const P = MOCK_STRUCT_PLUGIN
+
+/** 사이드바 그룹 없이 구성 트리 본문만 그린다 — 노드 메뉴(합치기)는 전역·그룹 트리가 같은 컴포넌트를 쓴다 */
+function TreeHarness() {
+  const trees = useStructTrees()
+  return (
+    <>
+      {(trees.data ?? []).map((t) => (
+        <section key={t.providerId} aria-label={t.title}>
+          <StructTreeBody tree={t} />
+        </section>
+      ))}
+    </>
+  )
+}
 
 function asset(assetId: number): AssetSummary {
   return {
@@ -38,7 +53,7 @@ function setup(ui: "tree" | "menu", view?: Parameters<ReturnType<typeof useSearc
     <QueryClientProvider client={client}>
       <ApiProvider api={api}>
         {ui === "tree" ? (
-          <SidebarStructTrees />
+          <TreeHarness />
         ) : (
           <AssetContextMenu lookup={(id) => items.find((a) => a.assetId === id)}>
             {items.map((a) => (

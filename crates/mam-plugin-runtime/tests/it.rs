@@ -43,4 +43,5 @@ mod sample_exif;
 mod sample_series;
 mod sample_series_pipeline;
 mod struct_jobs;
+mod struct_provider_cleanup;
 mod worker_isolation;

@@ -858,6 +858,47 @@
     "sceneExtract": "Extract scene cuts",
     "resumeClear": "Reset resume position"
   },
+  "libraryGroups": {
+    "title": "Groups",
+    "create": "Create group",
+    "menu": "{{name}} menu",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}",
+    "rename": "Rename",
+    "editFolders": "Edit linked folders",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "noFolders": "No managed folders are linked.",
+    "allHidden": "All linked folders are hidden.",
+    "noStructHint": "Turn on a structure plugin (such as Series) to group this view.",
+    "outOfScope": "{{count}} folder(s) outside the {{plugin}} scope are not classified.",
+    "loadError": "Could not load groups.",
+    "breadcrumb": "Group path",
+    "dialog": {
+      "createTitle": "Create group",
+      "editTitle": "Edit group",
+      "description": "Name the group and pick managed folders. Folders and files are not changed.",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. TV",
+      "foldersLabel": "Managed folders",
+      "hiddenBadge": "Hidden",
+      "noManagedFolders": "No managed folders yet.",
+      "submitCreate": "Create",
+      "submitSave": "Save",
+      "error": {
+        "nameRequired": "Enter a name.",
+        "nameTooLong": "Use 64 characters or fewer.",
+        "nameTaken": "A group with this name already exists.",
+        "folderGone": "Some selected folders no longer exist. Refresh and try again."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete group",
+      "description": "Only the group '{{name}}' is deleted; folders and files stay.",
+      "confirm": "Delete"
+    }
+  },
   "struct": {
     "review": "Needs review",
     "unclassified": "Unclassified",

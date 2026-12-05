@@ -22,16 +22,27 @@ macro_rules! struct_eff_expr {
     };
 }
 
+/// 수정(`o`)·재매핑(`ro`·`rm`) 조인 — 소속 행 `m` 이 바깥에 있어야 한다. 그룹 집계(`census_range_sql`)는 `a`·`l` 의 순서가 달라
+/// 이 부분만 따로 쓴다.
+macro_rules! struct_override_joins {
+    () => {
+        "LEFT JOIN plugin_struct_overrides o
+   ON o.plugin_ref = m.plugin_ref AND o.provider_ref = m.provider_ref AND o.asset_id = m.asset_id
+ LEFT JOIN plugin_struct_remaps ro ON ro.from_node_id = o.node_id
+ LEFT JOIN plugin_struct_remaps rm ON rm.from_node_id = m.node_id"
+    };
+}
+
 /// 소속 행 `m` 에 붙는 조인 (별칭 고정: `a`, `l`, `o`, `ro`, `rm`). `CROSS JOIN` 은 조인 순서 고정 힌트다 — `ANALYZE` 통계가 있는 DB 에서
 /// 계획기가 자산 인덱스(`a`)를 바깥으로 뒤집어 소속을 자산 인덱스로 찾으면 100만 건에서 20% 이상 느렸다(소속 PK 순서 훑기가 최선)
 macro_rules! struct_member_joins {
     () => {
-        "CROSS JOIN media_assets a ON a.asset_id = m.asset_id AND a.status = 'active'
+        concat!(
+            "CROSS JOIN media_assets a ON a.asset_id = m.asset_id AND a.status = 'active'
  CROSS JOIN file_locations l ON l.asset_id = m.asset_id AND l.detached_at IS NULL
- LEFT JOIN plugin_struct_overrides o
-   ON o.plugin_ref = m.plugin_ref AND o.provider_ref = m.provider_ref AND o.asset_id = m.asset_id
- LEFT JOIN plugin_struct_remaps ro ON ro.from_node_id = o.node_id
- LEFT JOIN plugin_struct_remaps rm ON rm.from_node_id = m.node_id"
+ ",
+            struct_override_joins!()
+        )
     };
 }
 
@@ -48,6 +59,26 @@ macro_rules! struct_visible {
             mam_db::asset_in_scope!()
         )
     };
+}
+
+/// 그룹 소속 조건 (명세 §3.4) — `?N`(번호 인자 리터럴) = 그룹 범위 JSON `[[volume_id, lo, hi], ...]` (`library_groups::ranges::to_json`).
+/// 별칭 `l`(활성 위치)이 바깥에 있어야 한다. 경로는 SQL 문자열에 끼우지 않고 JSON 으로 바인딩한다. 그룹 JSON 은 언제나 **마지막 번호 인자**다.
+macro_rules! group_loc_pred {
+    ($n:literal) => {
+        concat!(
+            "EXISTS (SELECT 1 FROM json_each(",
+            $n,
+            ") g
+        WHERE l.volume_id = json_extract(g.value, '$[0]')
+          AND l.path_key >= json_extract(g.value, '$[1]')
+          AND l.path_key <  json_extract(g.value, '$[2]'))"
+        )
+    };
+}
+
+/// [`group_loc_pred!`] 의 런타임 판 (번호가 SQL 모양마다 다른 가상 노드 질의용) — 같은 문구를 쓴다
+fn group_loc_pred_at(n: usize) -> String {
+    group_loc_pred!("?{n}").replace("{n}", &n.to_string())
 }
 
 /// 다른 구성 제외 (§1.1) — 슬롯 `slots` 개(번호 인자 `first + 3i` = 구성 ref, `+1` = minConfidence, `+2` = 종류 JSON, [`super::exclude::ExcludeSlot`]).
@@ -132,7 +163,7 @@ WHERE plugin_ref = ?1 AND provider_ref = ?2";
 /// `INDEXED BY` 로 노드 인덱스를 고정한다 — 없으면 계획기가 통계 없이 소속 PK 접두(`plugin_ref`·`provider_ref`)를 골라 구성 전체를 훑는다
 /// (T-pstruct-21). `node_id` 는 전역 유일이라 노드 조건만으로 충분하고 `plugin_ref`·`provider_ref` 는 방어용 필터다.
 macro_rules! node_page_core {
-    () => {
+    ($extra:expr) => {
         concat!(
             "WITH rk AS MATERIALIZED (SELECT value AS node, key AS rank FROM json_each(?8))
 SELECT t.asset_id AS asset_id, t.sort_key AS sort_key, rk.rank AS rank FROM (
@@ -146,7 +177,9 @@ SELECT t.asset_id AS asset_id, t.sort_key AS sort_key, rk.rank AS rank FROM (
     AND m.plugin_ref = ?1 AND m.provider_ref = ?2 AND ",
             struct_visible!(),
             "
-    AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))
+    AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))",
+            $extra,
+            "
   UNION
   SELECT m.asset_id AS asset_id, m.sort_key AS sort_key, ",
             struct_eff_expr!(),
@@ -160,7 +193,9 @@ SELECT t.asset_id AS asset_id, t.sort_key AS sort_key, rk.rank AS rank FROM (
     AND o2.plugin_ref = ?1 AND o2.provider_ref = ?2 AND ",
             struct_visible!(),
             "
-    AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))
+    AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))",
+            $extra,
+            "
 ) t
 JOIN rk ON rk.node = t.eff
 WHERE 1"
@@ -172,20 +207,20 @@ WHERE 1"
 /// 정렬 = `(rank, sort_key, asset_id)` — `rank` 는 `?8`(표시 하위 노드를 **표시 순서 전위**로 나열한 JSON)의 배열 위치이고,
 /// 소속의 배치 위치(`eff`)가 정한다. 즉 소속의 `sort` 는 **자기 노드 안**의 순서이고 노드 간 순서는 트리 순서다.
 pub const NODE_PAGE_FIRST_SQL: &str = concat!(
-    node_page_core!(),
+    node_page_core!(""),
     "
 ORDER BY rk.rank, t.sort_key, t.asset_id LIMIT ?9 OFFSET ?10"
 );
 /// 노드 다음 페이지 (`?9`·`?10`·`?11` = 커서 `(rank, sort_key, asset_id)`, `?12` = limit)
 pub const NODE_PAGE_AFTER_SQL: &str = concat!(
-    node_page_core!(),
+    node_page_core!(""),
     "
   AND (rk.rank, t.sort_key, t.asset_id) > (?9, ?10, ?11)
 ORDER BY rk.rank, t.sort_key, t.asset_id LIMIT ?12"
 );
 /// 노드 이전 페이지 (역순으로 읽는다 — 호출자가 뒤집는다)
 pub const NODE_PAGE_BEFORE_SQL: &str = concat!(
-    node_page_core!(),
+    node_page_core!(""),
     "
   AND (rk.rank, t.sort_key, t.asset_id) < (?9, ?10, ?11)
 ORDER BY rk.rank DESC, t.sort_key DESC, t.asset_id DESC LIMIT ?12"
@@ -206,7 +241,8 @@ enum VirtualTail {
 /// 번호 인자(빈 번호 없이 이어진다): `?1`~`?6` 노드 질의와 같음, 분류되지 않음만 `?7` = 작은 1단 노드(minMembers 미만)와 그 하위 노드 JSON
 /// 그 뒤 `tail` 인자(`VirtualTail`), 그 뒤 분류되지 않음만 제외 슬롯 `slots` 개 ([`excluded_by_others`]).
 /// 확인 필요(`review`)는 다른 구성 제외·작은 노드와 무관해 이 인자들이 없다.
-fn virtual_sql(review: bool, slots: usize, tail: VirtualTail) -> String {
+/// `group` = 그룹 거름(`group_loc_pred!`) 추가 — 그룹 JSON 은 항상 **마지막 번호 인자**(꼬리 인자·제외 슬롯 뒤)다.
+fn virtual_sql(review: bool, slots: usize, tail: VirtualTail, group: bool) -> String {
     let first = if review { 7 } else { 8 };
     let (tail_sql, tail_n) = match tail {
         VirtualTail::After => (
@@ -236,11 +272,17 @@ fn virtual_sql(review: bool, slots: usize, tail: VirtualTail) -> String {
             excl = excluded_by_others(slots, first + tail_n),
         )
     };
+    let group_pred = if group {
+        let n = first + tail_n + if review { 0 } else { 3 * slots };
+        format!("\n  AND {}", group_loc_pred_at(n))
+    } else {
+        String::new()
+    };
     let select = format!(
         "SELECT m.asset_id FROM plugin_struct_members m {joins}
 WHERE m.plugin_ref = ?1 AND m.provider_ref = ?2 AND {visible}
   AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))
-  AND {place}",
+  AND {place}{group_pred}",
         joins = struct_member_joins!(),
         visible = struct_visible!(),
     );
@@ -251,19 +293,22 @@ WHERE m.plugin_ref = ?1 AND m.provider_ref = ?2 AND {visible}
 }
 
 /// 노드 필터 반영 건수 — 페이지 질의와 **같은 조각**(`node_page_core!`)에서 만든다 (`?1` ~ `?8`)
-pub const NODE_COUNT_SQL: &str = concat!("SELECT count(*) FROM (", node_page_core!(), ")");
+pub const NODE_COUNT_SQL: &str = concat!("SELECT count(*) FROM (", node_page_core!(""), ")");
 
 /// 가상 노드 필터 반영 건수 — 페이지 질의와 **같은 조각**에서 만든다
-pub fn virtual_count_sql(review: bool, slots: usize) -> String {
-    virtual_sql(review, slots, VirtualTail::Count)
+pub fn virtual_count_sql(review: bool, slots: usize, group: bool) -> String {
+    virtual_sql(review, slots, VirtualTail::Count, group)
 }
 
 /// 가상 노드 다음 페이지·첫 페이지 (`after_id` = 이 id 보다 큰 것, `limit`, `offset`)
-pub fn virtual_page_after_sql(review: bool, slots: usize) -> String {
-    virtual_sql(review, slots, VirtualTail::After)
+pub fn virtual_page_after_sql(review: bool, slots: usize, group: bool) -> String {
+    virtual_sql(review, slots, VirtualTail::After, group)
 }
 
 /// 가상 노드 이전 페이지 (`before_id` = 이 id 보다 작은 것, `limit` — 역순으로 읽는다)
-pub fn virtual_page_before_sql(review: bool, slots: usize) -> String {
-    virtual_sql(review, slots, VirtualTail::Before)
+pub fn virtual_page_before_sql(review: bool, slots: usize, group: bool) -> String {
+    virtual_sql(review, slots, VirtualTail::Before, group)
 }
+
+mod group;
+pub use group::*;

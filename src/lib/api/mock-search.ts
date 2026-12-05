@@ -11,6 +11,7 @@ import {
 } from "@/lib/ipc-contract"
 import { monthKey } from "@/lib/format"
 import { toSummary, type MockDb, type Rec } from "./mock-data"
+import { groupFolderSet } from "./mock-groups"
 import { structRecs } from "./mock-struct"
 
 export function cmdError(code: CommandError["code"], message: string): CommandError {
@@ -45,8 +46,10 @@ export function capturedOf(r: Rec, fallback: CapturedAtFallback): number | null 
   return r.captured ?? (fallback === "modified" ? r.modified : null)
 }
 
-export function matchesFilters(db: MockDb, r: Rec, f: SearchFilters, fallback: CapturedAtFallback): boolean {
+/** `groupSet` = `f.groupId` 의 연결 폴더 집합 — 호출자가 한 번만 만들어 넘긴다(자산마다 만들지 않는다). 생략하면 그룹 거름을 건너뛴다 */
+export function matchesFilters(db: MockDb, r: Rec, f: SearchFilters, fallback: CapturedAtFallback, groupSet: Set<number> | null = null): boolean {
   if (r.status !== "active") return false
+  if (groupSet !== null && !groupSet.has(r.folderId)) return false
   if (f.mediaTypes.length > 0 && !f.mediaTypes.includes(r.type)) return false
   if (r.avail === "offline" && !f.includeOffline) return false
   if (r.avail === "missing" && !f.includeMissing) return false
@@ -131,10 +134,11 @@ function matchingIds(db: MockDb, req: SearchRequest, fallback: CapturedAtFallbac
   }
   if (req.sort.field === "structOrder") throw cmdError("invalid_input", "sort")
 
+  const groupSet = req.filters.groupId == null ? null : groupFolderSet(db, req.filters.groupId)
   const q = req.query.trim().toLowerCase()
   const matched: Rec[] = []
   for (const r of db.recs) {
-    if (!matchesFilters(db, r, req.filters, fallback)) continue
+    if (!matchesFilters(db, r, req.filters, fallback, groupSet)) continue
     if (q) {
       const inName = r.nameLower.includes(q)
       const inMemo = r.memo !== "" && r.memo.toLowerCase().includes(q)

@@ -122,15 +122,15 @@ fn check_all(e: &SEnv, hidden: bool) {
         ("node_first", NODE_PAGE_FIRST_SQL.to_owned()),
         ("node_after", NODE_PAGE_AFTER_SQL.to_owned()),
         ("node_before", NODE_PAGE_BEFORE_SQL.to_owned()),
-        ("virtual_after", virtual_page_after_sql(false, 1)),
-        ("virtual_before", virtual_page_before_sql(false, 1)),
-        ("virtual_after2", virtual_page_after_sql(false, 2)),
-        ("virtual_after0", virtual_page_after_sql(false, 0)),
-        ("review_after", virtual_page_after_sql(true, 0)),
-        ("review_before", virtual_page_before_sql(true, 0)),
+        ("virtual_after", virtual_page_after_sql(false, 1, false)),
+        ("virtual_before", virtual_page_before_sql(false, 1, false)),
+        ("virtual_after2", virtual_page_after_sql(false, 2, false)),
+        ("virtual_after0", virtual_page_after_sql(false, 0, false)),
+        ("review_after", virtual_page_after_sql(true, 0, false)),
+        ("review_before", virtual_page_before_sql(true, 0, false)),
         ("node_count", NODE_COUNT_SQL.to_owned()),
-        ("virtual_count", virtual_count_sql(false, 1)),
-        ("review_count", virtual_count_sql(true, 0)),
+        ("virtual_count", virtual_count_sql(false, 1, false)),
+        ("review_count", virtual_count_sql(true, 0, false)),
     ];
     let all: Vec<(&str, Vec<String>)> = e
         .pool
@@ -310,4 +310,168 @@ fn t_pstruct_21b_queries_use_indexes_with_hidden_folders() {
 
     // Act / Assert
     check_all(&e, true);
+}
+
+/// 위치가 바깥인 질의의 소속 조회 — 소속 PK 또는 자산 인덱스(둘 다 `asset_id` 를 묶는 한 행 조회, 통계가 없으면 계획기가 자산 인덱스를 고른다)
+fn member_key_lookup(lines: &[String]) -> bool {
+    has(
+        lines,
+        "SEARCH m USING PRIMARY KEY (plugin_ref=? AND provider_ref=? AND asset_id=?)",
+    ) || has(
+        lines,
+        "SEARCH m USING INDEX idx_pstruct_members_asset (asset_id=?",
+    )
+}
+
+/// 그룹 질의 (T-libgrp-41) — 같은 계약을 그룹 판에도: 범위 SEARCH 로 시작하고 소속 전체·위치 전체 훑기가 없다. 숨김 0개·1개 이상 모두.
+fn check_group(e: &SEnv, hidden: bool) {
+    let queries: Vec<(&str, String)> = vec![
+        ("range0", census_range_sql(0)),
+        ("range1", census_range_sql(1)),
+        ("range2", census_range_sql(2)),
+        ("unprocessed_range", UNPROCESSED_RANGE_SQL.to_owned()),
+        ("node_first_g", NODE_PAGE_FIRST_GROUP_SQL.to_owned()),
+        ("node_after_g", NODE_PAGE_AFTER_GROUP_SQL.to_owned()),
+        ("node_before_g", NODE_PAGE_BEFORE_GROUP_SQL.to_owned()),
+        ("node_count_g", NODE_COUNT_GROUP_SQL.to_owned()),
+        ("v_after_g", virtual_page_after_sql(false, 1, true)),
+        ("v_before_g", virtual_page_before_sql(false, 1, true)),
+        ("v_count_g", virtual_count_sql(false, 1, true)),
+        ("r_after_g", virtual_page_after_sql(true, 0, true)),
+        ("r_count_g", virtual_count_sql(true, 0, true)),
+    ];
+    let all: Vec<(&str, Vec<String>)> = e
+        .pool
+        .read(|c| Ok(queries.iter().map(|(n, sql)| (*n, plan(c, sql))).collect()))
+        .unwrap();
+    let get = |name: &str| &all.iter().find(|(n, _)| *n == name).unwrap().1;
+    let dump = |l: &[String]| l.join("\n");
+
+    // 집계: 위치 범위 SEARCH -> 소속 PK -> 자산 PK -> 수정·재매핑 키 조회, 코루틴 + GROUP BY 임시 정렬
+    for name in ["range0", "range1", "range2"] {
+        let p = get(name);
+        assert_has(
+            p,
+            &[
+                "SEARCH l USING INDEX uq_file_locations_active_path (volume_id=? AND path_key>? AND path_key<?)",
+                "SEARCH a USING INTEGER PRIMARY KEY",
+                "SEARCH ro USING INTEGER PRIMARY KEY",
+                "SEARCH rm USING INTEGER PRIMARY KEY",
+                "CO-ROUTINE",
+                "USE TEMP B-TREE FOR GROUP BY",
+            ],
+        );
+        assert!(
+            has(p, "SEARCH o USING PRIMARY KEY")
+                || has(p, "SEARCH o USING INDEX idx_pstruct_overrides_asset"),
+            "{name} 수정 조회:\n{}",
+            dump(p)
+        );
+        assert!(
+            !scans(p, "m") && !scans(p, "l") && !scans(p, "mx") && !scans(p, "ox"),
+            "{name} 전체 훑기:\n{}",
+            dump(p)
+        );
+        assert_no_scan(p, &["hf", "managed_folders", "g"]);
+        if name == "range0" {
+            assert_no_exclusion(p, name);
+        } else {
+            assert_excluded_probe(p, name);
+        }
+    }
+
+    // 분류 전: 위치 범위 SEARCH + 소속 존재 확인은 PK
+    let un = get("unprocessed_range");
+    assert_has(
+        un,
+        &[
+            "SEARCH l USING INDEX uq_file_locations_active_path (volume_id=? AND path_key>? AND path_key<?)",
+        ],
+    );
+    assert!(
+        member_key_lookup(un),
+        "unprocessed_range 소속 조회:
+{}",
+        dump(un)
+    );
+    assert!(!scans(un, "l"), "unprocessed_range:\n{}", dump(un));
+    assert_no_scan(un, &["hf", "managed_folders"]);
+
+    // 노드 페이지·건수: 바깥 계획은 전역과 같고(노드 인덱스), 그룹 조건은 상관 서브쿼리(json_each)로만 더해진다
+    for name in [
+        "node_first_g",
+        "node_after_g",
+        "node_before_g",
+        "node_count_g",
+    ] {
+        let p = get(name);
+        assert_has(
+            p,
+            &[
+                "SEARCH m USING INDEX idx_pstruct_members_node (node_id=?",
+                "SEARCH o2 USING COVERING INDEX idx_pstruct_overrides_node (node_id=?",
+                "MATERIALIZE rk",
+                "SEARCH t USING AUTOMATIC",
+            ],
+        );
+        assert!(!scans(p, "m") && !scans(p, "o2"), "{name}:\n{}", dump(p));
+        assert!(
+            p.iter()
+                .any(|l| l.contains("SCAN g") && l.contains("VIRTUAL TABLE")),
+            "{name} 그룹 조건(json_each):\n{}",
+            dump(p)
+        );
+        assert_no_scan(p, &["hf", "managed_folders", "rk", "g"]);
+    }
+
+    // 가상 노드: 소속 PK 키셋 — 임시 정렬 없음, 그룹 조건은 json_each
+    for name in [
+        "v_after_g",
+        "v_before_g",
+        "v_count_g",
+        "r_after_g",
+        "r_count_g",
+    ] {
+        let p = get(name);
+        assert_has(
+            p,
+            &["SEARCH m USING PRIMARY KEY (plugin_ref=? AND provider_ref=?"],
+        );
+        assert!(!scans(p, "m"), "{name}:\n{}", dump(p));
+        assert!(!has(p, "TEMP B-TREE"), "{name} 임시 정렬:\n{}", dump(p));
+        assert!(
+            p.iter()
+                .any(|l| l.contains("SCAN g") && l.contains("VIRTUAL TABLE")),
+            "{name} 그룹 조건(json_each):\n{}",
+            dump(p)
+        );
+        assert_no_scan(p, &["hf", "managed_folders", "g"]);
+        if name.starts_with('r') {
+            assert_no_exclusion(p, name);
+        } else {
+            assert_excluded_probe(p, name);
+        }
+    }
+    let _ = hidden;
+}
+
+#[test]
+fn t_libgrp_41_group_queries_use_indexes_without_hidden_folders() {
+    // Arrange: 숨김 폴더 0개
+    let e = SEnv::new();
+    e.folder("lib", false, true);
+
+    // Act / Assert
+    check_group(&e, false);
+}
+
+#[test]
+fn t_libgrp_41b_group_queries_use_indexes_with_hidden_folders() {
+    // Arrange: 숨김 폴더 1개 이상
+    let e = SEnv::new();
+    e.folder("lib", false, true);
+    e.folder("hid", true, true);
+
+    // Act / Assert
+    check_group(&e, true);
 }

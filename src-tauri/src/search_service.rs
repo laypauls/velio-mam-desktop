@@ -399,6 +399,12 @@ impl SearchService {
             Some(scope) => Some(self.folder_filter(scope)?),
             None => None,
         };
+        // 라이브러리 그룹 보기: 그룹에 연결된 관리 폴더(숨김·제거 중 제외)만 — 없는 그룹은 `NotFound`, 연결 0개는 빈 목록(결과 없음)
+        let folder_any = match f.group_id {
+            Some(g) if g < 1 => return Err(invalid("groupId")),
+            Some(g) => Some(self.query.group_folder_ids(g)?),
+            None => None,
+        };
         // 숨김 폴더 제외: 폴더 범위·컬렉션을 직접 지정한 보기에서는 적용하지 않는다 (그 안의 항목은 보여 준다)
         let hidden_folder_ids = if f.folder.is_some() || f.collection_id.is_some() {
             Vec::new()
@@ -441,6 +447,7 @@ impl SearchService {
                 max: non_negative(f.duration_max_ms, "durationMaxMs")?,
             },
             folder,
+            folder_any,
             favorite_only: f.favorites_only,
             rating: Range {
                 min: rating_bound(f.rating_min, "ratingMin")?,
