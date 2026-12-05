@@ -1,6 +1,7 @@
 use thiserror::Error;
 
 use crate::permission::Permission;
+use crate::settings_template::SettingsTemplateError;
 use crate::when::WhenError;
 
 /// 오류 메시지에 들어가는 플러그인 제공 값은 64자에서 자른다(로그 폭주 방지).
@@ -49,6 +50,16 @@ pub enum ManifestError {
         value: String,
         reason: MainPathError,
     },
+    // 설정 경로·템플릿 오류는 입력 값을 인용하지 않는다(비밀 유출 방지)
+    #[error("invalid settings path: {reason}")]
+    InvalidSettingsPath {
+        value: String,
+        reason: MainPathError,
+    },
+    #[error("`secrets` requires `settings`")]
+    SecretsWithoutSettings,
+    #[error("invalid settings template: {error}")]
+    SettingsTemplate { error: SettingsTemplateError },
     #[error("unknown permission: {}", trunc(.value))]
     UnknownPermission { value: String },
     #[error("duplicate permission: {}", trunc(.value))]
@@ -59,7 +70,9 @@ pub enum ManifestError {
     UnknownCommandRef { path: String, command: String },
     #[error("unknown provider reference at `{path}`: {}", trunc(.provider))]
     UnknownProviderRef { path: String, provider: String },
-    #[error("invalid activation event: {}", trunc(.value))]
+    #[error("`{path}` must not reference its own provider")]
+    SelfProviderRef { path: String },
+    #[error("invalid activation event:{}", trunc(.value))]
     InvalidActivationEvent { value: String },
     #[error("invalid asset kind at `{path}`: {}", trunc(.value))]
     InvalidAssetKind { path: String, value: String },
@@ -104,6 +117,8 @@ pub enum MainPathError {
     ReservedName,
     #[error("path must end with `.js`")]
     NotJs,
+    #[error("path must end with `.json` or `.jsonc`")]
+    NotJson,
     #[error("path is too long")]
     TooLong,
     #[error("too many path components")]

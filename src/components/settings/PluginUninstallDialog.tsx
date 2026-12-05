@@ -33,6 +33,10 @@ function UninstallBody({ keepData, onKeepData, bundled, error }: { keepData: boo
       </div>
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        {t("settings.plugins.uninstall.filesNote")}
+      </p>
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+        <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         {t("settings.plugins.uninstall.restoreNote")}
       </p>
       {bundled && (

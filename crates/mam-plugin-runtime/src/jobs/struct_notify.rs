@@ -137,8 +137,14 @@ mod tests {
         let trailing = rx
             .recv_timeout(Duration::from_secs(5))
             .expect("the last change must be reported");
-        assert_eq!((trailing.plugin_id.as_str(), trailing.provider_id.as_str()), ("p", "tv"));
-        assert!(rx.recv_timeout(Duration::from_millis(400)).is_err(), "exactly two emits");
+        assert_eq!(
+            (trailing.plugin_id.as_str(), trailing.provider_id.as_str()),
+            ("p", "tv")
+        );
+        assert!(
+            rx.recv_timeout(Duration::from_millis(400)).is_err(),
+            "exactly two emits"
+        );
     }
 
     #[test]
@@ -150,7 +156,10 @@ mod tests {
         n.notify("p", "tv");
         n.notify("p", "movies");
         assert_eq!(
-            (rx.try_recv().unwrap().provider_id, rx.try_recv().unwrap().provider_id),
+            (
+                rx.try_recv().unwrap().provider_id,
+                rx.try_recv().unwrap().provider_id
+            ),
             ("tv".to_owned(), "movies".to_owned())
         );
         // 간격이 지난 뒤의 변경은 다시 즉시 방출된다 (예약 상태가 남지 않았다)

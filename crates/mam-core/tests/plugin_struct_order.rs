@@ -247,7 +247,11 @@ fn t_pstruct_26_hidden_folders_missing_files_and_filters_keep_the_order_and_tota
     e.set_hidden(hid, false);
     let shown = forward(&e, s.show, 100);
     let at = shown.iter().position(|a| *a == in_hidden).unwrap();
-    assert_eq!(shown[at - 1], s.eps[0][3], "S1 의 마지막 다음이 S2 의 첫 항목");
+    assert_eq!(
+        shown[at - 1],
+        s.eps[0][3],
+        "S1 의 마지막 다음이 S2 의 첫 항목"
+    );
 }
 
 #[test]

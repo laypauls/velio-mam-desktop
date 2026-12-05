@@ -59,6 +59,7 @@ pub fn plan_reset(
         paths.cache(),
         paths.plugins(),
         paths.faces(),
+        paths.plugin_data(),
     ];
     if protected.iter().any(|p| is_within(paths.root(), p)) {
         return Err(ProtectError::InvalidInput(

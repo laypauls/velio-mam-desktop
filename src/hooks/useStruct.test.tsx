@@ -114,6 +114,32 @@ describe("structure sync", () => {
     })
     expect(invalidate.mock.calls.filter((c) => JSON.stringify(c[0]?.queryKey) === JSON.stringify(qk.search))).toHaveLength(0)
   })
+
+  it("T-ui-structsync-06 [Business rule] viewing movies 분류되지 않음, a tv change (listed in excludedBy) marks the gallery stale without refetch; a numeric-node view is untouched", async () => {
+    // Arrange
+    const { api, client, wrapper } = harness()
+    useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "movies", node: "unclassified" })
+    const invalidate = vi.spyOn(client, "invalidateQueries")
+    render(<Sync />, { wrapper })
+    await waitFor(() => expect(screen.getByTestId("n")).toHaveTextContent("2"))
+    await waitFor(() => expect(pluginChanged).not.toBeNull())
+    const searchCalls = () => invalidate.mock.calls.filter((c) => JSON.stringify(c[0]?.queryKey) === JSON.stringify(qk.search))
+    invalidate.mockClear()
+    // Act: 다른 구성(tv)의 변경
+    await act(async () => {
+      await api.structMoveAsset(P, "tv", [10], null)
+    })
+    // Assert
+    expect(searchCalls().length).toBeGreaterThan(0)
+    expect(searchCalls().every((c) => c[0]?.refetchType === "none")).toBe(true)
+    // 숫자 노드 보기는 다른 구성에 의존하지 않는다 (05 와 같은 계약)
+    act(() => useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "movies", node: 10 }))
+    invalidate.mockClear()
+    await act(async () => {
+      await api.structMoveAsset(P, "tv", [10], null, true)
+    })
+    expect(searchCalls()).toHaveLength(0)
+  })
 })
 
 describe("card info batching", () => {

@@ -5,6 +5,8 @@ use std::collections::HashSet;
 use crate::contrib_types::StructureProvider;
 use crate::contributions::build_common;
 use crate::error::{ManifestError, required};
+use crate::ids::ProviderId;
+use crate::limits::MAX_EXCLUDE_CLASSIFIED_BY;
 use crate::raw::RawStructureProvider;
 
 const DEFAULT_MIN_MEMBERS: u32 = 1;
@@ -45,6 +47,8 @@ pub(crate) fn build_structure(
             return Err(out_of_range(format!("{base}.minConfidence"), 0.0, 1.0));
         }
 
+        let refs = parse_exclude_refs(p.exclude_classified_by, &base)?;
+
         out.push(StructureProvider {
             id,
             title,
@@ -53,7 +57,54 @@ pub(crate) fn build_structure(
             min_members,
             min_confidence,
             uses_siblings: p.uses_siblings.unwrap_or(false),
+            exclude_classified_by: refs,
         });
     }
+    check_exclude_targets(&out)?;
     Ok(out)
+}
+
+/// 1단계: 개수·문법 (대상 존재 여부는 모든 구성 provider 가 만들어진 뒤 2단계에서 본다).
+fn parse_exclude_refs(
+    raw: Option<Vec<String>>,
+    base: &str,
+) -> Result<Vec<ProviderId>, ManifestError> {
+    let raw = raw.unwrap_or_default();
+    if raw.len() > MAX_EXCLUDE_CLASSIFIED_BY {
+        return Err(ManifestError::TooMany {
+            path: format!("{base}.excludeClassifiedBy"),
+            max: MAX_EXCLUDE_CLASSIFIED_BY,
+        });
+    }
+    raw.iter()
+        .enumerate()
+        .map(|(j, v)| ProviderId::parse(v, &format!("{base}.excludeClassifiedBy[{j}]")))
+        .collect()
+}
+
+/// 2단계: 자기 참조 금지·같은 manifest 의 structure provider 만·중복 금지 (서로 참조는 허용).
+fn check_exclude_targets(list: &[StructureProvider]) -> Result<(), ManifestError> {
+    let ids: HashSet<&ProviderId> = list.iter().map(|p| &p.id).collect();
+    for (i, p) in list.iter().enumerate() {
+        let mut dup = HashSet::new();
+        for (j, r) in p.exclude_classified_by.iter().enumerate() {
+            let path = format!("contributes.providers.structure[{i}].excludeClassifiedBy[{j}]");
+            if *r == p.id {
+                return Err(ManifestError::SelfProviderRef { path });
+            }
+            if !ids.contains(r) {
+                return Err(ManifestError::UnknownProviderRef {
+                    path,
+                    provider: r.as_str().to_owned(),
+                });
+            }
+            if !dup.insert(r) {
+                return Err(ManifestError::DuplicateId {
+                    path,
+                    id: r.as_str().to_owned(),
+                });
+            }
+        }
+    }
+    Ok(())
 }

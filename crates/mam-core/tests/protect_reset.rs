@@ -34,6 +34,16 @@ fn world() -> World {
     fs::write(paths.segments().join("seg"), b"seg").unwrap();
     fs::write(paths.vectors_visual().join("v.bin"), b"vec").unwrap();
     fs::write(paths.thumbnails().join("t.webp"), b"thumb").unwrap();
+    // 플러그인 데이터(설정 파일·이미지)도 초기화 대상 — 지연 생성 폴더라 시험에서 직접 만든다 (T-pdata-13)
+    fs::create_dir_all(paths.plugin_data().join("com.example.p").join("images")).unwrap();
+    fs::write(
+        paths
+            .plugin_data()
+            .join("com.example.p")
+            .join("settings.json"),
+        b"{}",
+    )
+    .unwrap();
     fs::write(paths.models().join("stt").join("m.bin"), b"model").unwrap();
     fs::write(paths.logs().join("a.log"), b"log").unwrap();
     let backup = paths.backups().join("pre_reset-1.sqlite");
@@ -83,7 +93,8 @@ fn t_prot_10_reset_wipes_db_indexes_cache_but_never_backups_or_originals() {
             w.paths.root().join("indexes"),
             w.paths.cache(),
             w.paths.plugins(),
-            w.paths.faces()
+            w.paths.faces(),
+            w.paths.plugin_data()
         ]
     );
     assert_eq!(report.removed, plan.delete);
@@ -92,6 +103,7 @@ fn t_prot_10_reset_wipes_db_indexes_cache_but_never_backups_or_originals() {
     assert!(!w.paths.segments().join("seg").exists());
     assert!(is_empty(&w.paths.vectors_visual()));
     assert!(is_empty(&w.paths.thumbnails()));
+    assert!(!w.paths.plugin_data().exists());
     assert!(!marker_path(&w.paths).exists());
     // 보존 대상
     assert_eq!(Snapshot::take(&w.paths.backups()), backups_before);

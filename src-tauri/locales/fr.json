@@ -861,6 +861,7 @@
   "struct": {
     "review": "À vérifier",
     "unclassified": "Non classés",
+    "excludedNote": "Les éléments classés dans {{trees}} ne sont pas affichés ici.",
     "collapse": "Réduire {{name}}",
     "expand": "Développer {{name}}",
     "loadError": "Impossible de charger la structure.",
@@ -1238,8 +1239,28 @@
         "overwrite": "Cela écrase le plugin existant portant le même ID : le paquet peut provenir d'un autre auteur et aura accès aux données existantes du plugin.",
         "install": "Installer"
       },
+      "settingsFile": {
+        "open": "Ouvrir les paramètres",
+        "path": "Fichier de paramètres : {{path}}",
+        "notCreated": "Pas encore créé — cliquez sur [Ouvrir les paramètres] pour le créer",
+        "revealed": "Aucun éditeur n'est associé, l'emplacement du fichier a donc été ouvert dans l'Explorateur.",
+        "errorSyntax": "Erreur dans le fichier de paramètres : près de la ligne {{line}} — valeurs par défaut utilisées",
+        "errorTooLarge": "Le fichier de paramètres dépasse 64 Kio — valeurs par défaut utilisées",
+        "errorNotObject": "Le niveau supérieur du fichier de paramètres n'est pas un objet ({ … }) — valeurs par défaut utilisées",
+        "errorNotUtf8": "Le fichier de paramètres n'est pas en UTF-8 — valeurs par défaut utilisées",
+        "errorUnreadable": "Le fichier de paramètres est illisible — valeurs par défaut utilisées",
+        "changed": "Les paramètres ont changé",
+        "runAgain": "Tout relancer",
+        "unknownKeys": "{{count}} élément(s) inconnu(s) : {{list}}",
+        "invalidKeys": "Éléments au format incorrect utilisant la valeur par défaut : {{list}}",
+        "secretsLabel": "Éléments secrets",
+        "secretSet": "{{key}} défini",
+        "secretEmpty": "{{key}} vide",
+        "plaintextNote": "Les éléments secrets sont enregistrés en clair dans ce fichier et ne sont pas inclus dans les sauvegardes de la base de données."
+      },
       "uninstall": {
         "title": "Supprimer le plugin : {{name}}",
+        "filesNote": "Les données du plugin comprennent le fichier de paramètres et les images enregistrées.",
         "lead": "Le plugin va être supprimé. Les fichiers média originaux ne sont pas modifiés.",
         "keepData": "Conserver les données du plugin",
         "keepDataOn": "Les données enregistrées par le plugin sont conservées. Si vous réinstallez le même plugin, vous pourrez reprendre où vous en étiez.",

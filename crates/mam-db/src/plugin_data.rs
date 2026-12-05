@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use rusqlite::{Connection, params};
 
+use crate::plugin_images::{DELETE_IMAGES_SQL, HAS_IMAGES_SQL, images_table_exists};
 use crate::plugin_registry;
 
 /// 한 번에 지우는 최대 행 수
@@ -88,6 +89,7 @@ pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> 
     let mut ids = BTreeSet::new();
     let scopes = scope_tables_exist(conn)?;
     let structs = struct_tables_exist(conn)?;
+    let images = images_table_exists(conn)?;
     for (plugin_ref, plugin_id) in plugin_registry::all(conn)? {
         let mut probes: Vec<&str> = vec![HAS_KV_GLOBAL_SQL, HAS_KV_ASSET_SQL, HAS_TASKS_SQL];
         if scopes {
@@ -100,6 +102,9 @@ pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> 
                 HAS_STRUCT_OVERRIDES_SQL,
                 HAS_STRUCT_GENS_SQL,
             ]);
+        }
+        if images {
+            probes.push(HAS_IMAGES_SQL);
         }
         for sql in probes {
             if conn.prepare_cached(sql)?.exists([plugin_ref])? {
@@ -136,6 +141,9 @@ pub fn delete_plugin_batch(
             total += conn.execute(DELETE_STRUCT_SQLS[3], params![plugin_ref, limit])?;
             total += conn.execute(DELETE_STRUCT_SQLS[4], [plugin_ref])?;
         }
+    }
+    if images_table_exists(conn)? {
+        total += conn.execute(DELETE_IMAGES_SQL, params![plugin_ref, limit])?;
     }
     if scope_tables_exist(conn)? {
         for sql in DELETE_SCOPE_SQLS {

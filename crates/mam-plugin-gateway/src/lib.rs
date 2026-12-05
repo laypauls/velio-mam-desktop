@@ -14,6 +14,8 @@ mod params;
 mod quota;
 mod record;
 mod record_struct;
+mod settings_file;
+mod settings_get;
 mod siblings;
 mod tag;
 
@@ -23,3 +25,7 @@ pub use grants::{Grant, GrantRegistry, compute_grant};
 pub use logs::{Admit, LogLimiter, LogSink, MAX_LOG_BYTES, TracingSink, sanitize};
 pub use record::{Completion, MAX_OUTPUT_KV, RecordError, Recorded};
 pub use record_struct::StructOpts;
+pub use settings_file::{
+    FileIssue, FileIssueKind, PluginSettingsStore, PublicSettings, STAT_INTERVAL, SecretError,
+    SecretState, SecretValue, SettingsFileError, SettingsReport,
+};

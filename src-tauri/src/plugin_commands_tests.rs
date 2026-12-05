@@ -544,6 +544,10 @@ fn t_ipc_struct_04_tree_node_children_and_path_dtos_serialize_to_the_shared_fixt
         unclassified: 4,
         review: 3,
         unprocessed: 0,
+        excluded_by: vec![crate::struct_api::StructExcludedBy {
+            provider_id: "movies".into(),
+            title: "Movie series".into(),
+        }],
     };
     let page = mam_core::plugin_struct::ChildrenPage {
         items: vec![
@@ -594,7 +598,11 @@ fn t_ipc_struct_05_match_asset_info_merge_updated_and_event_dtos_match_the_fixtu
     };
 
     // Act / Assert
-    assert_eq!(ser(&found), fx["structNodeMatch"], "NodeMatch flattens NodeInfo");
+    assert_eq!(
+        ser(&found),
+        fx["structNodeMatch"],
+        "NodeMatch flattens NodeInfo"
+    );
     assert_eq!(ser(&review), fx["structAssetInfo"]);
     assert_eq!(ser(&plain), fx["structAssetInfoPlain"]);
     assert_eq!(
@@ -642,7 +650,10 @@ fn t_ipc_struct_06_search_filters_accept_the_ts_struct_node_shapes_and_reject_un
         user_fields: vec![],
         struct_node: None,
     });
-    assert!(base.get("structNode").is_none(), "absent when not used (old saved searches stay equal)");
+    assert!(
+        base.get("structNode").is_none(),
+        "absent when not used (old saved searches stay equal)"
+    );
     let with = |node: Value| {
         let mut v = base.clone();
         v["structNode"] = json!({"pluginId": "p", "providerId": "v", "node": node});
@@ -671,4 +682,94 @@ fn t_ipc_struct_06_search_filters_accept_the_ts_struct_node_shapes_and_reject_un
         "structOrder",
         "sort field wire name"
     );
+}
+
+#[test]
+fn t_ipc_struct_07_the_removed_singles_node_selector_is_rejected_and_the_tree_info_has_no_singles_keys() {
+    // 분류: Validation — 단독 묶음 제거 계약 (Rust <-> TS 동시 변경)
+    // Arrange
+    use mam_core::query::{SearchFilters, StructNodeSel, StructVirtualNode};
+    let fx = fixture();
+    let filters = |node: Value| {
+        serde_json::from_value::<SearchFilters>(json!({
+            "mediaTypes": [], "includeOffline": true, "includeMissing": false, "favoritesOnly": false, "tagIds": [],
+            "structNode": {"pluginId": "p", "providerId": "v", "node": node}
+        }))
+    };
+    let tree = fx["structTreeInfo"].as_object().unwrap();
+
+    // Act / Assert
+    assert!(filters(json!("singles")).is_err(), "removed virtual node");
+    assert!(filters(json!("Singles")).is_err());
+    assert_eq!(
+        filters(json!("unclassified")).unwrap().struct_node.unwrap().node,
+        StructNodeSel::Virtual(StructVirtualNode::Unclassified)
+    );
+    assert!(!tree.contains_key("singles") && !tree.contains_key("singlesTitle"));
+    assert!(tree.contains_key("excludedBy"));
+}
+
+#[test]
+fn t_ipc_psettings_01_settings_dtos_serialize_to_the_shared_fixture() {
+    // Arrange
+    use crate::plugin_settings_dto::{
+        IssueKindDto, OpenAction, PluginSettingsIssue, PluginSettingsOpenResult,
+        PluginSettingsStatus, SecretStateDto,
+    };
+    let fx = fixture();
+    let path = r"D:\MAMData\plugin-data\app.velio.series-mapper\settings.json";
+    let status = PluginSettingsStatus {
+        declared: true,
+        path: Some(path.into()),
+        exists: true,
+        error: Some(PluginSettingsIssue {
+            kind: IssueKindDto::Syntax,
+            line: Some(12),
+            column: Some(5),
+        }),
+        unknown_keys: vec!["minConfidenc".into()],
+        invalid_keys: vec!["extraNoise".into()],
+        secrets: [("tmdbApiKey".to_owned(), SecretStateDto::Set)].into(),
+        modified_at: Some(1_764_900_000_000),
+        changed_since_last_run: true,
+    };
+    let undeclared = PluginSettingsStatus {
+        declared: false,
+        path: None,
+        exists: false,
+        error: None,
+        unknown_keys: vec![],
+        invalid_keys: vec![],
+        secrets: Default::default(),
+        modified_at: None,
+        changed_since_last_run: false,
+    };
+    let open = |action| PluginSettingsOpenResult {
+        action,
+        path: path.into(),
+    };
+
+    // Act / Assert: 키 집합·camelCase·값이 공유 픽스처와 같다
+    assert_eq!(ser(&status), fx["pluginSettingsStatus"]);
+    assert_eq!(ser(&undeclared), fx["pluginSettingsStatusUndeclared"]);
+    assert_eq!(
+        ser(&open(OpenAction::Opened)),
+        fx["pluginSettingsOpenResult"]
+    );
+    assert_eq!(
+        ser(&open(OpenAction::Revealed)),
+        fx["pluginSettingsOpenResultRevealed"]
+    );
+    let kinds: Vec<Value> = [
+        IssueKindDto::Syntax,
+        IssueKindDto::TooLarge,
+        IssueKindDto::NotObject,
+        IssueKindDto::NotUtf8,
+        IssueKindDto::Unreadable,
+    ]
+    .iter()
+    .map(ser)
+    .collect();
+    assert_eq!(Value::Array(kinds), fx["pluginSettingsIssueKinds"]);
+    assert_eq!(ser(&SecretStateDto::Empty), json!("empty"));
 }

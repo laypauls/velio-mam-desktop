@@ -10,7 +10,7 @@ use mam_core::plugin_struct::placement::*;
 use rusqlite::Connection;
 
 fn plan(c: &Connection, sql: &str) -> Vec<String> {
-    let binds = (1..=12)
+    let binds = (1..=64)
         .rev()
         .find(|n| sql.contains(&format!("?{n}")))
         .unwrap_or(0);
@@ -60,25 +60,85 @@ fn assert_no_scan(lines: &[String], allowed: &[&str]) {
     }
 }
 
+/// 다른 구성 제외(T-pstruct-excl-12) — 슬롯마다 상관 서브쿼리가 소속(`mx`)·수정(`ox`)을 키 한 행으로 찾는다
+/// (구성 ref 가 번호 인자라 행마다 `json_each` 를 돌리지 않는다). `SCAN mx`·`SCAN ox` 는 실패 — 소속 PK 또는 자산 인덱스(대안 허용)로 찾아야 한다.
+fn assert_excluded_probe(lines: &[String], name: &str) {
+    let dump = || {
+        lines.join(
+            "
+",
+        )
+    };
+    assert!(
+        has(lines, "CORRELATED SCALAR SUBQUERY"),
+        "{name} 제외 서브쿼리:
+{}",
+        dump()
+    );
+    assert!(
+        has(
+            lines,
+            "SEARCH mx USING PRIMARY KEY (plugin_ref=? AND provider_ref=? AND asset_id=?)"
+        ) || has(lines, "SEARCH mx USING INDEX idx_pstruct_members_asset"),
+        "{name} mx 조회:
+{}",
+        dump()
+    );
+    assert!(
+        has(
+            lines,
+            "SEARCH ox USING PRIMARY KEY (plugin_ref=? AND provider_ref=? AND asset_id=?)"
+        ) || has(lines, "SEARCH ox USING INDEX idx_pstruct_overrides_asset"),
+        "{name} ox 조회:
+{}",
+        dump()
+    );
+    assert!(
+        !scans(lines, "mx") && !scans(lines, "ox") && !scans(lines, "m"),
+        "{name} 전체 훑기:
+{}",
+        dump()
+    );
+}
+
+/// 제외 슬롯이 없는 질의에는 소속 재조회(`mx`)가 없다
+fn assert_no_exclusion(lines: &[String], name: &str) {
+    assert!(
+        !has(lines, "SEARCH mx") && !has(lines, "SCAN mx"),
+        "{name} 에 제외 조회가 있다:
+{}",
+        lines.join("\n")
+    );
+}
+
 fn check_all(e: &SEnv, hidden: bool) {
+    let queries: Vec<(&str, String)> = vec![
+        ("census", census_sql(1)),
+        ("census2", census_sql(2)),
+        ("census0", census_sql(0)),
+        ("unprocessed", UNPROCESSED_SQL.to_owned()),
+        ("nodes", NODES_SQL.to_owned()),
+        ("remaps", REMAPS_SQL.to_owned()),
+        ("node_first", NODE_PAGE_FIRST_SQL.to_owned()),
+        ("node_after", NODE_PAGE_AFTER_SQL.to_owned()),
+        ("node_before", NODE_PAGE_BEFORE_SQL.to_owned()),
+        ("virtual_after", virtual_page_after_sql(false, 1)),
+        ("virtual_before", virtual_page_before_sql(false, 1)),
+        ("virtual_after2", virtual_page_after_sql(false, 2)),
+        ("virtual_after0", virtual_page_after_sql(false, 0)),
+        ("review_after", virtual_page_after_sql(true, 0)),
+        ("review_before", virtual_page_before_sql(true, 0)),
+        ("node_count", NODE_COUNT_SQL.to_owned()),
+        ("virtual_count", virtual_count_sql(false, 1)),
+        ("review_count", virtual_count_sql(true, 0)),
+    ];
     let all: Vec<(&str, Vec<String>)> = e
         .pool
         .read(|c| {
-            Ok([
-                ("census", CENSUS_SQL),
-                ("unprocessed", UNPROCESSED_SQL),
-                ("nodes", NODES_SQL),
-                ("remaps", REMAPS_SQL),
-                ("node_first", NODE_PAGE_FIRST_SQL),
-                ("node_after", NODE_PAGE_AFTER_SQL),
-                ("node_before", NODE_PAGE_BEFORE_SQL),
-                ("virtual_after", VIRTUAL_PAGE_AFTER_SQL),
-                ("virtual_before", VIRTUAL_PAGE_BEFORE_SQL),
-                ("node_count", NODE_COUNT_SQL),
-                ("virtual_count", VIRTUAL_COUNT_SQL),
-            ]
-            .map(|(name, sql)| (name, plan(c, sql)))
-            .to_vec())
+            Ok(queries
+                .iter()
+                .map(|(name, sql)| (*name, plan(c, sql)))
+                .collect())
         })
         .unwrap();
     let get = |name: &str| &all.iter().find(|(n, _)| *n == name).unwrap().1;
@@ -111,6 +171,17 @@ fn check_all(e: &SEnv, hidden: bool) {
         )
     );
     assert_no_scan(census, &["hf", "managed_folders"]);
+    assert_excluded_probe(census, "census");
+    // 슬롯이 둘이면 구성 두 개 조회, 없으면 조회 없음
+    assert_excluded_probe(get("census2"), "census2");
+    assert_no_exclusion(get("census0"), "census0");
+    // 안쪽 서브쿼리는 코루틴 — 최적화 장벽(LIMIT -1)이 `ex` 를 행마다 한 번만 계산하게 한다
+    assert!(
+        has(census, "CO-ROUTINE"),
+        "집계 서브쿼리 코루틴:
+{}",
+        census.join("\n")
+    );
     assert!(
         !scans(census, "m"),
         "소속 전체 훑기:\n{}",
@@ -178,11 +249,21 @@ fn check_all(e: &SEnv, hidden: bool) {
     }
 
     // VIRTUAL_PAGE: 소속 PK 키셋 — 임시 정렬 없음
-    for name in ["virtual_after", "virtual_before", "virtual_count"] {
+    let all_virtual = [
+        "virtual_after",
+        "virtual_before",
+        "virtual_count",
+        "virtual_after2",
+        "virtual_after0",
+        "review_after",
+        "review_before",
+        "review_count",
+    ];
+    for name in all_virtual {
         let p = get(name);
         assert_has(
             p,
-            &[if name == "virtual_count" {
+            &[if name.ends_with("_count") {
                 // 건수 질의는 키셋 조건이 없다 — 소속 PK 접두 SEARCH (소속 전체 훑기 아님)
                 "SEARCH m USING PRIMARY KEY (plugin_ref=? AND provider_ref=?"
             } else {
@@ -196,6 +277,12 @@ fn check_all(e: &SEnv, hidden: bool) {
             p.join("\n")
         );
         assert_no_scan(p, &["hf", "managed_folders"]);
+        // 분류되지 않음(슬롯 있음)만 제외 조회, 슬롯 없음·확인 필요는 조회 없음
+        if name.starts_with("review") || name == "virtual_after0" {
+            assert_no_exclusion(p, name);
+        } else {
+            assert_excluded_probe(p, name);
+        }
     }
 }
 

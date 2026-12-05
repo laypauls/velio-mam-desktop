@@ -28,7 +28,7 @@ fn db_at_v31_then_v32() -> (TempDir, Connection, String, String) {
     migrate_with(&mut conn, &upto31, &backup_dir, &FixedClock(T0)).unwrap();
     let (jobs, ai) = (table_sql(&conn, "jobs"), table_sql(&conn, "ai_task_state"));
     let report = migrate(&mut conn, &backup_dir, &FixedClock(T0 + 1)).unwrap();
-    assert_eq!(report.applied, vec![32, 33, 34, 35]);
+    assert_eq!(report.applied, vec![32, 33, 34, 35, 36]);
     (dir, conn, jobs, ai)
 }
 
@@ -181,7 +181,7 @@ fn t_face_116_v33_swaps_the_waiting_index_to_a_state_only_condition_and_the_requ
     let report = migrate(&mut conn, &backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert: 인덱스 하나만 바뀌고 이름은 같다
-    assert_eq!(report.applied, vec![33, 34, 35]);
+    assert_eq!(report.applied, vec![33, 34, 35, 36]);
     let after = table_sql(&conn, "idx_face_task_waiting");
     assert!(
         after.contains("WHERE state = 'skipped'") && !after.contains("error_code"),

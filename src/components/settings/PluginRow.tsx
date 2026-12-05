@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
+import { usePluginSettingsStatus } from "@/hooks/usePluginSettings"
 import { usePluginEnable, useRetryPluginFailed, useRunAllPlugin } from "@/hooks/usePlugins"
 import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
@@ -14,6 +15,8 @@ import { PluginEnableConsentDialog } from "./PluginEnableConsentDialog"
 import { PluginRevertDialog } from "./PluginRevertDialog"
 import { PluginRowMenu } from "./PluginRowMenu"
 import { PluginScopeField } from "./PluginScopeField"
+import { PluginSettingsButton } from "./PluginSettingsButton"
+import { PluginSettingsInfo } from "./PluginSettingsInfo"
 
 /** 전체 실행 대상 — 내보내기 제공자는 대기열 작업이 아니라 선택 자산 내보내기로만 쓴다 */
 const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) => p.kind !== "export")
@@ -37,6 +40,16 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
   const scoped = plugin.scope.mode === "folders"
   const granted = plugin.permissions.filter((p) => plugin.granted.includes(p))
   const track = { onMutate: () => setError(null), onError: (e: unknown) => setError(e) }
+  const settings = usePluginSettingsStatus(plugin)
+  // 설정이 바뀐 뒤 실행 가능한 모든 provider 를 차례로 다시 실행 — 하나가 실패하면 거기서 멈추고 카드에 표시
+  const runAllProviders = async () => {
+    setError(null)
+    try {
+      for (const provider of providers) await runAll.mutateAsync({ pluginId: plugin.id, providerId: provider.id })
+    } catch (e) {
+      setError(e)
+    }
+  }
 
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-4">
@@ -94,6 +107,7 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <PluginSettingsButton plugin={plugin} status={settings.data} onStart={() => setError(null)} onError={setError} />
           {providers.map((provider) => (
             <Button
               key={provider.id}
@@ -119,6 +133,12 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
           </Button>
         </div>
       </div>
+      <PluginSettingsInfo
+        status={settings.data}
+        canRunAll={plugin.enabled && usable && providers.length > 0}
+        runningAll={runAll.isPending}
+        onRunAll={() => void runAllProviders()}
+      />
       {error !== null && (
         <p role="alert" className="text-xs text-destructive">
           {t(errorKey(error))}

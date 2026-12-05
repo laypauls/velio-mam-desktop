@@ -166,7 +166,10 @@ fn t_pstruct_11b_min_members_counts_distinct_sort_keys_so_duplicates_do_not_form
     assert!(!census.nodes[&dup].visible && census.nodes[&diff].visible);
     assert!(census.nodes[&empty].visible, "빈 정렬 키는 각각 다른 키");
     assert_eq!(census.nodes[&dup].total, 2, "건수는 파일 수 그대로");
-    assert_eq!((census.nodes[&diff].total, census.nodes[&empty].total), (2, 2));
+    assert_eq!(
+        (census.nodes[&diff].total, census.nodes[&empty].total),
+        (2, 2)
+    );
     assert_eq!((census.unclassified, census.classified), (2, 4));
     assert_eq!(unclassified_ids(&e, &p, vec![]), (vec![d1, d2], 2));
     assert_eq!(
@@ -178,8 +181,19 @@ fn t_pstruct_11b_min_members_counts_distinct_sort_keys_so_duplicates_do_not_form
         e.svc.node_path(PLUGIN, PROVIDER, &p, dup),
         Err(IngestError::NotFound)
     ));
-    assert!(e.svc.find_nodes(PLUGIN, PROVIDER, &p, "dup", 10).unwrap().is_empty());
-    assert_eq!(e.svc.find_nodes(PLUGIN, PROVIDER, &p, "diff", 10).unwrap().len(), 1);
+    assert!(
+        e.svc
+            .find_nodes(PLUGIN, PROVIDER, &p, "dup", 10)
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        e.svc
+            .find_nodes(PLUGIN, PROVIDER, &p, "diff", 10)
+            .unwrap()
+            .len(),
+        1
+    );
 
     // Boundary: minMembers 1 은 영향이 없다 (중복도 표시)
     let census = e.census(&e.params(1, 0.6));
@@ -193,7 +207,8 @@ fn t_pstruct_11b_min_members_counts_distinct_sort_keys_so_duplicates_do_not_form
 }
 
 #[test]
-fn t_pstruct_11c_distinct_keys_are_counted_over_the_whole_subtree_after_hidden_override_and_merge() {
+fn t_pstruct_11c_distinct_keys_are_counted_over_the_whole_subtree_after_hidden_override_and_merge()
+{
     // Arrange: R(own "1") / c("1" 같은 키, "2") — 하위 전체로 서로 다른 키 2개
     let e = SEnv::new();
     e.folder("lib", false, true);
@@ -223,7 +238,11 @@ fn t_pstruct_11c_distinct_keys_are_counted_over_the_whole_subtree_after_hidden_o
     // 수정으로 h 를 구성에서 빼면 다시 키 1개 -> 숨김
     svc_move(&e, h, None);
     assert_eq!(e.census(&p).small_roots, vec![r]);
-    assert_eq!(unclassified_ids(&e, &p, vec![]).1, 3, "a, b + 수정으로 제외된 h");
+    assert_eq!(
+        unclassified_ids(&e, &p, vec![]).1,
+        3,
+        "a, b + 수정으로 제외된 h"
+    );
 
     // 수정으로 h 를 다른 1단 노드 X 로 옮기면 R 은 키 1개(숨김), X 도 키 1개(숨김)
     let x = e.node(&["X"]);
@@ -274,6 +293,7 @@ fn t_pstruct_12_totals_include_descendants_and_unprocessed_counts_only_displayab
         asset_kinds: vec!["image".into()],
         min_members: 1,
         min_confidence: 0.6,
+        exclude_by: vec![],
     };
 
     // Act

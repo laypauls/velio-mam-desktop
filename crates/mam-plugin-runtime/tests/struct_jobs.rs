@@ -58,7 +58,10 @@ fn process(it: &Integ, assets: &[i64]) {
 }
 
 /// `(asset, 노드 key_path, label, seen_dir_key)` — 구성 `provider` 의 소속
-fn members(it: &Integ, provider: &str) -> Vec<(i64, Option<String>, Option<String>, Option<String>)> {
+fn members(
+    it: &Integ,
+    provider: &str,
+) -> Vec<(i64, Option<String>, Option<String>, Option<String>)> {
     let provider = provider.to_owned();
     it.rt
         .pool
@@ -83,10 +86,19 @@ fn jobs_with_priority(it: &Integ, priority: i64) -> i64 {
     ))
 }
 
-fn tv(asset: i64, key: &str, label: &str, dir: &str) -> (i64, Option<String>, Option<String>, Option<String>) {
-    (asset, Some(key.into()), Some(label.into()), Some(dir.into()))
+fn tv(
+    asset: i64,
+    key: &str,
+    label: &str,
+    dir: &str,
+) -> (i64, Option<String>, Option<String>, Option<String>) {
+    (
+        asset,
+        Some(key.into()),
+        Some(label.into()),
+        Some(dir.into()),
+    )
 }
-
 
 /// 러너 없이 "처리 끝난" 상태를 만든다 — 구성 `tv` 의 완료 작업 행(레지스트리 포함). 소속 행은 만들지 않는다
 fn seed_done(it: &Integ, assets: &[i64]) {
@@ -117,7 +129,10 @@ fn t_pstruct_40_feed_runner_and_real_worker_record_the_structure() {
 
     // Assert — 두 구성(tv·alt)이 한 작업에서 기록되고 task 는 현재 revision 까지 done
     assert!(matches!(done[0], Ok(JobOutcome::Done)), "{done:?}");
-    assert_eq!(members(&it, "tv"), vec![tv(a, "alpha", "1", "shows/alpha/")]);
+    assert_eq!(
+        members(&it, "tv"),
+        vec![tv(a, "alpha", "1", "shows/alpha/")]
+    );
     assert_eq!(
         it.count(&format!(
             "SELECT COUNT(*) FROM plugin_tasks WHERE asset_id = {a} AND status = 'done' AND done_revision = target_revision AND target_revision >= 3"
@@ -146,7 +161,10 @@ fn t_pstruct_40b_replaying_the_same_feed_range_creates_no_work_and_does_not_revi
     let a = it.rt.add_asset("Shows/Alpha/E01.mkv");
     touch(&it, a, "x1");
     it.jobs.feed_tick();
-    assert_eq!(it.count("SELECT COUNT(*) FROM jobs WHERE kind = 'plugin'"), 1);
+    assert_eq!(
+        it.count("SELECT COUNT(*) FROM jobs WHERE kind = 'plugin'"),
+        1
+    );
     it.rt.exec(
         "UPDATE plugin_tasks SET status = 'done', done_revision = target_revision;
          INSERT INTO plugin_struct_members (plugin_ref, provider_ref, asset_id, node_id, sort_key, confidence, seen_volume_id, seen_dir_key, updated_at)
@@ -162,7 +180,10 @@ fn t_pstruct_40b_replaying_the_same_feed_range_creates_no_work_and_does_not_revi
     it.jobs.feed_tick();
 
     // Assert — 되살아난 작업도, 새 작업 행도 없다 (멱등)
-    assert_eq!(it.count("SELECT COUNT(*) FROM jobs WHERE kind = 'plugin'"), 0);
+    assert_eq!(
+        it.count("SELECT COUNT(*) FROM jobs WHERE kind = 'plugin'"),
+        0
+    );
     assert_eq!(
         it.count("SELECT COUNT(*) FROM plugin_tasks WHERE status <> 'done'"),
         0
@@ -222,7 +243,10 @@ fn t_pstruct_42_new_files_requeue_each_done_sibling_once_at_priority_80() {
     );
     // 다시 돌면 모두 처리되고 형제 수가 반영된다
     let done = it.run(4);
-    assert!(done.iter().all(|d| matches!(d, Ok(JobOutcome::Done))), "{done:?}");
+    assert!(
+        done.iter().all(|d| matches!(d, Ok(JobOutcome::Done))),
+        "{done:?}"
+    );
     let labels: Vec<_> = members(&it, "tv").into_iter().map(|m| m.2).collect();
     assert_eq!(labels, vec![Some("4".to_owned()); 4]);
 }
@@ -252,7 +276,11 @@ fn t_pstruct_42b_a_folder_at_the_direct_member_limit_is_not_requeued() {
     it.jobs.feed_tick();
 
     // Assert — 상한을 넘은 폴더는 재처리하지 않는다 (새 파일의 작업만 70)
-    assert_eq!(jobs_with_priority(&it, 80), 0, "huge folder is not requeued");
+    assert_eq!(
+        jobs_with_priority(&it, 80),
+        0,
+        "huge folder is not requeued"
+    );
     assert_eq!(jobs_with_priority(&it, 70), 1);
     assert_eq!(
         it.count(&format!(
@@ -285,7 +313,10 @@ fn t_pstruct_43_deleted_asset_requeues_the_siblings_of_its_last_folder() {
     assert_eq!(jobs_with_priority(&it, 80), 1);
     let done = it.run(1);
     assert!(matches!(done[0], Ok(JobOutcome::Done)), "{done:?}");
-    assert_eq!(members(&it, "tv"), vec![tv(a1, "alpha", "1", "shows/alpha/")]);
+    assert_eq!(
+        members(&it, "tv"),
+        vec![tv(a1, "alpha", "1", "shows/alpha/")]
+    );
 }
 
 #[test]
@@ -313,7 +344,10 @@ fn t_pstruct_44_user_overrides_survive_a_provider_rerun() {
     // Assert — 소속(원래 분류)은 새 결과로 기록되지만 수정은 그대로다
     assert!(matches!(done[0], Ok(JobOutcome::Done)), "{done:?}");
     assert_eq!(it.count("SELECT COUNT(*) FROM plugin_struct_overrides"), 1);
-    assert_eq!(it.count("SELECT node_id FROM plugin_struct_overrides"), before);
+    assert_eq!(
+        it.count("SELECT node_id FROM plugin_struct_overrides"),
+        before
+    );
     assert_eq!(
         members(&it, "tv")[0],
         tv(a1, "alpha", "1", "shows/alpha/"),

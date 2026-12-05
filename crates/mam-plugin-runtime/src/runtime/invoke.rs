@@ -27,7 +27,7 @@ fn message_of(v: &Value) -> Option<String> {
 
 impl PluginRuntime {
     /// 플러그인이 실행 가능한(상태 Ok + 활성) 항목을 찾는다
-    fn runnable(&self, id: &str) -> Result<Arc<Entry>, RunError> {
+    pub(super) fn runnable(&self, id: &str) -> Result<Arc<Entry>, RunError> {
         let entry = self.entry(id).ok_or(RunError::NotInstalled)?;
         if entry.runnable() {
             Ok(entry)

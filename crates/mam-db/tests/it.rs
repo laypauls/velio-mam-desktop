@@ -32,6 +32,7 @@ mod migrate_apply;
 mod migrate_fk;
 mod migrate_guards;
 mod play_ranges_migration;
+mod plugin_images;
 mod plugin_kv;
 mod plugin_registry;
 mod plugin_reprocess;

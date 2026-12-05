@@ -280,3 +280,149 @@ fn t_pmanifest_struct_11_error_display_out_of_range() {
         "value at `contributes.providers.structure[0].maxDepth` is out of range (1..=4)"
     );
 }
+
+fn two(a: Value, b: Value) -> Result<Manifest, E> {
+    parse(&manifest(
+        json!([]),
+        json!({ "structure": [a, b] }),
+        json!({}),
+    ))
+}
+
+fn entry(id: &str, extra: Value) -> Value {
+    let mut e = json!({ "id": id, "title": "t", "maxDepth": 1 });
+    for (k, v) in extra.as_object().expect("object") {
+        e[k] = v.clone();
+    }
+    e
+}
+
+const EXCL0: &str = "contributes.providers.structure[0].excludeClassifiedBy[0]";
+
+#[test]
+fn t_pmanifest_struct_12_exclude_happy_and_singles_title_removed() {
+    // Arrange / Act
+    let m = two(
+        entry("movies", json!({ "excludeClassifiedBy": ["tv"] })),
+        entry("tv", json!({})),
+    )
+    .expect("ok");
+    let s = &m.contributes.providers.structure;
+    // Assert
+    assert_eq!(s[0].exclude_classified_by.len(), 1);
+    assert_eq!(s[0].exclude_classified_by[0].as_str(), "tv");
+    assert!(s[1].exclude_classified_by.is_empty());
+    let v = serde_json::to_value(&m).expect("ser");
+    let st = &v["contributes"]["providers"]["structure"];
+    assert_eq!(st[0]["excludeClassifiedBy"], json!(["tv"]));
+    // 없으면 키 자체가 없다
+    assert!(st[1].get("excludeClassifiedBy").is_none());
+    // 제거된 필드는 알 수 없는 필드로 거부된다
+    assert!(matches!(
+        one(with_field("singlesTitle", json!("provider.singles"))),
+        Err(E::Json { .. })
+    ));
+}
+
+#[test]
+fn t_pmanifest_struct_13_exclude_target_must_be_structure_provider() {
+    // 선언되지 않은 id
+    let err = two(
+        entry("a", json!({ "excludeClassifiedBy": ["nope"] })),
+        entry("b", json!({})),
+    )
+    .unwrap_err();
+    assert!(matches!(&err, E::UnknownProviderRef { path, provider }
+        if path == EXCL0 && provider == "nope"));
+    // metadata provider id 는 structure 가 아니므로 거부
+    let providers = json!({
+        "metadata": [{ "id": "meta", "title": "t" }],
+        "structure": [entry("a", json!({ "excludeClassifiedBy": ["meta"] }))]
+    });
+    assert!(matches!(
+        parse(&manifest(json!([]), providers, json!({}))),
+        Err(E::UnknownProviderRef { path, .. }) if path == EXCL0
+    ));
+}
+
+#[test]
+fn t_pmanifest_struct_14_self_duplicate_and_invalid_id() {
+    let err = one(with_field("excludeClassifiedBy", json!(["series"]))).unwrap_err();
+    assert_eq!(
+        err,
+        E::SelfProviderRef {
+            path: EXCL0.to_owned()
+        }
+    );
+    assert_eq!(
+        err.to_string(),
+        format!("`{EXCL0}` must not reference its own provider")
+    );
+    let err = two(
+        entry("a", json!({ "excludeClassifiedBy": ["b", "b"] })),
+        entry("b", json!({})),
+    )
+    .unwrap_err();
+    assert!(matches!(err, E::DuplicateId { path, id }
+        if path.ends_with("excludeClassifiedBy[1]") && id == "b"));
+    let err = one(with_field("excludeClassifiedBy", json!(["A B"]))).unwrap_err();
+    assert!(matches!(err, E::InvalidId { path, .. } if path == EXCL0));
+    // 배열이 아니면 serde 단계 오류
+    assert!(matches!(
+        one(with_field("excludeClassifiedBy", json!("tv"))),
+        Err(E::Json { .. })
+    ));
+}
+
+#[test]
+fn t_pmanifest_struct_15_exclude_count_boundary() {
+    let build = |n: usize, refs: Vec<String>| {
+        let mut list: Vec<Value> = (1..n)
+            .map(|i| json!({ "id": format!("s{i}"), "title": "t", "maxDepth": 1 }))
+            .collect();
+        list.insert(
+            0,
+            json!({ "id": "s0", "title": "t", "maxDepth": 1, "excludeClassifiedBy": refs }),
+        );
+        parse(&manifest(
+            json!([]),
+            json!({ "structure": list }),
+            json!({}),
+        ))
+    };
+    // 빈 배열 허용
+    let m = build(2, vec![]).expect("empty ok");
+    assert!(
+        m.contributes.providers.structure[0]
+            .exclude_classified_by
+            .is_empty()
+    );
+    // 구성 8개 + 7개 참조 허용
+    let seven: Vec<String> = (1..8).map(|i| format!("s{i}")).collect();
+    assert!(build(8, seven).is_ok());
+    // 8개 → TooMany (개수 검사가 원소 검사보다 먼저: 8번째는 존재하지 않는 id)
+    let mut eight: Vec<String> = (1..8).map(|i| format!("s{i}")).collect();
+    eight.push("zzz".to_owned());
+    assert!(matches!(
+        build(8, eight),
+        Err(E::TooMany { path, max: 7 })
+            if path == "contributes.providers.structure[0].excludeClassifiedBy"
+    ));
+    assert_eq!(mam_plugin_manifest::limits::MAX_EXCLUDE_CLASSIFIED_BY, 7);
+}
+
+#[test]
+fn t_pmanifest_struct_17_mutual_refs_and_min_members_one_allowed() {
+    let m = two(
+        entry(
+            "a",
+            json!({ "excludeClassifiedBy": ["b"], "minMembers": 1 }),
+        ),
+        entry("b", json!({ "excludeClassifiedBy": ["a"] })),
+    )
+    .expect("mutual refs allowed");
+    let s = &m.contributes.providers.structure;
+    assert_eq!(s[0].exclude_classified_by[0].as_str(), "b");
+    assert_eq!(s[1].exclude_classified_by[0].as_str(), "a");
+    assert_eq!(s[0].min_members, 1);
+}

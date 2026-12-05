@@ -11,10 +11,14 @@ pub(crate) mod l10n;
 mod load;
 mod locate;
 mod manage;
+mod settings;
+mod struct_view;
 
 pub(crate) use entry::{Entry, Pkg};
 pub use locate::{WORKER_ENV, WORKER_EXE, locate_worker, locate_worker_default};
 pub(crate) use manage::parse_granted_perms;
+pub use settings::{SettingsCmdError, SettingsStatus};
+pub use struct_view::{StructExcludeSpec, StructViewSpec};
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

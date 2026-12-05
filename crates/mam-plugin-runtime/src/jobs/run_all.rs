@@ -7,9 +7,10 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use mam_core::jobs::JobKind;
+use mam_db::plugin_settings::{SETTINGS_APPLIED, put};
 use mam_db::plugin_tasks::{enqueue_jobs_tx, run_all_batch_with};
 
-use super::core::Core;
+use super::core::{Core, put_err};
 use super::feed::media_type;
 use crate::api::{ProviderKind, RunAllResult, RunError};
 
@@ -89,6 +90,9 @@ pub(super) fn start(
     if core.halted() || !reg.begin(&key) {
         return Ok(RunAllResult { started: false });
     }
+    // 지금 적용되는 설정의 해시를 시작 시점에 구해 두고, 스레드 생성이 성공한 뒤에 기록한다 — 시작하지 못한 실행이
+    // 설정 변경 안내(`changed`)를 지우면 안 된다
+    let applied_hash = core.gateway.settings().public_hash(plugin);
     let kinds: Vec<&'static str> = spec.asset_kinds.iter().map(|k| media_type(*k)).collect();
     let (c, r, k) = (Arc::clone(core), Arc::clone(reg), key.clone());
     match std::thread::Builder::new()
@@ -102,12 +106,28 @@ pub(super) fn start(
         }) {
         Ok(h) => {
             reg.keep(h);
+            // "마지막 실행 시점의 설정"으로 기록 — 설정 변경 안내(`changed`)가 사라진다. 실패해도 실행은 계속한다
+            record_settings_applied(core, plugin, applied_hash);
             Ok(RunAllResult { started: true })
         }
         Err(e) => {
             reg.finish(&key);
             Err(RunAllError::Spawn(e))
         }
+    }
+}
+
+/// `plugin_settings_applied` 에 실행 시작 시점의 유효 설정(비밀 제외) 해시를 쓴다. 템플릿을 선언하지 않았으면(`None`) 건너뛴다
+fn record_settings_applied(core: &Core, plugin: &str, hash: Option<String>) {
+    let Some(hash) = hash else {
+        return;
+    };
+    let id = plugin.to_owned();
+    let written = core.write_installed(plugin, move |tx, _| {
+        put(tx, SETTINGS_APPLIED, &id, &hash).map_err(put_err)
+    });
+    if let Err(e) = written {
+        tracing::warn!(plugin, error = %e, "cannot record the applied plugin settings hash");
     }
 }
 

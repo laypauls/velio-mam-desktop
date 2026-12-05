@@ -45,6 +45,11 @@ impl PluginRuntime {
         origin: Origin,
     ) -> Entry {
         let compatible = check_engine(&pkg.manifest, &self.deps.app_version).is_ok();
+        // 설정 템플릿 선언 — 호환 여부와 무관하게 등록한다(상태 화면이 선언·파일 상태를 보여줄 수 있게). 템플릿이 바뀌면 캐시는 저장소가 버린다
+        self.gateway.settings().register(
+            &pkg.manifest.id,
+            pkg.settings.as_ref().map(|s| Arc::clone(&s.template)),
+        );
         let host = compatible.then(|| {
             let host = self.make_host(&pkg, pkg.main_source.clone());
             self.gateway

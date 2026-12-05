@@ -60,7 +60,20 @@ fn write_files(dir: &Path, pkg: &Package) -> std::io::Result<()> {
     if let Some(parent) = main.parent() {
         fs::create_dir_all(parent)?;
     }
-    fs::write(main, &pkg.main_source)
+    fs::write(main, &pkg.main_source)?;
+    write_settings_template(dir, pkg)
+}
+
+/// 설정 템플릿(있을 때만) — 사용자 설정 파일은 복사하지 않는다
+pub(super) fn write_settings_template(dir: &Path, pkg: &Package) -> std::io::Result<()> {
+    if let Some(s) = &pkg.settings {
+        let target = dir.join(&s.rel);
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(target, &s.text)?;
+    }
+    Ok(())
 }
 
 /// 스테이징 -> `plugins/<id>/<version>`. 같은 버전이 이미 있으면 `.trash` 로 옮겨 둔다

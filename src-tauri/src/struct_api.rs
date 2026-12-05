@@ -17,8 +17,10 @@ use mam_plugin_runtime::{
 };
 
 use crate::ai::EventSink;
-pub(crate) use crate::struct_dto::{StructFail, StructMergeInfo, StructTreeInfo, StructUpdated};
-use crate::struct_dto::{check_assets, check_id, check_node, kind_name, params_of_spec};
+pub(crate) use crate::struct_dto::{
+    StructExcludedBy, StructFail, StructMergeInfo, StructTreeInfo, StructUpdated,
+};
+use crate::struct_dto::{check_assets, check_id, check_node, params_from, params_of_spec};
 
 const MAX_QUERY_CHARS: usize = 100;
 const MAX_FIND_LIMIT: i64 = 50;
@@ -46,7 +48,8 @@ impl StructApi {
         check_id(plugin)?;
         check_id(provider)?;
         let spec = self.runtime.provider(plugin, provider)?;
-        params_of_spec(&spec).ok_or(StructFail::Run(RunError::UnknownTarget))
+        let view = self.runtime.struct_view_spec(plugin, provider, "en")?;
+        params_of_spec(&spec, &view).ok_or(StructFail::Run(RunError::UnknownTarget))
     }
 
     fn changed(&self, plugin: &str, provider: &str) {
@@ -73,26 +76,35 @@ impl StructApi {
                 .filter(|p| p.kind == ProviderKind::Structure)
             {
                 let Some(opts) = p.structure else { continue };
-                let params = StructParams {
-                    asset_kinds: p.asset_kinds.iter().copied().map(kind_name).collect(),
-                    min_members: opts.min_members,
-                    min_confidence: opts.min_confidence,
+                // 선택 중 플러그인이 꺼지는 경쟁 — 그 구성은 이번 목록에서 뺀다
+                let Ok(view) = self.runtime.struct_view_spec(&info.id, &p.id, locale) else {
+                    continue;
                 };
-                let counts = match self.svc.census(&info.id, &p.id, &params) {
-                    Ok(c) => (c.classified, c.unclassified, c.review, c.unprocessed),
-                    Err(IngestError::NotFound) => (0, 0, 0, 0),
+                let params = params_from(&p.asset_kinds, opts, &view);
+                let census = match self.svc.census(&info.id, &p.id, &params) {
+                    Ok(c) => Some(c),
+                    Err(IngestError::NotFound) => None,
                     Err(e) => return Err(e.into()),
                 };
+                let n = |f: fn(&Census) -> i64| census.as_deref().map_or(0, f);
                 out.push(StructTreeInfo {
                     plugin_id: info.id.clone(),
                     provider_id: p.id.clone(),
                     title: p.title.clone(),
                     plugin_name: info.display_name.clone(),
                     max_depth: opts.max_depth,
-                    classified: counts.0,
-                    unclassified: counts.1,
-                    review: counts.2,
-                    unprocessed: counts.3,
+                    classified: n(|c| c.classified),
+                    unclassified: n(|c| c.unclassified),
+                    review: n(|c| c.review),
+                    unprocessed: n(|c| c.unprocessed),
+                    excluded_by: view
+                        .exclude
+                        .iter()
+                        .map(|x| StructExcludedBy {
+                            provider_id: x.provider_id.clone(),
+                            title: x.title.clone(),
+                        })
+                        .collect(),
                 });
             }
         }

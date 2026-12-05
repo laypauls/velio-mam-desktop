@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use mam_core::SharedClock;
+use mam_core::plugin_files::PluginDataLayout;
 use mam_core::userdata::UserData;
 use mam_db::DbPool;
 use mam_plugin_host::{CallCx, HostApi, HostError, LogLevel};
@@ -18,12 +19,15 @@ use crate::errors::GwError;
 use crate::grants::GrantRegistry;
 use crate::logs::{Admit, LogLimiter, LogSink, TracingSink, sanitize};
 use crate::quota::Meters;
+use crate::settings_file::PluginSettingsStore;
 
 /// 제안 기본값(미측정) — 시험은 작은 값으로 바꿔 쓴다
 #[derive(Debug, Clone)]
 pub struct GatewayConfig {
     /// 썸네일이 있는 MAM 캐시 루트 (`mam_media::thumbnail_path` 의 기준)
     pub cache_root: PathBuf,
+    /// 플러그인 데이터 루트(`MAMData/plugin-data`) — 설정 파일·이미지. `new` 는 `cache_root` 의 형제 `plugin-data` 로 정한다
+    pub plugin_data_root: PathBuf,
     /// 플러그인당 KV 총량(바이트, 행 비용 = 키 + 값 + 64)
     pub kv_quota_bytes: u64,
     /// 값 1개의 compact JSON 직렬화 최대 바이트
@@ -48,6 +52,7 @@ pub struct GatewayConfig {
 impl GatewayConfig {
     pub fn new(cache_root: PathBuf) -> Self {
         Self {
+            plugin_data_root: cache_root.with_file_name("plugin-data"),
             cache_root,
             kv_quota_bytes: 256 << 20,
             kv_value_max_bytes: 65_536,
@@ -71,6 +76,7 @@ pub struct Gateway {
     pub(crate) cfg: GatewayConfig,
     pub(crate) grants: Arc<GrantRegistry>,
     pub(crate) meters: Meters,
+    pub(crate) settings: Arc<PluginSettingsStore>,
     limiter: LogLimiter,
     sink: Arc<dyn LogSink>,
 }
@@ -79,6 +85,9 @@ impl Gateway {
     pub fn new(pool: Arc<DbPool>, clock: SharedClock, cfg: GatewayConfig) -> Self {
         let userdata = UserData::new(Arc::clone(&pool), Arc::clone(&clock));
         let limiter = LogLimiter::new(cfg.log_per_sec, cfg.log_burst);
+        let settings = Arc::new(PluginSettingsStore::new(PluginDataLayout::new(
+            cfg.plugin_data_root.clone(),
+        )));
         Self {
             pool,
             clock,
@@ -86,6 +95,7 @@ impl Gateway {
             cfg,
             grants: Arc::new(GrantRegistry::default()),
             meters: Meters::default(),
+            settings,
             limiter,
             sink: Arc::new(TracingSink),
         }
@@ -100,6 +110,11 @@ impl Gateway {
 
     pub fn grants(&self) -> &GrantRegistry {
         &self.grants
+    }
+
+    /// 플러그인 설정 저장소 — `settings.get`·상태 조회·설정 파일 생성·비밀 접근자
+    pub fn settings(&self) -> &Arc<PluginSettingsStore> {
+        &self.settings
     }
 
     /// 플러그인 제거 뒤 KV 계량기를 비운다 (재설치 시 낡은 사용량이 남지 않게 — 다음 `kv.set` 이 DB 합계로 다시 센다)
@@ -133,6 +148,10 @@ impl Gateway {
     }
 
     fn dispatch(&self, cx: &CallCx<'_>, method: &str, params: Value) -> Result<Value, GwError> {
+        // 권한 표 이전 분기 — 권한은 필요 없고 활성 플러그인만 허용한다
+        if method == "settings.get" {
+            return self.settings_get(cx, params);
+        }
         let perm = match method {
             "asset.get" => Permission::AssetReadMetadata,
             "asset.getDerived" => Permission::AssetReadDerived,

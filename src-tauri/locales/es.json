@@ -861,6 +861,7 @@
   "struct": {
     "review": "Por revisar",
     "unclassified": "Sin clasificar",
+    "excludedNote": "Los elementos clasificados en {{trees}} no se muestran aquí.",
     "collapse": "Contraer {{name}}",
     "expand": "Expandir {{name}}",
     "loadError": "No se pudo cargar la estructura.",
@@ -1238,8 +1239,28 @@
         "overwrite": "Esto sobrescribe el plugin existente con el mismo ID: el paquete puede venir de otro autor y tendrá acceso a los datos existentes del plugin.",
         "install": "Instalar"
       },
+      "settingsFile": {
+        "open": "Abrir ajustes",
+        "path": "Archivo de ajustes: {{path}}",
+        "notCreated": "Todavía no existe — pulse [Abrir ajustes] para crearlo",
+        "revealed": "No hay ningún editor asociado, así que se abrió la ubicación del archivo en el Explorador.",
+        "errorSyntax": "Error en el archivo de ajustes: cerca de la línea {{line}} — se usan los valores predeterminados",
+        "errorTooLarge": "El archivo de ajustes supera los 64 KiB — se usan los valores predeterminados",
+        "errorNotObject": "El nivel superior del archivo de ajustes no es un objeto ({ … }) — se usan los valores predeterminados",
+        "errorNotUtf8": "El archivo de ajustes no está en UTF-8 — se usan los valores predeterminados",
+        "errorUnreadable": "No se puede leer el archivo de ajustes — se usan los valores predeterminados",
+        "changed": "Los ajustes han cambiado",
+        "runAgain": "Ejecutar todo de nuevo",
+        "unknownKeys": "{{count}} elemento(s) desconocido(s): {{list}}",
+        "invalidKeys": "Elementos con formato incorrecto que usan el valor predeterminado: {{list}}",
+        "secretsLabel": "Elementos secretos",
+        "secretSet": "{{key}} definido",
+        "secretEmpty": "{{key}} vacío",
+        "plaintextNote": "Los elementos secretos se guardan en texto plano en este archivo y no se incluyen en las copias de seguridad de la base de datos."
+      },
       "uninstall": {
         "title": "Eliminar plugin: {{name}}",
+        "filesNote": "Los datos del plugin incluyen el archivo de ajustes y las imágenes guardadas.",
         "lead": "Se eliminará el plugin. Los archivos multimedia originales no se modifican.",
         "keepData": "Conservar datos del plugin",
         "keepDataOn": "Se conservan los datos guardados por el plugin. Si vuelve a instalar el mismo plugin, podrá continuar donde lo dejó.",

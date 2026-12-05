@@ -23,7 +23,8 @@ describe("series-mapper 번들 플러그인", () => {
     const en = JSON.parse(read(join(PLUGIN, "l10n", "en.json")))
     expect(m.id).toBe("app.velio.series-mapper")
     expect(m.permissions).toEqual(["asset.read.metadata", "asset.read.location"])
-    const keys = [m.displayName, m.description, ...m.contributes.providers.structure.map((s: { title: string }) => s.title)]
+    const structure: { title: string }[] = m.contributes.providers.structure
+    const keys = [m.displayName, m.description, ...structure.map((s) => s.title)]
     for (const k of keys) {
       expect(ko[k], `ko:${k}`).toBeTruthy()
       expect(en[k], `en:${k}`).toBeTruthy()

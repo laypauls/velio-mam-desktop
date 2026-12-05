@@ -1,6 +1,6 @@
 {
   "plugin.name": "시리즈 정리",
   "plugin.description": "파일·폴더 이름을 보고 동영상을 TV 시리즈(시즌·회차)와 영화 시리즈로 묶어 라이브러리에 구성 보기를 만듭니다.",
-  "provider.tv": "TV 시리즈",
-  "provider.movies": "영화 시리즈"
+  "provider.tv": "TV",
+  "provider.movies": "영화"
 }

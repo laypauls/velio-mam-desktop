@@ -8,7 +8,8 @@ use std::collections::{HashMap, HashSet};
 use rusqlite::Connection;
 
 use super::StructParams;
-use super::placement::{CENSUS_SQL, NODES_SQL, REMAPS_SQL, UNPROCESSED_SQL};
+use super::exclude::{self, ExcludeSlot};
+use super::placement::{NODES_SQL, REMAPS_SQL, UNPROCESSED_SQL, census_sql};
 
 /// 노드 한 개의 집계 보기
 #[derive(Debug, Clone, PartialEq)]
@@ -40,12 +41,37 @@ pub struct Census {
     /// 합쳐진 대상 -> 그리로 합쳐진 모든 원래 노드(하위 쌍 포함) — 갤러리가 소속의 원래 노드 집합을 계산할 때 쓴다
     pub remap_sources: HashMap<i64, Vec<i64>>,
     pub classified: i64,
+    /// 분류되지 않음 = eff NULL 중 다른 구성 제외 뒤 + 작은 1단 노드 합계
     pub unclassified: i64,
     pub review: i64,
     pub unprocessed: i64,
+    /// 다른 구성에 분류돼 뺀 건수 (시험·로그용, IPC 미전송)
+    pub excluded: i64,
+    /// 집계 때 해석한 제외 슬롯 — 갤러리·건수 질의가 그대로 바인딩 (빈 목록 = 제외 없음)
+    pub(crate) exclude: Vec<ExcludeSlot>,
+    /// 기본 필터의 "분류되지 않음" 자산 id (오름차순) — 기본 필터 가상 페이지가 SQL 없이 이 목록을 이진 탐색한다 (명세 F1).
+    /// `None` = 목록이 상한을 넘었거나 작은 1단 노드 소속이 섞여 있어 SQL 경로를 쓴다
+    pub(super) unclassified_ids: Option<Vec<i64>>,
+    /// 기본 필터의 "확인 필요" 자산 id (오름차순) — `None` = 상한 초과
+    pub(super) review_ids: Option<Vec<i64>>,
 }
 
+/// id 목록 상한 기본값 — 목록 하나당 8 B × 262,144 = 2 MiB (집계당 최대 4 MiB). 100만 건 합성 데이터의 "분류되지 않음"(2.8%)은
+/// 이 상한의 11% 라 여유가 있다. 상한을 넘는다는 것은 소속의 4분의 1 이상이 분류되지 않았다는 뜻이라 SQL 경로가 `asset_id` 순으로
+/// 훑어도 첫 페이지(100건)를 수백 행 안에 채운다(분포가 한쪽에 몰리지 않는 한). 목록은 집계 캐시(최대 32 구성)에 머무르므로 상한이 곧 메모리 상한이다.
+pub const DEFAULT_ID_LIST_CAP: usize = 262_144;
+
 impl Census {
+    /// 기본 필터의 "분류되지 않음" id 목록 (오름차순) — 없으면 SQL 경로
+    pub fn unclassified_ids(&self) -> Option<&[i64]> {
+        self.unclassified_ids.as_deref()
+    }
+
+    /// 기본 필터의 "확인 필요" id 목록 (오름차순) — 없으면 SQL 경로
+    pub fn review_ids(&self) -> Option<&[i64]> {
+        self.review_ids.as_deref()
+    }
+
     /// 표시 노드인가
     pub fn is_visible(&self, node: i64) -> bool {
         self.nodes.get(&node).is_some_and(|n| n.visible)
@@ -120,7 +146,7 @@ impl RootKeys {
     }
 }
 
-fn sort_children(ids: &mut [i64], nodes: &HashMap<i64, NodeView>) {
+pub(super) fn sort_children(ids: &mut [i64], nodes: &HashMap<i64, NodeView>) {
     ids.sort_by(|a, b| {
         let (x, y) = (&nodes[a], &nodes[b]);
         // sort_key NULL 은 맨 뒤
@@ -132,16 +158,42 @@ fn sort_children(ids: &mut [i64], nodes: &HashMap<i64, NodeView>) {
     });
 }
 
-/// 집계를 계산한다 — 소속 전체를 한 번 훑는 질의 한 번(`CENSUS_SQL`) + 노드·재매핑 두 번 + 분류 전 한 번.
+/// 쉼표로 이은 asset_id 목록을 정렬해 돌려준다 — 상한(`cap`)을 넘거나 형식이 틀리면 `None`
+fn parse_ids(text: &str, cap: usize) -> Option<Vec<i64>> {
+    let mut ids = Vec::new();
+    for part in text.split(',') {
+        if ids.len() >= cap {
+            return None;
+        }
+        ids.push(part.parse().ok()?);
+    }
+    // 집계 순서는 보장되지 않는다 (GROUP BY 정렬기)
+    ids.sort_unstable();
+    Some(ids)
+}
+
+/// 집계를 계산한다 — 소속 전체를 한 번 훑는 질의 한 번(`census_sql`) + 노드·재매핑 두 번 + 분류 전 한 번.
+/// `id_cap` = "분류되지 않음"·"확인 필요" id 목록 상한 ([`DEFAULT_ID_LIST_CAP`]) — 넘으면 그 목록은 만들지 않는다.
 pub(super) fn compute(
     conn: &Connection,
     plugin_ref: i64,
     provider_ref: i64,
     params: &StructParams,
     fingerprint: u64,
+    id_cap: usize,
 ) -> rusqlite::Result<Census> {
     let kinds = params.kinds_json();
-    let bind = rusqlite::params![plugin_ref, provider_ref, params.min_confidence, kinds, 0];
+    let exclude = exclude::resolve(conn, plugin_ref, &params.exclude_by)?;
+    let zero = 0i64;
+    let bind5: [&dyn rusqlite::ToSql; 5] = [
+        &plugin_ref,
+        &provider_ref,
+        &params.min_confidence,
+        &kinds,
+        &zero,
+    ];
+    let mut bind: Vec<&dyn rusqlite::ToSql> = bind5.to_vec();
+    bind.extend(exclude::binds(&exclude));
 
     // 1. 노드·재매핑
     let mut raw: HashMap<i64, RawNode> = HashMap::new();
@@ -192,27 +244,39 @@ pub(super) fn compute(
     // 2. 배치 위치별 건수 + 1단 노드별 서로 다른 정렬 키 수 (minMembers 판정용, 상한 `min_members` 까지만 센다)
     let mut own: HashMap<i64, i64> = HashMap::new();
     let mut root_keys: HashMap<i64, RootKeys> = HashMap::new();
-    let (mut unclassified, mut review) = (0i64, 0i64);
+    let (mut unclassified, mut review, mut excluded) = (0i64, 0i64, 0i64);
+    // 목록은 행이 없으면 빈 목록이다 (건수 0 과 일치) — 상한 초과·형식 오류만 `None`
+    let (mut unclassified_ids, mut review_ids) = (Some(Vec::new()), Some(Vec::new()));
     {
-        let mut stmt = conn.prepare_cached(CENSUS_SQL)?;
-        let rows = stmt.query_map(bind, |r| {
+        let mut stmt = conn.prepare_cached(&census_sql(exclude.len()))?;
+        let rows = stmt.query_map(bind.as_slice(), |r| {
             Ok((
                 r.get::<_, Option<i64>>(0)?,
                 r.get::<_, Option<String>>(1)?,
                 r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+                r.get::<_, Option<String>>(4)?,
             ))
         })?;
         for row in rows {
             match row? {
-                (None, _, n) => unclassified += n,
-                (Some(-1), _, n) => review += n,
-                (Some(node), sort, n) => {
+                (None, _, 1, n, _) => excluded += n,
+                (None, _, _, n, ids) => {
+                    unclassified += n;
+                    unclassified_ids = ids.and_then(|t| parse_ids(&t, id_cap));
+                }
+                (Some(-1), _, _, n, ids) => {
+                    review += n;
+                    review_ids = ids.and_then(|t| parse_ids(&t, id_cap));
+                }
+                (Some(node), sort, _, n, _) => {
                     *own.entry(node).or_default() += n;
                     if min_members > 1 && raw.contains_key(&node) {
-                        root_keys
-                            .entry(root_of(node))
-                            .or_default()
-                            .add(sort.as_deref().unwrap_or(""), n, min_members);
+                        root_keys.entry(root_of(node)).or_default().add(
+                            sort.as_deref().unwrap_or(""),
+                            n,
+                            min_members,
+                        );
                     }
                 }
             }
@@ -243,10 +307,7 @@ pub(super) fn compute(
             .filter(|(id, n)| {
                 n.parent.is_none()
                     && total[id] > 0
-                    && root_keys
-                        .get(id)
-                        .map_or(total[id], RootKeys::distinct)
-                        < min_members
+                    && root_keys.get(id).map_or(total[id], RootKeys::distinct) < min_members
             })
             .map(|(id, _)| *id)
             .collect();
@@ -285,6 +346,7 @@ pub(super) fn compute(
         );
     }
     small_nodes.sort_unstable();
+    let small_nodes_empty = small_roots.is_empty();
 
     // 5. 표시 자식 목록
     let mut children: HashMap<Option<i64>, Vec<i64>> = HashMap::new();
@@ -303,7 +365,7 @@ pub(super) fn compute(
 
     let unprocessed: i64 = conn
         .prepare_cached(UNPROCESSED_SQL)?
-        .query_row(bind, |r| r.get(0))?;
+        .query_row(bind5, |r| r.get(0))?;
 
     for sources in remap_sources.values_mut() {
         sources.sort_unstable();
@@ -319,5 +381,14 @@ pub(super) fn compute(
         unclassified,
         review,
         unprocessed,
+        excluded,
+        exclude,
+        // 작은 1단 노드 소속이 "분류되지 않음"에 섞이면 목록에 없는 id 가 생긴다 — SQL 경로로 둔다
+        unclassified_ids: if small_nodes_empty {
+            unclassified_ids
+        } else {
+            None
+        },
+        review_ids,
     })
 }

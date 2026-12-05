@@ -26,7 +26,7 @@ where
 }
 
 /// 플러그인·provider ID 인자 — 비었거나 NUL 이 있으면 `invalid_input` (없는 ID 는 런타임이 `not_found`)
-fn id_arg(value: &str) -> Result<(), CommandError> {
+pub(crate) fn id_arg(value: &str) -> Result<(), CommandError> {
     if value.is_empty() || value.contains('\0') {
         return Err(CommandError::new(
             ErrorCode::InvalidInput,

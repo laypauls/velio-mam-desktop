@@ -17,6 +17,8 @@ vi.mock("@/lib/ipc-plugin", () => ({
   pluginTaskCounts: vi.fn(),
   pluginSetScope: vi.fn(),
   pluginRunAll: vi.fn(),
+  pluginSettingsStatus: vi.fn(() => Promise.resolve({ declared: false, path: null, exists: false, error: null, unknownKeys: [], invalidKeys: [], secrets: {}, modifiedAt: null, changedSinceLastRun: false })),
+  pluginOpenSettings: vi.fn(),
   onPluginChanged: vi.fn(),
 }))
 

@@ -75,7 +75,9 @@ fn fixture() -> Fx {
             "UPDATE file_locations SET presence = 'missing' WHERE asset_id = {gone}"
         ));
     }
-    e.svc.move_assets(PLUGIN, PROVIDER, vec![a2], Some(s1)).unwrap();
+    e.svc
+        .move_assets(PLUGIN, PROVIDER, vec![a2], Some(s1))
+        .unwrap();
     e.svc.merge_node(PLUGIN, PROVIDER, m, a).unwrap();
     Fx {
         e,
@@ -143,20 +145,27 @@ fn t_pstruct_23_regular_node_total_matches_the_paged_length_under_each_filter() 
     assert_eq!(census.nodes[&fx.a].total, 5);
     // 종류 부분집합
     assert_eq!(
-        check(&fx, &filtered(node, |r| r.media_types = vec!["video".into()])),
+        check(
+            &fx,
+            &filtered(node, |r| r.media_types = vec!["video".into()])
+        ),
         1
     );
     assert_eq!(
         check(
             &fx,
-            &filtered(node, |r| r.media_types = vec!["image".into(), "video".into()])
+            &filtered(node, |r| r.media_types =
+                vec!["image".into(), "video".into()])
         ),
         5,
         "manifest 전체 종류와 같은 요청은 기본값"
     );
     // 오프라인 제외 (a3 빠짐)
     assert_eq!(
-        check(&fx, &filtered(node, |r| r.online_volumes = Some(online.clone()))),
+        check(
+            &fx,
+            &filtered(node, |r| r.online_volumes = Some(online.clone()))
+        ),
         4
     );
     assert_eq!(
@@ -202,7 +211,10 @@ fn t_pstruct_23b_virtual_nodes_total_matches_the_paged_length_under_each_filter(
         1
     );
     assert_eq!(
-        check(&fx, &filtered(un, |r| r.online_volumes = Some(online.clone()))),
+        check(
+            &fx,
+            &filtered(un, |r| r.online_volumes = Some(online.clone()))
+        ),
         2
     );
     assert_eq!(check(&fx, &filtered(un, |r| r.include_missing = true)), 4);
@@ -214,7 +226,10 @@ fn t_pstruct_23b_virtual_nodes_total_matches_the_paged_length_under_each_filter(
         1
     );
     assert_eq!(
-        check(&fx, &filtered(rv, |r| r.online_volumes = Some(online.clone()))),
+        check(
+            &fx,
+            &filtered(rv, |r| r.online_volumes = Some(online.clone()))
+        ),
         2
     );
     assert_eq!(check(&fx, &filtered(rv, |r| r.include_missing = true)), 4);

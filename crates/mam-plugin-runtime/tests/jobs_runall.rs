@@ -44,7 +44,8 @@ fn started(env: &Env) -> bool {
 }
 
 #[test]
-fn t_pjob_19_run_all_tasks_every_active_asset_in_three_batches_then_forces_a_rerun_of_finished_work() {
+fn t_pjob_19_run_all_tasks_every_active_asset_in_three_batches_then_forces_a_rerun_of_finished_work()
+ {
     // Arrange
     let (mut env, images) = world();
 

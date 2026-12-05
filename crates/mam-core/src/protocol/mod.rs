@@ -2,11 +2,13 @@
 //!
 //! - `mamthumb`: 썸네일·프레임 스트립 파일을 그대로 응답한다 (base64 IPC 금지). 없으면 404
 //! - `mammedia`: 원본 미디어를 **읽기 전용**으로 열어 Range(206)로 응답한다. 오프라인·파일 없음·비활성 자산은 404
+//! - `mamplugin`: 플러그인 데이터 폴더의 이미지(`plugin_images` 행이 있는 파일만) (`serve_plugin_image`)
 //!
 //! 요청 경로의 id 는 숫자만 허용하고, 파일 경로는 DB(자산 위치) 또는 `asset_id` 로 계산한 캐시 경로에서만 만든다 -
 //! URL 의 어떤 문자열도 파일 경로가 되지 않으므로 경로 탈출이 구조적으로 불가능하다.
 
 mod media;
+mod plugin_image;
 
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -14,6 +16,7 @@ use std::time::UNIX_EPOCH;
 use mam_media::{ThumbSize, strip_path, thumbnail_path};
 
 pub use media::{MAX_RANGE_CHUNK, WHOLE_FILE_LIMIT, serve_media};
+pub use plugin_image::{PLUGIN_SCHEME, serve_plugin_image};
 
 pub const THUMB_SCHEME: &str = "mamthumb";
 pub const MEDIA_SCHEME: &str = "mammedia";

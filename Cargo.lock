@@ -3226,6 +3226,7 @@ name = "mam-plugin-gateway"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "blake3",
  "image",
  "mam-core",
  "mam-db",
@@ -3239,6 +3240,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]

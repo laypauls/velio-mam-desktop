@@ -1,17 +1,19 @@
 //! 집계 캐시와 지문 (명세 §2.6) — 지문이 같을 때만 [`Census`] 를 다시 쓴다.
 //!
 //! 지문 = `plugin_struct_gens.generation`(구성 쓰기마다 +1) · `MAX(search_outbox.event_id)`(위치 이동·삭제·presence 등 자산 변경) ·
-//! 숨김 폴더 id 목록 · `plugin_scopes`(mode, updated_at)·`plugin_scope_folders` 행 수 · manifest 값(assetKinds·minMembers·minConfidence)의 해시.
+//! 숨김 폴더 id 목록 · `plugin_scopes`(mode, updated_at)·`plugin_scope_folders` 행 수 · manifest 값(assetKinds·minMembers·minConfidence)의 해시 ·
+//! `excludeClassifiedBy` 각 구성의 (provider id, 레지스트리 ref, `plugin_struct_gens`, 종류, minConfidence).
 //! 읽는 비용은 PK·인덱스 끝 조회 몇 번이다 (1ms 미만).
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
+use mam_db::plugin_registry;
 use rusqlite::{Connection, OptionalExtension};
 
-use super::StructParams;
 use super::census::Census;
+use super::{StructParams, kinds_json_of};
 
 /// 보관하는 구성 수 상한
 pub const MAX_CACHED: usize = 32;
@@ -24,13 +26,16 @@ pub fn fingerprint(
     params: &StructParams,
 ) -> rusqlite::Result<u64> {
     let mut h = DefaultHasher::new();
-    let generation: i64 = conn
-        .prepare_cached(
-            "SELECT generation FROM plugin_struct_gens WHERE plugin_ref = ?1 AND provider_ref = ?2",
-        )?
-        .query_row([plugin_ref, provider_ref], |r| r.get(0))
-        .optional()?
-        .unwrap_or(0);
+    let generation_of = |vr: i64| -> rusqlite::Result<i64> {
+        Ok(conn
+            .prepare_cached(
+                "SELECT generation FROM plugin_struct_gens WHERE plugin_ref = ?1 AND provider_ref = ?2",
+            )?
+            .query_row([plugin_ref, vr], |r| r.get(0))
+            .optional()?
+            .unwrap_or(0))
+    };
+    let generation = generation_of(provider_ref)?;
     generation.hash(&mut h);
     let outbox: i64 = conn
         .prepare_cached("SELECT COALESCE(MAX(event_id), 0) FROM search_outbox")?
@@ -55,6 +60,15 @@ pub fn fingerprint(
     params.kinds_json().hash(&mut h);
     params.min_members.hash(&mut h);
     params.min_confidence.to_bits().hash(&mut h);
+    // 다른 구성 제외 — 대상 구성의 레지스트리 행(생기면 지문이 바뀐다)·세대(기록·수정·합치기마다 +1)·manifest 값
+    for x in &params.exclude_by {
+        x.provider_id.hash(&mut h);
+        let vr = plugin_registry::lookup_provider(conn, plugin_ref, &x.provider_id)?;
+        vr.hash(&mut h);
+        vr.map_or(Ok(0), generation_of)?.hash(&mut h);
+        kinds_json_of(&x.asset_kinds).hash(&mut h);
+        x.min_confidence.to_bits().hash(&mut h);
+    }
     Ok(h.finish())
 }
 
@@ -108,6 +122,10 @@ mod tests {
             unclassified: 0,
             review: 0,
             unprocessed: 0,
+            excluded: 0,
+            exclude: vec![],
+            unclassified_ids: None,
+            review_ids: None,
         })
     }
 

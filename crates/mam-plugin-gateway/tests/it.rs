@@ -17,5 +17,7 @@ mod kv_meter_race;
 mod logs;
 mod perms;
 mod record;
+mod settings_gw;
+mod settings_secret_keys;
 mod struct_gw;
 mod tags;

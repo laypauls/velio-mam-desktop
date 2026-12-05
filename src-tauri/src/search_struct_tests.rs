@@ -12,7 +12,7 @@ use mam_core::query::{
 
 use super::*;
 use crate::error::{CommandError, ErrorCode};
-use crate::struct_test_env::{D, MOVIES, PLUGIN, SEnv, TV};
+use crate::struct_test_env::{D, MANIFEST_XS, MOVIES, PLUGIN, SEnv, TV};
 
 struct Fx {
     env: SEnv,
@@ -647,4 +647,87 @@ fn t_sstruct_13_second_structure_is_independent() {
         ErrorCode::NotFound,
         "a node of another structure is not found"
     );
+}
+
+// ---- 다른 구성 제외 (T-sstruct-17) — `MANIFEST_XS`: tv↔movies `excludeClassifiedBy`
+
+/// movies 구성에 큰 노드 하나(Alpha: 서로 다른 sort 2개)를 만든다
+struct Xs {
+    env: SEnv,
+    search: Arc<SearchService>,
+}
+
+impl Drop for Xs {
+    fn drop(&mut self) {
+        self.search.shutdown();
+    }
+}
+
+fn fixture_xs() -> Xs {
+    let env = SEnv::new_with(MANIFEST_XS);
+    env.folder("movies", false);
+    let vm = env.vm;
+    let alpha = env.node_in(vm, &["Alpha"]);
+    let vid = |p: &str| env.asset_of(p, "video");
+    let (a1, a2) = (vid("movies/alpha1.mkv"), vid("movies/alpha2.mkv"));
+    env.member_in(vm, a1, Some(alpha), "001", 1.0);
+    env.member_in(vm, a2, Some(alpha), "002", 1.0);
+    let search = env.search();
+    Xs { env, search }
+}
+
+fn req_in(provider: &str, sel: StructNodeSel, limit: i64) -> SearchRequest {
+    SearchRequest {
+        filters: node_filters(provider, sel),
+        ..req(sel, limit)
+    }
+}
+
+#[test]
+fn t_sstruct_17_a_tv_edit_moves_an_asset_in_and_out_of_the_movies_unclassified_view() {
+    // 분류: Business rule(게이트 ON: excludeClassifiedBy 선언) / Time(세대)
+    // Arrange: x = tv 노드 + movies 미분류, y = 어느 구성에도 없음
+    let x = fixture_xs();
+    let fx = &x;
+    let env = &fx.env;
+    let show = env.node(&["Show"]);
+    let (ax, ay) = (
+        env.asset_of("movies/x.mkv", "video"),
+        env.asset_of("movies/y.mkv", "video"),
+    );
+    env.member(ax, Some(show), "001", 1.0);
+    env.member_in(env.vm, ax, None, "", 1.0);
+    env.member_in(env.vm, ay, None, "", 1.0);
+    let r = req_in(MOVIES, virt(StructVirtualNode::Unclassified), 50);
+
+    // Act
+    let (p0, g0) = (
+        fx.search.search(&r).unwrap(),
+        fx.search.search_index(&idx(&r)).unwrap().generation,
+    );
+    env.api
+        .move_assets(PLUGIN, TV, vec![ax], None, false)
+        .unwrap();
+    let (p1, g1) = (
+        fx.search.search(&r).unwrap(),
+        fx.search.search_index(&idx(&r)).unwrap().generation,
+    );
+    env.api
+        .move_assets(PLUGIN, TV, vec![ax], Some(show), false)
+        .unwrap();
+    let (p2, g2) = (
+        fx.search.search(&r).unwrap(),
+        fx.search.search_index(&idx(&r)).unwrap().generation,
+    );
+
+    // Assert
+    assert_eq!(ids(&p0), [ay], "x is classified in tv");
+    assert_eq!(ids(&p1), [ax, ay], "excluded from tv -> shown here");
+    assert_eq!(ids(&p2), [ay]);
+    assert_eq!(p1.total, 2);
+    assert!(
+        g0 != g1 && g1 != g2,
+        "every tv edit changes the fingerprint"
+    );
+    assert_eq!(p1.generation, g1);
 }

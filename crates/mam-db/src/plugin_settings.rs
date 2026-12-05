@@ -31,8 +31,12 @@ pub const PKG_HASH: &str = "plugin_pkg_hash";
 /// [`crate::plugin_reprocess`]. 완료하면 지운다
 pub const REPROCESS: &str = "plugin_reprocess";
 
+/// 플러그인 설정 파일의 유효 설정(비밀 제외) 해시 — 마지막 전체 실행·설치 시점에 적용한 값. "마지막 실행 이후 설정 변경" 판정에 쓴다
+/// (`changed = declared && 현재 해시 != 이 값(없으면 템플릿 기본값 해시)`). 제거 시 함께 지운다
+pub const SETTINGS_APPLIED: &str = "plugin_settings_applied";
+
 /// 모든 접두어 (복원·철회가 한 번에 훑는다). [`BUNDLED_REMOVED`] 는 제외 — 제거 뒤에도 남아야 한다.
-pub const ALL_PREFIXES: [&str; 7] = [
+pub const ALL_PREFIXES: [&str; 8] = [
     INSTALLED,
     ENABLED,
     GRANTED,
@@ -40,6 +44,7 @@ pub const ALL_PREFIXES: [&str; 7] = [
     ORIGIN,
     PKG_HASH,
     REPROCESS,
+    SETTINGS_APPLIED,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

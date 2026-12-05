@@ -1,6 +1,7 @@
 // Categories: Happy (T-ui-mockstruct-01, 03) / Business rule (02 hidden folders, 04 override/reset, 05 merge rules) / Validation (06 gallery constraints)
 import { describe, expect, it } from "vitest"
 import type { SearchRequest } from "@/lib/ipc-contract"
+import type { StructNodeSel } from "@/lib/ipc-contract-plugin"
 import { DEFAULT_FILTERS } from "@/stores/search"
 import { createMockApi } from "./mock"
 import { MOCK_STRUCT_PLUGIN } from "./mock-struct"
@@ -12,9 +13,9 @@ const fxKeys = (k: string) => keysOf(Array.isArray(fx[k]) ? (fx[k] as object[])[
 
 const P = MOCK_STRUCT_PLUGIN
 const api = () => createMockApi({ count: 1500, seed: 3 })
-const req = (node: number | "review" | "unclassified", over: Partial<SearchRequest> = {}): SearchRequest => ({
+const req = (node: StructNodeSel, over: Partial<SearchRequest> = {}, providerId = "tv"): SearchRequest => ({
   query: "",
-  filters: { ...DEFAULT_FILTERS, structNode: { pluginId: P, providerId: "tv", node } },
+  filters: { ...DEFAULT_FILTERS, structNode: { pluginId: P, providerId, node } },
   sort: { field: "structOrder", direction: "asc" },
   limit: 100,
   cursor: null,
@@ -166,6 +167,30 @@ describe("mock structure api", () => {
     await expect(a.structAssetInfo(P, "tv", Array.from({ length: 201 }, (_, i) => i + 1))).rejects.toMatchObject({ code: "invalid_input" })
     await expect(a.structMoveAsset(P, "tv", [], null)).rejects.toMatchObject({ code: "invalid_input" })
     await expect(a.structMoveAsset(P, "tv", Array.from({ length: 5001 }, (_, i) => i + 1), null)).rejects.toMatchObject({ code: "invalid_input" })
+  })
+
+  it("T-ui-mockstruct-10 [Business rule] single films are visible 1st-level nodes (movies minMembers 1), assets classified by the other tree leave 분류되지 않음, tree counts equal the gallery lengths", async () => {
+    // Arrange
+    const a = api()
+    const movies = (node: StructNodeSel) => a.searchAssets(req(node, { limit: 200 }, "movies"))
+    const tvPage = (node: StructNodeSel) => a.searchAssets(req(node, { limit: 200 }, "tv"))
+    const info = async (providerId: string) => (await a.structTrees()).find((t) => t.providerId === providerId)!
+    // Act
+    const m = await info("movies")
+    const tv = await info("tv")
+    const roots = await a.structChildren(P, "movies", null, null, 100)
+    // Assert: 트리 정보 — 단독 영화(편 1개) 노드도 1단 노드로 보인다
+    expect(roots.items.map((n) => n.title)).toEqual(expect.arrayContaining(["Zebra", "가을 동화", "Baksoo"]))
+    expect(m.excludedBy).toEqual([{ providerId: "tv", title: "TV 시리즈" }])
+    expect(tv.excludedBy).toEqual([{ providerId: "movies", title: "영화 시리즈" }])
+    // 건수 = 갤러리 길이
+    expect((await movies("unclassified")).items).toHaveLength(m.unclassified)
+    expect((await tvPage("unclassified")).items).toHaveLength(tv.unclassified)
+    // 다른 트리에서 분류된 자산은 분류되지 않음에 없다 (tv unclassified ∩ movies 노드)
+    const tvUn = new Set((await tvPage("unclassified")).items.map((i) => i.assetId))
+    const moviesClassified = new Set((await Promise.all([10, 11, 12, 13, 14].map((n) => movies(n)))).flatMap((p) => p.items.map((i) => i.assetId)))
+    expect(moviesClassified.size).toBeGreaterThan(0)
+    expect([...tvUn].some((id) => moviesClassified.has(id))).toBe(false)
   })
 
   it("T-ui-mockstruct-09 [Business rule] a node whose assets are all in hidden folders is not visible: struct_node_path -> not_found (the backend contract the view guard relies on)", async () => {

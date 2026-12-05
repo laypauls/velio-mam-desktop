@@ -861,6 +861,7 @@
   "struct": {
     "review": "Zu prüfen",
     "unclassified": "Nicht eingeordnet",
+    "excludedNote": "Elemente, die in {{trees}} eingeordnet sind, werden hier nicht angezeigt.",
     "collapse": "{{name}} einklappen",
     "expand": "{{name}} ausklappen",
     "loadError": "Die Struktur konnte nicht geladen werden.",
@@ -1238,8 +1239,28 @@
         "overwrite": "Dies überschreibt das vorhandene Plugin mit derselben ID — das Paket kann von einem anderen Autor stammen und erhält Zugriff auf die vorhandenen Plugin-Daten.",
         "install": "Installieren"
       },
+      "settingsFile": {
+        "open": "Einstellungen öffnen",
+        "path": "Einstellungsdatei: {{path}}",
+        "notCreated": "Noch nicht vorhanden — mit [Einstellungen öffnen] wird sie erstellt",
+        "revealed": "Es ist kein Editor zugeordnet, daher wurde der Speicherort im Explorer geöffnet.",
+        "errorSyntax": "Fehler in der Einstellungsdatei: in der Nähe von Zeile {{line}} — es werden Standardwerte verwendet",
+        "errorTooLarge": "Die Einstellungsdatei ist größer als 64 KiB — es werden Standardwerte verwendet",
+        "errorNotObject": "Die oberste Ebene der Einstellungsdatei ist kein Objekt ({ … }) — es werden Standardwerte verwendet",
+        "errorNotUtf8": "Die Einstellungsdatei ist nicht UTF-8-codiert — es werden Standardwerte verwendet",
+        "errorUnreadable": "Die Einstellungsdatei kann nicht gelesen werden — es werden Standardwerte verwendet",
+        "changed": "Die Einstellungen wurden geändert",
+        "runAgain": "Alle erneut ausführen",
+        "unknownKeys": "{{count}} unbekannte(r) Eintrag/Einträge: {{list}}",
+        "invalidKeys": "Einträge mit falschem Format, für die Standardwerte gelten: {{list}}",
+        "secretsLabel": "Geheime Einträge",
+        "secretSet": "{{key}} ist gesetzt",
+        "secretEmpty": "{{key}} ist leer",
+        "plaintextNote": "Geheime Einträge werden in dieser Datei im Klartext gespeichert und nicht in DB-Backups aufgenommen."
+      },
       "uninstall": {
         "title": "Plugin entfernen: {{name}}",
+        "filesNote": "Zu den Plugin-Daten gehören die Einstellungsdatei und gespeicherte Bilder.",
         "lead": "Das Plugin wird entfernt. Originale Mediendateien bleiben unverändert.",
         "keepData": "Plugin-Daten behalten",
         "keepDataOn": "Vom Plugin gespeicherte Daten bleiben erhalten. Wenn Sie dasselbe Plugin erneut installieren, können Sie dort weitermachen.",

@@ -4,8 +4,9 @@
 use std::sync::Arc;
 
 use mam_core::SharedClock;
-use mam_core::plugin_struct::{StructParams, StructService};
+use mam_core::plugin_struct::{ExcludeRef, StructParams, StructService};
 use mam_db::plugin_registry::{ensure, ensure_provider};
+use mam_db::plugin_struct::edits::move_assets;
 use mam_db::plugin_struct::members::{MemberRecord, record_member};
 use mam_db::plugin_struct::nodes::{PathStep, ensure_path};
 use mam_db::{DbPool, Priority, migrate, open, path_key};
@@ -136,9 +137,18 @@ impl SEnv {
 
     /// 잎 노드에 정렬 키를 준다
     pub fn node_sorted(&self, keys: &[&str], sort: Option<&str>) -> i64 {
+        self.node_sorted_in(self.vr, keys, sort)
+    }
+
+    /// 다른 구성(`vr`)의 키 = 제목인 경로 잎 노드
+    pub fn node_in(&self, vr: i64, keys: &[&str]) -> i64 {
+        self.node_sorted_in(vr, keys, None)
+    }
+
+    pub fn node_sorted_in(&self, vr: i64, keys: &[&str], sort: Option<&str>) -> i64 {
         let keys: Vec<String> = keys.iter().map(|k| (*k).to_owned()).collect();
         let sort = sort.map(str::to_owned);
-        let (pr, vr) = (self.pr, self.vr);
+        let pr = self.pr;
         self.pool
             .write(Priority::High, move |c| {
                 let tx = c.transaction()?;
@@ -164,7 +174,12 @@ impl SEnv {
 
     /// 소속 기록 (`record_member` — 세대가 오른다)
     pub fn member(&self, asset: i64, node: Option<i64>, sort: &str, confidence: f64) {
-        let (pr, vr, sort) = (self.pr, self.vr, sort.to_owned());
+        self.member_in(self.vr, asset, node, sort, confidence);
+    }
+
+    /// 다른 구성(`vr`)의 소속 기록
+    pub fn member_in(&self, vr: i64, asset: i64, node: Option<i64>, sort: &str, confidence: f64) {
+        let (pr, sort) = (self.pr, sort.to_owned());
         self.pool
             .write(Priority::High, move |c| {
                 let tx = c.transaction()?;
@@ -189,11 +204,44 @@ impl SEnv {
             .unwrap();
     }
 
+    /// 같은 플러그인의 다른 구성 provider (레지스트리 ensure)
+    pub fn provider(&self, name: &str) -> i64 {
+        let (pr, name) = (self.pr, name.to_owned());
+        self.pool
+            .write(Priority::High, move |c| Ok(ensure_provider(c, pr, &name)))
+            .unwrap()
+            .unwrap()
+    }
+
+    /// 다른 구성(`vr`)의 수정 (`node = None` = 구성에서 제외) — 세대가 오른다
+    pub fn override_in(&self, vr: i64, asset: i64, node: Option<i64>) {
+        let pr = self.pr;
+        self.pool
+            .write(Priority::High, move |c| {
+                let tx = c.transaction()?;
+                move_assets(&tx, pr, vr, &[asset], node, 1).unwrap();
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
+    }
+
     pub fn params(&self, min_members: u32, min_confidence: f64) -> StructParams {
+        self.params_ex(min_members, min_confidence, vec![])
+    }
+
+    /// 다른 구성 제외 선언을 포함한 manifest 값
+    pub fn params_ex(
+        &self,
+        min_members: u32,
+        min_confidence: f64,
+        exclude: Vec<ExcludeRef>,
+    ) -> StructParams {
         StructParams {
             asset_kinds: vec![],
             min_members,
             min_confidence,
+            exclude_by: exclude,
         }
     }
 

@@ -9,11 +9,12 @@ mod ai_env;
 mod common;
 #[path = "common/faces_env.rs"]
 mod faces_env;
+mod plugin_image_support;
 #[path = "common/protect_env.rs"]
 mod protect_env;
+mod scene_support;
 #[path = "common/struct_env.rs"]
 mod struct_env;
-mod scene_support;
 mod subtitle_support;
 #[path = "../../test_registration.rs"]
 mod test_registration;
@@ -84,10 +85,17 @@ mod ntfs_case_table;
 mod original_guard;
 mod os_identity;
 mod play_ranges;
+mod plugin_files_layout;
+mod plugin_files_root_junction;
+mod plugin_image_protocol;
+mod plugin_images_reconcile;
+mod plugin_images_store;
 mod plugin_kind;
 mod plugin_struct_cache;
 mod plugin_struct_eqp;
+mod plugin_struct_exclude;
 mod plugin_struct_gallery;
+mod plugin_struct_idlist;
 mod plugin_struct_hidden;
 mod plugin_struct_location;
 mod plugin_struct_order;

@@ -43,6 +43,25 @@ const MANIFEST: &str = r#"{
   }
 }"#;
 
+/// [`MANIFEST`] + 서로 제외(`excludeClassifiedBy`)
+pub const MANIFEST_XS: &str = r#"{
+  "apiVersion": 1,
+  "id": "com.example.structfix",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.1.0" },
+  "main": "main.js",
+  "displayName": "plugin.name",
+  "permissions": ["asset.read.metadata"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "tv", "title": "provider.tv", "assetKinds": ["image", "video"], "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "excludeClassifiedBy": ["movies"] },
+        { "id": "movies", "title": "provider.movies", "assetKinds": ["video"], "maxDepth": 1, "minMembers": 2, "minConfidence": 0.6, "excludeClassifiedBy": ["tv"] }
+      ]
+    }
+  }
+}"#;
+
 /// 방출된 이벤트를 모은다
 #[derive(Default)]
 pub struct RecSink(pub Mutex<Vec<(String, serde_json::Value)>>);
@@ -95,6 +114,11 @@ pub struct SEnv {
 impl SEnv {
     /// 플러그인 설치 + 활성 상태 (사용자 설치는 기본으로 켜진다). 끄기는 [`Self::set_enabled`]
     pub fn new() -> Self {
+        Self::new_with(MANIFEST)
+    }
+
+    /// 지정한 manifest 로 설치한다 (`MANIFEST_XS` 등)
+    pub fn new_with(manifest: &str) -> Self {
         let dir = TempDir::new().unwrap();
         let data_root = dir.path().join("MAMData");
         fs::create_dir_all(&data_root).unwrap();
@@ -117,7 +141,7 @@ impl SEnv {
         let pool = Arc::new(DbPool::open(&db_path, 2).unwrap());
         let src = dir.path().join("src").join("structfix");
         fs::create_dir_all(src.join("l10n")).unwrap();
-        fs::write(src.join("plugin.json"), MANIFEST).unwrap();
+        fs::write(src.join("plugin.json"), manifest).unwrap();
         fs::write(
             src.join("main.js"),
             "mam.providers.register('tv', () => null);\n",

@@ -10,8 +10,17 @@ pub mod runtime;
 
 pub use api::*;
 pub use jobs::{PluginJobs, PluginJobsDeps};
-pub use mam_plugin_gateway::GatewayConfig;
+pub use mam_plugin_gateway::{FileIssue, FileIssueKind, GatewayConfig, SecretState};
 pub use mam_plugin_host::SystemClock as HostSystemClock;
 pub use mam_plugin_manifest::clean_text;
-pub use runtime::{PluginRuntime, RuntimeDeps, locate_worker, locate_worker_default};
+
+/// 문자열이 매니페스트 플러그인 ID 문법(`PluginId` — 점으로 나눈 2개 이상의 세그먼트)을 만족하는지.
+/// 데이터 폴더 이름처럼 외부에서 온 이름을 ID 로 취급해도 되는지만 가린다(복원 후 정리가 `vacation`·`2024` 같은 폴더를 건드리지 않도록).
+pub fn is_plugin_id(name: &str) -> bool {
+    mam_plugin_manifest::PluginId::try_from(name).is_ok()
+}
 pub use install::bundled::LockRetry;
+pub use runtime::{
+    PluginRuntime, RuntimeDeps, SettingsCmdError, SettingsStatus, StructExcludeSpec,
+    StructViewSpec, locate_worker, locate_worker_default,
+};

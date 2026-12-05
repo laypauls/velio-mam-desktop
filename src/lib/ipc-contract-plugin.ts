@@ -198,6 +198,13 @@ export interface StructTreeInfo {
   unclassified: number
   review: number
   unprocessed: number
+  /** 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순). 비면 제외 없음 */
+  excludedBy: StructExcludedBy[]
+}
+
+export interface StructExcludedBy {
+  providerId: string
+  title: string
 }
 
 export interface StructNodeInfo {
@@ -273,9 +280,37 @@ export interface StructApi {
   onStructChanged(handler: (change: StructChanged) => void): Promise<() => void>
 }
 
+// ─── 플러그인 설정 파일 ──────────────────────────────────────────────────────
+
+export type PluginSettingsIssueKind = "syntax" | "tooLarge" | "notObject" | "notUtf8" | "unreadable"
+export interface PluginSettingsIssue {
+  kind: PluginSettingsIssueKind
+  line: number | null
+  column: number | null
+}
+export interface PluginSettingsStatus {
+  declared: boolean
+  /** declared 일 때만 — MAMData\plugin-data\<id>\settings.json */
+  path: string | null
+  exists: boolean
+  error: PluginSettingsIssue | null
+  unknownKeys: string[]
+  invalidKeys: string[]
+  /** 비밀 항목 이름 → 값 존재 여부만 (값은 오지 않는다) */
+  secrets: Record<string, "set" | "empty">
+  modifiedAt: number | null
+  changedSinceLastRun: boolean
+}
+export interface PluginSettingsOpenResult {
+  action: "opened" | "revealed"
+  path: string
+}
+
 // ─── API (래퍼 시그니처 — `ipc-plugin.ts`) ───────────────────────────────────
 
 export interface PluginApi {
+  pluginSettingsStatus(pluginId: string): Promise<PluginSettingsStatus>
+  pluginOpenSettings(pluginId: string): Promise<PluginSettingsOpenResult>
   pluginList(): Promise<PluginInfo[]>
   pluginInspectDir(dir: string): Promise<PluginPreview>
   pluginInstall(dir: string, expectedId: string, expectedVersion: string, grantedPermissions: PluginPermission[]): Promise<PluginInfo>

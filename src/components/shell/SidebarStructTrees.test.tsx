@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { MOCK_STRUCT_PLUGIN } from "@/lib/api/mock-struct"
+import type { StructTreeInfo } from "@/lib/ipc-contract-plugin"
 import { useSearchStore, useViewStore } from "@/stores"
 import { renderApp, stubLayout } from "@/test/layout"
 
@@ -181,5 +182,39 @@ describe("library sidebar structure trees", () => {
     expect(await within(tv()).findByRole("alert")).toHaveTextContent("구성을 불러오지 못했습니다.")
     expect(await within(nav()).findByRole("region", { name: "영화 시리즈" })).toBeInTheDocument()
     void useViewStore
+  })
+})
+
+describe("unclassified excluded note", () => {
+
+  async function setupPatched(patch: (t: StructTreeInfo) => StructTreeInfo) {
+    stubLayout()
+    const api = createMockApi({ count: 1500, seed: 3 })
+    const real = api.structTrees.bind(api)
+    vi.spyOn(api, "structTrees").mockImplementation(async () => (await real()).map(patch))
+    renderApp(api)
+    await within(await screen.findByRole("navigation", { name: "라이브러리 탐색" })).findByRole("region", { name: "라이브러리" })
+    await within(nav()).findByRole("region", { name: "영화 시리즈" })
+    return { api, user: userEvent.setup() }
+  }
+
+  it("T-ui-struct-13 [Happy] the 분류되지 않음 view shows a role=note naming the excluding trees; no excludedBy → no note", async () => {
+    // Arrange
+    await setupPatched((t) => t)
+    // Act
+    act(() => useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "movies", node: "unclassified" }))
+    // Assert
+    expect(await screen.findByRole("note")).toHaveTextContent("TV 시리즈에 분류된 항목은 여기에 표시하지 않습니다.")
+  })
+
+  it("T-ui-struct-13b [Boundary] excludedBy empty → no note in the 분류되지 않음 view", async () => {
+    // Arrange
+    await setupPatched((t) => ({ ...t, excludedBy: [] }))
+    // Act
+    act(() => useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "movies", node: "unclassified" }))
+    // Assert
+    const crumb = await screen.findByRole("navigation", { name: "구성 경로" })
+    expect(within(crumb).getByText("분류되지 않음")).toHaveAttribute("aria-current", "page")
+    expect(screen.queryByRole("note")).not.toBeInTheDocument()
   })
 })

@@ -255,8 +255,16 @@ fn t_pstruct_49_structure_provider_is_not_an_export_provider_but_run_all_accepts
     let env = Env::new();
     env.install(
         common_jobs::Plugin::new(EXPORTER, "exporter")
-            .provider("exp.step", mam_plugin_runtime::ProviderKind::Export, &[mam_plugin_runtime::AssetKind::Image])
-            .provider("struct.run", mam_plugin_runtime::ProviderKind::Structure, &[mam_plugin_runtime::AssetKind::Image]),
+            .provider(
+                "exp.step",
+                mam_plugin_runtime::ProviderKind::Export,
+                &[mam_plugin_runtime::AssetKind::Image],
+            )
+            .provider(
+                "struct.run",
+                mam_plugin_runtime::ProviderKind::Structure,
+                &[mam_plugin_runtime::AssetKind::Image],
+            ),
     );
     let a = vec![env.add_asset("image", "a.jpg")];
     let dest = env.out_dir().join("s.csv");

@@ -79,6 +79,9 @@ pub(crate) fn load_all(rt: &PluginRuntime) {
         tracing::warn!(error = %e, "grant refresh failed at boot; affected plugins stay closed");
     }
     cleanup(&rt.deps.plugins_dir, &current);
+    if let Err(e) = rt.gateway.settings().layout().sweep_trash() {
+        tracing::warn!(kind = ?e.kind(), "plugin data trash sweep failed");
+    }
 }
 
 fn load_one(

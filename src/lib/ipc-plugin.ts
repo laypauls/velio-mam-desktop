@@ -12,6 +12,8 @@ import {
   type PluginPermission,
   type PluginPreview,
   type PluginScope,
+  type PluginSettingsOpenResult,
+  type PluginSettingsStatus,
   type PluginTaskCount,
   type RunAllResult,
   type StructAssetInfo,
@@ -43,6 +45,10 @@ export type {
   PluginOrigin,
   PluginProviderInfo,
   PluginScope,
+  PluginSettingsIssue,
+  PluginSettingsIssueKind,
+  PluginSettingsOpenResult,
+  PluginSettingsStatus,
   PluginStructureInfo,
   PluginTaskCount,
   RunAllResult,
@@ -50,6 +56,7 @@ export type {
   StructAssetInfo,
   StructChanged,
   StructChildrenPage,
+  StructExcludedBy,
   StructMergeInfo,
   StructNodeInfo,
   StructNodeMatch,
@@ -131,7 +138,17 @@ export function pluginRetryFailed(pluginId: string): Promise<number> {
   return invoke<number>("plugin_retry_failed", { pluginId })
 }
 
-/** `plugin://changed` 구독 — 설치·활성·권한·자동 비활성 등 변경. 반환 함수로 해제한다 */
+/** 설정 파일 상태 — 선언 여부·경로·오류·알 수 없는 항목·비밀 항목 존재 여부(값 없음)·마지막 실행 이후 변경 */
+export function pluginSettingsStatus(pluginId: string): Promise<PluginSettingsStatus> {
+  return invoke<PluginSettingsStatus>("plugin_settings_status", { pluginId })
+}
+
+/** 설정 파일을 (없으면 템플릿으로 만들어) 연다 — 연결 프로그램이 없으면 탐색기에서 위치를 보여 준다. 경로는 호스트가 정한다 */
+export function pluginOpenSettings(pluginId: string): Promise<PluginSettingsOpenResult> {
+  return invoke<PluginSettingsOpenResult>("plugin_open_settings", { pluginId })
+}
+
+/** `plugin://changed` 구독— 설치·활성·권한·자동 비활성 등 변경. 반환 함수로 해제한다 */
 export function onPluginChanged(handler: (change: PluginChanged) => void): Promise<UnlistenFn> {
   return listen<PluginChanged>(PLUGIN_CHANGED_EVENT, (e) => handler(e.payload))
 }

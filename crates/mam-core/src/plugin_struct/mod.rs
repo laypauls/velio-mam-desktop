@@ -18,12 +18,14 @@ pub mod cache;
 pub mod census;
 mod count;
 pub mod edit;
+mod exclude;
 pub mod gallery;
 pub mod info;
 pub mod location;
 pub mod nav;
 pub mod placement;
 pub mod siblings;
+mod virtual_nodes;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -51,21 +53,39 @@ pub struct StructParams {
     pub min_members: u32,
     /// 이 신뢰도 미만은 "확인 필요"
     pub min_confidence: f64,
+    /// manifest `excludeClassifiedBy` (선언 순) — 이 구성의 "분류되지 않음"에서 뺄 같은 플러그인의 다른 구성
+    pub exclude_by: Vec<ExcludeRef>,
+}
+
+/// 다른 구성 제외 대상 한 개 (manifest `excludeClassifiedBy` 항목 + 그 구성의 manifest 값)
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExcludeRef {
+    /// 같은 플러그인의 구성 provider 이름 — 정수 ref 는 집계 때 `lookup_provider` 로만 푼다(행 생성 안 함)
+    pub provider_id: String,
+    /// 그 구성의 `assetKinds` (비면 전체)
+    pub asset_kinds: Vec<String>,
+    /// 그 구성의 `minConfidence` — 미만이면 그 구성의 "확인 필요"라 제외 근거가 아니다
+    pub min_confidence: f64,
+}
+
+/// 종류 목록 -> JSON 배열 — 비면 전체 종류. 알 수 없는 문자열은 버린다 (`StructParams::kinds_json`·제외 대상 종류 공용)
+pub(crate) fn kinds_json_of(kinds: &[String]) -> String {
+    let known = ["image", "video", "audio"];
+    let kinds: Vec<&str> = if kinds.is_empty() {
+        known.to_vec()
+    } else {
+        known
+            .into_iter()
+            .filter(|k| kinds.iter().any(|a| a == k))
+            .collect()
+    };
+    serde_json::to_string(&kinds).unwrap_or_else(|_| "[]".to_owned())
 }
 
 impl StructParams {
     /// 질의 인자 `?4` — 비면 전체 종류. 알 수 없는 문자열은 버린다
     pub fn kinds_json(&self) -> String {
-        let known = ["image", "video", "audio"];
-        let kinds: Vec<&str> = if self.asset_kinds.is_empty() {
-            known.to_vec()
-        } else {
-            known
-                .into_iter()
-                .filter(|k| self.asset_kinds.iter().any(|a| a == k))
-                .collect()
-        };
-        serde_json::to_string(&kinds).unwrap_or_else(|_| "[]".to_owned())
+        kinds_json_of(&self.asset_kinds)
     }
 }
 
@@ -76,6 +96,8 @@ pub struct StructService {
     cache: Mutex<cache::CensusCache>,
     /// 필터 반영 건수 캐시 — 키에 지문이 들어 있어 구성이 바뀌면 자연히 미적중. 상한을 넘으면 비운다
     counts: Mutex<HashMap<CountKey, i64>>,
+    /// "분류되지 않음"·"확인 필요" id 목록 상한 ([`census::DEFAULT_ID_LIST_CAP`]) — 넘으면 그 목록 없이 SQL 경로
+    id_list_cap: usize,
 }
 
 /// `(plugin_ref, provider_ref, 지문, 노드 선택·필터)`
@@ -89,7 +111,15 @@ impl StructService {
             clock,
             cache: Mutex::new(cache::CensusCache::default()),
             counts: Mutex::new(HashMap::new()),
+            id_list_cap: census::DEFAULT_ID_LIST_CAP,
         }
+    }
+
+    /// id 목록 상한을 바꾼다 — 시험이 상한 초과 경로(SQL 폴백)를 작은 데이터로 확인할 때 쓴다 (운영은 기본값)
+    #[must_use]
+    pub fn with_id_list_cap(mut self, cap: usize) -> Self {
+        self.id_list_cap = cap;
+        self
     }
 
     pub(crate) fn read<T>(
@@ -153,7 +183,7 @@ impl StructService {
         if let Some(hit) = self.lock().get((pr, vr), fp) {
             return Ok((hit, pr, vr));
         }
-        let fresh = Arc::new(census::compute(conn, pr, vr, params, fp)?);
+        let fresh = Arc::new(census::compute(conn, pr, vr, params, fp, self.id_list_cap)?);
         self.lock().put((pr, vr), Arc::clone(&fresh));
         Ok((fresh, pr, vr))
     }

@@ -77,7 +77,8 @@
   "eventName": "plugin://changed",
   "structTreeInfo": {
     "pluginId": "app.velio.series-mapper", "providerId": "tv", "title": "TV series", "pluginName": "Series mapper",
-    "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0
+    "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0,
+    "excludedBy": [{ "providerId": "movies", "title": "Movie series" }]
   },
   "structNodeInfo": { "nodeId": 11, "title": "Breaking Bad", "depth": 1, "count": 62, "hasChildren": true, "merged": false },
   "structChildrenPage": {
@@ -104,5 +105,22 @@
   "structMergeInfo": { "nodeId": 30, "title": "Breaking Bad (2008)" },
   "structUpdated": { "updated": 3 },
   "structChanged": { "pluginId": "app.velio.series-mapper", "providerId": "tv" },
-  "structEventName": "plugin://struct-changed"
+  "structEventName": "plugin://struct-changed",
+  "pluginSettingsStatus": {
+    "declared": true,
+    "path": "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json",
+    "exists": true,
+    "error": { "kind": "syntax", "line": 12, "column": 5 },
+    "unknownKeys": ["minConfidenc"],
+    "invalidKeys": ["extraNoise"],
+    "secrets": { "tmdbApiKey": "set" },
+    "modifiedAt": 1764900000000,
+    "changedSinceLastRun": true
+  },
+  "pluginSettingsStatusUndeclared": {
+    "declared": false, "path": null, "exists": false, "error": null, "unknownKeys": [], "invalidKeys": [], "secrets": {}, "modifiedAt": null, "changedSinceLastRun": false
+  },
+  "pluginSettingsIssueKinds": ["syntax", "tooLarge", "notObject", "notUtf8", "unreadable"],
+  "pluginSettingsOpenResult": { "action": "opened", "path": "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json" },
+  "pluginSettingsOpenResultRevealed": { "action": "revealed", "path": "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json" }
 }

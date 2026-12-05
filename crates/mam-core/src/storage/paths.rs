@@ -59,6 +59,11 @@ impl DataPaths {
     pub fn plugins(&self) -> PathBuf {
         self.root.join("plugins")
     }
+    /// 플러그인 데이터 폴더 (`plugin-data/<plugin_id>/` — 설정 파일·이미지). `directories()` 에 넣지 않는다(지연 생성).
+    /// 경로는 `plugin_files::PluginDataLayout` 한 곳에서만 만든다
+    pub fn plugin_data(&self) -> PathBuf {
+        self.root.join("plugin-data")
+    }
     pub fn backups(&self) -> PathBuf {
         self.root.join("backups")
     }

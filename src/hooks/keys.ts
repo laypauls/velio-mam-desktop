@@ -74,6 +74,8 @@ export const qk = {
   personRefs: (ids: readonly number[]) => ["faces", "personRefs", ids] as const,
   /** 설치된 플러그인 목록 (설정 > 플러그인) */
   plugins: ["plugins"] as const,
+  /** 플러그인 설정 파일 상태 — `qk.plugins` 접두라 `plugin://changed` 무효화가 덮는다 */
+  pluginSettings: (pluginId: string) => ["plugins", "settings", pluginId] as const,
   /** 플러그인별 대기·실패 작업 수 — 작업 요약이 바뀌면 키 접미가 달라져 다시 받는다 */
   pluginCounts: ["pluginCounts"] as const,
   /** 자산 메뉴의 플러그인 기여 항목 — `plugin://changed` 로 무효화 */

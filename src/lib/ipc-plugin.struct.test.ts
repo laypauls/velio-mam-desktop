@@ -33,6 +33,7 @@ import {
   type StructAssetInfo,
   type StructChanged,
   type StructChildrenPage,
+  type StructExcludedBy,
   type StructMergeInfo,
   type StructNodeInfo,
   type StructNodeMatch,
@@ -66,7 +67,8 @@ const fx = fixtureJson as unknown as {
 
 /** 컴파일 타임 완전성: 계약에 필드가 생기면 이 리터럴이 깨진다 */
 const KEYS = {
-  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1 } satisfies Record<keyof StructTreeInfo, 1>,
+  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, excludedBy: 1 } satisfies Record<keyof StructTreeInfo, 1>,
+  excludedBy: { providerId: 1, title: 1 } satisfies Record<keyof StructExcludedBy, 1>,
   node: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1 } satisfies Record<keyof StructNodeInfo, 1>,
   match: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1, path: 1 } satisfies Record<keyof StructNodeMatch, 1>,
   page: { items: 1, nextCursor: 1 } satisfies Record<keyof StructChildrenPage, 1>,
@@ -208,6 +210,9 @@ describe("struct fixture contract", () => {
   it("T-ui-ipc-struct-07 [Boundary] every struct fixture sample has exactly the key set of its TS type (no extra, no missing)", () => {
     // Arrange + Act + Assert
     expect(keysOf(fx.structTreeInfo)).toEqual(expected(KEYS.tree))
+    const trees = Object.entries(fixtureJson).filter(([k]) => k.startsWith("structTreeInfo"))
+    expect(trees.length).toBeGreaterThan(0)
+    for (const [, v] of trees) expect(keysOf(v as StructTreeInfo)).toEqual(expected(KEYS.tree))
     expect(keysOf(fx.structNodeInfo)).toEqual(expected(KEYS.node))
     expect(keysOf(fx.structNodeMatch)).toEqual(expected(KEYS.match))
     expect(keysOf(fx.structChildrenPage)).toEqual(expected(KEYS.page))
@@ -223,6 +228,22 @@ describe("struct fixture contract", () => {
     expect(keysOf(fx.bundledCopyResult)).toEqual(["path"])
     for (const n of fx.structChildrenPage.items) expect(keysOf(n)).toEqual(expected(KEYS.node))
     for (const m of [fx.structNodePath.path, fx.structNodeMatch.path, fx.structAssetInfo.suggestion ?? []].flat()) expect(keysOf(m)).toEqual(expected(KEYS.merge))
+  })
+
+  it("T-ui-ipc-struct-10 [Boundary] StructTreeInfo carries excludedBy (shared fixture); effectiveFilters carries a virtual node (unclassified)", async () => {
+    // Arrange
+    const user = { ...DEFAULT_FILTERS, mediaTypes: ["video" as const], favoritesOnly: true, tagIds: [4] }
+    vi.mocked(invoke).mockResolvedValue({})
+    // Act
+    const filters = effectiveFilters({ kind: "structNode", pluginId: P, providerId: "movies", node: "unclassified" }, user)
+    const req: SearchRequest = { query: "", filters, sort: { field: "structOrder", direction: "asc" }, limit: 100, cursor: null }
+    await searchAssets(req)
+    // Assert: 중첩 키
+    const withExcluded = Object.values(fixtureJson).find((v) => typeof v === "object" && v !== null && "excludedBy" in v && Array.isArray(v.excludedBy) && v.excludedBy.length > 0) as StructTreeInfo | undefined
+    expect(withExcluded).toBeDefined()
+    expect(keysOf(withExcluded!.excludedBy[0])).toEqual(expected(KEYS.excludedBy))
+    expect(filters.structNode).toEqual({ pluginId: P, providerId: "movies", node: "unclassified" })
+    expect(JSON.parse(JSON.stringify(vi.mocked(invoke).mock.calls[0][1]))).toEqual({ req })
   })
 
   it("T-ui-ipc-struct-08 [Happy] fixture samples carry the semantics the UI relies on: last page ends the cursor, plain asset has no suggestion, opaque cursor, event name", () => {

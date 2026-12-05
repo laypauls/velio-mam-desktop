@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from "@t
 import { useEffect, useMemo } from "react"
 import { useApi } from "@/lib/api"
 import { onPluginChanged } from "@/lib/ipc-plugin"
-import type { StructAssetInfo } from "@/lib/ipc-contract-plugin"
+import type { StructAssetInfo, StructTreeInfo } from "@/lib/ipc-contract-plugin"
 import { useSearchStore } from "@/stores"
 import { AssetInfoBatcher } from "./structAssetBatch"
 import { qk } from "./keys"
@@ -132,9 +132,11 @@ export function useStructSync(): void {
       api.onStructChanged((c) => {
         invalidateStruct(qc, c.pluginId, c.providerId)
         const view = useSearchStore.getState().view
-        if (view.kind === "structNode" && view.pluginId === c.pluginId && view.providerId === c.providerId) {
-          void qc.invalidateQueries({ queryKey: qk.search, refetchType: "none" })
-        }
+        if (view.kind !== "structNode" || view.pluginId !== c.pluginId) return
+        // "분류되지 않음"은 excludedBy 의 다른 구성 결과에 의존한다 — 트리 정보를 모르면 안전하게 오래됨 표시
+        const tree = qc.getQueryData<StructTreeInfo[]>(qk.struct.trees)?.find((x) => x.pluginId === view.pluginId && x.providerId === view.providerId)
+        const dependsOnOther = view.node === "unclassified" && (tree === undefined || (tree.excludedBy ?? []).some((x) => x.providerId === c.providerId))
+        if (view.providerId === c.providerId || dependsOnOther) void qc.invalidateQueries({ queryKey: qk.search, refetchType: "none" })
       }),
     )
     keep(

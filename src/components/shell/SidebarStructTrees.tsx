@@ -4,20 +4,22 @@ import { Button } from "@/components/ui/button"
 import { useRunAllPlugin } from "@/hooks/usePlugins"
 import { useStructTrees } from "@/hooks/useStruct"
 import { formatNumber } from "@/lib/format"
-import type { StructTreeInfo } from "@/lib/ipc-contract-plugin"
+import type { StructNodeSel, StructTreeInfo } from "@/lib/ipc-contract-plugin"
 import { useSearchStore, useStructUiStore, structTreeKey } from "@/stores"
 import { NavItem } from "./SidebarParts"
 import { StructNodeList } from "./StructTreeNode"
 
+const VIRTUAL_ICON = { review: CircleHelp, unclassified: Inbox } as const
+
 /** 가상 노드(확인 필요·분류되지 않음) — 자식이 없는 잎이라 펼치기 없이 갤러리만 연다 */
-function VirtualNode({ tree, node, count }: { tree: StructTreeInfo; node: "review" | "unclassified"; count: number }) {
+function VirtualNode({ tree, node, count }: { tree: StructTreeInfo; node: Exclude<StructNodeSel, number>; count: number }) {
   const { t } = useTranslation()
   const view = useSearchStore((s) => s.view)
   const setView = useSearchStore((s) => s.setView)
   const active = view.kind === "structNode" && view.pluginId === tree.pluginId && view.providerId === tree.providerId && view.node === node
   return (
     <NavItem
-      icon={node === "review" ? CircleHelp : Inbox}
+      icon={VIRTUAL_ICON[node]}
       label={t(`struct.${node}`)}
       count={count}
       active={active}

@@ -13,6 +13,7 @@ mod analysis_decode;
 mod cancel_runner;
 mod detect_probe;
 mod gate_runner;
+mod image_sanitize;
 mod metadata_strip_wic;
 mod thumbnails;
 mod video_playback;

@@ -1,6 +1,6 @@
 {
   "plugin.name": "Series Mapper",
   "plugin.description": "Groups videos into TV series (seasons and episodes) and movie series from file and folder names, as library structure views.",
-  "provider.tv": "TV series",
-  "provider.movies": "Movie series"
+  "provider.tv": "TV",
+  "provider.movies": "Movies"
 }

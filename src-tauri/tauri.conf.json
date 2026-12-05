@@ -23,8 +23,8 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
-      "devCsp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+      "csp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia: http://mamplugin.localhost mamplugin:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+      "devCsp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia: http://mamplugin.localhost mamplugin:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {
@@ -37,6 +37,7 @@
       "locales/*.json": "locales/",
       "../bundled-plugins/series-mapper/plugin.json": "bundled-plugins/series-mapper/plugin.json",
       "../bundled-plugins/series-mapper/main.js": "bundled-plugins/series-mapper/main.js",
+      "../bundled-plugins/series-mapper/settings.json": "bundled-plugins/series-mapper/settings.json",
       "../bundled-plugins/series-mapper/README.md": "bundled-plugins/series-mapper/README.md",
       "../bundled-plugins/series-mapper/plugin-api.d.ts": "bundled-plugins/series-mapper/plugin-api.d.ts",
       "../bundled-plugins/series-mapper/l10n/*.json": "bundled-plugins/series-mapper/l10n/"

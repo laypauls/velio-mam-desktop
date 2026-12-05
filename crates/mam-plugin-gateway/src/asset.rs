@@ -48,9 +48,7 @@ impl Gateway {
         {
             let rel = self
                 .pool
-                .read_until(self.read_deadline(cx), move |c| {
-                    Ok(folder_rel_path(c, id)?)
-                })?;
+                .read_until(self.read_deadline(cx), move |c| Ok(folder_rel_path(c, id)?))?;
             out["relPath"] = rel.map_or(Value::Null, Value::String);
         }
         Ok(out)

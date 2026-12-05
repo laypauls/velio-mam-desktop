@@ -102,4 +102,7 @@ pub struct StructureProvider {
     pub min_members: u32,
     pub min_confidence: f64,
     pub uses_siblings: bool,
+    /// 이 구성의 "분류되지 않음"에서 뺄 같은 플러그인의 다른 구성 id (선언 순)
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub exclude_classified_by: Vec<ProviderId>,
 }

@@ -28,7 +28,7 @@ export const TARGETS = {
   review: 0.9, // 확인 필요 여부
 }
 export const MIN_CASES = 150
-const MAX_HOST_CALLS = 2
+const MAX_HOST_CALLS = 3 // settings.get + asset.get + asset.siblings
 
 /** @param {string} p */
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/\r\n/g, "\n"))
@@ -52,6 +52,11 @@ function loadPlugin() {
       call(method, params) {
         state.calls++
         const inp = state.current
+        if (method === "settings.get") {
+          // 기본(빈) 설정 — 실제 호스트처럼 ifRevision 이 같으면 값을 싣지 않는다
+          const revision = "0123456789abcdef"
+          return params?.ifRevision === revision ? { unchanged: true, revision } : { values: {}, revision }
+        }
         if (method === "asset.get") {
           const info = { assetId: params.assetId, mediaType: "video", status: "active", availability: "online", presence: "present", fileName: inp.fileName, sizeBytes: inp.sizeBytes ?? null }
           if (inp.relPath !== undefined) info.relPath = inp.relPath

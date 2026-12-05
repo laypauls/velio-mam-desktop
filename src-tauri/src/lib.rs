@@ -29,6 +29,9 @@ mod player_surface;
 mod plugin_commands;
 mod plugin_errors;
 mod plugin_job_commands;
+mod plugin_settings_commands;
+mod plugin_settings_dto;
+mod plugin_settings_open;
 mod progress;
 mod protect_commands;
 mod protection;
@@ -364,7 +367,11 @@ pub fn run() {
         worker_exe: mam_plugin_runtime::locate_worker_default(),
         app_version: semver::Version::parse(&version)
             .unwrap_or_else(|_| semver::Version::new(0, 0, 0)),
-        gateway: GatewayConfig::new(paths.cache()),
+        gateway: {
+            let mut cfg = GatewayConfig::new(paths.cache());
+            cfg.plugin_data_root = paths.plugin_data();
+            cfg
+        },
         on_change: Arc::new(move |change| match serde_json::to_value(&change) {
             Ok(v) => plugin_sink.emit(mam_plugin_runtime::PLUGIN_CHANGED_EVENT, v),
             Err(e) => tracing::debug!(%e, "cannot serialize plugin event"),
@@ -414,6 +421,7 @@ pub fn run() {
     volume_commands::wire_removal_events(&ingest, Arc::clone(&ai_sink) as _);
     let protocol_cache = paths.cache();
     let protocol_pool = Arc::clone(&storage.pool);
+    let protocol_plugin_data = paths.plugin_data();
     if let Err(e) = ingest.start() {
         tracing::error!(%e, "cannot start ingest service");
         fatal(native::STARTUP_FAILED, &paths.logs())
@@ -551,7 +559,12 @@ pub fn run() {
     let setup_stop = Arc::clone(&progress_stop);
     let setup_plugin_runtime = Arc::clone(&plugin_runtime);
     let player_cache = protocol_cache.clone();
-    let built = protocols::register(tauri::Builder::default(), protocol_cache, protocol_pool)
+    let built = protocols::register(
+        tauri::Builder::default(),
+        protocol_cache,
+        protocol_plugin_data,
+        protocol_pool,
+    )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
@@ -806,6 +819,8 @@ pub fn run() {
             struct_commands::struct_merge_node,
             struct_commands::struct_unmerge_node,
             struct_commands::struct_node_merges,
+            plugin_settings_commands::plugin_settings_status,
+            plugin_settings_commands::plugin_open_settings,
             plugin_job_commands::plugin_run_all,
             plugin_job_commands::plugin_export,
             plugin_job_commands::plugin_task_counts,

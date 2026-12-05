@@ -8,7 +8,7 @@ use std::fmt::Debug;
 use super::*;
 use crate::error::ErrorCode;
 use crate::struct_dto::struct_error;
-use crate::struct_test_env::{MOVIES, PLUGIN, SEnv, TV};
+use crate::struct_test_env::{MANIFEST_XS, MOVIES, PLUGIN, SEnv, TV};
 
 fn code<T: Debug>(r: Result<T, StructFail>) -> ErrorCode {
     struct_error(r.expect_err("expected an error")).code()
@@ -605,4 +605,70 @@ fn t_struct_13_struct_error_maps_every_failure_to_a_contract_code_without_paths(
             "{label}: {text}"
         );
     }
+}
+
+#[test]
+fn t_struct_14_trees_report_exclusions_and_the_excluded_unclassified_count() {
+    // 분류: Happy / Business rule(게이트 ON: excludeClassifiedBy 선언)
+    // Arrange: tv 노드에 분류된 영상 1건·movies 작은 노드 1건·movies 미분류 1건·tv 미분류 1건(둘 다 없음)
+    let env = SEnv::new_with(MANIFEST_XS);
+    env.folder("lib", false);
+    let (tv_only, small, both_none) = (
+        env.asset_of("lib/ep.mkv", "video"),
+        env.asset_of("lib/solo.mkv", "video"),
+        env.asset_of("lib/none.mkv", "video"),
+    );
+    let show = env.node(&["Show"]);
+    let solo = env.node_in(env.vm, &["Solo"]);
+    env.member(tv_only, Some(show), "001", 1.0);
+    env.member_in(env.vm, tv_only, None, "", 1.0);
+    env.member(small, None, "", 1.0);
+    env.member_in(env.vm, small, Some(solo), "001", 1.0);
+    env.member(both_none, None, "", 1.0);
+    env.member_in(env.vm, both_none, None, "", 1.0);
+
+    // Act
+    let trees = env.api.trees("ko").unwrap();
+    let find = |id: &str| trees.iter().find(|t| t.provider_id == id).unwrap();
+    let (tv, movies) = (find(TV), find(MOVIES));
+
+    // Assert
+    assert_eq!(
+        movies.excluded_by,
+        [StructExcludedBy {
+            provider_id: TV.into(),
+            title: "TV 시리즈".into()
+        }]
+    );
+    assert_eq!(
+        movies.unclassified, 2,
+        "tv_only is excluded; the small movies node (minMembers 2) flows back into unclassified with both_none"
+    );
+    assert_eq!(tv.excluded_by.len(), 1);
+    assert_eq!(tv.excluded_by[0].title, "영화 시리즈");
+    assert_eq!(tv.classified, 1);
+    assert_eq!(
+        tv.unclassified, 1,
+        "solo is classified in a small movies node -> excluded; both_none stays"
+    );
+}
+
+#[test]
+fn t_struct_15_a_disabled_plugin_has_no_trees_or_params() {
+    // 분류: Gate(꺼짐)
+    // Arrange
+    let env = SEnv::new_with(MANIFEST_XS);
+
+    // Act
+    let on = crate::struct_dto::resolve_params(&env.rt, PLUGIN, MOVIES).unwrap();
+    env.set_enabled(false);
+    let off_trees = env.api.trees("en").unwrap();
+    let off_params = crate::struct_dto::resolve_params(&env.rt, PLUGIN, MOVIES);
+
+    // Assert
+    assert_eq!(on.exclude_by.len(), 1);
+    assert_eq!(on.exclude_by[0].provider_id, TV);
+    assert!(off_trees.is_empty());
+    assert!(off_params.is_none());
+    assert!(crate::struct_dto::resolve_params(&env.rt, PLUGIN, "nope").is_none());
 }

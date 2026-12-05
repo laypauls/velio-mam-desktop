@@ -1,10 +1,10 @@
 # series-mapper (시리즈 정리)
 
-파일 이름과 폴더 이름만 보고 동영상을 **TV 시리즈 › 시즌 › 회차**(`tv` 구성)와 **영화 시리즈**(`movies` 구성)로 묶어, 라이브러리에 구성 보기를 만드는 기본 제공 플러그인입니다. 기본은 꺼져 있고, 설정 > 플러그인에서 권한(메타데이터 읽기, 위치(상대 경로) 읽기)에 동의한 뒤 켭니다.
+파일 이름과 폴더 이름만 보고 동영상을 **TV 시리즈 › 시즌 › 회차**(`tv` 구성)와 **영화**(`movies` 구성)로 묶어, 라이브러리에 구성 보기를 만드는 기본 제공 플러그인입니다. 기본은 꺼져 있고, 설정 > 플러그인에서 권한(메타데이터 읽기, 위치(상대 경로) 읽기)에 동의한 뒤 켭니다.
 
-- 네트워크를 쓰지 않고 원본 파일을 열지 않습니다. 호스트가 주는 `asset.get`(파일 이름·크기·관리 폴더 기준 상대 경로)과 `asset.siblings`(같은 폴더의 파일 목록)만 사용합니다. 자산 하나당 호스트 호출은 2회입니다.
+- 네트워크를 쓰지 않고 원본 파일을 열지 않습니다. 호스트가 주는 `asset.get`(파일 이름·크기·관리 폴더 기준 상대 경로)과 `asset.siblings`(같은 폴더의 파일 목록)만 사용합니다. 자산 하나당 호스트 호출은 3회입니다(`settings.get` 1회 포함 — 권한 불필요).
 - 결과는 판단 근거별 신뢰도(`confidence`)와 함께 돌려줍니다. 0.6 미만이면 앱이 "확인 필요"로 분류하므로 사용자가 제안을 수락하거나 다른 시리즈로 옮길 수 있습니다.
-- 구성 2개: `tv`(시리즈 › 시즌, 노드 2단) / `movies`(시리즈 1단, 2편 이상 있어야 묶임 — 단독 영화는 "분류되지 않음").
+- 구성 2개: `tv`(시리즈 › 시즌, 노드 2단) / `movies`(1단 노드 — 시리즈는 2편 이상이 한 노드로 묶이고, 1편뿐인 영화도 1.0.4~ 영화 트리에 편 1개짜리 노드로 나타남). 트리 제목은 "TV"·"영화".
 
 ## 판단 순서 (요약)
 
@@ -51,6 +51,23 @@
 - **번호가 전혀 없는 회차**: 시즌 폴더 안에 번호 없는 영상만 2개 이상 있을 때(목록이 잘리지 않았을 때) 자연 정렬 이름 순서로 회차를 배정합니다. 신뢰도 0.4 → 확인 필요. 이름 순서는 방영 순서와 다를 수 있으므로 반드시 확인하세요.
 - 형제 목록을 못 받으면(권한·범위 오류) 형제 없이 계속합니다.
 
+## 설정 파일 (`settings.json`, 1.0.2~)
+
+코드를 고치지 않고 **데이터 값 3개**만 바꾸는 방법입니다. 설정 > 플러그인 > `series-mapper` 카드의 **[설정 열기]** 로 사용자 파일(`MAMData\plugin-data\app.velio.series-mapper\settings.json`)이 만들어지고 열립니다. 주석(`//`, `/* */`)과 끝 쉼표를 쓸 수 있습니다.
+
+| 키 | 형식 | 역할 |
+|---|---|---|
+| `aliases` | 객체 `{ "표기 변형": "표시 제목" }` | 제목 통합 표에 더합니다. 같은 변형이면 이 값이 기본 표(`RULES.aliases`)보다 우선 |
+| `extraNoise` | 문자열 배열 | 추가 잡음 낱말(대소문자 무시, 공백 없는 낱말, 파일 이름 첫 낱말 제외) |
+| `extraGenericFolders` | 문자열 배열 | 제목으로 쓰지 않을 폴더 이름(정확히 같은 이름, 대소문자 무시) |
+
+- 한도: `aliases` 1,000개(변형·표시 제목 각 200자 이하), 배열 200개(각 64자 이하). 넘거나 형식이 맞지 않는 항목은 무시됩니다(형식이 다른 키 전체는 기본값 사용).
+- **저장해도 이미 처리한 영상에는 자동 반영되지 않습니다.** 설정에서 범위 내 전체 실행을 다시 해야 합니다. 앞에서 사용자가 직접 옮기거나 합친 결과는 유지됩니다.
+- 판정 신뢰도(`minConfidence`)·회차 정규식·표시 문자열은 설정으로 바꿀 수 없습니다(그 부분은 아래 "수정해서 쓰기").
+- 호스트가 설정을 주지 못하는 환경(구 버전 앱 등)에서는 빈 설정(기본 동작)으로 동작합니다. 판단은 `revision` 이 바뀔 때만 표를 다시 만듭니다.
+- 이 파일은 DB 백업에 포함되지 않습니다. 필요하면 따로 보관하세요.
+- **1.0.4**: 구성 선언 `excludeClassifiedBy`(영화↔TV 가 서로 분류한 자산을 상대의 "분류되지 않음"에서 뺌)가 들어가고, `movies` 의 `minMembers` 가 2 → 1 이 되어 1편뿐인 영화도 영화 트리에 편 1개짜리 노드로 나타납니다("분류되지 않음"에 쌓이지 않음). 트리 제목은 "TV 시리즈"·"영화 시리즈" → "TV"·"영화" 로 바뀌었습니다(내부 id 는 그대로). 설정 파일은 1.0.2~ 입니다. 동봉 자동 업그레이드는 **버전이 오를 때만** 다시 설치하므로 1.0.4 로 올라가면 새 선언이 반영되고, 패키지 변경(`main.js`·템플릿)을 감지해 **모든 영상이 한 번 다시 처리**됩니다(백그라운드, 결과는 기본 설정에서 이전과 같음). 1.0.1 에서 올라오는 경우에도 재처리는 한 번입니다. 자산당 호스트 호출은 3회(`settings.get` 포함)입니다.
+
 ## 수정해서 쓰기
 
 1. 설정 > 플러그인에서 `series-mapper` 카드의 `⋯` > **편집용 복사본 만들기…** 로 원하는 폴더에 소스를 복사합니다(관리 폴더·MAMData 안은 거부됩니다).
@@ -64,7 +81,7 @@
 ## 한계
 
 - 오프라인 휴리스틱입니다. 외부 메타데이터(TMDB 등)·포스터·줄거리·NFO 파일은 읽지 않습니다. 파일 이름과 폴더 이름이 틀리면 결과도 틀립니다.
-- 영화 시리즈는 **같은 제목 + 속편 표시**일 때만 묶입니다(최소 2편). 제목이 다른 속편(`Aliens`)은 `aliases` 로 맞춰야 합니다. 같은 영화의 중복 릴리스·분할 파일(`CD1`·`Disc 2`·`_1`)은 같은 key·같은 정렬 값이라 시리즈(2개 이상)로 보이지 않습니다. 연도 없는 파일과 연도 있는 파일은 정렬 값이 달라 같은 영화여도 따로 셉니다.
+- 영화 시리즈는 **같은 제목 + 속편 표시**일 때만 한 노드로 묶입니다(최소 2편). 1편뿐인 영화는 1.0.4~ 제목 노드 하나로 영화 트리에 그대로 나타납니다. 제목이 다른 속편(`Aliens`)은 `aliases` 로 맞춰야 합니다. 같은 영화의 중복 릴리스·분할 파일(`CD1`·`Disc 2`·`_1`)은 같은 key·같은 정렬 값이라 시리즈(2개 이상)로 보이지 않습니다. 연도 없는 파일과 연도 있는 파일은 정렬 값이 달라 같은 영화여도 따로 셉니다.
 - 스페셜 폴더 안 파일 이름의 제목 끝 `스페셜`(`겨울 항구 스페셜 01화`)은 `specialSuffix` 로 제목에서 뺍니다. 폴더 밖의 스페셜은 여전히 다른 시리즈가 될 수 있습니다.
 - 같은 key 에 제목 표기가 다르면 마지막으로 처리된 표기가 노드 이름이 됩니다(별칭 표로 통일).
 - 정확도는 합성 코퍼스(`test/corpus/`) 기준입니다. 개발용 측정: `node scripts/series-mapper-accuracy.mjs` (V8 기준 빠른 확인 — 권위 있는 실행은 실제 QuickJS 워커를 쓰는 Rust 시험).
@@ -78,5 +95,7 @@
 - **Customize**: Settings > Plugins > `⋯` > *Create editable copy…*, edit the `RULES` block at the top of `main.js`, then *Install from folder* with the same id. The plugin becomes "user-installed" and stops auto-updating. Change the id in `plugin.json` to run it as a separate plugin with its own trees.
 - **RULES**: `episode` (patterns such as `S01E03`, `1x03`, `E123.240101`, `3화`), `seasonFolder`/`specialFolder`, `noise`/`noisePattern`, `idTag` (`[tmdbid-123]` → key `tmdb:123`, TV only), `extraFolder`, `genericFolder`, `sample` (≤ 5% of the largest sibling and < 200 MB → outside), `exclude`, `genericName`, `notMovie`, `sequel`, `aliases`, `confidence`, `text`, `limits`.
 - **Confidence** below 0.6 lands in "needs review": bare numbers (0.5) and name-ordered episodes (0.4).
-- **Limits**: heuristics only; movie series need ≥ 2 members with the same title plus a sequel marker (use `aliases` for differently titled sequels); accuracy figures come from the synthetic corpus in `test/corpus/`.
+- **Limits**: heuristics only; a movie series needs ≥ 2 members with the same title plus a sequel marker (use `aliases` for differently titled sequels), while a lone film is shown as its own one-file node; accuracy figures come from the synthetic corpus in `test/corpus/`.
+- **Settings (1.0.2)**: *Open settings* on the plugin card creates `MAMData\plugin-data\app.velio.series-mapper\settings.json` (comments allowed) with three data keys: `aliases` (`{ "variant": "display title" }`, wins over the built-in table), `extraNoise` and `extraGenericFolders` (string arrays). Limits: 1,000 aliases (200 chars each), 200 items per list (64 chars each); excess/invalid items are ignored. Saving does not re-process videos already handled — run "all in scope" again. The file is not in the database backup. 3 host calls per asset (incl. `settings.get`).
+- **1.0.4**: adds the structure declaration `excludeClassifiedBy` (movies and TV hide assets the other tree already classified from their "Unclassified" node) and lowers `movies` `minMembers` from 2 to 1, so a lone film appears as its own node in the Movies tree instead of piling up in "Unclassified". Tree titles are now "TV" and "Movies" (ids unchanged). The bundled auto-upgrade reinstalls only when the version increases, so 1.0.4 is what delivers these declarations; the upgrade re-processes every video once (background), also when coming from 1.0.1.
 - **1.0.1**: handles compilation tags (`1-2회 합본`), a date before the episode token, `Title 01` files whose prefix equals the folder name (≥3 numbered siblings), YouTube-style broadcast clips (`[clip] … [Program 시즌4_English] _ KBS 220814 방송`), audio channel tokens (`5.1 - 2.0`), and collapses duplicate releases / split files (`CD1`, `_1`) of one film into the same key and sort value.

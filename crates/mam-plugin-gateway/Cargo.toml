@@ -18,6 +18,8 @@ serde_json = "1"
 base64 = "0.22"
 tracing = "0.1"
 thiserror = "2"
+blake3 = "1"
+zeroize = "1"
 
 [features]
 # 시험 전용 접근자(`Gateway::kv_meter_used`) — 통합 시험이 자기 자신을 dev-dependency 로 켠다

@@ -861,6 +861,7 @@
   "struct": {
     "review": "Needs review",
     "unclassified": "Unclassified",
+    "excludedNote": "Items classified in {{trees}} are not shown here.",
     "collapse": "Collapse {{name}}",
     "expand": "Expand {{name}}",
     "loadError": "Couldn't load the structure.",
@@ -1238,8 +1239,28 @@
         "overwrite": "This overwrites the existing plugin with the same ID — the package may come from a different author, and it will have access to the existing plugin data.",
         "install": "Install"
       },
+      "settingsFile": {
+        "open": "Open settings",
+        "path": "Settings file: {{path}}",
+        "notCreated": "Not created yet — click [Open settings] to create it",
+        "revealed": "No editor is associated with this file, so its location was opened in File Explorer.",
+        "errorSyntax": "Settings file error: near line {{line}} — running with default values",
+        "errorTooLarge": "The settings file is larger than 64 KiB — running with default values",
+        "errorNotObject": "The top level of the settings file is not an object ({ … }) — running with default values",
+        "errorNotUtf8": "The settings file is not UTF-8 — running with default values",
+        "errorUnreadable": "The settings file could not be read — running with default values",
+        "changed": "Settings have changed",
+        "runAgain": "Run all again",
+        "unknownKeys": "{{count}} unknown item(s): {{list}}",
+        "invalidKeys": "Items using default values because their format is wrong: {{list}}",
+        "secretsLabel": "Secret items",
+        "secretSet": "{{key}} is set",
+        "secretEmpty": "{{key}} is empty",
+        "plaintextNote": "Secret items are stored in plain text in this file and are not included in DB backups."
+      },
       "uninstall": {
         "title": "Remove plugin: {{name}}",
+        "filesNote": "Plugin data includes the settings file and saved images.",
         "lead": "Removes the plugin. Original media files are not changed.",
         "keepData": "Keep plugin data",
         "keepDataOn": "Data saved by the plugin is kept. If you reinstall the same plugin, you can pick up where you left off.",

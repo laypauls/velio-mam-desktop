@@ -9,7 +9,8 @@ use mam_db::Priority;
 use mam_db::plugin_registry;
 use mam_db::plugin_reprocess::start_raw;
 use mam_db::plugin_settings::{
-    BUNDLED_REMOVED, ENABLED, GRANTED, INSTALLED, ORIGIN, PKG_HASH, REPROCESS, delete, get,
+    BUNDLED_REMOVED, ENABLED, GRANTED, INSTALLED, ORIGIN, PKG_HASH, REPROCESS, SETTINGS_APPLIED,
+    delete, get,
 };
 use semver::Version;
 
@@ -113,6 +114,12 @@ impl PluginRuntime {
         let previous_hash = self.db_read(|c| Ok(get(c, PKG_HASH, &id)?))?;
         let reprocess = previous_hash.as_deref() != Some(new_hash.as_str());
         let had_data = previous_raw.is_some();
+        // 설정 적용 해시 — 새 템플릿으로 지금 파일을 평가한 값. 트랜잭션 전에 계산한다(파일 읽기는 DB 쓰기 중에 하지 않는다).
+        // 템플릿이 없으면 쓰지 않는다
+        let applied_hash = pkg
+            .settings
+            .as_ref()
+            .map(|s| self.gateway.settings().public_hash_with(&id, &s.template));
 
         let plugins_dir = &self.deps.plugins_dir;
         let staged = write_staging(plugins_dir, &id, &pkg)?;
@@ -134,8 +141,16 @@ impl PluginRuntime {
             put_row(&tx, PKG_HASH, &key, &new_hash)?;
             // 같은 트랜잭션에 재처리 표지 — 커밋되면 피드가 이어서 진행한다. 데이터가 없는 새 플러그인(레지스트리 행 없음)은 건너뛴다
             // (제거 때 데이터를 남긴 재설치는 레지스트리 행이 남아 있어 표지를 쓴다)
-            if reprocess && (had_data || plugin_registry::lookup(&tx, &key)?.is_some()) {
+            let marks_reprocess =
+                reprocess && (had_data || plugin_registry::lookup(&tx, &key)?.is_some());
+            if marks_reprocess {
                 put_row(&tx, REPROCESS, &key, &start_raw(now))?;
+            }
+            // 재처리 표지를 쓰거나 새 설치면 "지금 설정이 적용된 것" — 이 시점의 설정 변경은 사용자에게 "바뀌었습니다" 로 보이지 않는다
+            if let Some(h) = &applied_hash
+                && (marks_reprocess || !had_data)
+            {
+                put_row(&tx, SETTINGS_APPLIED, &key, h)?;
             }
             if clear_removed {
                 delete(&tx, BUNDLED_REMOVED, &key).map_err(super::store::put_err)?;

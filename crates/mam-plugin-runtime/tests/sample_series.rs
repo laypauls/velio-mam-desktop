@@ -83,13 +83,38 @@ pub fn snapshots() -> BTreeMap<String, Value> {
 struct StubApi {
     current: Mutex<Value>,
     calls: AtomicUsize,
+    /// `settings.get` 응답 `(values, revision)` — `None` 이면 구 호스트처럼 `unknown_method`
+    settings: Mutex<Option<(Value, String)>>,
+    /// 받은 `settings.get` params (순서대로)
+    settings_params: Mutex<Vec<Value>>,
+    /// `ifRevision` 를 모르는 구 호스트처럼 그 params 를 `bad_request` 로 거절한다
+    reject_if_revision: std::sync::atomic::AtomicBool,
 }
+
+/// 기본(빈) 설정의 revision — 실제 호스트도 선언한 플러그인에는 기본값 해시를 준다
+const DEFAULT_REVISION: &str = "0123456789abcdef";
 
 impl HostApi for StubApi {
     fn call(&self, _cx: &CallCx<'_>, method: &str, params: Value) -> Result<Value, HostError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let inp = self.current.lock().unwrap().clone();
         match method {
+            "settings.get" => match {
+                self.settings_params.lock().unwrap().push(params.clone());
+                if params.get("ifRevision").is_some()
+                    && self.reject_if_revision.load(Ordering::SeqCst)
+                {
+                    return Err(HostError::new("bad_request", "invalid params"));
+                }
+                self.settings.lock().unwrap().clone()
+            } {
+                // 실제 호스트처럼 `ifRevision` 이 현재 revision 과 같으면 값을 싣지 않는다
+                Some((_, revision)) if params["ifRevision"].as_str() == Some(revision.as_str()) => {
+                    Ok(json!({ "unchanged": true, "revision": revision }))
+                }
+                Some((values, revision)) => Ok(json!({ "values": values, "revision": revision })),
+                None => Err(HostError::new("unknown_method", "unknown method")),
+            },
             "asset.get" => {
                 let mut info = json!({
                     "assetId": params["assetId"], "mediaType": "video", "status": "active",
@@ -143,11 +168,29 @@ impl Runner {
         let api = Arc::new(StubApi {
             current: Mutex::new(Value::Null),
             calls: AtomicUsize::new(0),
+            settings: Mutex::new(Some((json!({}), DEFAULT_REVISION.to_owned()))),
+            settings_params: Mutex::new(Vec::new()),
+            reject_if_revision: std::sync::atomic::AtomicBool::new(false),
         });
         let mut cfg = HostConfig::new(worker_exe(), main_js);
         cfg.limits.cpu_ms = cpu_ms;
         let host = PluginHost::new(id, cfg, Arc::clone(&api) as _, Arc::new(SystemClock));
         Self { host, api }
+    }
+
+    /// 다음 호출부터 `settings.get` 이 줄 값 (`None` = `unknown_method`)
+    pub fn set_settings(&self, s: Option<(Value, &str)>) {
+        *self.api.settings.lock().unwrap() = s.map(|(v, r)| (v, r.to_owned()));
+    }
+
+    /// 지금까지 받은 `settings.get` params
+    pub fn settings_params(&self) -> Vec<Value> {
+        self.api.settings_params.lock().unwrap().clone()
+    }
+
+    /// 이후 `ifRevision` 가 든 `settings.get` 을 `bad_request` 로 거절한다 (구 호스트 대역)
+    pub fn reject_if_revision(&self, on: bool) {
+        self.api.reject_if_revision.store(on, Ordering::SeqCst);
     }
 
     /// 입력으로 provider 를 한 번 부른다 -> `(출력, 호스트 호출 수, 걸린 시간)`
@@ -186,7 +229,10 @@ impl Runner {
             if h.is_null() {
                 return None;
             }
-            let z = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
+            let z = FILETIME {
+                dwLowDateTime: 0,
+                dwHighDateTime: 0,
+            };
             let (mut c, mut e, mut k, mut u) = (z, z, z, z);
             let ok = GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u);
             CloseHandle(h);
@@ -196,7 +242,9 @@ impl Runner {
 
     /// `run` + 그 호출이 워커에서 쓴 CPU 시간
     pub fn run_cpu(&self, provider: &str, input: &Value) -> (Duration, Duration) {
-        let before = self.worker_cpu().expect("worker is running (warm up first)");
+        let before = self
+            .worker_cpu()
+            .expect("worker is running (warm up first)");
         let (_, _, wall) = self.run(provider, input);
         let after = self.worker_cpu().expect("worker is still running");
         (after.saturating_sub(before), wall)
@@ -266,19 +314,29 @@ fn t_pseries_01_installs_the_real_bundle_through_the_real_path_and_copies_only_t
         vec![Permission::AssetReadMetadata, Permission::AssetReadLocation]
     );
     assert!(preview.unsigned && preview.change == InstallChange::Install);
-    let by_id: BTreeMap<_, _> = preview.providers.iter().map(|p| (p.id.as_str(), p)).collect();
+    let by_id: BTreeMap<_, _> = preview
+        .providers
+        .iter()
+        .map(|p| (p.id.as_str(), p))
+        .collect();
     assert_eq!(by_id.len(), 2);
     let (tv, movies) = (by_id["tv"], by_id["movies"]);
     assert!(tv.kind == ProviderKind::Structure && movies.kind == ProviderKind::Structure);
     let (t, m) = (tv.structure.unwrap(), movies.structure.unwrap());
     assert_eq!((t.max_depth, t.min_members, t.uses_siblings), (2, 1, true));
-    assert_eq!((m.max_depth, m.min_members, m.uses_siblings), (1, 2, true));
+    assert_eq!((m.max_depth, m.min_members, m.uses_siblings), (1, 1, true));
     assert!((t.min_confidence - 0.6).abs() < 1e-9 && (m.min_confidence - 0.6).abs() < 1e-9);
     assert_eq!((info.status, info.enabled), (PluginStatus::Ok, true));
-    // 설치본에는 manifest·main·로케일만 — README·test/·plugin-api.d.ts 는 복사되지 않는다
+    // 설치본에는 manifest·main·로케일·설정 템플릿만 — README·test/·plugin-api.d.ts 는 복사되지 않는다
     assert_eq!(
         file_list(&it.rt.plugins_dir.join(ID).join(&preview.version)),
-        vec!["l10n/en.json", "l10n/ko.json", "main.js", "plugin.json"]
+        vec![
+            "l10n/en.json",
+            "l10n/ko.json",
+            "main.js",
+            "plugin.json",
+            "settings.json"
+        ]
     );
     // 원본 보호 — 내용·수정 시각 불변
     assert_eq!(snapshot(&dir), before);
@@ -308,7 +366,7 @@ fn t_pseries_02_real_quickjs_matches_every_snapshot_and_meets_the_accuracy_targe
             let id = c["id"].as_str().unwrap().to_owned();
             for p in PROVIDERS {
                 let (got, calls, _) = r.run(p, &c["input"]);
-                if calls > 2 {
+                if calls > 3 {
                     too_many_calls.push(format!("{id}/{p}: {calls}"));
                 }
                 if got != snaps[&id][p] {
@@ -336,16 +394,35 @@ fn t_pseries_02_real_quickjs_matches_every_snapshot_and_meets_the_accuracy_targe
     // Assert — QuickJS 결과가 V8 스냅샷과 같고, 목표(TV key·회차 95%, 영화 key 90%, 판정 95%, 확인 필요 90%)를 넘는다
     eprintln!(
         "[T-pseries-02] QuickJS cases={cases} tvKey={:.1}% ({}/{}) tvSeason={:.1}% tvEpisode={:.1}% movieKey={:.1}% ({}/{}) decision={:.1}% review={:.1}%",
-        tv_key.rate() * 100.0, tv_key.ok, tv_key.total, tv_season.rate() * 100.0, tv_ep.rate() * 100.0,
-        movie_key.rate() * 100.0, movie_key.ok, movie_key.total, decision.rate() * 100.0, review.rate() * 100.0
+        tv_key.rate() * 100.0,
+        tv_key.ok,
+        tv_key.total,
+        tv_season.rate() * 100.0,
+        tv_ep.rate() * 100.0,
+        movie_key.rate() * 100.0,
+        movie_key.ok,
+        movie_key.total,
+        decision.rate() * 100.0,
+        review.rate() * 100.0
     );
     assert!(cases >= 150, "{cases}");
-    assert!(diffs.is_empty(), "QuickJS differs from the V8 snapshots:\n{}", diffs.join("\n"));
-    assert!(too_many_calls.is_empty(), "host calls per provider call > 2: {too_many_calls:?}");
+    assert!(
+        diffs.is_empty(),
+        "QuickJS differs from the V8 snapshots:\n{}",
+        diffs.join("\n")
+    );
+    assert!(
+        too_many_calls.is_empty(),
+        "host calls per provider call > 3 (settings.get + asset.get + asset.siblings): {too_many_calls:?}"
+    );
     assert!(tv_key.rate() >= 0.95 && tv_ep.rate() >= 0.95 && tv_season.rate() >= 0.95);
     assert!(movie_key.rate() >= 0.90);
     assert!(decision.rate() >= 0.95 && review.rate() >= 0.90);
-    assert_eq!(snapshot(&bundle_dir()), before, "read-only: the bundle is untouched");
+    assert_eq!(
+        snapshot(&bundle_dir()),
+        before,
+        "read-only: the bundle is untouched"
+    );
 }
 
 #[test]
@@ -353,7 +430,12 @@ fn t_pseries_03_unicode_normalization_works_in_quickjs_for_nfd_latin_and_hangul_
     // Arrange — 코퍼스의 NFD 사례 (파일 이름이 실제로 분해형이다)
     let r = Runner::new(main_js(), 2000);
     let all: Vec<Value> = corpus().into_iter().flat_map(|(_, g)| g).collect();
-    let find = |id: &str| all.iter().find(|c| c["id"] == id).unwrap_or_else(|| panic!("{id}")).clone();
+    let find = |id: &str| {
+        all.iter()
+            .find(|c| c["id"] == id)
+            .unwrap_or_else(|| panic!("{id}"))
+            .clone()
+    };
     let is_decomposed = |s: &str| {
         s.chars().any(|c| {
             ('\u{0300}'..='\u{036f}').contains(&c) || ('\u{1100}'..='\u{11ff}').contains(&c)
@@ -373,10 +455,19 @@ fn t_pseries_03_unicode_normalization_works_in_quickjs_for_nfd_latin_and_hangul_
 
         // Assert — 출력 key·제목은 합성형(NFC)이고 기대값과 같다
         assert!(!out.is_null(), "{id}");
-        assert_eq!(out["path"][0]["key"], c["expected"][provider]["path"][0]["key"], "{id}");
+        assert_eq!(
+            out["path"][0]["key"], c["expected"][provider]["path"][0]["key"],
+            "{id}"
+        );
         for n in out["path"].as_array().unwrap() {
-            assert!(!is_decomposed(n["key"].as_str().unwrap()), "{id}: key must be NFC");
-            assert!(!is_decomposed(n["title"].as_str().unwrap()), "{id}: title must be NFC");
+            assert!(
+                !is_decomposed(n["key"].as_str().unwrap()),
+                "{id}: key must be NFC"
+            );
+            assert!(
+                !is_decomposed(n["title"].as_str().unwrap()),
+                "{id}: title must be NFC"
+            );
         }
     }
 }
@@ -398,12 +489,15 @@ fn t_pseries_04_siblings_errors_degrade_without_failing_the_call() {
                 for p in PROVIDERS {
                     let (out, calls, _) = r.run(p, i);
                     assert_eq!(out, snaps[id][p], "{id}/{p}");
-                    assert!(calls <= 2);
+                    assert!(calls <= 3);
                 }
             }
         }
     }
-    assert!(seen >= 5, "the corpus must keep the error/truncated cases ({seen})");
+    assert!(
+        seen >= 5,
+        "the corpus must keep the error/truncated cases ({seen})"
+    );
 }
 
 /// 호출 시간 — 최악 경로: 형제 200개(TV 패턴)·일반 이름 영화(`movie.mkv` + 영화 모음 형제)·형제 400개(검사 상한 초과)
@@ -416,20 +510,46 @@ fn t_pseries_05_worst_case_provider_calls_stay_far_below_the_two_second_cpu_limi
             .map(|i| json!({ "fileName": f(i), "sizeBytes": size, "mediaType": "video" }))
             .collect()
     };
-    let tv200 = sib(200, &|i| format!("Long.Show.S02E{:03}.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv", i + 1), 700_000_000);
-    let movies200 = sib(200, &|i| format!("Movie Number {i} ({}).mkv", 1950 + i % 70), 1_800_000_000);
-    let movies400 = sib(400, &|i| format!("Random Title {i} 1080p x265 {i}.mkv"), 900_000_000);
+    let tv200 = sib(
+        200,
+        &|i| {
+            format!(
+                "Long.Show.S02E{:03}.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv",
+                i + 1
+            )
+        },
+        700_000_000,
+    );
+    let movies200 = sib(
+        200,
+        &|i| format!("Movie Number {i} ({}).mkv", 1950 + i % 70),
+        1_800_000_000,
+    );
+    let movies400 = sib(
+        400,
+        &|i| format!("Random Title {i} 1080p x265 {i}.mkv"),
+        900_000_000,
+    );
     let scenarios: Vec<(&str, Value)> = vec![
-        ("tv-200-siblings", json!({
+        (
+            "tv-200-siblings",
+            json!({
             "fileName": "Long.Show.S02E100.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv",
             "relPath": "Long Show/Season 02/Long.Show.S02E100.1080p.WEB-DL.DDP5.1.H.264-GRP.mkv",
-            "sizeBytes": 700_000_000, "siblings": tv200 })),
-        ("movie-generic-name-200-siblings", json!({
+            "sizeBytes": 700_000_000, "siblings": tv200 }),
+        ),
+        (
+            "movie-generic-name-200-siblings",
+            json!({
             "fileName": "movie.mkv", "relPath": "Mixed Bag/movie.mkv",
-            "sizeBytes": 1_800_000_000, "siblings": movies200 })),
-        ("movie-400-siblings-over-scan-cap", json!({
+            "sizeBytes": 1_800_000_000, "siblings": movies200 }),
+        ),
+        (
+            "movie-400-siblings-over-scan-cap",
+            json!({
             "fileName": "video.mkv", "relPath": "Dump/video.mkv",
-            "sizeBytes": 900_000_000, "siblings": movies400 })),
+            "sizeBytes": 900_000_000, "siblings": movies400 }),
+        ),
     ];
 
     // Act — 호출마다 워커 프로세스의 CPU 시간 증가분을 잰다(벽시계는 정보용). 첫 호출은 워커 시작·모듈 로드라 예열로 뺀다
@@ -438,14 +558,17 @@ fn t_pseries_05_worst_case_provider_calls_stay_far_below_the_two_second_cpu_limi
     let mut worst_cpu = Duration::ZERO;
     for (name, input) in &scenarios {
         for p in PROVIDERS {
-            let mut runs: Vec<(Duration, Duration)> = (0..15).map(|_| r.run_cpu(p, input)).collect();
+            let mut runs: Vec<(Duration, Duration)> =
+                (0..15).map(|_| r.run_cpu(p, input)).collect();
             let cpu_max = runs.iter().map(|x| x.0).max().unwrap();
             worst_cpu = worst_cpu.max(cpu_max);
             runs.sort_by_key(|x| x.1);
             let (p50, max) = (runs[runs.len() / 2].1, runs.last().unwrap().1);
             report.push(format!(
                 "{name}/{p}: cpu_max={:.1}ms wall p50={:.1}ms max={:.1}ms",
-                cpu_max.as_secs_f64() * 1e3, p50.as_secs_f64() * 1e3, max.as_secs_f64() * 1e3
+                cpu_max.as_secs_f64() * 1e3,
+                p50.as_secs_f64() * 1e3,
+                max.as_secs_f64() * 1e3
             ));
         }
     }
@@ -462,12 +585,279 @@ fn t_pseries_05_worst_case_provider_calls_stay_far_below_the_two_second_cpu_limi
     let pct = |q: f64| wall[((wall.len() - 1) as f64 * q) as usize].as_secs_f64() * 1e3;
     report.push(format!(
         "corpus {} calls: cpu_max={:.1}ms wall p50={:.1}ms p95={:.1}ms p99={:.1}ms max={:.1}ms",
-        all.len(), corpus_cpu_max.as_secs_f64() * 1e3, pct(0.5), pct(0.95), pct(0.99), pct(1.0)
+        all.len(),
+        corpus_cpu_max.as_secs_f64() * 1e3,
+        pct(0.5),
+        pct(0.95),
+        pct(0.99),
+        pct(1.0)
     ));
-    eprintln!("[T-pseries-05] per provider call (warm worker, instant host stub; wall = informational only)\n  {}", report.join("\n  "));
+    eprintln!(
+        "[T-pseries-05] per provider call (warm worker, instant host stub; wall = informational only)\n  {}",
+        report.join("\n  ")
+    );
 
     // Assert — 호출당 워커 CPU 시간이 한도(2 s)의 절반 안. 벽시계는 다른 프로세스와의 경합으로 늘어나므로 단언하지 않는다.
     // (CPU 한도 초과면 호출이 실패해 `run` 이 이미 panic 한다)
-    assert!(worst_cpu < Duration::from_millis(1000), "worst call cpu {worst_cpu:?}");
+    assert!(
+        worst_cpu < Duration::from_millis(1000),
+        "worst call cpu {worst_cpu:?}"
+    );
 }
 
+// --- 설정 파일 (series-mapper 1.0.2, T-psettings-50 ~ 54) — 실제 QuickJS 워커 + `settings.get` 대역 ---
+
+fn tv_input(name: &str, rel: &str) -> Value {
+    json!({ "fileName": name, "relPath": rel, "sizeBytes": 500_000_000 })
+}
+
+fn series_of(out: &Value) -> (String, String) {
+    (
+        out["path"][0]["key"]
+            .as_str()
+            .unwrap_or("<null>")
+            .to_owned(),
+        out["path"][0]["title"]
+            .as_str()
+            .unwrap_or("<null>")
+            .to_owned(),
+    )
+}
+
+#[test]
+fn t_psettings_50_user_aliases_merge_titles_and_win_over_the_builtin_table() {
+    // Arrange
+    let r = Runner::new(main_js(), 2000);
+    let bb = tv_input(
+        "Breaking.Bad.S01E01.mkv",
+        "Breaking Bad/Season 01/Breaking.Bad.S01E01.mkv",
+    );
+    let fb1 = tv_input("Foo.Bar.S01E01.mkv", "Foo Bar/Season 01/Foo.Bar.S01E01.mkv");
+    let fb2 = tv_input("foo bar S01E02.mkv", "Other/foo bar S01E02.mkv");
+    let movie = json!({ "fileName": "Foo Bar (2020).mkv", "relPath": "Movies/Foo Bar (2020).mkv", "sizeBytes": 1_500_000_000 });
+    let (_, _, _) = r.run("tv", &bb); // 워커 예열(설정 없음 = 기본 표)
+    assert_eq!(series_of(&r.run("tv", &bb).0).0, "브레이킹배드");
+
+    // Act — 별칭 2개: 새 통합 + 기본 표 덮어쓰기
+    r.set_settings(Some((
+        json!({ "aliases": { "Foo Bar": "Merged Show", "breaking bad": "BB Remix" } }),
+        "r1",
+    )));
+    let got = (
+        series_of(&r.run("tv", &fb1).0),
+        series_of(&r.run("tv", &fb2).0),
+        series_of(&r.run("tv", &bb).0),
+        series_of(&r.run("movies", &movie).0),
+    );
+
+    // Assert — 두 표기가 한 시리즈로 모이고, 같은 변형이면 사용자 값이 기본 표를 이긴다. 영화 제목에도 적용된다
+    let merged = ("mergedshow".to_owned(), "Merged Show".to_owned());
+    assert_eq!(got.0, merged);
+    assert_eq!(got.1, merged);
+    assert_eq!(got.2, ("bbremix".to_owned(), "BB Remix".to_owned()));
+    assert_eq!(got.3, merged);
+
+    // 설정을 비우면(새 revision) 기본 동작으로 돌아간다
+    r.set_settings(Some((json!({}), DEFAULT_REVISION)));
+    assert_eq!(series_of(&r.run("tv", &bb).0).0, "브레이킹배드");
+    assert_eq!(series_of(&r.run("tv", &fb1).0).0, "foobar");
+}
+
+#[test]
+fn t_psettings_51_wrong_shapes_and_over_limit_items_are_ignored() {
+    // Arrange — 효과가 보이는 입력: 65자 잡음 낱말·201번째 잡음·1001번째 별칭·값이 문자열이 아닌 별칭
+    let r = Runner::new(main_js(), 2000);
+    let long = "x".repeat(65);
+    let long_title = tv_input(&format!("Show {long} S01E01.mkv"), "Show/Season 01/x.mkv");
+    let noise_199 = tv_input("Show n199 S01E01.mkv", "Show/Season 01/x.mkv");
+    let noise_200 = tv_input("Show n200 S01E01.mkv", "Show/Season 01/x.mkv");
+    let qux = tv_input("Qux.S01E01.mkv", "Qux/Season 01/Qux.S01E01.mkv");
+    let alias_999 = tv_input("variant 0999.S01E01.mkv", "v/variant 0999.S01E01.mkv");
+    let alias_1000 = tv_input("variant 1000.S01E01.mkv", "v/variant 1000.S01E01.mkv");
+    let inputs = [
+        &long_title,
+        &noise_199,
+        &noise_200,
+        &qux,
+        &alias_999,
+        &alias_1000,
+    ];
+    let default_out: Vec<Value> = inputs.iter().map(|i| r.run("tv", i).0).collect();
+
+    // Act 1 — 최상위 형식 불일치(호스트가 막지 못한 경우)와 잘못된 항목
+    r.set_settings(Some((
+        json!({
+            "aliases": { "qux": 5, "": "E", "   ": "E", "y": "  " },
+            "extraNoise": [1, null, {}, long, "has space", "", "  "],
+            "extraGenericFolders": [true, "y".repeat(65)],
+        }),
+        "bad1",
+    )));
+    let bad_items: Vec<Value> = inputs.iter().map(|i| r.run("tv", i).0).collect();
+    r.set_settings(Some((
+        json!({ "aliases": ["a"], "extraNoise": "x", "extraGenericFolders": 5 }),
+        "bad2",
+    )));
+    let bad_shapes: Vec<Value> = inputs.iter().map(|i| r.run("tv", i).0).collect();
+
+    // Assert 1 — 아무것도 바뀌지 않는다(throw 도 없다)
+    assert_eq!(bad_items, default_out);
+    assert_eq!(bad_shapes, default_out);
+
+    // Act 2 — 한도: 별칭 1,000개까지·잡음 200개까지만 반영
+    let aliases: serde_json::Map<String, Value> = (0..=1000)
+        .map(|i| (format!("variant {i:04}"), json!("Aliased")))
+        .collect();
+    let noise: Vec<String> = (0..=200).map(|i| format!("n{i:03}")).collect();
+    r.set_settings(Some((
+        json!({ "aliases": aliases, "extraNoise": noise }),
+        "limits",
+    )));
+
+    // Assert 2 — 마지막(1001번째·201번째) 항목은 무시, 그 앞은 적용
+    assert_eq!(series_of(&r.run("tv", &alias_999).0).1, "Aliased");
+    assert_eq!(series_of(&r.run("tv", &alias_1000).0).1, "variant 1000");
+    assert_eq!(series_of(&r.run("tv", &noise_199).0).1, "Show");
+    assert_eq!(series_of(&r.run("tv", &noise_200).0).1, "Show n200");
+}
+
+#[test]
+fn t_psettings_52_extra_noise_and_extra_generic_folders_change_titles() {
+    // Arrange
+    let r = Runner::new(main_js(), 2000);
+    let noisy = tv_input(
+        "Show GRPX.S01E01.mkv",
+        "Show/Season 01/Show GRPX.S01E01.mkv",
+    );
+    let movie = json!({ "fileName": "Starfall GRPX 2020.mkv", "relPath": "m/Starfall GRPX 2020.mkv", "sizeBytes": 1_500_000_000 });
+    let generic = tv_input("03.mkv", "Alpha Show/내 영상/Season 01/03.mkv");
+    let before = (
+        series_of(&r.run("tv", &noisy).0).1,
+        series_of(&r.run("movies", &movie).0).1,
+        series_of(&r.run("tv", &generic).0).1,
+    );
+
+    // Act
+    r.set_settings(Some((
+        json!({ "extraNoise": ["grpx"], "extraGenericFolders": ["내 영상"] }),
+        "r1",
+    )));
+    let after = (
+        series_of(&r.run("tv", &noisy).0).1,
+        series_of(&r.run("movies", &movie).0).1,
+        series_of(&r.run("tv", &generic).0).1,
+    );
+
+    // Assert — 잡음은 제목에서 빠지고(영화는 그 앞까지), 일반 폴더는 건너뛰어 상위 폴더가 제목이 된다
+    assert_eq!(
+        before,
+        (
+            "Show GRPX".to_owned(),
+            "Starfall GRPX".to_owned(),
+            "내 영상".to_owned()
+        )
+    );
+    assert_eq!(
+        after,
+        (
+            "Show".to_owned(),
+            "Starfall".to_owned(),
+            "Alpha Show".to_owned()
+        )
+    );
+}
+
+#[test]
+fn t_psettings_53_tables_are_rebuilt_only_when_the_revision_changes() {
+    // Arrange
+    let r = Runner::new(main_js(), 2000);
+    let fb = tv_input("Foo.Bar.S01E01.mkv", "Foo Bar/Season 01/Foo.Bar.S01E01.mkv");
+    r.set_settings(Some((json!({ "aliases": { "foo bar": "First" } }), "m1")));
+    assert_eq!(series_of(&r.run("tv", &fb).0).1, "First");
+
+    // Act 1 — 값만 바뀌고 revision 이 같으면(호스트 계약상 일어나지 않음) 다시 만들지 않는다
+    r.set_settings(Some((json!({ "aliases": { "foo bar": "Second" } }), "m1")));
+    let same_rev = series_of(&r.run("tv", &fb).0).1;
+    // Act 2 — revision 이 바뀌면 반영
+    r.set_settings(Some((json!({ "aliases": { "foo bar": "Second" } }), "m2")));
+    let new_rev = series_of(&r.run("tv", &fb).0).1;
+
+    // Assert
+    assert_eq!(same_rev, "First");
+    assert_eq!(new_rev, "Second");
+}
+
+#[test]
+fn t_psettings_54_a_failing_settings_get_means_empty_settings_and_the_call_still_succeeds() {
+    // Arrange — 구 호스트(`unknown_method`), revision 이 빈 응답
+    let r = Runner::new(main_js(), 2000);
+    let snaps = snapshots();
+    let c = corpus()
+        .into_iter()
+        .flat_map(|(_, g)| g)
+        .find(|c| c["id"] == "tvp-030")
+        .unwrap();
+    let id = c["id"].as_str().unwrap();
+
+    for settings in [
+        None,
+        Some((json!({ "aliases": { "breaking bad": "Ignored" } }), "")),
+    ] {
+        // Act
+        r.set_settings(settings);
+        for p in PROVIDERS {
+            let (out, calls, _) = r.run(p, &c["input"]);
+
+            // Assert — 스냅샷과 같다(호출은 throw 하지 않는다)
+            assert_eq!(out, snaps[id][p], "{id}/{p}");
+            assert!(calls <= 3);
+        }
+        // revision 이 빈 응답의 값은 쓰지 않는다 — 기본 별칭 표가 그대로다
+        let bb = tv_input(
+            "Breaking.Bad.S01E01.mkv",
+            "Breaking Bad/Season 01/Breaking.Bad.S01E01.mkv",
+        );
+        assert_eq!(series_of(&r.run("tv", &bb).0).1, "브레이킹 배드");
+    }
+}
+
+#[test]
+fn t_psettings_55_the_cached_revision_is_sent_and_an_unchanged_reply_keeps_the_tables() {
+    // Categories: Happy(ifRevision 전송·unchanged) / External(ifRevision 를 모르는 호스트) — 게이트: 설정 값이 실제로 쓰이는 상태
+    // Arrange
+    let r = Runner::new(main_js(), 2000);
+    let fb = tv_input("Foo.Bar.S01E01.mkv", "Foo Bar/Season 01/Foo.Bar.S01E01.mkv");
+    r.set_settings(Some((json!({ "aliases": { "foo bar": "First" } }), "m1")));
+
+    // Act: 세 번 — 첫 호출은 `{}`, 이후는 마지막 revision 을 넘긴다
+    let outs: Vec<String> = (0..3).map(|_| series_of(&r.run("tv", &fb).0).1).collect();
+
+    // Assert: unchanged 응답에도 사용자 표가 유지된다
+    assert_eq!(outs, ["First", "First", "First"]);
+    assert_eq!(
+        r.settings_params(),
+        [
+            json!({}),
+            json!({ "ifRevision": "m1" }),
+            json!({ "ifRevision": "m1" })
+        ]
+    );
+
+    // Act: revision 이 바뀌면 값을 받아 반영한다
+    r.set_settings(Some((json!({ "aliases": { "foo bar": "Second" } }), "m2")));
+    assert_eq!(series_of(&r.run("tv", &fb).0).1, "Second");
+
+    // Arrange/Act: ifRevision 를 거절하는 호스트 — `{}` 로 다시 불러 값을 받는다
+    r.reject_if_revision(true);
+    r.set_settings(Some((json!({ "aliases": { "foo bar": "Third" } }), "m3")));
+    let before = r.settings_params().len();
+    let third = series_of(&r.run("tv", &fb).0).1;
+
+    // Assert
+    assert_eq!(third, "Third");
+    assert_eq!(
+        r.settings_params()[before..],
+        [json!({ "ifRevision": "m2" }), json!({})],
+        "fallback to a plain call after bad_request"
+    );
+}

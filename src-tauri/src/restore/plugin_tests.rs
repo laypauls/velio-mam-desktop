@@ -566,3 +566,196 @@ fn t_preproc_restore_02_marker_from_an_older_app_without_pkg_hash_still_parses()
         serde_json::from_str(r#"{"installed":{"a":"{}"},"enabled":["a"]}"#).unwrap();
     assert!(kept.pkg_hash.is_empty());
 }
+
+/// 플러그인 이미지 행 하나 (`plugin_images` — 파일은 따로 만든다)
+fn image_row(c: &Connection, plugin: &str, image_id: &str, source_ref: &str) {
+    let plugin_ref = mam_db::plugin_registry::ensure(c, plugin).unwrap();
+    c.execute(
+        "INSERT INTO plugin_images (plugin_ref, image_id, source, source_ref, bytes, width, height, fetched_at, last_used_at)
+         VALUES (?1, ?2, 'test', ?3, 4, 1, 1, 1, 1)",
+        (plugin_ref, image_id, source_ref),
+    )
+    .unwrap();
+}
+
+#[test]
+fn t_pdata_14_restore_removes_plugin_data_of_uninstalled_ids_and_reconciles_installed_ones() {
+    // Categories: Business rule / Concurrency(멱등 — 같은 표지를 한 번 더 적용해도 같은 결과는 t_restore_plugin_06 이 다룬다)
+    // Arrange: 백업에는 old·tt 의 이미지 행이 있다. 디스크: old(설정+이미지), tt(행 있는 파일·행 없는 파일·파일 없는 행·설정·임시 파일), .trash
+    let (_d, paths) = data_dir();
+    let (kept_img, orphan_img, missing_img, old_img) = (
+        "11111111111111111111111111111111",
+        "22222222222222222222222222222222",
+        "33333333333333333333333333333333",
+        "44444444444444444444444444444444",
+    );
+    {
+        let c = conn(&paths);
+        image_row(&c, "com.example.old", old_img, "o.png");
+        image_row(&c, "com.example.tt", kept_img, "k.png");
+        image_row(&c, "com.example.tt", missing_img, "m.png");
+        state(&c, "com.example.old", "1.0.0", true, &[], None);
+        state(&c, "com.example.tt", "1.0.0", true, &[], None);
+    }
+    let layout = mam_core::plugin_files::PluginDataLayout::new(paths.plugin_data());
+    let old_dir = layout.ensure_images_dir("com.example.old").unwrap();
+    std::fs::write(old_dir.join(format!("{old_img}.webp")), b"old!").unwrap();
+    std::fs::write(
+        layout.settings_file("com.example.old").unwrap(),
+        b"{\"k\":1}",
+    )
+    .unwrap();
+    let tt_images = layout.ensure_images_dir("com.example.tt").unwrap();
+    std::fs::write(tt_images.join(format!("{kept_img}.webp")), b"keep").unwrap();
+    std::fs::write(tt_images.join(format!("{orphan_img}.webp")), b"orph").unwrap();
+    std::fs::write(tt_images.join(".left.tmp"), b"tmp").unwrap();
+    // 크래시 잔여물 — 쓰는 중으로 보호되지 않도록 수정 시각을 보호 시간(TMP_GRACE) 밖으로 돌린다
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(tt_images.join(".left.tmp"))
+        .unwrap()
+        .set_modified(
+            std::time::SystemTime::now()
+                - mam_core::plugin_files::images::TMP_GRACE
+                - std::time::Duration::from_secs(60),
+        )
+        .unwrap();
+    std::fs::write(
+        layout.settings_file("com.example.tt").unwrap(),
+        b"{\"k\":2}",
+    )
+    .unwrap();
+    let trash = paths.plugin_data().join(".trash");
+    std::fs::create_dir_all(&trash).unwrap();
+    let info = backup_now(&paths);
+    let kept = {
+        let c = conn(&paths);
+        wipe_plugin_settings(&c);
+        state(&c, "com.example.tt", "1.0.0", true, &[], None);
+        read_kept(&c).unwrap()
+    };
+
+    // Act
+    restore_with_current(&paths, &info, kept);
+
+    // Assert: 미설치 id 폴더(설정 포함)는 사라지고 휴지통 폴더는 그대로
+    assert!(!paths.plugin_data().join("com.example.old").exists());
+    assert!(trash.is_dir());
+    // 설치된 id: 짝이 맞는 이미지·설정은 유지, 고아 파일·임시 파일·파일 없는 행은 정리
+    assert!(tt_images.join(format!("{kept_img}.webp")).is_file());
+    assert!(!tt_images.join(format!("{orphan_img}.webp")).exists());
+    assert!(!tt_images.join(".left.tmp").exists());
+    assert_eq!(
+        std::fs::read(layout.settings_file("com.example.tt").unwrap()).unwrap(),
+        b"{\"k\":2}",
+        "settings files are never rewound or edited"
+    );
+    let ids: Vec<String> = conn(&paths)
+        .prepare(
+            "SELECT image_id FROM plugin_images JOIN plugins USING (plugin_ref) ORDER BY image_id",
+        )
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        ids,
+        [kept_img.to_owned()],
+        "row without file and rows of old are gone"
+    );
+}
+
+#[test]
+fn t_pdata_14b_missing_plugin_data_root_is_not_an_error() {
+    // Arrange: plugin-data 폴더가 아직 없다 (지연 생성)
+    let (_d, paths) = data_dir();
+    let kept = read_kept(&conn(&paths)).unwrap();
+
+    // Act
+    let removed = super::plugins::reconcile_plugin_files(&paths, &conn(&paths), &kept.plugins);
+
+    // Assert
+    assert_eq!(removed.unwrap(), 0);
+}
+
+/// 폴더 트리의 (상대 경로, 내용) 목록 — 정션 시험에서 "대상이 그대로"를 단언한다
+fn tree(root: &std::path::Path) -> Vec<(String, Option<Vec<u8>>)> {
+    fn walk(
+        dir: &std::path::Path,
+        base: &std::path::Path,
+        out: &mut Vec<(String, Option<Vec<u8>>)>,
+    ) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            let rel = p.strip_prefix(base).unwrap().to_string_lossy().into_owned();
+            if p.is_dir() {
+                out.push((rel, None));
+                walk(&p, base, out);
+            } else {
+                out.push((rel, Some(std::fs::read(&p).unwrap())));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, root, &mut out);
+    out.sort();
+    out
+}
+
+#[test]
+fn t_pdata_14c_restore_cleanup_only_touches_folders_named_like_plugin_ids() {
+    // Categories: Business rule / Validation(폴더 이름) — `is_valid_plugin_id` 만으로는 단일 세그먼트 이름이 통과한다
+    // Arrange: 설치된 플러그인이 없고, plugin-data 아래에 ID 문법이 아닌 이름의 폴더(사용자가 둔 것)와 ID 폴더가 섞여 있다
+    let (_d, paths) = data_dir();
+    let root = paths.plugin_data();
+    for name in ["vacation", "2024", "my-photos", "com.example.gone"] {
+        std::fs::create_dir_all(root.join(name)).unwrap();
+        std::fs::write(root.join(name).join("f.txt"), name).unwrap();
+    }
+    let kept = read_kept(&conn(&paths)).unwrap();
+
+    // Act
+    let removed = super::plugins::reconcile_plugin_files(&paths, &conn(&paths), &kept.plugins);
+
+    // Assert: 매니페스트 ID 형태의 미설치 폴더만 지운다
+    assert_eq!(removed.unwrap(), 1);
+    assert!(!root.join("com.example.gone").exists());
+    for name in ["vacation", "2024", "my-photos"] {
+        assert_eq!(
+            std::fs::read(root.join(name).join("f.txt")).unwrap(),
+            name.as_bytes()
+        );
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn t_pdata_14d_restore_cleanup_does_nothing_when_the_data_root_is_a_junction() {
+    // Categories: Business rule(원본 보호) / External(정션)
+    // Arrange: plugin-data 자체가 MAMData 밖(원본 폴더 대역)을 가리키는 정션 — 대상에 ID 문법을 만족하는 폴더와 아닌 폴더가 있다
+    let (d, paths) = data_dir();
+    let out = d.path().join("outside");
+    for name in ["vacation", "2024", "com.example.gone", ".trash"] {
+        std::fs::create_dir_all(out.join(name)).unwrap();
+        std::fs::write(out.join(name).join("f.txt"), name).unwrap();
+    }
+    std::fs::write(out.join("loose.txt"), "loose").unwrap();
+    let st = std::process::Command::new("cmd")
+        .args(["/D", "/C", "mklink", "/J"])
+        .arg(paths.plugin_data())
+        .arg(&out)
+        .stdout(std::process::Stdio::null())
+        .status()
+        .expect("mklink");
+    assert!(st.success());
+    let before = tree(&out);
+    let kept = read_kept(&conn(&paths)).unwrap();
+
+    // Act
+    let removed = super::plugins::reconcile_plugin_files(&paths, &conn(&paths), &kept.plugins);
+
+    // Assert: 아무것도 지우지 않는다 (대상 트리가 바이트 단위로 같다)
+    assert_eq!(removed.unwrap(), 0);
+    assert_eq!(tree(&out), before, "junction target must be unchanged");
+}

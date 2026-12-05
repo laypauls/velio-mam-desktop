@@ -1,15 +1,16 @@
 //! 필터 반영 건수 — 갤러리 `total` 이 실제 목록 길이와 어긋나지 않게 한다 (구성 보기 O1: `mediaTypes`·`includeOffline`·`includeMissing`).
 //!
 //! 세 필터가 모두 기본값(manifest 종류 전체·오프라인 포함·파일 없음 제외)이면 집계([`Census`]) 값이 곧 목록 길이라 그대로 쓴다.
-//! 아니면 페이지 질의와 같은 조각에서 만든 `COUNT(*)` 질의([`placement::NODE_COUNT_SQL`]·[`placement::VIRTUAL_COUNT_SQL`])로 센다.
+//! 아니면 페이지 질의와 같은 조각에서 만든 `COUNT(*)` 질의([`placement::NODE_COUNT_SQL`]·[`placement::virtual_count_sql`])로 센다.
 //! 결과는 `StructService` 가 `(지문, 필터)` 키로 캐시한다.
 
 use rusqlite::{Connection, ToSql};
 
 use super::StructParams;
 use super::census::Census;
+use super::exclude;
 use super::gallery::{NodeSel, PageRequest, ids_json, kinds_json};
-use super::placement::{NODE_COUNT_SQL, VIRTUAL_COUNT_SQL};
+use super::placement::{NODE_COUNT_SQL, virtual_count_sql};
 use crate::scan::IngestError;
 
 /// 선택 노드가 표시 노드인지 확인하고 집계 기준 건수를 돌려준다 — 아니면 `NotFound`
@@ -36,7 +37,10 @@ pub(super) fn filter_key(params: &StructParams, req: &PageRequest) -> Option<Str
             req.sel,
             kinds.unwrap_or_default(),
             req.include_missing,
-            req.online_volumes.as_deref().map(ids_json).unwrap_or_default()
+            req.online_volumes
+                .as_deref()
+                .map(ids_json)
+                .unwrap_or_default()
         )
     })
 }
@@ -55,24 +59,19 @@ pub(super) fn count(
     };
     let include_missing = i64::from(req.include_missing);
     let online = req.online_volumes.as_deref().map(ids_json);
-    let (set_b, set_s, sql, kind) = match req.sel {
+    let small_json = ids_json(&census.small_nodes);
+    let (set_b, set_s, sql) = match req.sel {
         NodeSel::Node(n) => {
             let s = census.visible_subtree(n).ok_or(IngestError::NotFound)?;
             let b = census.origin_set(&s);
-            (ids_json(&b), ids_json(&s), NODE_COUNT_SQL, "")
+            (ids_json(&b), ids_json(&s), NODE_COUNT_SQL.to_owned())
         }
         NodeSel::Unclassified => (
-            ids_json(&census.small_nodes),
             String::new(),
-            VIRTUAL_COUNT_SQL,
-            "unclassified",
-        ),
-        NodeSel::Review => (
-            ids_json(&census.small_nodes),
             String::new(),
-            VIRTUAL_COUNT_SQL,
-            "review",
+            virtual_count_sql(false, census.exclude.len()),
         ),
+        NodeSel::Review => (String::new(), String::new(), virtual_count_sql(true, 0)),
     };
     let mut binds: Vec<&dyn ToSql> = vec![
         &plugin_ref,
@@ -82,11 +81,15 @@ pub(super) fn count(
         &include_missing,
         &online,
     ];
-    if matches!(req.sel, NodeSel::Node(_)) {
-        binds.extend::<[&dyn ToSql; 2]>([&set_b, &set_s]);
-    } else {
-        binds.extend::<[&dyn ToSql; 2]>([&set_b, &kind]);
+    match req.sel {
+        NodeSel::Node(_) => binds.extend::<[&dyn ToSql; 2]>([&set_b, &set_s]),
+        // 분류되지 않음: 작은 노드 JSON + 제외 슬롯. 확인 필요: 추가 인자 없음
+        NodeSel::Unclassified => {
+            binds.push(&small_json);
+            binds.extend(exclude::binds(&census.exclude));
+        }
+        NodeSel::Review => {}
     }
-    let mut stmt = conn.prepare_cached(sql)?;
+    let mut stmt = conn.prepare_cached(&sql)?;
     Ok(stmt.query_row(binds.as_slice(), |r| r.get(0))?)
 }

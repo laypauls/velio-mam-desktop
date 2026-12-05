@@ -1,9 +1,12 @@
 //! 구성 보기 command 의 공용 조각 — 실패 타입과 단일 오류 변환(`struct_error`), 인자 검사, manifest 값 해석, 응답 DTO.
 //! 본문은 `struct_api::StructApi`, Tauri 연결은 `struct_commands`.
 
-use mam_core::plugin_struct::StructParams;
+use mam_core::plugin_struct::{ExcludeRef, StructParams};
 use mam_core::scan::IngestError;
-use mam_plugin_runtime::{AssetKind, ProviderInvoker, ProviderKind, ProviderSpec, RunError};
+use mam_plugin_runtime::{
+    AssetKind, PluginRuntime, ProviderInvoker, ProviderKind, ProviderSpec, RunError, StructOpts,
+    StructViewSpec,
+};
 use serde::Serialize;
 
 use crate::error::{CommandError, ErrorCode};
@@ -79,26 +82,45 @@ pub(crate) fn kind_name(k: AssetKind) -> String {
     .to_owned()
 }
 
+/// manifest 값 -> 집계·갤러리 값 (`view` = `PluginRuntime::struct_view_spec` 의 제외 대상 선언)
+pub(crate) fn params_from(
+    kinds: &[AssetKind],
+    opts: StructOpts,
+    view: &StructViewSpec,
+) -> StructParams {
+    StructParams {
+        asset_kinds: kinds.iter().copied().map(kind_name).collect(),
+        min_members: opts.min_members,
+        min_confidence: opts.min_confidence,
+        exclude_by: view
+            .exclude
+            .iter()
+            .map(|x| ExcludeRef {
+                provider_id: x.provider_id.clone(),
+                asset_kinds: x.asset_kinds.iter().copied().map(kind_name).collect(),
+                min_confidence: x.min_confidence,
+            })
+            .collect(),
+    }
+}
+
 /// manifest 구성 provider -> 집계·갤러리 값. 구성 provider 가 아니면 `None`
-pub(crate) fn params_of_spec(spec: &ProviderSpec) -> Option<StructParams> {
+pub(crate) fn params_of_spec(spec: &ProviderSpec, view: &StructViewSpec) -> Option<StructParams> {
     if spec.kind != ProviderKind::Structure {
         return None;
     }
-    let opts = spec.structure?;
-    Some(StructParams {
-        asset_kinds: spec.asset_kinds.iter().copied().map(kind_name).collect(),
-        min_members: opts.min_members,
-        min_confidence: opts.min_confidence,
-    })
+    Some(params_from(&spec.asset_kinds, spec.structure?, view))
 }
 
-/// 검색 분기용 — 활성·Ok·구성 provider 가 아니면 `None`
+/// 검색 분기용 — 활성·Ok·구성 provider 가 아니면 `None` (제목은 쓰지 않으므로 로케일은 `en`)
 pub(crate) fn resolve_params(
-    invoker: &dyn ProviderInvoker,
+    rt: &PluginRuntime,
     plugin: &str,
     provider: &str,
 ) -> Option<StructParams> {
-    params_of_spec(&invoker.provider(plugin, provider).ok()?)
+    let spec = rt.provider(plugin, provider).ok()?;
+    let view = rt.struct_view_spec(plugin, provider, "en").ok()?;
+    params_of_spec(&spec, &view)
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -115,6 +137,15 @@ pub struct StructTreeInfo {
     pub unclassified: i64,
     pub review: i64,
     pub unprocessed: i64,
+    /// 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순)
+    pub excluded_by: Vec<StructExcludedBy>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StructExcludedBy {
+    pub provider_id: String,
+    pub title: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

@@ -11,6 +11,7 @@ pub mod format;
 pub mod frames;
 pub mod gate;
 pub mod image_meta;
+pub mod image_sanitize;
 pub mod metadata;
 pub mod playback;
 pub mod probe;

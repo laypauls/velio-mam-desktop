@@ -205,6 +205,18 @@ let noiseSet = null;
 /** @type {Map<string, string> | null} */
 let aliasMap = null;
 
+// 사용자 설정(settings.json) — 호스트의 `settings.get` 값. `revision` 이 바뀔 때만 다시 만든다.
+// User settings from `settings.get`; derived tables are rebuilt only when `revision` changes.
+const SETTINGS_LIMITS = { aliases: 1000, aliasChars: 200, items: 200, itemChars: 64 };
+/** @type {string | null} 마지막으로 반영한 revision (null = 아직 없음) */
+let settingsRevision = null;
+/** @type {Map<string, string>} 정규화 key → 표시 제목 (기본 표보다 우선) */
+let userAliases = new Map();
+/** @type {Set<string>} */
+let userNoise = new Set();
+/** @type {Set<string>} */
+let userGenericFolders = new Set();
+
 /** NFC 정규화한 문자열(문자열이 아니면 빈 문자열) / NFC string or '' */
 function str(/** @type {unknown} */ v) {
   return typeof v === 'string' ? v.normalize('NFC') : '';
@@ -237,9 +249,15 @@ function stripExt(/** @type {string} */ name) {
 }
 
 function isNoiseToken(/** @type {string} */ t) {
-  if (!noiseSet) noiseSet = new Set(RULES.noise.map((n) => n.toLowerCase()));
+  if (!noiseSet) noiseSet = new Set([...RULES.noise.map((n) => n.toLowerCase()), ...userNoise]);
   const k = t.replace(/^-+|-+$/g, '').toLowerCase();
   return k !== '' && noiseSet.has(k);
+}
+
+/** 제목으로 쓰지 않을 일반 폴더 이름인가(기본 규칙 + 사용자 설정의 정확히 같은 이름) / generic folder name (rules + user list) */
+function isGenericFolder(/** @type {string} */ name) {
+  const t = name.trim();
+  return RULES.genericFolder.some((re) => re.test(t)) || userGenericFolders.has(t.toLowerCase());
 }
 
 /**
@@ -282,6 +300,7 @@ function aliasTitle(/** @type {string} */ title) {
   if (!aliasMap) {
     aliasMap = new Map();
     for (const [variant, display] of Object.entries(RULES.aliases)) aliasMap.set(makeKey(variant), display);
+    for (const [k, display] of userAliases) aliasMap.set(k, display); // 같은 변형이면 사용자 값 우선
   }
   return aliasMap.get(makeKey(title)) ?? title;
 }
@@ -325,7 +344,7 @@ function folderTitle(/** @type {string[]} */ folders) {
       if (sf.title && !tooShort(sf.title)) return sf.title;
       continue;
     }
-    if (RULES.genericFolder.some((re) => re.test(folders[i].trim()))) continue;
+    if (isGenericFolder(folders[i])) continue;
     const t = cleanTitle(scrub(folders[i]).text);
     if (!tooShort(t)) return t;
   }
@@ -738,7 +757,7 @@ function parseMovie(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ s
   if (makeKey(title) === '' || RULES.genericName.some((re) => re.test(title))) {
     // 파일 이름이 비었거나 일반 이름 → 폴더 이름. 모음 폴더면 폴더 이름을 제목으로 쓰지 않는다.
     if (isLooseFolder(videoSiblings(name, siblings))) return null;
-    const f = folders.filter((x) => !RULES.genericFolder.some((re) => re.test(x.trim())) && !seasonOf(x));
+    const f = folders.filter((x) => !isGenericFolder(x) && !seasonOf(x));
     const parts = f.length > 0 ? movieParts(f[f.length - 1]) : null;
     if (!parts || tooShort(parts.title)) return null;
     ({ title } = parts);
@@ -761,11 +780,75 @@ function parseMovie(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ s
 }
 
 // =====================================================================================================
-// ③ provider 진입점 / provider entry points (호출당 호스트 호출 2회: asset.get + asset.siblings)
+// ③ provider 진입점 / provider entry points (호출당 호스트 호출 3회: settings.get + asset.get + asset.siblings)
 // =====================================================================================================
+
+/** 문자열 목록 설정: 문자열만, 공백 정리 후 비지 않고 64자 이하인 것만, 최대 200개 / string list setting (invalid and excess items ignored) */
+function cleanList(/** @type {unknown} */ v) {
+  /** @type {string[]} */
+  const out = [];
+  if (!Array.isArray(v)) return out;
+  for (const x of v) {
+    if (out.length >= SETTINGS_LIMITS.items) break;
+    if (typeof x !== 'string') continue;
+    const t = sanitize(str(x));
+    if (t !== '' && Array.from(t).length <= SETTINGS_LIMITS.itemChars) out.push(t);
+  }
+  return out;
+}
+
+/**
+ * `settings.get` 을 읽어 사용자 표를 갱신한다. 어떤 오류든(구 호스트의 `unknown_method` 포함) 빈 설정으로 본다.
+ * revision 이 그대로면 아무것도 다시 만들지 않는다. 호스트가 revision 을 주지 않으면(`""`) 설정 없음으로 본다.
+ * Read `settings.get`; any failure means empty settings. Tables are rebuilt only when `revision` changes.
+ */
+function refreshSettings() {
+  /** @type {unknown} */
+  let res = null;
+  try {
+    // 마지막으로 반영한 revision 을 넘기면 호스트가 값 전체(최대 64 KiB)를 복사·직렬화하지 않고 `unchanged` 만 준다
+    res = mam.host.call('settings.get', settingsRevision === null ? {} : { ifRevision: settingsRevision });
+  } catch (e) {
+    res = null;
+    // `ifRevision` 를 모르는 호스트(bad_request)는 값을 통째로 받는 형태로 한 번 더 부른다
+    if (settingsRevision !== null && /** @type {MamHostError} */ (e).code === 'bad_request') {
+      try {
+        res = mam.host.call('settings.get', {});
+      } catch (e2) {
+        res = null;
+      }
+    }
+  }
+  const r = /** @type {{ values?: unknown, revision?: unknown, unchanged?: unknown } | null} */ (res && typeof res === 'object' ? res : null);
+  const revision = r && typeof r.revision === 'string' ? r.revision : '';
+  // `{ unchanged: true, revision }` 은 넘긴 revision 과 같을 때만 오므로 여기서 반환된다 (값 없는 다른 revision 은 설정 없음으로 본다)
+  if (revision === settingsRevision) return;
+  const vals = r && r.values && typeof r.values === 'object' && !Array.isArray(r.values) ? /** @type {Record<string, unknown>} */ (r.values) : {};
+  const usable = revision !== '';
+
+  userAliases = new Map();
+  const raw = usable ? vals.aliases : null;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [variant, display] of Object.entries(raw)) {
+      if (userAliases.size >= SETTINGS_LIMITS.aliases) break;
+      if (typeof display !== 'string') continue;
+      const v = sanitize(str(variant));
+      const d = sanitize(str(display));
+      const k = makeKey(v);
+      if (k === '' || d === '' || Array.from(v).length > SETTINGS_LIMITS.aliasChars || Array.from(d).length > SETTINGS_LIMITS.aliasChars) continue;
+      userAliases.set(k, d);
+    }
+  }
+  userNoise = new Set(usable ? cleanList(vals.extraNoise).map((t) => t.replace(/^-+|-+$/g, '').toLowerCase()).filter((t) => t !== '' && !/\s/.test(t)) : []);
+  userGenericFolders = new Set(usable ? cleanList(vals.extraGenericFolders).map((t) => t.toLowerCase()) : []);
+  aliasMap = null;
+  noiseSet = null;
+  settingsRevision = revision;
+}
 
 /** 자산 정보 + 형제 목록. 형제 조회가 거절되면(권한·범위) 형제 없음으로 계속한다. */
 function loadContext(/** @type {number} */ assetId) {
+  refreshSettings();
   const file = mam.host.call('asset.get', { assetId });
   if (file.mediaType !== 'video' || file.status !== 'active' || !file.fileName) return null;
   /** @type {SiblingsInput} */

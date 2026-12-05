@@ -6,6 +6,8 @@
 
 export const THUMB_SCHEME = "mamthumb"
 export const MEDIA_SCHEME = "mammedia"
+/** 플러그인 데이터 폴더 이미지(`<img>` 전용). URL 빌더는 이미지를 쓰는 화면(Phase B)에서 추가한다 */
+export const PLUGIN_IMAGE_SCHEME = "mamplugin"
 
 /** 썸네일 긴 변(px). 계약 `ThumbSize` */
 export type ThumbSize = 320 | 1024

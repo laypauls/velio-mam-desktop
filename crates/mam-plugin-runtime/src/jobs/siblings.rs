@@ -25,7 +25,9 @@ pub(super) fn changed_folders(
     let mut folders = BTreeSet::new();
     for ch in changes {
         let current = match (&ch.volume_id, &ch.cur_dir) {
-            (Some(v), Some(d)) if ch.status == "active" && ch.presence.as_deref() == Some("present") => {
+            (Some(v), Some(d))
+                if ch.status == "active" && ch.presence.as_deref() == Some("present") =>
+            {
                 Some((*v, d.clone()))
             }
             _ => None,
@@ -80,7 +82,11 @@ pub(super) fn requeue_for_batch(
     for (volume, dir) in folders {
         let members = dir_members(tx, volume, &dir)?;
         if members.truncated {
-            tracing::info!(plugin, provider, "sibling requeue skipped: folder too large");
+            tracing::info!(
+                plugin,
+                provider,
+                "sibling requeue skipped: folder too large"
+            );
             continue;
         }
         let ids: Vec<i64> = members.entries.iter().map(|e| e.asset_id).collect();
@@ -129,7 +135,10 @@ mod tests {
         only_same.has_member = true;
         only_same.seen_volume_id = Some(1);
         only_same.seen_dir_key = Some("a/".into());
-        assert!(folders(&[only_same], None).is_empty(), "태그 편집 같은 변경은 폴더를 건드리지 않는다");
+        assert!(
+            folders(&[only_same], None).is_empty(),
+            "태그 편집 같은 변경은 폴더를 건드리지 않는다"
+        );
     }
 
     #[test]
@@ -160,6 +169,9 @@ mod tests {
             folders(&[deleted.clone()], Some((7, "z/".into()))),
             vec![(7, "z/".to_owned())]
         );
-        assert!(folders(&[deleted], None).is_empty(), "위치 기록이 없으면 건너뛴다");
+        assert!(
+            folders(&[deleted], None).is_empty(),
+            "위치 기록이 없으면 건너뛴다"
+        );
     }
 }

@@ -8,7 +8,7 @@
 
 /** 호스트가 거절·실패시킬 때 `mam.host.call` 이 던지는 오류의 `code`. 메시지는 고정 문자열이며 입력을 되돌려주지 않는다 */
 type MamHostErrorCode =
-  | 'permission_denied' // 매니페스트에 선언하고 사용자가 허용한 권한이 아니거나 플러그인이 비활성
+  | 'permission_denied' // 매니페스트에 선언하고 사용자가 허용한 권한이 아니거나 플러그인이 비활성 (비활성 플러그인의 `settings.get` 포함)
   | 'bad_request' // 알 수 없는 파라미터, 잘못된 id·키·태그 이름·limit (`pluginId` 같은 추가 필드 포함)
   | 'unknown_method' // 아래 `MamHostMethods` 에 없는 메서드
   | 'not_found' // 자산이 없거나, 비활성이거나, 이 호출의 범위(선택·작업 자산) 밖 — 모두 같은 응답
@@ -93,6 +93,18 @@ interface MamHostMethods {
   };
   /** `tag.write`. tags 1~20개, 이름 1~100자. 이미 붙은 태그는 건너뛴다. 제거 API 는 없다 */
   'tag.add': { params: { assetId: number; tags: string[] }; result: { added: number } };
+  /**
+   * 권한 불필요. 사용자 설정 파일(템플릿 기본값 위에 사용자 값을 덮은 최상위 객체). manifest `secrets` 항목은 들어 있지 않다.
+   * 파일이 없거나 오류이면 템플릿 기본값. `settings` 를 선언하지 않은 플러그인은 `{ values: {}, revision: "" }`.
+   * `revision` 은 값이 바뀔 때만 바뀐다 — 파생 표를 메모이즈할 때 쓴다. 설정 변경은 이미 처리한 자산에 자동 반영되지 않는다(사용자가 전체 다시 실행).
+   * `ifRevision`(문자열, 64바이트 이하)이 현재 revision 과 같으면 값을 싣지 않고 `{ unchanged: true, revision }` 만 돌려준다 —
+   * 자산마다 부르는 플러그인이 값 전체(최대 64 KiB)를 매번 복사·직렬화하지 않도록 마지막으로 받은 revision 을 넘긴다.
+   * 그 밖의 params(알 수 없는 키, 문자열이 아닌 `ifRevision`)는 `bad_request`.
+   */
+  'settings.get': {
+    params: { ifRevision?: string };
+    result: { values: Record<string, unknown>; revision: string } | { unchanged: true; revision: string };
+  };
 }
 
 // ---- 진입점 ---------------------------------------------------------------------------------

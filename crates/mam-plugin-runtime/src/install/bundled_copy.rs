@@ -140,6 +140,7 @@ fn write_files(
         fs::create_dir_all(parent)?;
     }
     fs::write(main, &pkg.main_source)?;
+    super::stage::write_settings_template(dir, pkg)?;
     for (name, text) in extras {
         if let Some(text) = text {
             fs::write(dir.join(name), text)?;

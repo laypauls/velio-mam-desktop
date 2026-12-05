@@ -9,9 +9,9 @@ use serde_json::Value;
 use crate::SUPPORTED_API_VERSIONS;
 use crate::contributions::{ActivationEvent, Contributes, build_activation, build_contributes};
 use crate::error::{ManifestError, required};
-use crate::ids::{PluginId, TitleKey, check_len};
-use crate::limits::{MAX_MANIFEST_BYTES, MAX_VERSION_LEN};
-use crate::main_path::MainPath;
+use crate::ids::{PluginId, SettingKey, TitleKey, check_len};
+use crate::limits::{MAX_MANIFEST_BYTES, MAX_SECRETS, MAX_VERSION_LEN};
+use crate::main_path::{MainPath, SettingsPath};
 use crate::permission::Permission;
 use crate::raw::RawManifest;
 
@@ -29,6 +29,10 @@ pub struct Manifest {
     pub permissions: BTreeSet<Permission>,
     pub activation_events: Vec<ActivationEvent>,
     pub contributes: Contributes,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub settings: Option<SettingsPath>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub secrets: Vec<SettingKey>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -126,6 +130,13 @@ fn build(raw: RawManifest, api_version: u32) -> Result<Manifest, ManifestError> 
         }
     }
 
+    let settings = raw
+        .settings
+        .as_deref()
+        .map(SettingsPath::parse_manifest)
+        .transpose()?;
+    let secrets = build_secrets(raw.secrets, settings.is_some())?;
+
     Ok(Manifest {
         api_version,
         id,
@@ -137,5 +148,38 @@ fn build(raw: RawManifest, api_version: u32) -> Result<Manifest, ManifestError> 
         permissions,
         activation_events,
         contributes,
+        settings,
+        secrets,
     })
+}
+
+fn build_secrets(
+    raw: Option<Vec<String>>,
+    has_settings: bool,
+) -> Result<Vec<SettingKey>, ManifestError> {
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
+    if !has_settings {
+        return Err(ManifestError::SecretsWithoutSettings);
+    }
+    if raw.len() > MAX_SECRETS {
+        return Err(ManifestError::TooMany {
+            path: "secrets".to_owned(),
+            max: MAX_SECRETS,
+        });
+    }
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::with_capacity(raw.len());
+    for (i, s) in raw.iter().enumerate() {
+        let key = SettingKey::parse(s, &format!("secrets[{i}]"))?;
+        if !seen.insert(s.as_str()) {
+            return Err(ManifestError::DuplicateId {
+                path: "secrets".to_owned(),
+                id: s.clone(),
+            });
+        }
+        out.push(key);
+    }
+    Ok(out)
 }

@@ -92,9 +92,7 @@ fn sort_text(v: Option<&Value>) -> Result<Option<String>, RecordError> {
 
 fn parse_step(raw: &RawStep) -> Result<Step, RecordError> {
     let key = raw.key.trim();
-    if key.is_empty()
-        || key.chars().count() > MAX_KEY_CHARS
-        || key.chars().any(|c| c.is_control())
+    if key.is_empty() || key.chars().count() > MAX_KEY_CHARS || key.chars().any(|c| c.is_control())
     {
         return Err(invalid("invalid key"));
     }
@@ -260,11 +258,9 @@ impl Gateway {
             now: self.clock.now_ms(),
         };
         let wait = (Instant::now() + self.cfg.write_wait).min(deadline);
-        let result = self
-            .pool
-            .write_until(Priority::Low, wait, move |c| {
-                Ok(with_immediate_tx(c, |tx| apply(tx, &job)))
-            });
+        let result = self.pool.write_until(Priority::Low, wait, move |c| {
+            Ok(with_immediate_tx(c, |tx| apply(tx, &job)))
+        });
         match result {
             Ok(inner) => inner,
             Err(PoolError::DeadlineExceeded) => Err(RecordError::Busy),
@@ -291,7 +287,10 @@ mod tests {
         let o = ok(json!({"path": [{"key": "a", "title": "A", "sort": 7}], "sort": 120}));
         assert_eq!(o.sort, "0000000120");
         assert_eq!(o.path.unwrap()[0].sort.as_deref(), Some("0000000007"));
-        assert_eq!(ok(json!({"path": [{"key": "a", "title": "A"}], "sort": "s01e03"})).sort, "s01e03");
+        assert_eq!(
+            ok(json!({"path": [{"key": "a", "title": "A"}], "sort": "s01e03"})).sort,
+            "s01e03"
+        );
         assert_eq!(ok(Value::Null).path.is_none(), true);
     }
 
@@ -331,6 +330,9 @@ mod tests {
         }));
         assert_eq!(o.label.as_deref(), Some("A B"));
         assert_eq!(o.confidence, 0.0);
-        assert_eq!(ok(json!({"path": [{"key": "a", "title": "A"}], "sort": 999_999_999})).sort, "0999999999");
+        assert_eq!(
+            ok(json!({"path": [{"key": "a", "title": "A"}], "sort": 999_999_999})).sort,
+            "0999999999"
+        );
     }
 }

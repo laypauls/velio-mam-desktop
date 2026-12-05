@@ -13,10 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use super::StructParams;
 use super::census::Census;
-use super::placement::{
-    NODE_PAGE_AFTER_SQL, NODE_PAGE_BEFORE_SQL, NODE_PAGE_FIRST_SQL, VIRTUAL_PAGE_AFTER_SQL,
-    VIRTUAL_PAGE_BEFORE_SQL,
-};
+use super::placement::{NODE_PAGE_AFTER_SQL, NODE_PAGE_BEFORE_SQL, NODE_PAGE_FIRST_SQL};
 use crate::scan::IngestError;
 
 /// 커서 접두어 — 다른 형식(Tantivy 커서)이 들어오면 `InvalidInput`
@@ -63,11 +60,11 @@ pub struct StructPage {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
-struct Cursor {
-    r: i64,
-    s: String,
-    a: i64,
-    o: i64,
+pub(super) struct Cursor {
+    pub(super) r: i64,
+    pub(super) s: String,
+    pub(super) a: i64,
+    pub(super) o: i64,
 }
 
 const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -102,7 +99,7 @@ fn b64_decode(text: &str) -> Option<Vec<u8>> {
     (bits < 6).then_some(out)
 }
 
-fn encode_cursor(rank: i64, sort_key: &str, asset_id: i64, offset: i64) -> String {
+pub(super) fn encode_cursor(rank: i64, sort_key: &str, asset_id: i64, offset: i64) -> String {
     let json = serde_json::to_vec(&Cursor {
         r: rank,
         s: sort_key.to_owned(),
@@ -113,7 +110,7 @@ fn encode_cursor(rank: i64, sort_key: &str, asset_id: i64, offset: i64) -> Strin
     format!("{CURSOR_PREFIX}{}", b64_encode(&json))
 }
 
-fn decode_cursor(text: &str) -> Result<Cursor, IngestError> {
+pub(super) fn decode_cursor(text: &str) -> Result<Cursor, IngestError> {
     let body = text
         .strip_prefix(CURSOR_PREFIX)
         .ok_or(IngestError::InvalidInput("cursor"))?;
@@ -188,22 +185,31 @@ pub(super) fn page(
         return Ok(empty(req.at.unwrap_or(0)));
     }
     let online = req.online_volumes.as_deref().map(ids_json);
+    // 가상 노드(분류되지 않음·확인 필요) — id 목록 또는 SQL 키셋 (`virtual_nodes.rs`)
+    if !matches!(req.sel, NodeSel::Node(_)) {
+        return super::virtual_nodes::page(
+            conn,
+            plugin_ref,
+            provider_ref,
+            census,
+            params,
+            req,
+            cursor.as_ref(),
+            &kinds,
+            online.as_deref(),
+            total,
+        );
+    }
     let limit = i64::try_from(req.limit).unwrap_or(i64::MAX);
     let fetch = limit + 1;
-    let virtual_kind = match req.sel {
-        NodeSel::Review => "review",
-        _ => "unclassified",
-    };
-    let small_json = ids_json(&census.small_nodes);
 
     // 질의 선택: (SQL, 추가 바인딩)
     let at = req.at.unwrap_or(0);
-    let zero = 0i64;
     let after_id = cursor.as_ref().map_or(0, |c| c.a);
     let after_rank = cursor.as_ref().map_or(0, |c| c.r);
     let sort = cursor.as_ref().map_or("", |c| c.s.as_str());
     let include_missing = i64::from(req.include_missing);
-    let base: Vec<&dyn ToSql> = vec![
+    let mut binds: Vec<&dyn ToSql> = vec![
         &plugin_ref,
         &provider_ref,
         &params.min_confidence,
@@ -211,14 +217,13 @@ pub(super) fn page(
         &include_missing,
         &online,
     ];
-    let (set_b, set_s) = sets.clone().unwrap_or_default();
-    let mut binds: Vec<&dyn ToSql> = base;
-    let sql = match (req.sel, cursor.is_some(), req.backward) {
-        (NodeSel::Node(_), false, _) => {
+    let (set_b, set_s) = sets.unwrap_or_default();
+    let sql = match (cursor.is_some(), req.backward) {
+        (false, _) => {
             binds.extend::<[&dyn ToSql; 4]>([&set_b, &set_s, &fetch, &at]);
             NODE_PAGE_FIRST_SQL
         }
-        (NodeSel::Node(_), true, false) => {
+        (true, false) => {
             binds.extend::<[&dyn ToSql; 6]>([
                 &set_b,
                 &set_s,
@@ -229,7 +234,7 @@ pub(super) fn page(
             ]);
             NODE_PAGE_AFTER_SQL
         }
-        (NodeSel::Node(_), true, true) => {
+        (true, true) => {
             binds.extend::<[&dyn ToSql; 6]>([
                 &set_b,
                 &set_s,
@@ -240,36 +245,36 @@ pub(super) fn page(
             ]);
             NODE_PAGE_BEFORE_SQL
         }
-        (_, false, _) => {
-            binds.extend::<[&dyn ToSql; 5]>([&small_json, &virtual_kind, &zero, &fetch, &at]);
-            VIRTUAL_PAGE_AFTER_SQL
-        }
-        (_, true, false) => {
-            binds.extend::<[&dyn ToSql; 5]>([&small_json, &virtual_kind, &after_id, &fetch, &zero]);
-            VIRTUAL_PAGE_AFTER_SQL
-        }
-        (_, true, true) => {
-            binds.extend::<[&dyn ToSql; 4]>([&small_json, &virtual_kind, &after_id, &fetch]);
-            VIRTUAL_PAGE_BEFORE_SQL
-        }
     };
-    let is_node = matches!(req.sel, NodeSel::Node(_));
-    // (asset_id, sort_key, rank) — 가상 노드는 sort_key·rank 가 없다
-    let mut rows: Vec<(i64, String, i64)> = {
+    // (asset_id, sort_key, rank)
+    let rows: Vec<(i64, String, i64)> = {
         let mut stmt = conn.prepare_cached(sql)?;
         let mapped = stmt.query_map(binds.as_slice(), |r| {
-            Ok(if is_node {
-                (r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)
-            } else {
-                (r.get::<_, i64>(0)?, String::new(), 0)
-            })
+            Ok((
+                r.get::<_, i64>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, i64>(2)?,
+            ))
         })?;
         mapped.collect::<Result<_, _>>()?
     };
 
-    let more = rows.len() as i64 > limit;
+    Ok(finish(rows, req, cursor.as_ref(), at, total, generation))
+}
+
+/// 뒷처리 — 잘라내기·(역방향) 뒤집기·`start_offset`·다음/이전 커서. 노드·가상 노드 공용.
+/// `rows` 는 `(asset_id, sort_key, rank)` 이고 `fetch = limit + 1` 행까지 담겨 있을 수 있다 (초과분은 `more` 신호)
+pub(super) fn finish(
+    mut rows: Vec<(i64, String, i64)>,
+    req: &PageRequest,
+    cursor: Option<&Cursor>,
+    at: i64,
+    total: i64,
+    generation: i64,
+) -> StructPage {
+    let more = rows.len() > req.limit;
     rows.truncate(req.limit);
-    let start_offset = match (&cursor, req.backward) {
+    let start_offset = match (cursor, req.backward) {
         (None, _) => at,
         (Some(c), false) => c.o + 1,
         (Some(c), true) => {
@@ -285,14 +290,14 @@ pub(super) fn page(
         (false, true) => Some(cursor_at(rows.len() - 1)),
     };
     let prev_cursor = (!rows.is_empty() && start_offset > 0).then(|| cursor_at(0));
-    Ok(StructPage {
+    StructPage {
         ids: rows.iter().map(|r| r.0).collect(),
         total,
         next_cursor,
         prev_cursor,
         start_offset,
         generation,
-    })
+    }
 }
 
 #[cfg(test)]

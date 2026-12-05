@@ -65,6 +65,8 @@ impl PluginRuntime {
             }
             return Err(e.into());
         }
+        // 커밋됨 — 설정 저장소에서 내린다 (롤백 경로에는 넣지 않는다)
+        self.gateway.settings().unregister(id);
         // 5. 호스트 종료 — 진행 중 호출이 끝나길 기다린다 (워커가 남지 않는다)
         if let Some(host) = entry.as_ref().and_then(|e| e.host.as_ref()) {
             host.shutdown();
@@ -78,6 +80,15 @@ impl PluginRuntime {
         }
         // 7. 데이터
         if !keep_data {
+            // 플러그인 데이터 폴더(설정 파일·이미지 파일)를 DB 배치보다 먼저 지운다 — 중간 종료 시 "파일 없는 행"이 남는 쪽이 무해하다.
+            // 실패해도 제거는 계속한다(휴지통 rename 뒤 삭제 실패는 부팅 정리가 지운다)
+            if let Err(e) = self.gateway.settings().layout().remove_plugin_dir(id) {
+                tracing::warn!(
+                    plugin = id,
+                    kind = ?e.kind(),
+                    "plugin data folder not removed; boot cleanup may retry"
+                );
+            }
             let batch = self
                 .knobs
                 .read()

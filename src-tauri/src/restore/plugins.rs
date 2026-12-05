@@ -10,6 +10,8 @@
 //! | `plugin_enabled:<id>` | 현재 && 백업 (키 없음 = false) |
 //! | `plugin_granted:<id>` | 현재 ∩ 백업 |
 //! | `plugin_feed_cursor:<id>` | 백업 값 유지 (`search_outbox`·`plugin_tasks` 와 함께 되감긴다) |
+//! | `plugin_settings_applied:<id>` | 백업 값 유지 (`plugin_tasks`·`plugin_feed_cursor` 와 함께 되감긴다 — 코드 변경 없음, `merge_plugins` 는 이 접두를 건드리지 않는다) |
+//! | `plugin-data/<id>/` (파일 — 설정·이미지) | DB 백업에 들어 있지 않아 되감지 않는다. 복원 뒤 설치되지 않은 id 의 폴더는 삭제, 설치된 id 는 `plugin_images` 와 맞춘다 (`reconcile_plugin_files`) |
 //! | `plugin_scopes`·`plugin_scope_folders` (표) | 백업 DB 값 유지 — 폴더 FK 를 가진 `managed_folders` 와 함께 되감긴다 (현재 DB 에서 이어 받지 않는다) |
 //!
 //! 현재 설치되지 않은 플러그인의 설정 키·`plugin_kv`·`plugin_tasks`·범위(`plugin_scopes`·`plugin_scope_folders`) 행은 지운다 (사용자 결정 2026-11-22). 데이터 소유자는 복원된 DB 자신의
@@ -128,4 +130,59 @@ pub fn withdraw_plugins(conn: &Connection) -> rusqlite::Result<usize> {
     }
     delete_prefixed(conn, GRANTED)?;
     Ok(was_enabled)
+}
+
+/// 복원 후 `plugin-data/` 정리 (Q4) — 설정 파일·이미지는 DB 백업에 들어 있지 않아 되감기지 않는다.
+/// 현재 설치되지 않은 id 의 폴더는 지우고(`remove_plugin_dir` — 휴지통 rename 후 confined 삭제), 설치된 id 는 백업 DB 의
+/// `plugin_images` 와 맞춘다(`reconcile_plugin_images` — 행 없는 파일·파일 없는 행 정리). `.` 으로 시작하는 항목(`.trash`)과 매니페스트 ID 문법이 아닌 이름은 건드리지 않는다.
+/// 루트(`plugin-data`)가 정션·심볼릭이면 아무것도 하지 않는다.
+/// 항목별 실패는 `warn` 만 남기고 계속한다. 지운 폴더 수를 돌려준다. 복원 DB 가 V36 이전이면 이미지 정리는 건너뛴다.
+pub fn reconcile_plugin_files(
+    paths: &mam_core::storage::DataPaths,
+    conn: &Connection,
+    kept: &KeptPlugins,
+) -> std::io::Result<usize> {
+    use mam_core::plugin_files::PluginDataLayout;
+
+    let layout = PluginDataLayout::new(paths.plugin_data());
+    // 루트 자체가 정션·심볼릭이면 그 대상(원본 폴더일 수 있음)의 하위 폴더를 지울 수 있다 — 아무것도 하지 않는다
+    match layout.check_root() {
+        Ok(()) => {}
+        Err(mam_core::plugin_files::LayoutError::Io(e)) => return Err(e),
+        Err(_) => {
+            tracing::warn!(
+                "plugin data root is a reparse point or not a folder; plugin data cleanup after restore skipped"
+            );
+            return Ok(0);
+        }
+    }
+    let entries = match std::fs::read_dir(layout.root()) {
+        Ok(it) => it,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err(e),
+    };
+    let images = mam_db::plugin_images::images_table_exists(conn).map_err(std::io::Error::other)?;
+    let mut removed = 0;
+    for entry in entries.flatten() {
+        let Some(id) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        // 매니페스트 플러그인 ID 문법(점 2개 이상 세그먼트)이 아닌 이름은 이 정리의 대상이 아니다 — `vacation`·`2024` 같은 폴더는 건드리지 않는다
+        if id.starts_with('.') || !mam_plugin_runtime::is_plugin_id(&id) {
+            continue;
+        }
+        if kept.installed.contains_key(&id) {
+            if images
+                && let Err(e) =
+                    mam_core::plugin_files::images::reconcile_plugin_images(conn, &layout, &id)
+            {
+                tracing::warn!(plugin_id = %id, kind = ?std::mem::discriminant(&e), "cannot reconcile plugin images after restore");
+            }
+        } else if let Err(e) = layout.remove_plugin_dir(&id) {
+            tracing::warn!(plugin_id = %id, kind = ?e.kind(), "cannot remove plugin data of a plugin that is not installed");
+        } else {
+            removed += 1;
+        }
+    }
+    Ok(removed)
 }

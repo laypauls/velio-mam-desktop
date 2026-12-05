@@ -15,6 +15,8 @@ vi.mock("@/lib/ipc-metadata", () => ({ listMetadataFields: () => Promise.resolve
 vi.mock("@/lib/ipc-plugin", () => ({
   pluginList: () => Promise.resolve([]),
   pluginTaskCounts: () => Promise.resolve([]),
+  pluginSettingsStatus: () => Promise.resolve({ declared: false, path: null, exists: false, error: null, unknownKeys: [], invalidKeys: [], secrets: {}, modifiedAt: null, changedSinceLastRun: false }),
+  pluginOpenSettings: () => Promise.reject(new Error("unused")),
   onPluginChanged: () => Promise.resolve(() => undefined),
 }))
 

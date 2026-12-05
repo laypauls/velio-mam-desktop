@@ -2,7 +2,10 @@
 //!
 //! 인자 번호는 모든 질의에서 같다: `?1` plugin_ref, `?2` provider_ref, `?3` minConfidence(REAL),
 //! `?4` assetKinds JSON 배열, `?5` include_missing(0/1). 갤러리 질의는 `?6`(온라인 볼륨 id JSON — NULL 이면 제한 없음)과
-//! 그 뒤 번호를 더 쓴다. 숨김 조각(`not_in_hidden_folder!`)과 범위 조각(`mam_db::asset_in_scope!`)을 그대로 이어 붙인다.
+//! 그 뒤 번호를 더 쓴다 (집계 `census_sql` 의 `?6`~ 은 다른 구성 제외 슬롯 3개씩, `UNPROCESSED_SQL` 은 `?1`~`?5` 만).
+//! 가상 노드: `virtual_sql` 참고 — 번호가 이어지도록 질의 종류(분류되지 않음·확인 필요)별로 SQL 을 따로 만든다.
+//! 제외 슬롯 개수(0~8)만 SQL 모양을 정하고 값은 모두 번호 인자라 사용자 데이터가 SQL 문자열에 들어가지 않는다.
+//! 숨김 조각(`not_in_hidden_folder!`)과 범위 조각(`mam_db::asset_in_scope!`)을 그대로 이어 붙인다.
 //!
 //! 배치 위치: ① 자산별 수정(재매핑을 따라감) ② 원래 노드 NULL → 분류되지 않음 ③ 신뢰도 미만 → 확인 필요(-1)
 //! ④ 원래 노드(재매핑을 따라감). `minMembers` 는 Rust 집계(`census.rs`)에서 적용한다.
@@ -19,11 +22,12 @@ macro_rules! struct_eff_expr {
     };
 }
 
-/// 소속 행 `m` 에 붙는 조인 (별칭 고정: `a`, `l`, `o`, `ro`, `rm`)
+/// 소속 행 `m` 에 붙는 조인 (별칭 고정: `a`, `l`, `o`, `ro`, `rm`). `CROSS JOIN` 은 조인 순서 고정 힌트다 — `ANALYZE` 통계가 있는 DB 에서
+/// 계획기가 자산 인덱스(`a`)를 바깥으로 뒤집어 소속을 자산 인덱스로 찾으면 100만 건에서 20% 이상 느렸다(소속 PK 순서 훑기가 최선)
 macro_rules! struct_member_joins {
     () => {
-        "JOIN media_assets a ON a.asset_id = m.asset_id AND a.status = 'active'
- JOIN file_locations l ON l.asset_id = m.asset_id AND l.detached_at IS NULL
+        "CROSS JOIN media_assets a ON a.asset_id = m.asset_id AND a.status = 'active'
+ CROSS JOIN file_locations l ON l.asset_id = m.asset_id AND l.detached_at IS NULL
  LEFT JOIN plugin_struct_overrides o
    ON o.plugin_ref = m.plugin_ref AND o.provider_ref = m.provider_ref AND o.asset_id = m.asset_id
  LEFT JOIN plugin_struct_remaps ro ON ro.from_node_id = o.node_id
@@ -46,22 +50,61 @@ macro_rules! struct_visible {
     };
 }
 
-/// 집계: 구성 하나의 표시 대상 소속을 (배치 위치, 정렬 키)별로 센다 (`eff` NULL = 분류되지 않음, -1 = 확인 필요).
-/// 정렬 키별로 나누는 이유는 `minMembers` 가 파일 수가 아니라 **서로 다른 정렬 키 수**를 보기 때문이다 (`census.rs`).
-pub const CENSUS_SQL: &str = concat!(
-    "SELECT eff, sort_key, count(*) FROM (
-  SELECT ",
-    struct_eff_expr!(),
-    " AS eff, m.sort_key AS sort_key
-  FROM plugin_struct_members m
-  ",
-    struct_member_joins!(),
-    "
-  WHERE m.plugin_ref = ?1 AND m.provider_ref = ?2 AND ",
-    struct_visible!(),
-    "
-) GROUP BY eff, sort_key"
-);
+/// 다른 구성 제외 (§1.1) — 슬롯 `slots` 개(번호 인자 `first + 3i` = 구성 ref, `+1` = minConfidence, `+2` = 종류 JSON, [`super::exclude::ExcludeSlot`]).
+/// 별칭 `m`(소속)·`a`(자산)가 바깥에 있어야 한다. 호출자가 `eff IS NULL` 일 때만 평가하도록 감싼다(무손실 — ADR-4).
+/// 슬롯마다 대상 구성 Qi 의 소속이 있고, 자산 종류가 Qi 종류 안이며, Qi 배치가 NULL·-1 이 아니면 참이다
+/// (수정 행이 있으면 수정의 노드 유무, 없으면 원래 노드 유무와 신뢰도). 슬롯 사이는 OR — 하나라도 분류했으면 제외.
+/// 행마다 `json_each`·`json_extract` 를 돌리지 않고 구성 ref 를 번호 인자로 직접 받아 소속·수정을 키 한 행으로 찾는다.
+/// 슬롯이 없으면 `0` (EXISTS 없음).
+fn excluded_by_others(slots: usize, first: usize) -> String {
+    if slots == 0 {
+        return "0".to_owned();
+    }
+    let parts: Vec<String> = (0..slots)
+        .map(|i| {
+            let (p, c, k) = (first + 3 * i, first + 3 * i + 1, first + 3 * i + 2);
+            format!(
+                "EXISTS (SELECT 1 FROM plugin_struct_members mx
+   LEFT JOIN plugin_struct_overrides ox
+     ON ox.plugin_ref = mx.plugin_ref AND ox.provider_ref = mx.provider_ref AND ox.asset_id = mx.asset_id
+  WHERE mx.plugin_ref = m.plugin_ref AND mx.provider_ref = ?{p} AND mx.asset_id = m.asset_id
+    AND a.media_type IN (SELECT value FROM json_each(?{k}))
+    AND CASE WHEN ox.asset_id IS NOT NULL THEN ox.node_id IS NOT NULL
+             ELSE mx.node_id IS NOT NULL AND mx.confidence >= ?{c} END)"
+            )
+        })
+        .collect();
+    format!("({})", parts.join(" OR "))
+}
+
+/// 집계: 구성 하나의 표시 대상 소속을 (배치 위치, 정렬 키, 제외 여부)별로 센다 (`eff` NULL = 분류되지 않음, -1 = 확인 필요).
+/// 정렬 키별로 나누는 이유는 `minMembers` 가 파일 수가 아니라 **서로 다른 정렬 키 수**를 보기 때문이다 (`census.rs`) —
+/// 노드에 배치된 행에만 필요하므로 `eff` 가 NULL·-1 인 행은 정렬 키를 NULL 로 접어 그룹 수를 줄인다(소속마다 서로 다른 정렬 키라도 한 그룹).
+/// 인자: `?1`~`?5` 공통, `?6`~ = 제외 슬롯 `slots` 개. `ex` 는 `eff` 가 NULL 이고 다른 구성에 분류된 행만 1.
+/// 마지막 열 `ids` = 제외되지 않은 "분류되지 않음"·"확인 필요" 그룹의 `asset_id` 쉼표 목록(그 외 그룹은 NULL) — 기본 필터 가상 페이지의 id 목록(F1).
+/// 안쪽 `LIMIT -1` 은 최적화 장벽이다 — 없으면 SQLite 가 서브쿼리를 바깥 집계에 합쳐 `ex`(상관 서브쿼리 포함)를 GROUP BY 키와 `group_concat`
+/// 인자로 **두 번** 평가한다(100만 건에서 1.3 s 추가). 있으면 코루틴으로 행마다 한 번만 계산한다.
+pub fn census_sql(slots: usize) -> String {
+    format!(
+        "SELECT eff, sk, ex, count(*),
+       group_concat(CASE WHEN ex = 0 AND (eff IS NULL OR eff = -1) THEN asset_id END)
+FROM (
+  SELECT eff, CASE WHEN eff IS NULL OR eff = -1 THEN NULL ELSE sort_key END AS sk, ex, asset_id FROM (
+    SELECT {eff} AS eff, m.sort_key AS sort_key, m.asset_id AS asset_id,
+           CASE WHEN ({eff}) IS NOT NULL THEN 0
+                ELSE {excl} END AS ex
+    FROM plugin_struct_members m
+    {joins}
+    WHERE m.plugin_ref = ?1 AND m.provider_ref = ?2 AND {visible}
+    LIMIT -1
+  )
+) GROUP BY eff, sk, ex",
+        eff = struct_eff_expr!(),
+        excl = excluded_by_others(slots, 6),
+        joins = struct_member_joins!(),
+        visible = struct_visible!(),
+    )
+}
 
 /// 분류 전 = 종류·범위·표시 조건을 만족하지만 소속 행이 없는 활성 자산
 pub const UNPROCESSED_SQL: &str = concat!(
@@ -148,47 +191,79 @@ pub const NODE_PAGE_BEFORE_SQL: &str = concat!(
 ORDER BY rk.rank DESC, t.sort_key DESC, t.asset_id DESC LIMIT ?12"
 );
 
-/// 가상 노드(분류되지 않음·확인 필요) 질의 본체 — `?7` = 작은 1단 노드(minMembers 미만)와 그 하위 노드 JSON, `?8` = `'unclassified'|'review'`.
-/// 소속 PK 순서(= `asset_id` 순)라 임시 정렬이 없다.
-macro_rules! virtual_page_core {
-    () => {
-        concat!(
-            "SELECT m.asset_id FROM plugin_struct_members m ",
-            struct_member_joins!(),
-            "
-WHERE m.plugin_ref = ?1 AND m.provider_ref = ?2 AND ",
-            struct_visible!(),
-            "
-  AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))
-  AND CASE ?8
-        WHEN 'review' THEN ",
-            struct_eff_expr!(),
-            " = -1
-        ELSE (",
-            struct_eff_expr!(),
-            " IS NULL OR ",
-            struct_eff_expr!(),
-            " IN (SELECT value FROM json_each(?7)))
-      END"
-        )
-    };
+/// 가상 노드 질의의 뒤쪽 인자 — 키셋·limit·offset 의 번호 배치를 정한다
+#[derive(Clone, Copy)]
+enum VirtualTail {
+    /// `after_id`, `limit`, `offset`
+    After,
+    /// `before_id`, `limit`
+    Before,
+    /// 없음 (건수)
+    Count,
 }
 
-/// 필터 반영 건수 — 페이지 질의와 **같은 조각**(`node_page_core!`·`virtual_page_core!`)에서 만든다. `?1` ~ `?8` 만 쓴다
-pub const NODE_COUNT_SQL: &str = concat!("SELECT count(*) FROM (", node_page_core!(), ")");
-pub const VIRTUAL_COUNT_SQL: &str = concat!("SELECT count(*) FROM (", virtual_page_core!(), ")");
+/// 가상 노드(분류되지 않음·확인 필요) 질의 — 소속 PK 순서(= `asset_id` 순)라 임시 정렬이 없다.
+/// 번호 인자(빈 번호 없이 이어진다): `?1`~`?6` 노드 질의와 같음, 분류되지 않음만 `?7` = 작은 1단 노드(minMembers 미만)와 그 하위 노드 JSON
+/// 그 뒤 `tail` 인자(`VirtualTail`), 그 뒤 분류되지 않음만 제외 슬롯 `slots` 개 ([`excluded_by_others`]).
+/// 확인 필요(`review`)는 다른 구성 제외·작은 노드와 무관해 이 인자들이 없다.
+fn virtual_sql(review: bool, slots: usize, tail: VirtualTail) -> String {
+    let first = if review { 7 } else { 8 };
+    let (tail_sql, tail_n) = match tail {
+        VirtualTail::After => (
+            format!(
+                "\n  AND m.asset_id > ?{first}\nORDER BY m.asset_id LIMIT ?{} OFFSET ?{}",
+                first + 1,
+                first + 2
+            ),
+            3,
+        ),
+        VirtualTail::Before => (
+            format!(
+                "\n  AND m.asset_id < ?{first}\nORDER BY m.asset_id DESC LIMIT ?{}",
+                first + 1
+            ),
+            2,
+        ),
+        VirtualTail::Count => (String::new(), 0),
+    };
+    let place = if review {
+        format!("{} = -1", struct_eff_expr!())
+    } else {
+        format!(
+            "CASE WHEN ({eff}) IS NULL THEN NOT {excl}
+        ELSE ({eff}) IN (SELECT value FROM json_each(?7)) END",
+            eff = struct_eff_expr!(),
+            excl = excluded_by_others(slots, first + tail_n),
+        )
+    };
+    let select = format!(
+        "SELECT m.asset_id FROM plugin_struct_members m {joins}
+WHERE m.plugin_ref = ?1 AND m.provider_ref = ?2 AND {visible}
+  AND (?6 IS NULL OR l.volume_id IN (SELECT value FROM json_each(?6)))
+  AND {place}",
+        joins = struct_member_joins!(),
+        visible = struct_visible!(),
+    );
+    match tail {
+        VirtualTail::Count => format!("SELECT count(*) FROM ({select})"),
+        _ => format!("{select}{tail_sql}"),
+    }
+}
 
-/// 가상 노드 다음 페이지·첫 페이지 (`?9` = 이 id 보다 큰 것, `?10` = limit, `?11` = offset)
-pub const VIRTUAL_PAGE_AFTER_SQL: &str = concat!(
-    virtual_page_core!(),
-    "
-  AND m.asset_id > ?9
-ORDER BY m.asset_id LIMIT ?10 OFFSET ?11"
-);
-/// 가상 노드 이전 페이지 (`?9` = 이 id 보다 작은 것, `?10` = limit — 역순으로 읽는다)
-pub const VIRTUAL_PAGE_BEFORE_SQL: &str = concat!(
-    virtual_page_core!(),
-    "
-  AND m.asset_id < ?9
-ORDER BY m.asset_id DESC LIMIT ?10"
-);
+/// 노드 필터 반영 건수 — 페이지 질의와 **같은 조각**(`node_page_core!`)에서 만든다 (`?1` ~ `?8`)
+pub const NODE_COUNT_SQL: &str = concat!("SELECT count(*) FROM (", node_page_core!(), ")");
+
+/// 가상 노드 필터 반영 건수 — 페이지 질의와 **같은 조각**에서 만든다
+pub fn virtual_count_sql(review: bool, slots: usize) -> String {
+    virtual_sql(review, slots, VirtualTail::Count)
+}
+
+/// 가상 노드 다음 페이지·첫 페이지 (`after_id` = 이 id 보다 큰 것, `limit`, `offset`)
+pub fn virtual_page_after_sql(review: bool, slots: usize) -> String {
+    virtual_sql(review, slots, VirtualTail::After)
+}
+
+/// 가상 노드 이전 페이지 (`before_id` = 이 id 보다 작은 것, `limit` — 역순으로 읽는다)
+pub fn virtual_page_before_sql(review: bool, slots: usize) -> String {
+    virtual_sql(review, slots, VirtualTail::Before)
+}

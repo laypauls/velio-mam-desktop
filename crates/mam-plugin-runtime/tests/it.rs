@@ -34,6 +34,7 @@ mod jobs_runall;
 mod jobs_scope;
 mod jobs_state;
 mod jobs_stop;
+mod plugin_settings_lifecycle;
 mod reprocess;
 mod reprocess_install;
 mod runtime_run;

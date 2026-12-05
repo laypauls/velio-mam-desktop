@@ -16,6 +16,8 @@ pub(crate) struct RawManifest {
     pub permissions: Option<Vec<String>>,
     pub activation_events: Option<Vec<String>>,
     pub contributes: Option<RawContributes>,
+    pub settings: Option<String>,
+    pub secrets: Option<Vec<String>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -88,4 +90,5 @@ pub(crate) struct RawStructureProvider {
     pub min_members: Option<u32>,
     pub min_confidence: Option<f64>,
     pub uses_siblings: Option<bool>,
+    pub exclude_classified_by: Option<Vec<String>>,
 }
