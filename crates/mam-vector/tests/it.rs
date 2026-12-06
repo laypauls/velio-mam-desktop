@@ -15,6 +15,7 @@ mod test_registration;
 // 테스트 모듈 — 파일 위치는 그대로(tests/<이름>.rs)
 mod active_cache;
 mod determinism;
+mod embed_busy;
 mod embed_store;
 mod engine_ops;
 mod fusion_candidates;

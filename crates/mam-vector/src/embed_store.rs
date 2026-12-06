@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use memmap2::Mmap;
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, TransactionBehavior, params};
 
 use crate::embed_state::{self, ChangeEpoch, Floors};
 pub use crate::embed_types::{ModelKey, NewVector, ReadReport, VectorKind, VectorSource};
@@ -123,7 +123,9 @@ impl EmbedStore {
             raw.sync()?; // 파일 -> SQLite 순서
             offsets
         };
-        let tx = conn.transaction()?;
+        // IMMEDIATE: DEFERRED 는 읽기(asset_inactive) 뒤 쓰기로 올라갈 때 다른 연결이 쓰기 잠금을 쥐고 있으면
+        // busy_timeout 을 무시하고 즉시 SQLITE_BUSY 를 낸다. 시작 시점에 쓰기 잠금을 잡으면 busy_timeout 만큼 기다린다.
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
         // 같은 트랜잭션 안에서 다시 확인한다 (위 확인과 쓰기 사이에 삭제 표시됐을 수 있다). 덧붙인 raw 바이트는 참조되지 않는다
         if Self::asset_inactive(&tx, asset_id)? {
             return Ok(Vec::new());
