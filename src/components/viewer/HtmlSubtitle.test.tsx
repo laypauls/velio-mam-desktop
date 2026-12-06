@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { toast } from "sonner"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
+import { openPlayerMenu, openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { mountHtmlPlayer, restoreFrames } from "@/test/ranges"
 import { stubTextTracks, subEntry, subTrack } from "@/test/subtitles"
 import { escapeCueText } from "./useHtmlSubtitle"
@@ -92,33 +93,38 @@ describe("<video> external subtitles", () => {
     expect(tt.tracks[0].owner).toBe(t.el)
     expect(tt.tracks[0].cues.map((c) => c.text)).toEqual(["하나", "둘", "셋"])
     expect(tt.tracks[0].cues[1]).toMatchObject({ startTime: 1, endTime: 2 })
-    // Act: 영어로 전환
-    await user.click(await ccButton())
-    const menu = await screen.findByRole("menu")
+    // Act: 영어로 전환 (⚙ 메뉴 › 자막)
+    const menu = await openPlayerSub(user, /^자막/)
     expect(within(menu).getByRole("menuitemradio", { name: "한국어 (SRT)" })).toBeChecked()
-    await user.click(within(menu).getByRole("menuitemradio", { name: "영어 (SRT)" }))
+    pickSubItem(within(menu).getByRole("menuitemradio", { name: "영어 (SRT)" }))
     // Assert: 같은 트랙 재사용, 큐 교체
     await waitFor(() => expect(tt.tracks[0].cues.map((c) => c.text)).toEqual(["one", "two"]))
     expect(tt.tracks).toHaveLength(1)
     expect(tt.addTextTrack).toHaveBeenCalledTimes(1)
     expect(tt.tracks[0].mode).toBe("showing")
     expect(update).not.toHaveBeenCalled() // 이미 표시 중이면 설정을 건드리지 않는다
-    // Act: 끄기
+    // Act: 끄기 — CC 버튼 한 번 클릭 (메뉴는 열리지 않는다)
     await user.click(await ccButton())
-    await user.click(await screen.findByRole("menuitemradio", { name: "자막 끄기" }))
     // Assert
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
     await waitFor(() => expect(tt.tracks[0].mode).toBe("disabled"))
     expect(tt.tracks[0].cues).toHaveLength(0)
     await waitFor(() => expect(update).toHaveBeenCalledWith({ subtitleVisible: false }))
     expect((await t.api.getSettings()).subtitleVisible).toBe(false)
     expect(screen.getByRole("button", { name: "자막" })).toHaveAttribute("aria-pressed", "false")
-    // Act: 꺼진 상태에서 트랙을 고르면 다시 켜진다
+    // Act: CC 를 다시 누르면 직전에 보던 트랙(영어)이 복원된다
     await user.click(await ccButton())
-    await user.click(await screen.findByRole("menuitemradio", { name: "한국어 (SRT)" }))
+    // Assert
+    await waitFor(() => expect(tt.tracks[0].mode).toBe("showing"))
+    await waitFor(() => expect(tt.tracks[0].cues.map((c) => c.text)).toEqual(["one", "two"]))
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith({ subtitleVisible: true }))
+    // Act: 꺼진 상태에서 메뉴로 다른 트랙을 고르면 그 트랙으로 켜진다
+    await user.click(await ccButton())
+    await waitFor(() => expect(tt.tracks[0].mode).toBe("disabled"))
+    pickSubItem(within(await openPlayerSub(user, /^자막/)).getByRole("menuitemradio", { name: "한국어 (SRT)" }))
     // Assert
     await waitFor(() => expect(tt.tracks[0].mode).toBe("showing"))
     expect(tt.tracks[0].cues).toHaveLength(3)
-    await waitFor(() => expect(update).toHaveBeenLastCalledWith({ subtitleVisible: true }))
     expect(tt.addTextTrack).toHaveBeenCalledTimes(1)
   })
 
@@ -134,8 +140,7 @@ describe("<video> external subtitles", () => {
     // Assert
     expect(cc).toHaveAttribute("aria-pressed", "false")
     expect(tt.addTextTrack).not.toHaveBeenCalled()
-    await user.click(cc)
-    expect(await screen.findByRole("menuitemradio", { name: "자막 끄기" })).toBeChecked()
+    expect(within(await openPlayerSub(user, /^자막/)).getByRole("menuitemradio", { name: "자막 끄기" })).toBeChecked()
   })
 
   it("T-ui-sub-04 [Validation] cue text with < and & is escaped so it renders literally; plain text is unchanged", async () => {
@@ -160,8 +165,7 @@ describe("<video> external subtitles", () => {
     await waitFor(() => expect(tt.tracks[0]?.mode).toBe("showing"))
     t.el.currentTime = 20
     // Act: 메뉴 열기 후 창 수준 키
-    await user.click(await ccButton())
-    await screen.findByRole("menu")
+    await openPlayerMenu(user)
     act(() => {
       fireEvent.keyDown(document.body, { key: " ", code: "Space" })
       fireEvent.keyDown(document.body, { key: "ArrowRight", code: "ArrowRight" })

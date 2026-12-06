@@ -6,6 +6,7 @@ import "@/i18n"
 import { qk } from "@/hooks/keys"
 import { aiDetail, SEGMENTS, seedTranscript } from "@/test/generatedSubtitle"
 import { mountMpv } from "@/test/mpv"
+import { openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { mountHtmlPlayer, restoreFrames } from "@/test/ranges"
 import { stubTextTracks, subEntry, subTrack } from "@/test/subtitles"
 
@@ -23,7 +24,6 @@ afterEach(() => {
 
 const KO = subTrack("영상.ko.srt", "ko")
 const FILE_SUBS = { 1: [subEntry(KO, [{ startMs: 0, endMs: 10_000, text: "파일 자막" }])] }
-const cc = () => screen.findByRole("button", { name: "자막" })
 const slot = () => document.querySelector("[data-slot=generated-subtitle]")
 
 /** `<video>` 의 현재 시각을 정하고 탐색 완료 이벤트를 보낸다 */
@@ -63,7 +63,7 @@ describe("<video> generated subtitles", () => {
     expect(await screen.findByText("생성 하나")).toBeInTheDocument()
     expect(slot()).toHaveAttribute("data-position", "bottom")
     expect(screen.getByRole("button", { name: "자막" })).toHaveAttribute("aria-pressed", "true")
-    await user.click(screen.getByRole("button", { name: "자막" }))
+    await openPlayerSub(user, /^자막/)
     expect(await screen.findByRole("menuitem", { name: "자막 파일 없음" })).toBeInTheDocument()
   })
 
@@ -77,9 +77,9 @@ describe("<video> generated subtitles", () => {
     seekTo(t.el, 1.5)
     await screen.findByText("생성 하나")
     // Act: 끄기
-    await user.click(screen.getByRole("button", { name: "자막" }))
+    await openPlayerSub(user, /^자막/)
     const box = await screen.findByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" })
-    await user.click(box)
+    pickSubItem(box)
     // Assert
     await waitFor(() => expect(update).toHaveBeenCalledWith({ generatedSubtitleVisible: false }))
     expect((await t.api.getSettings()).generatedSubtitleVisible).toBe(false)
@@ -89,7 +89,7 @@ describe("<video> generated subtitles", () => {
     await waitFor(() => expect(screen.getByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" })).not.toBeChecked())
     expect(screen.getByRole("button", { name: "자막", hidden: true })).toHaveAttribute("aria-pressed", "true")
     // Act: 다시 켜기
-    await user.click(screen.getByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" }))
+    pickSubItem(screen.getByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" }))
     // Assert
     await waitFor(() => expect(update).toHaveBeenLastCalledWith({ generatedSubtitleVisible: true }))
     expect(await screen.findByText("생성 하나")).toBeInTheDocument()
@@ -234,12 +234,12 @@ describe("built-in (libmpv) player generated subtitles", () => {
     t.emitState({ state: "paused", timeMs: 1500 })
     await screen.findByText("생성 하나")
     // Act
-    await user.click(await cc())
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" }))
+    await openPlayerSub(user, /^자막/)
+    pickSubItem(await screen.findByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" }))
     // Assert
     await waitFor(() => expect(update).toHaveBeenCalledWith({ generatedSubtitleVisible: false }))
     await waitFor(() => expect(screen.queryByText("생성 하나")).not.toBeInTheDocument())
-    expect(within(await screen.findByRole("menu")).getByText("생성된 자막")).toBeInTheDocument()
+    expect(within((await screen.findAllByRole("menu")).slice(-1)[0]).getByText("생성된 자막")).toBeInTheDocument()
   })
 
   it("T-ui-gensub-16 [Business rule] no transcript and no file subtitle → CC disabled, nothing drawn", async () => {

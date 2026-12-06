@@ -160,7 +160,7 @@ describe("integrated track — range interactions", () => {
     // Arrange
     const m = await mountScenePlayer({ ranges: [{ startMs: 10_000, endMs: 20_000 }], scene: sceneCuts(1, [auto(15_000)]) })
     const box = await within(m.lane).findByRole("button", { name: /구간 1/ })
-    await screen.findByRole("button", { name: /장면전환점 표시/ })
+    await screen.findByRole("group", { name: /현재 장면/ })
     // Act: 구간 박스 위, 컷(15s = 150px) 위치에서 우클릭
     fireEvent.contextMenu(box, { clientX: 150 })
     const menu = await screen.findByRole("menu")

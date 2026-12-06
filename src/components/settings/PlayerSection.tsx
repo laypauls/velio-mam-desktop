@@ -3,6 +3,7 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { useUpdateSettings } from "@/hooks/useSettings"
 import type { Settings } from "@/lib/ipc-contract"
+import { ControlsOverlayRow } from "./ControlsOverlayRow"
 import { OpenAutoplayRow } from "./OpenAutoplayRow"
 import { PlayingStepRow } from "./PlayingStepRow"
 import { PlayerShortcutsSection } from "./PlayerShortcutsSection"
@@ -30,6 +31,7 @@ export function PlayerSection({ settings }: { settings: Settings }) {
         </SettingRow>
         <OpenAutoplayRow value={settings.mediaOpenAutoplay} />
         <PlayingStepRow value={settings.playerPlayingStepSec} />
+        <ControlsOverlayRow value={settings.playerControlsOverlay} />
         <ViewerPlacementRow value={settings.viewerPlacement} />
       </SettingsSubsection>
       <Separator />

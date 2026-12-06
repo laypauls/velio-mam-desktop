@@ -386,6 +386,7 @@ mod tests {
                 "originalActionsEnabled",
                 "playRangeKeys",
                 "playRangesOnly",
+                "playerControlsOverlay",
                 "playerPlayingStepSec",
                 "playerVolume",
                 "rescanIntervalHours",

@@ -64,6 +64,7 @@ mod schema_integrity;
 mod schema_rules;
 mod settings_backup;
 mod settings_close_viewer;
+mod settings_controls_overlay;
 mod settings_gallery_card;
 mod settings_language;
 mod settings_original_actions;

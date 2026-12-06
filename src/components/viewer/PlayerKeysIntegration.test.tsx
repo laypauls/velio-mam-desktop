@@ -192,16 +192,16 @@ describe("focus inside the control bar (regression: Space died after dragging th
     expect(video.muted).toBe(true)
   })
 
-  it("T-ui-playerkeys-20 [Business rule] rate select trigger focused: Space toggles play and does not open the select", async () => {
+  it("T-ui-playerkeys-20 [Business rule] ⚙ menu trigger focused: Space toggles play and does not open the menu", async () => {
     // Arrange
     const { media, user } = await setup({ mediaType: "video", fileName: "clip.mp4" })
-    act(() => screen.getByRole("combobox", { name: "재생 속도" }).focus())
+    act(() => screen.getByRole("button", { name: "플레이어 설정" }).focus())
     // Act
     await user.keyboard(" ")
     // Assert
     expect(media.play).toHaveBeenCalledTimes(1)
-    expect(screen.queryByRole("listbox", { name: /./, hidden: false })?.getAttribute("data-state")).not.toBe("open")
-    expect(screen.getByRole("combobox", { name: "재생 속도" })).toHaveAttribute("aria-expanded", "false")
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "플레이어 설정" })).toHaveAttribute("aria-expanded", "false")
   })
 
   it("T-ui-playerkeys-21 [Validation] a slider outside the control bar keeps its own keys", async () => {

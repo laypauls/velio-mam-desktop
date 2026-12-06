@@ -320,6 +320,8 @@ export interface Settings {
   sceneDetectSensitivity: SceneSensitivity
   /** 플레이어 이동 버튼의 재생 중 이동 폭(초, 정수 1~60, 기본 5). 정지 중에는 1프레임 */
   playerPlayingStepSec: number
+  /** 플레이어 컨트롤을 영상 위 오버레이로 표시 (기본 false = 영상 아래 고정 바). 영상에만 적용 — 음성·시작 전 화면은 항상 고정 */
+  playerControlsOverlay: boolean
   /** 플레이어 패널(콘텐츠 보기 영역) 위치 (기본 "right" = 갤러리 오른쪽, "left" = 창 맨 왼쪽·사이드바 앞) */
   viewerPlacement: ViewerPlacement
   /** 상세 패널·사이드바 열림, 콘텐츠 보기 폭, 상세 탭 (기본 true/true/520/"info") */

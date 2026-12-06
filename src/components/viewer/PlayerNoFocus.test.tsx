@@ -1,8 +1,9 @@
-// Categories: Business rule (T-ui-nofocus-01, 02, 04, 05, 07: focus never moves on press / drag, Tab skips, keys keep working) / Happy (T-ui-nofocus-03 rate select by mouse) / Validation (T-ui-nofocus-06: viewer header is out of scope)
+// Categories: Business rule (T-ui-nofocus-01, 02, 04, 05, 07: focus never moves on press / drag, Tab skips, keys keep working) / Happy (T-ui-nofocus-03 ⚙ speed menu by mouse) / Validation (T-ui-nofocus-06: viewer header is out of scope)
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
+import { pickSubItem } from "@/test/playerMenu"
 import { mountMpv, mpvQueueItem } from "@/test/mpv"
 
 beforeEach(() => {
@@ -55,8 +56,6 @@ describe("player area controls never take focus", () => {
       await user.click(within(controls).getByRole("button", { name }))
       expect(document.activeElement, name).toBe(outside)
     }
-    await user.click(within(controls).getByRole("button", { name: /구간만/ }))
-    expect(document.activeElement).toBe(outside)
   })
 
   it("T-ui-nofocus-02 [Business rule] pressing / dragging the seek and volume sliders (Radix focuses the thumb itself) leaves focus where it was", async () => {
@@ -78,17 +77,19 @@ describe("player area controls never take focus", () => {
     }
   })
 
-  it("T-ui-nofocus-03 [Happy] the rate select still opens and selects by mouse, and focus returns to where it was after it closes", async () => {
+  it("T-ui-nofocus-03 [Happy] the ⚙ speed menu still opens and selects by mouse, and focus returns to where it was after it closes", async () => {
     // Arrange
     const { t, controls } = await mount()
     const user = userEvent.setup()
     const outside = focusOutside()
     // Act
-    await user.click(within(controls).getByRole("combobox", { name: "재생 속도" }))
-    await user.click(await screen.findByRole("option", { name: "1.5×" }))
+    await user.click(within(controls).getByRole("button", { name: /^플레이어 설정/ }))
+    await user.click(await screen.findByRole("menuitem", { name: /재생 속도/ }))
+    await waitFor(() => expect(screen.getAllByRole("menu")).toHaveLength(2))
+    pickSubItem(within(screen.getAllByRole("menu").slice(-1)[0]).getByRole("menuitemradio", { name: "1.5×" }))
     // Assert
     await waitFor(() => expect(t.api.playerSetRate).toHaveBeenCalledWith(1.5))
-    await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument())
     await waitFor(() => expect(document.activeElement).toBe(outside))
   })
 

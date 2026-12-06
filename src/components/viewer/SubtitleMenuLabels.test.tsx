@@ -1,10 +1,11 @@
 // Categories: Business rule (T-ui-sub-09 label disambiguation)
-import { render, screen } from "@testing-library/react"
+import { render, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
+import { openPlayerSub } from "@/test/playerMenu"
 import { subTrack } from "@/test/subtitles"
-import { SubtitleMenu } from "./SubtitleMenu"
+import { PlayerSettingsMenu } from "./PlayerSettingsMenu"
 import type { SubtitleUi } from "./useSubtitles"
 
 beforeEach(() => {
@@ -13,7 +14,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe("SubtitleMenu labels", () => {
+describe("⚙ › 자막 menu labels", () => {
   it("T-ui-sub-09 [Business rule] same language+format → file name added; still identical (two SAMI classes of one file) → ordinals; ids are not parsed", async () => {
     // Arrange
     const tracks = [
@@ -24,11 +25,11 @@ describe("SubtitleMenu labels", () => {
       subTrack("c.ko.srt", "ko", "srt", "c.ko.srt"),
     ]
     const ui: SubtitleUi = { tracks, selectedId: null, effectiveId: null, select: vi.fn(), loading: false }
-    render(<SubtitleMenu ui={ui} />)
+    render(<PlayerSettingsMenu rate={1} onRate={vi.fn()} subtitles={ui} />)
     // Act
-    await userEvent.setup().click(screen.getByRole("button", { name: "자막" }))
+    const sub = await openPlayerSub(userEvent.setup(), /^자막/)
     // Assert
-    const names = (await screen.findAllByRole("menuitemradio")).map((el) => el.textContent)
+    const names = within(sub).getAllByRole("menuitemradio").map((el) => el.textContent)
     expect(names).toEqual(["자막 끄기", "알 수 없음 (SMI) · a.smi", "알 수 없음 (SMI) · a.smi (2)", "알 수 없음 (SMI) · a.smi (3)", "알 수 없음 (SRT)", "한국어 (SRT)"])
   })
 })

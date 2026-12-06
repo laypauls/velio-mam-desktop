@@ -255,6 +255,7 @@ describe("ipc storage commands (P2-1)", () => {
     sceneDetectAuto: false,
     sceneDetectSensitivity: "medium",
     playerPlayingStepSec: 5,
+    playerControlsOverlay: false,
     viewerPlacement: "right",
     layout: { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104, sidebarSection: "library" },
     playerVolume: { level: 100, muted: false },

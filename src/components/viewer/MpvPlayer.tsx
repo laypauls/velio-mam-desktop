@@ -6,6 +6,7 @@ import type { AssetDetail, PlayRange } from "@/lib/ipc-contract"
 import { errorKey } from "@/lib/errors"
 import { ExternalOpenNotice } from "./ExternalOpenNotice"
 import { MediaControls, type ControlsBinding } from "./MediaControls"
+import { useControlsOverlay } from "./useControlsOverlay"
 import { PlayFeedbackOverlay } from "./PlayFeedbackOverlay"
 import { PlayerRestartNotice } from "./PlayerRestartNotice"
 import { resumeRestartTarget } from "./resumeRanges"
@@ -125,6 +126,7 @@ export function MpvPlayer({ asset, name }: { asset: AssetDetail; name: string })
   // 생성된 자막(음성 인식 결과) — 열기 성공 뒤에만. 워커가 프레임에 그리는 자막 파일과 달리 HTML 오버레이로 그린다
   const generated = useGeneratedSubtitle(asset.assetId, ready && !failed)
   const subtitles: SubtitleUi = { ...fileSubtitles, generated }
+  const controlsOverlay = useControlsOverlay()
 
   // 음량 변경 — 연속으로 빠르게 들어오는 휠 입력이 렌더 전의 낡은 값 위에 쌓이지 않도록 마지막으로 정한 값을 ref 로 이어간다
   const indicator = useVolumeIndicator()
@@ -173,7 +175,7 @@ export function MpvPlayer({ asset, name }: { asset: AssetDetail; name: string })
 
   const restartStatus = playback.restartFailed ? "failed" : playback.restarting ? "restarting" : null
   return (
-    <div tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col outline-none">
+    <div tabIndex={-1} className="group/player relative flex min-h-0 flex-1 flex-col outline-none">
       {/* 안내는 role="img" 무대의 자식이면 보조 기술에 노출되지 않는다 — 무대와 형제로 두고 위에 겹친다 */}
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div ref={setStageEl} role="img" aria-label={name} aria-busy={!ready} onClick={controls.onTogglePlay} className="relative min-h-0 flex-1 overflow-hidden bg-viewer-stage">
@@ -184,7 +186,7 @@ export function MpvPlayer({ asset, name }: { asset: AssetDetail; name: string })
         <ResumeNotice restoredMs={session.startMs} onRestart={() => base.onSeek(resumeRestartTarget(rangeCtl.activeRanges) / 1000)} />
         {restartStatus !== null && <PlayerRestartNotice assetId={asset.assetId} status={restartStatus} attempt={playback.restarting} onRetry={session.restart} />}
       </div>
-      <MediaControls {...controls} fallbackDurationMs={asset.durationMs} frameStep nav={contentNav} ranges={rangeCtl.ui} scene={sceneCtl.ui} volumeLevel={indicator.level} volumeSystem={indicator.system} volumeError={indicator.error} onVolumeNotches={wheelNotches} subtitles={subtitles} />
+      <MediaControls {...controls} fallbackDurationMs={asset.durationMs} frameStep nav={contentNav} ranges={rangeCtl.ui} scene={sceneCtl.ui} volumeLevel={indicator.level} volumeSystem={indicator.system} volumeError={indicator.error} onVolumeNotches={wheelNotches} subtitles={subtitles} overlay={controlsOverlay} />
     </div>
   )
 }

@@ -70,7 +70,7 @@ describe("<video> opened paused shows a poster first", () => {
     // Assert
     expect(screen.getByRole("button", { name: "뒤로 (정지 시 1프레임)" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "앞으로 (정지 시 1프레임)" })).toBeDisabled()
-    expect(screen.getByRole("combobox", { name: "재생 속도" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "플레이어 설정" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "음소거" })).toBeDisabled()
     expect(screen.getByRole("slider", { name: "재생 위치" })).toHaveAttribute("aria-disabled", "true")
     expect(document.querySelector("video")).toBeNull()

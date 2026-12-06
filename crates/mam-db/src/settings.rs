@@ -110,6 +110,8 @@ pub struct Settings {
     pub scene_recent_searches: Vec<String>,
     /// 재생 중 `<` `>` 이동 폭(초) 1..=60 (정지 중에는 1프레임 이동)
     pub player_playing_step_sec: u32,
+    /// 플레이어 컨트롤을 영상 위에 오버레이로 표시 (꺼짐 = 영상 아래 고정 바)
+    pub player_controls_overlay: bool,
     /// 이어보기 사용 (끄면 저장·복원 중단, 기존 기록은 유지)
     pub resume_enabled: bool,
     /// 이어보기 최소 콘텐츠 길이(초) 0|60|180|300|600 — 이보다 짧으면 기억하지 않는다 (0 = 제한 없음)
@@ -427,6 +429,12 @@ const DEFS: &[Def] = &[
         valid: |v| uint_in(v, 1, 60),
     },
     Def {
+        key: "player_controls_overlay",
+        field: "playerControlsOverlay",
+        default: || json!(false),
+        valid: Value::is_boolean,
+    },
+    Def {
         key: "resume_enabled",
         field: "resumeEnabled",
         default: || json!(true),
@@ -580,6 +588,7 @@ impl Settings {
                 })
                 .unwrap_or_default(),
             player_playing_step_sec: num("playerPlayingStepSec"),
+            player_controls_overlay: flag("playerControlsOverlay"),
             resume_enabled: values
                 .get("resumeEnabled")
                 .and_then(Value::as_bool)
