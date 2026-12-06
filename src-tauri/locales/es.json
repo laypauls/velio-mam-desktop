@@ -1185,6 +1185,12 @@
         "bundled": "Incluido",
         "user": "Instalado por el usuario"
       },
+      "merged": {
+        "badge": "Integrado en {{name}}",
+        "hint": "Las funciones de este plugin se integraron en {{name}} y no se puede volver a activar. Elimínelo si ya no lo necesita.",
+        "notice": "Las vinculaciones de TMDB se integraron en este plugin. Si acepta TMDB, se restaurarán {{count}} vinculaciones existentes.",
+        "dismiss": "Cerrar aviso"
+      },
       "menu": "Más opciones de {{name}}",
       "copySource": "Crear una copia editable…",
       "revertBundled": "Restaurar la versión incluida",
@@ -1287,6 +1293,7 @@
         "noPermissions": "Este plugin no solicita ningún permiso.",
         "notProvided": "No se otorgan permisos para modificar archivos originales, acceder a la red ni ejecutar programas.",
         "notProvidedTmdb": "No se otorgan permisos para modificar archivos originales ni ejecutar programas, ni acceso arbitrario a la red. Las consultas a TMDB las realiza la aplicación en su nombre.",
+        "tmdbByConsent": "Las consultas a TMDB se permiten con el consentimiento de TMDB de esta tarjeta. No es necesario para activar el plugin.",
         "overwrite": "Esto sobrescribe el plugin existente con el mismo ID: el paquete puede venir de otro autor y tendrá acceso a los datos existentes del plugin.",
         "install": "Instalar"
       },
@@ -2506,8 +2513,9 @@
     "consent": {
       "label": "Consentimiento",
       "given": "Aceptado el {{date}}",
-      "notGiven": "No aceptado: se te preguntará antes de activarlo",
+      "notGiven": "No aceptado: hasta que aceptes, solo se muestra el árbol de series sin información de TMDB",
       "withdraw": "Retirar consentimiento",
+      "give": "Aceptar…",
       "dialog": {
         "title": "{{name}}: envía información a TMDB",
         "description": "El plugin {{name}} envía a TMDB (themoviedb.org) títulos extraídos de nombres de archivos y carpetas para obtener pósters, sinopsis y reparto. No se envía nada antes de que aceptes.",
@@ -2516,7 +2524,7 @@
         "notSendsHeading": "No se envía",
         "notSends": "Rutas, nombres de archivo, años, contenido de archivos, miniaturas",
         "scopeNote": "Se enviarán los títulos de series y películas (incluidas las películas sueltas) mostrados en los grupos de la biblioteca que no queden excluidos por los patrones o las carpetas excluidas. Redúcelos con el ámbito y excludeFolders.",
-        "confirm": "Aceptar y continuar"
+        "confirm": "Aceptar"
       },
       "withdrawDialog": {
         "title": "{{name}}: ¿retirar el consentimiento de TMDB?",
@@ -2562,7 +2570,6 @@
       "clear": "Vaciar caché",
       "cleared": "Caché vaciada (entradas {{entries}}, pósters {{images}})"
     },
-    "dualTreeHint": "Si series-mapper también está activado, cada grupo muestra el árbol de series duplicado.",
     "statusLoadError": "No se pudo cargar el estado de TMDB.",
     "reviewBadge": "Requiere revisión de TMDB",
     "header": {

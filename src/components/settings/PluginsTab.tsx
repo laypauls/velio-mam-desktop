@@ -50,6 +50,7 @@ export function PluginsTab() {
               <PluginRow
                 key={plugin.id}
                 plugin={plugin}
+                retiredIntoName={plugins.find((p) => p.id === plugin.retiredInto)?.displayName}
                 counts={counts.data?.find((c) => c.pluginId === plugin.id)}
                 onUninstall={() => setRemoving(plugin)}
               />

@@ -27,6 +27,8 @@ use serde_json::{Value, json};
 pub const ID: &str = "app.velio.series-mapper";
 /// 구성은 하나 — TV·영화를 구분하지 않는다(2.0.0). 코퍼스 사례의 `kind`(tv|movie)는 지표 구분용일 뿐이다.
 pub const PROVIDERS: [&str; 1] = ["series"];
+/// 제공자 호출 1회당 호스트 호출 상한 — `settings.get` + `meta.status`(3.0.0: TMDB 허용 여부, 구 호스트면 unknown_method) + `asset.get` + `asset.siblings`
+pub const HOST_CALL_BUDGET: usize = 4;
 
 pub fn bundle_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -34,6 +36,14 @@ pub fn bundle_dir() -> PathBuf {
         .join("..")
         .join("bundled-plugins")
         .join("series-mapper")
+}
+
+/// 번들 manifest 의 버전 — 설치 시 `expected_version` 에 쓴다 (버전 리터럴을 박지 않는다)
+pub fn bundle_version() -> String {
+    read_json(&bundle_dir().join("plugin.json"))["version"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 pub fn perms() -> Vec<String> {
@@ -308,11 +318,15 @@ fn t_pseries_01_installs_the_real_bundle_through_the_real_path_and_copies_only_t
         .install(&dir, &preview.id, &preview.version, perms(), EN)
         .expect("install the bundle");
 
-    // Assert — 권한 2개만 요청, 구성 provider 2개(값은 manifest 그대로), 서명 없음, 새 설치
+    // Assert — 권한 3개 요청(TMDB 는 동의로만 허용되므로 아래 설치는 2개만 허용), 구성 provider 2개(값은 manifest 그대로), 서명 없음, 새 설치
     assert_eq!(preview.id, ID);
     assert_eq!(
         preview.permissions,
-        vec![Permission::AssetReadMetadata, Permission::AssetReadLocation]
+        vec![
+            Permission::AssetReadMetadata,
+            Permission::AssetReadLocation,
+            Permission::MetaTmdb
+        ]
     );
     assert!(preview.unsigned && preview.change == InstallChange::Install);
     let by_id: BTreeMap<_, _> = preview
@@ -366,7 +380,7 @@ fn t_pseries_02_real_quickjs_matches_every_snapshot_and_meets_the_accuracy_targe
             let id = c["id"].as_str().unwrap().to_owned();
             for p in PROVIDERS {
                 let (got, calls, _) = r.run(p, &c["input"]);
-                if calls > 3 {
+                if calls > HOST_CALL_BUDGET {
                     too_many_calls.push(format!("{id}/{p}: {calls}"));
                 }
                 if got != snaps[&id][p] {
@@ -413,7 +427,7 @@ fn t_pseries_02_real_quickjs_matches_every_snapshot_and_meets_the_accuracy_targe
     );
     assert!(
         too_many_calls.is_empty(),
-        "host calls per provider call > 3 (settings.get + asset.get + asset.siblings): {too_many_calls:?}"
+        "host calls per provider call > {HOST_CALL_BUDGET} (settings.get + meta.status + asset.get + asset.siblings): {too_many_calls:?}"
     );
     assert!(tv_key.rate() >= 0.95 && tv_ep.rate() >= 0.95 && tv_season.rate() >= 0.95);
     assert!(movie_key.rate() >= 0.90);
@@ -493,7 +507,7 @@ fn t_pseries_04_siblings_errors_degrade_without_failing_the_call() {
                 for p in PROVIDERS {
                     let (out, calls, _) = r.run(p, i);
                     assert_eq!(out, snaps[id][p], "{id}/{p}");
-                    assert!(calls <= 3);
+                    assert!(calls <= HOST_CALL_BUDGET);
                 }
             }
         }
@@ -852,7 +866,7 @@ fn t_psettings_54_a_failing_settings_get_means_empty_settings_and_the_call_still
 
             // Assert — 스냅샷과 같다(호출은 throw 하지 않는다)
             assert_eq!(out, snaps[id][p], "{id}/{p}");
-            assert!(calls <= 3);
+            assert!(calls <= HOST_CALL_BUDGET);
         }
         // revision 이 빈 응답의 값은 쓰지 않는다 — 기본 별칭 표가 그대로다
         let bb = tv_input(

@@ -86,6 +86,8 @@ fn info(id: &str) -> PluginInfo {
         },
         origin: Origin::Bundled,
         bundled_available: true,
+        retired_into: None,
+        merge_notice: None,
     }
 }
 
@@ -108,6 +110,8 @@ fn t_ipc_plugin_01_every_dto_serializes_to_the_shared_fixture() {
         scope: PluginScope::All,
         origin: Origin::User,
         bundled_available: false,
+        retired_into: None,
+        merge_notice: None,
         ..info("com.example.gone")
     };
     let preview = PluginPreview {
@@ -774,4 +778,27 @@ fn t_ipc_psettings_01_settings_dtos_serialize_to_the_shared_fixture() {
     .collect();
     assert_eq!(Value::Array(kinds), fx["pluginSettingsIssueKinds"]);
     assert_eq!(ser(&SecretStateDto::Empty), json!("empty"));
+}
+
+// 분류: Validation(계약 — 은퇴·이관 안내 필드는 camelCase 로 직렬화, 값이 없으면 null) / Business rule(안내는 links 만 싣는다)
+#[test]
+fn t_ipc_plugin_merge_01_retired_into_and_merge_notice_serialize_camel_case() {
+    // Arrange
+    let retired = PluginInfo {
+        retired_into: Some("app.velio.series-mapper".into()),
+        ..info("app.velio.tmdb-mapper")
+    };
+    let notice = PluginInfo {
+        merge_notice: Some(mam_plugin_runtime::MergeNotice { links: 37 }),
+        ..info("app.velio.series-mapper")
+    };
+
+    // Act
+    let (a, b) = (ser(&retired), ser(&notice));
+
+    // Assert
+    assert_eq!(a["retiredInto"], "app.velio.series-mapper");
+    assert_eq!(a["mergeNotice"], Value::Null);
+    assert_eq!(b["retiredInto"], Value::Null);
+    assert_eq!(b["mergeNotice"], json!({ "links": 37 }));
 }

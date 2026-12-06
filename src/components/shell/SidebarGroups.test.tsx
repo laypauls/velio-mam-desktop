@@ -56,7 +56,7 @@ describe("library sidebar groups", () => {
     expect(within(groupsRegion()).getByRole("button", { name: "TV 접기", expanded: true })).toBeInTheDocument()
   })
 
-  it("T-ui-libgrp-06 [Business rule] one structure shows its nodes directly, two structures get sub-headings; node clicks select the group-scoped view and highlight only that tree", async () => {
+  it("T-ui-libgrp-06 [Business rule] one structure shows its nodes directly, two structures get separate regions without visible sub-headings; node clicks select the group-scoped view and highlight only that tree", async () => {
     // Arrange: 그룹 TV = 구성 1개(tv), 그룹 영화 = 구성 2개
     const { api, user } = await setupGroups({ groups: [["TV", [2]], ["영화", [2]]] })
     const real = api.structTrees.bind(api)
@@ -72,9 +72,11 @@ describe("library sidebar groups", () => {
     expect(tvNode).toHaveAttribute("aria-current", "true")
     // Act: 구성 2개인 그룹
     await user.click(within(groupsRegion()).getByRole("button", { name: "영화 펼치기" }))
-    // Assert: 구성 소제목 2개
-    expect(await within(groupsRegion()).findByRole("heading", { name: "TV 시리즈" })).toBeInTheDocument()
-    expect(within(groupsRegion()).getByRole("heading", { name: "영화 시리즈" })).toBeInTheDocument()
+    // Assert: 구성 region 2개, 보이는 소제목은 없음
+    expect(await within(groupsRegion()).findByRole("region", { name: "TV 시리즈" })).toBeInTheDocument()
+    expect(within(groupsRegion()).getByRole("region", { name: "영화 시리즈" })).toBeInTheDocument()
+    expect(within(groupsRegion()).queryByRole("heading", { name: "TV 시리즈" })).not.toBeInTheDocument()
+    expect(within(groupsRegion()).queryByRole("heading", { name: "영화 시리즈" })).not.toBeInTheDocument()
   })
 
   it("T-ui-libgrp-09 [Business rule] the out-of-scope note appears only when the plugin scope is folders and a visible linked folder is outside it", async () => {

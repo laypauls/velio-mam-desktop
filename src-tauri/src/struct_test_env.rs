@@ -150,6 +150,11 @@ impl SEnv {
         Self::build(MANIFEST_TMDB, &["asset.read.metadata", "meta.tmdb"], true)
     }
 
+    /// [`Self::new_tmdb`] 와 같되 `meta.tmdb` 는 선언만 하고 허용하지 않는다 (동의 전 상태)
+    pub fn new_tmdb_ungranted() -> Self {
+        Self::build(MANIFEST_TMDB, &["asset.read.metadata"], true)
+    }
+
     fn build(manifest: &str, granted: &[&str], settings_file: bool) -> Self {
         let dir = TempDir::new().unwrap();
         let data_root = dir.path().join("MAMData");
@@ -215,6 +220,20 @@ impl SEnv {
             "en",
         )
         .unwrap();
+        if granted.contains(&"meta.tmdb") {
+            // `meta.tmdb` 는 설치 요청으로는 허용되지 않는다(동의 전용) — 이전에 동의한 상태(허용 행)를 DB 로 직접 만든 뒤 런타임에 반영한다
+            pool.write(mam_db::Priority::High, |c| {
+                mam_db::plugin_settings::put(
+                    c,
+                    mam_db::plugin_settings::GRANTED,
+                    PLUGIN,
+                    r#"["asset.read.metadata","meta.tmdb"]"#,
+                )
+                .map_err(|e| mam_db::DbError::Io(std::io::Error::other(e.to_string())))
+            })
+            .unwrap();
+            rt.reload_granted(PLUGIN).unwrap();
+        }
         let clock: SharedClock = Arc::new(SystemClock);
         let svc = Arc::new(StructService::new(Arc::clone(&pool), clock));
         let sink = Arc::new(RecSink::default());

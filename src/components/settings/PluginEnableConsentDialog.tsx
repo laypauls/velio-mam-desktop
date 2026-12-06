@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { errorKey } from "@/lib/errors"
 import type { PluginInfo } from "@/lib/ipc-plugin"
-import { useNotProvidedText, usePermissionLabel } from "./pluginPermissions"
+import { dialogPermissions, useNotProvidedText, usePermissionLabel } from "./pluginPermissions"
+import { TmdbConsentPermissionNote } from "./TmdbConsentPermissionNote"
 
 interface Props {
   plugin: PluginInfo
@@ -30,11 +31,12 @@ export function PluginEnableConsentDialog({ plugin, open, pending, error, onConf
         <section aria-label={t("settings.plugins.consent.requested")} className="flex flex-col gap-1 break-keep">
           <h3 className="text-sm font-medium">{t("settings.plugins.consent.requested")}</h3>
           <ul className="flex list-disc flex-col gap-0.5 pl-5 text-sm">
-            {plugin.permissions.map((p) => (
+            {dialogPermissions(plugin.permissions).map((p) => (
               <li key={p}>{label(p)}</li>
             ))}
           </ul>
         </section>
+        {plugin.permissions.includes("meta.tmdb") && <TmdbConsentPermissionNote />}
         <p className="flex items-start gap-1.5 text-xs break-keep text-muted-foreground">
           <ShieldAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
           {notProvided}

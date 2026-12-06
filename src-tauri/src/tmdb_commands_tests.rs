@@ -862,3 +862,76 @@ fn t_ipc_tmdb_07_struct_trees_report_meta_source_tmdb_only_for_plugins_declaring
     assert_eq!(ser(&declared[0])["metaSource"], "tmdb");
     assert!(ser(&plain[0])["metaSource"].is_null());
 }
+
+// ---------------------------------------------------------------- T-ipc-tmdb-07b (ADR-1: metaSource = 선언 ∧ 허용)
+
+// 분류: Business rule / Boundary(동의 전·후·철회)
+#[test]
+fn t_ipc_tmdb_07b_meta_source_requires_declared_and_granted_and_follows_consent() {
+    // Arrange: `meta.tmdb` 를 선언했지만 허용하지 않은(동의 전) 플러그인 — 설치 요청에 meta.tmdb 를 넣어도 걸러진다
+    let s =crate::struct_test_env::SEnv::new_tmdb_ungranted();
+
+    // Act / Assert: 선언만 — null (헤더·링크 버튼 없음)
+    let before = s.api.trees("en").unwrap();
+    assert_eq!(before.len(), 2);
+    assert!(before.iter().all(|t| t.meta_source.is_none()));
+    assert!(ser(&before[0])["metaSource"].is_null());
+
+    // 동의 → 허용 추가 → "tmdb", 철회 → 다시 null
+    let t = TEnv::new();
+    t.stack.api.set_consent(PLUGIN, false).unwrap();
+    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.meta_source.is_none()));
+    t.stack.api.set_consent(PLUGIN, true).unwrap();
+    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.meta_source == Some("tmdb")));
+}
+
+// ---------------------------------------------------------------- T-ipc-tmdb-07c (ADR-1: 동의 ↔ meta.tmdb 허용 + 재처리 표지)
+
+// 분류: Business rule(같은 트랜잭션의 허용 추가·해제) / Concurrency(이미 허용돼 있으면 표지를 다시 쓰지 않는다 — 멱등)
+#[test]
+fn t_ipc_tmdb_07c_consent_adds_meta_tmdb_grant_with_reprocess_marker_and_revoke_removes_it() {
+    // Arrange: 허용된 상태에서 철회해 "동의 전" 상태를 만든다
+    let t = TEnv::new();
+    let marker = format!("SELECT COUNT(*) FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'");
+    let granted = |t: &TEnv| {
+        t.s.rt
+            .list("en")
+            .into_iter()
+            .find(|p| p.id == PLUGIN)
+            .unwrap()
+            .granted
+    };
+    let allowed = |t: &TEnv| {
+        t.s.rt
+            .gateway()
+            .grants()
+            .allows(PLUGIN, mam_plugin_runtime::Permission::MetaTmdb)
+    };
+    t.stack.api.set_consent(PLUGIN, false).unwrap();
+    assert!(!granted(&t).contains(&mam_plugin_runtime::Permission::MetaTmdb));
+    assert!(!allowed(&t), "revoke closes the runtime permission too");
+    // (설치가 쓴 재처리 표지는 이 시험의 대상이 아니다 — 지우고 시작)
+    t.s.exec(&format!("DELETE FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'"));
+    assert_eq!(t.s.count(&marker), 0);
+
+    // Act: 동의
+    t.stack.api.set_consent(PLUGIN, true).unwrap();
+
+    // Assert: 허용 추가(DB·런타임·레지스트리) + 재처리 표지
+    assert!(granted(&t).contains(&mam_plugin_runtime::Permission::MetaTmdb));
+    assert!(allowed(&t));
+    assert_eq!(t.s.count(&marker), 1);
+
+    // Act: 표지를 지운 뒤 같은 동의를 다시 저장
+    t.s.exec(&format!("DELETE FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'"));
+    t.stack.api.set_consent(PLUGIN, true).unwrap();
+
+    // Assert: 이미 허용돼 있으므로 표지를 다시 쓰지 않는다
+    assert_eq!(t.s.count(&marker), 0);
+    assert!(allowed(&t));
+
+    // Act / Assert: 철회는 허용을 다시 뺀다
+    t.stack.api.set_consent(PLUGIN, false).unwrap();
+    assert!(!allowed(&t));
+    assert!(!granted(&t).contains(&mam_plugin_runtime::Permission::MetaTmdb));
+}

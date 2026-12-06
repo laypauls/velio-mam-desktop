@@ -40,6 +40,7 @@ export type {
   PluginExportProviderEntry,
   PluginInfo,
   PluginMenuItem,
+  PluginMergeNotice,
   PluginPermission,
   PluginPreview,
   PluginOrigin,
@@ -163,6 +164,11 @@ export function pluginListBundled(): Promise<BundledPluginInfo[]> {
 /** 동봉본을 (다시) 설치한다 — 비활성·기존 허용 권한 ∩ 동봉 권한. 사용자 설치본을 되돌리는 데도 쓴다 */
 export function pluginReinstallBundled(pluginId: string): Promise<PluginInfo> {
   return invoke<PluginInfo>("plugin_reinstall_bundled", { pluginId })
+}
+
+/** 이관 안내를 닫는다 — 닫은 사실이 저장돼 다시 뜨지 않는다(멱등). 통합 대상이 아닌 id 는 not_found */
+export function pluginDismissMergeNotice(pluginId: string): Promise<PluginInfo> {
+  return invoke<PluginInfo>("plugin_dismiss_merge_notice", { pluginId })
 }
 
 /** 동봉 소스를 `destDir/<폴더>` 로 복사한다(편집용 복사본) — 관리 폴더·앱 데이터와 겹치거나 이미 있으면 invalid_input */

@@ -31,6 +31,8 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 # examples/jobs_bench.rs (P5 1M-row measurements M1..M3): real ingest pipeline + synthetic JPEG fixtures
 mam-media = { path = "../mam-media" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# T-tmerge-09: 캡처한 tracing 출력에 API 키가 없음을 단언
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 
 # 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
 [[test]]

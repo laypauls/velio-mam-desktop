@@ -32,6 +32,14 @@ impl Permission {
         Permission::MetaTmdb,
     ];
 
+    /// 사용자의 권한 Dialog 가 아니라 별도 동의(`tmdb_set_consent`)로만 허용되는 권한 — 켜기·업그레이드 판정에서 빠지고,
+    /// 허용 요청에 들어 있어도 조용히 걸러진다 (번들·사용자 설치본 공통)
+    pub const CONSENT_GRANTED: [Permission; 1] = [Permission::MetaTmdb];
+
+    pub fn is_consent_granted(self) -> bool {
+        Self::CONSENT_GRANTED.contains(&self)
+    }
+
     pub fn as_str(self) -> &'static str {
         match self {
             Permission::AssetReadMetadata => "asset.read.metadata",

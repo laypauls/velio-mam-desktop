@@ -1,7 +1,10 @@
 //! `TmdbService` 의 편집 계열 — 동의 저장·철회, 캐시 비우기, 사용자 고정 연결, 그룹 변경 알림.
 //! 철회·비우기는 배치 트랜잭션으로 지운 뒤 커밋 뒤에 이미지 파일을 confined 삭제한다.
 
-use mam_db::plugin_settings::{self, META_CONSENT};
+use mam_db::plugin_reprocess::start_raw;
+use mam_db::plugin_settings::{
+    self, GRANTED, INSTALLED, META_CONSENT, REPROCESS, granted_to_raw, parse_granted,
+};
 use mam_db::tmdb::links::{link_reset_user, link_set_user};
 use mam_db::tmdb::requests::ReqState;
 use mam_db::tmdb::{BATCH, MediaType, clear_cache_batch, revoke_batch};
@@ -13,6 +16,13 @@ use super::scope::{NODE_MEMBER_PROBE_SQL, wake_scope_deferred};
 use super::service::{ServiceError, TmdbService};
 use super::{language, reqspec, store};
 use crate::plugin_files::images::ImageId;
+
+/// `Permission::MetaTmdb.as_str()` — mam-core 는 manifest crate 를 의존하지 않아 문자열로 둔다 (같은 값임은 게이트웨이 시험이 지킨다)
+pub const META_TMDB: &str = "meta.tmdb";
+
+fn db_err(e: plugin_settings::PutError) -> rusqlite::Error {
+    rusqlite::Error::InvalidParameterName(e.to_string())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConsentChange {
@@ -44,8 +54,21 @@ impl TmdbService {
         if given {
             let at = self.s.clock.now_ms();
             self.s.pool.write(Priority::High, move |conn| {
-                plugin_settings::put(conn, META_CONSENT, &id, &consent_json(at))
-                    .map_err(|e| rusqlite::Error::InvalidParameterName(e.to_string()))?;
+                let tx = conn.transaction()?;
+                plugin_settings::put(&tx, META_CONSENT, &id, &consent_json(at)).map_err(db_err)?;
+                // `meta.tmdb` 는 동의로만 허용된다 — 같은 트랜잭션에서 허용 집합에 더하고, 새로 더해졌으면 전체 재처리 표지를 쓴다
+                // (설치되지 않은 플러그인 id 는 허용 행을 만들지 않는다)
+                let known = plugin_settings::get(&tx, INSTALLED, &id)?.is_some();
+                let raw = plugin_settings::get(&tx, GRANTED, &id)?;
+                if known || raw.is_some() {
+                    let mut granted = raw.as_deref().map(parse_granted).unwrap_or_default();
+                    if granted.insert(META_TMDB.to_owned()) {
+                        plugin_settings::put(&tx, GRANTED, &id, &granted_to_raw(&granted))
+                            .map_err(db_err)?;
+                        plugin_settings::put(&tx, REPROCESS, &id, &start_raw(at)).map_err(db_err)?;
+                    }
+                }
+                tx.commit()?;
                 Ok(())
             })?;
             self.s.gate.set_consent(plugin_id, Some(at));
@@ -62,8 +85,15 @@ impl TmdbService {
             let batch = self.s.pool.write(Priority::High, move |conn| {
                 let tx = conn.transaction()?;
                 if delete_consent {
-                    plugin_settings::delete(&tx, META_CONSENT, &pid)
-                        .map_err(|e| rusqlite::Error::InvalidParameterName(e.to_string()))?;
+                    plugin_settings::delete(&tx, META_CONSENT, &pid).map_err(db_err)?;
+                    // 동의 철회 = `meta.tmdb` 허용 해제 (같은 트랜잭션)
+                    if let Some(raw) = plugin_settings::get(&tx, GRANTED, &pid)? {
+                        let mut granted = parse_granted(&raw);
+                        if granted.remove(META_TMDB) {
+                            plugin_settings::put(&tx, GRANTED, &pid, &granted_to_raw(&granted))
+                                .map_err(db_err)?;
+                        }
+                    }
                 }
                 let b = match plugin_registry::lookup(&tx, &pid)? {
                     Some(pr) => revoke_batch(&tx, pr, BATCH)?,

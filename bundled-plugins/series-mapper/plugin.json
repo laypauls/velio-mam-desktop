@@ -1,13 +1,14 @@
 {
   "apiVersion": 1,
   "id": "app.velio.series-mapper",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "engines": { "mam": ">=0.1.1" },
   "main": "main.js",
   "settings": "settings.json",
+  "secrets": ["tmdbApiKey"],
   "displayName": "plugin.name",
   "description": "plugin.description",
-  "permissions": ["asset.read.metadata", "asset.read.location"],
+  "permissions": ["asset.read.metadata", "asset.read.location", "meta.tmdb"],
   "activationEvents": ["onProvider:series"],
   "contributes": {
     "providers": {

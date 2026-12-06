@@ -1185,6 +1185,12 @@
         "bundled": "Mitgeliefert",
         "user": "Vom Benutzer installiert"
       },
+      "merged": {
+        "badge": "In {{name}} integriert",
+        "hint": "Die Funktionen dieses Plugins wurden in {{name}} integriert; es kann nicht erneut aktiviert werden. Entfernen Sie es, wenn Sie es nicht mehr brauchen.",
+        "notice": "Die TMDB-Verknüpfungen wurden in dieses Plugin integriert. Wenn Sie TMDB zustimmen, werden {{count}} vorhandene Verknüpfungen wiederhergestellt.",
+        "dismiss": "Hinweis schließen"
+      },
       "menu": "Mehr für {{name}}",
       "copySource": "Bearbeitbare Kopie erstellen…",
       "revertBundled": "Mitgelieferte Version wiederherstellen",
@@ -1287,6 +1293,7 @@
         "noPermissions": "Dieses Plugin fordert keine Berechtigungen an.",
         "notProvided": "Berechtigungen zum Ändern von Originaldateien, für Netzwerkzugriff oder zum Ausführen von Programmen werden nicht gewährt.",
         "notProvidedTmdb": "Berechtigungen zum Ändern von Originaldateien oder zum Ausführen von Programmen sowie beliebiger Netzwerkzugriff werden nicht gewährt. TMDB-Abfragen führt die App stellvertretend aus.",
+        "tmdbByConsent": "TMDB-Abfragen werden durch die TMDB-Zustimmung auf dieser Karte erlaubt. Zum Einschalten ist sie nicht nötig.",
         "overwrite": "Dies überschreibt das vorhandene Plugin mit derselben ID — das Paket kann von einem anderen Autor stammen und erhält Zugriff auf die vorhandenen Plugin-Daten.",
         "install": "Installieren"
       },
@@ -2506,8 +2513,9 @@
     "consent": {
       "label": "Zustimmung",
       "given": "Zugestimmt am {{date}}",
-      "notGiven": "Nicht zugestimmt - vor dem Einschalten werden Sie gefragt",
+      "notGiven": "Nicht zugestimmt - bis zur Zustimmung wird nur die Serienstruktur ohne TMDB-Infos angezeigt",
       "withdraw": "Zustimmung widerrufen",
+      "give": "Zustimmen…",
       "dialog": {
         "title": "{{name}} - sendet Informationen an TMDB",
         "description": "Das Plugin {{name}} sendet aus Datei- und Ordnernamen gewonnene Titel an TMDB (themoviedb.org), um Poster, Inhaltsangaben und Besetzung abzurufen. Vor Ihrer Zustimmung wird nichts gesendet.",
@@ -2516,7 +2524,7 @@
         "notSendsHeading": "Nicht gesendet",
         "notSends": "Pfade, Dateinamen, Jahre, Dateiinhalte, Vorschaubilder",
         "scopeNote": "In Bibliotheksgruppen angezeigte Serien- und Filmtitel (auch einzelne Filme), die nicht von den Ausschlussmustern oder ausgeschlossenen Ordnern erfasst werden, werden gesendet. Schränken Sie sie über den Geltungsbereich und excludeFolders ein.",
-        "confirm": "Zustimmen und fortfahren"
+        "confirm": "Zustimmen"
       },
       "withdrawDialog": {
         "title": "{{name}} - TMDB-Zustimmung widerrufen?",
@@ -2562,7 +2570,6 @@
       "clear": "Cache leeren",
       "cleared": "Cache geleert (Einträge {{entries}}, Poster {{images}})"
     },
-    "dualTreeHint": "Ist auch series-mapper eingeschaltet, zeigt jede Gruppe die Serienstruktur doppelt.",
     "statusLoadError": "Der TMDB-Status konnte nicht geladen werden.",
     "reviewBadge": "TMDB-Prüfung nötig",
     "header": {

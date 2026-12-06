@@ -1,5 +1,0 @@
-{
-  "plugin.name": "TMDB Metadata",
-  "plugin.description": "Builds the same series structure view as Series Mapper for library groups and links series and movie titles to TMDB works to add posters, overviews and cast. Titles are sent to TMDB.",
-  "provider.series": "Series (TMDB)"
-}

@@ -10,6 +10,7 @@ use mam_core::tmdb::dto::{Detail, SearchBody};
 use mam_core::tmdb::{CacheRead, TmdbService, language, query, reqspec};
 use mam_db::tmdb::MediaType;
 use mam_plugin_host::CallCx;
+use mam_plugin_manifest::Permission;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -78,6 +79,21 @@ impl Gateway {
         } else {
             META_DISABLED
         })
+    }
+
+    /// `meta.status` — 권한 없이 쓰는 호스트 메서드(활성 플러그인만). 호출자에게 `meta.tmdb` 가 지금 허용돼 있는가만 알려 준다.
+    /// 메모리 권한 레지스트리만 읽는다 — 네트워크·DB 접근 없음. 인자는 없다(비어 있지 않으면 `bad_request`)
+    pub(crate) fn meta_status(&self, cx: &CallCx<'_>, params: &Value) -> Result<Value, GwError> {
+        match params {
+            Value::Null => {}
+            Value::Object(m) if m.is_empty() => {}
+            _ => return Err(GwError::BadRequest("invalid params")),
+        }
+        let id = cx.plugin.as_str();
+        if !self.grants.grant_of(id).is_some_and(|g| g.enabled) {
+            return Err(GwError::Inactive);
+        }
+        Ok(json!({ "granted": self.grants.allows(id, Permission::MetaTmdb) }))
     }
 
     pub(crate) fn meta_search(&self, cx: &CallCx<'_>, params: Value) -> Result<Value, GwError> {

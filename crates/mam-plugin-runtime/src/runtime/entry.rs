@@ -136,6 +136,8 @@ impl Entry {
                 scope: PluginScope::All,
                 origin: self.origin,
                 bundled_available: false,
+                retired_into: None,
+                merge_notice: None,
             };
         };
         let (m, b) = (&pkg.manifest, &pkg.locales);
@@ -156,6 +158,8 @@ impl Entry {
             scope: PluginScope::All,
             origin: self.origin,
             bundled_available: false,
+            retired_into: None,
+            merge_notice: None,
         }
     }
 }

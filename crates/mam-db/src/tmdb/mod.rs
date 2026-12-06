@@ -10,6 +10,7 @@ use rusqlite::{Connection, params};
 
 pub mod cache;
 pub mod links;
+pub mod merge;
 pub mod refs;
 pub mod requests;
 pub mod waiters;

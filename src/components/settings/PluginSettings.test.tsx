@@ -32,6 +32,7 @@ const base: PluginInfo = {
   id: ID, version: "1.0.2", displayName: "시리즈 맵핑", description: null, status: "ok", enabled: true, unsigned: true,
   permissions: [], granted: [], commands: [], providers: [provider("tv", "TV 시리즈"), provider("movie", "영화")],
   installedAt: 1, workerAvailable: true, scope: { mode: "all" }, origin: "user", bundledAvailable: false,
+  retiredInto: null, mergeNotice: null,
 }
 const NOT_DECLARED: PluginSettingsStatus = { declared: false, path: null, exists: false, error: null, unknownKeys: [], invalidKeys: [], secrets: {}, modifiedAt: null, changedSinceLastRun: false }
 const PATH = "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json"

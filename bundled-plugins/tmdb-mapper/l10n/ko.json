@@ -1,5 +1,0 @@
-{
-  "plugin.name": "TMDB 메타데이터",
-  "plugin.description": "시리즈 정리(series-mapper)와 같은 방식으로 라이브러리 그룹에 시리즈 구성 보기를 만들고, 시리즈·영화 제목을 TMDB 작품에 연결해 포스터·줄거리·출연 정보를 붙입니다. 제목은 TMDB 로 전송됩니다.",
-  "provider.series": "시리즈 (TMDB)"
-}

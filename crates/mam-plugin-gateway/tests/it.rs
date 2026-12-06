@@ -17,6 +17,7 @@ mod kv;
 mod kv_meter_race;
 mod logs;
 mod meta_gw;
+mod meta_status;
 mod perms;
 mod record;
 mod record_struct_ref;

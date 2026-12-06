@@ -40,13 +40,7 @@
       "../bundled-plugins/series-mapper/settings.json": "bundled-plugins/series-mapper/settings.json",
       "../bundled-plugins/series-mapper/README.md": "bundled-plugins/series-mapper/README.md",
       "../bundled-plugins/series-mapper/plugin-api.d.ts": "bundled-plugins/series-mapper/plugin-api.d.ts",
-      "../bundled-plugins/series-mapper/l10n/*.json": "bundled-plugins/series-mapper/l10n/",
-      "../bundled-plugins/tmdb-mapper/plugin.json": "bundled-plugins/tmdb-mapper/plugin.json",
-      "../bundled-plugins/tmdb-mapper/main.js": "bundled-plugins/tmdb-mapper/main.js",
-      "../bundled-plugins/tmdb-mapper/settings.json": "bundled-plugins/tmdb-mapper/settings.json",
-      "../bundled-plugins/tmdb-mapper/README.md": "bundled-plugins/tmdb-mapper/README.md",
-      "../bundled-plugins/tmdb-mapper/plugin-api.d.ts": "bundled-plugins/tmdb-mapper/plugin-api.d.ts",
-      "../bundled-plugins/tmdb-mapper/l10n/*.json": "bundled-plugins/tmdb-mapper/l10n/"
+      "../bundled-plugins/series-mapper/l10n/*.json": "bundled-plugins/series-mapper/l10n/"
     },
     "icon": [
       "icons/32x32.png",

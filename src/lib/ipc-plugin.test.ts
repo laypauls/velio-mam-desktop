@@ -10,6 +10,7 @@ import {
   PLUGIN_PERMISSIONS,
   onPluginChanged,
   pluginContributions,
+  pluginDismissMergeNotice,
   pluginExport,
   pluginGrantPermissions,
   pluginInspectDir,
@@ -58,7 +59,7 @@ const fixture = fixtureJson as unknown as {
 const INFO_KEYS: Record<keyof PluginInfo, true> = {
   id: true, version: true, displayName: true, description: true, status: true, enabled: true, unsigned: true,
   permissions: true, granted: true, commands: true, providers: true, installedAt: true, workerAvailable: true, scope: true,
-  origin: true, bundledAvailable: true,
+  origin: true, bundledAvailable: true, retiredInto: true, mergeNotice: true,
 }
 const PREVIEW_KEYS: Record<keyof PluginPreview, true> = {
   id: true, version: true, displayName: true, description: true, permissions: true, commands: true, providers: true,
@@ -84,6 +85,7 @@ describe("plugin ipc wrappers", () => {
       args: { dir: "C:\\p", expectedId: "a.b", expectedVersion: "1.0.0", grantedPermissions: ["kv.read"] },
     },
     { name: "pluginSetEnabled", call: () => pluginSetEnabled("a.b", false), command: "plugin_set_enabled", args: { pluginId: "a.b", enabled: false } },
+    { name: "pluginDismissMergeNotice", call: () => pluginDismissMergeNotice("a.b"), command: "plugin_dismiss_merge_notice", args: { pluginId: "a.b" } },
     {
       name: "pluginSetScope",
       call: () => pluginSetScope("a.b", { mode: "folders", folderIds: [3, 5] }),
@@ -117,7 +119,7 @@ describe("plugin ipc wrappers", () => {
 
   it("T-ui-ipc-plugin-01 [Happy] each wrapper invokes the exact command with the exact camelCase args and returns the server value", async () => {
     // Arrange
-    expect(cases).toHaveLength(13)
+    expect(cases).toHaveLength(14)
     for (const c of cases) {
       vi.mocked(invoke).mockReset()
       vi.mocked(invoke).mockResolvedValue(info)

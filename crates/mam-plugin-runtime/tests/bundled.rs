@@ -727,33 +727,39 @@ fn t_pbundled_15_a_healthy_same_version_install_is_left_alone_even_if_it_was_cus
     assert!(info(&rt, OTHER).enabled);
 }
 
-// 저장소의 실제 동봉 폴더 — tmdb-mapper(1.0.1)가 실제 설치 점검(manifest·설정 템플릿·secrets·l10n)을 통과하고 꺼진 채 권한 없이 설치된다
+// 저장소의 실제 동봉 폴더 — series-mapper(3.0.0)가 실제 설치 점검(manifest·설정 템플릿·secrets·l10n)을 통과하고 꺼진 채 권한 없이 설치된다.
+// 동봉 목록은 series-mapper 하나뿐이다(tmdb-mapper 는 은퇴 — 호스트가 이미 설치된 사본만 끈다)
 #[test]
-fn t_pbundled_21b_the_repo_bundled_folder_installs_tmdb_mapper_disabled_without_grants() {
+fn t_pbundled_21b_the_repo_bundled_folder_installs_series_mapper_disabled_without_grants_and_lists_no_tmdb_mapper() {
     // Arrange
+    const SERIES: &str = "app.velio.series-mapper";
     const TMDB: &str = "app.velio.tmdb-mapper";
     let rt = Rt::with(None, "0.2.0");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
         .join("bundled-plugins");
-    let before = snapshot(&root.join("tmdb-mapper"));
+    let before = snapshot(&root.join("series-mapper"));
 
     // Act
     let changed = rt.rt.reconcile_bundled(&root);
 
     // Assert
-    assert!(changed >= 2, "series-mapper and tmdb-mapper both install");
-    let p = info(&rt, TMDB);
+    assert_eq!(changed, 1, "series-mapper is the only bundled plugin");
+    let p = info(&rt, SERIES);
     assert_eq!(
         (p.status, p.enabled, p.origin, p.bundled_available),
         (PluginStatus::Ok, false, Origin::Bundled, true)
     );
     assert!(p.granted.is_empty());
-    assert_eq!(row(&rt, "plugin_enabled", TMDB).as_deref(), Some("false"));
-    assert_eq!(row(&rt, "plugin_granted", TMDB).as_deref(), Some("[]"));
+    assert!(p.permissions.contains(&Permission::MetaTmdb));
+    assert_eq!(row(&rt, "plugin_enabled", SERIES).as_deref(), Some("false"));
+    assert_eq!(row(&rt, "plugin_granted", SERIES).as_deref(), Some("[]"));
+    let listed: Vec<String> = rt.rt.list_bundled(EN).into_iter().map(|b| b.id).collect();
+    assert_eq!(listed, vec![SERIES.to_owned()]);
+    assert!(rt.rt.list(EN).iter().all(|p| p.id != TMDB), "tmdb-mapper is not installed from the bundle");
     assert_eq!(
-        snapshot(&root.join("tmdb-mapper")),
+        snapshot(&root.join("series-mapper")),
         before,
         "the bundled source is only read"
     );

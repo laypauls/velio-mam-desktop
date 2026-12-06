@@ -855,6 +855,7 @@ pub fn run() {
             plugin_commands::plugin_uninstall,
             plugin_commands::plugin_list_bundled,
             plugin_commands::plugin_reinstall_bundled,
+            plugin_commands::plugin_dismiss_merge_notice,
             plugin_commands::plugin_copy_bundled_source,
             plugin_commands::plugin_run_command,
             plugin_commands::plugin_contributions,

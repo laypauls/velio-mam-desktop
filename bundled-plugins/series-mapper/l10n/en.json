@@ -1,5 +1,5 @@
 {
   "plugin.name": "Series Mapper",
-  "plugin.description": "Groups videos into series (seasons and episodes) from file and folder names, as a library structure view. Does not distinguish TV from movies.",
+  "plugin.description": "Groups videos into series (seasons and episodes) from file and folder names, as a library structure view. Does not distinguish TV from movies. Optionally adds TMDB posters and overviews after you consent to TMDB in Settings > Plugins (titles are then sent to TMDB).",
   "provider.series": "Series"
 }

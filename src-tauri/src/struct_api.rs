@@ -146,10 +146,10 @@ impl StructApi {
                             title: x.title.clone(),
                         })
                         .collect(),
-                    meta_source: info
-                        .permissions
-                        .contains(&Permission::MetaTmdb)
-                        .then_some("tmdb"),
+                    // 선언 ∧ 허용 — 동의 전에는 빈 TMDB 헤더·링크 버튼을 노출하지 않는다
+                    meta_source: (info.permissions.contains(&Permission::MetaTmdb)
+                        && info.granted.contains(&Permission::MetaTmdb))
+                    .then_some("tmdb"),
                 });
             }
         }

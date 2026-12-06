@@ -42,11 +42,17 @@ impl PluginRuntime {
             let _guard = self.try_lifecycle()?;
             let entry = self.manageable(id)?;
             let pid = entry.plugin_id().ok_or(InstallError::NotInstalled)?;
-            // B2 — 기본 제공 플러그인은 선언한 권한을 모두 허용해야 켠다 (사용자 설치본은 일부만 허용해도 켤 수 있다)
+            // B2 — 기본 제공 플러그인은 선언한 권한을 모두 허용해야 켠다 (사용자 설치본은 일부만 허용해도 켤 수 있다).
+            // 동의 전용 권한(`meta.tmdb`)은 요구하지 않는다 — 동의 없이도 켤 수 있고, 동의가 허용을 추가한다
             if enabled
                 && entry.origin == Origin::Bundled
                 && let Some(pkg) = entry.pkg.as_ref()
-                && !pkg.manifest.permissions.is_subset(&entry.granted)
+                && !pkg
+                    .manifest
+                    .permissions
+                    .iter()
+                    .filter(|p| !p.is_consent_granted())
+                    .all(|p| entry.granted.contains(p))
             {
                 return Err(InstallError::ConsentRequired);
             }
@@ -111,6 +117,28 @@ impl PluginRuntime {
         Ok(self.info_of(&entry, locale))
     }
 
+    /// DB 의 `plugin_granted` 를 런타임 항목·권한 레지스트리에 다시 반영한다 — TMDB 동의 저장·철회가 같은 트랜잭션으로 허용을 바꾼 뒤 부른다.
+    /// 설치돼 있지 않으면 아무 일도 없다. 락을 기다린다(DB 는 이미 커밋돼 있어 반영이 빠지면 안 된다)
+    pub fn reload_granted(&self, id: &str) -> Result<(), InstallError> {
+        let _guard = self.lifecycle.lock().unwrap_or_else(|p| p.into_inner());
+        let Some(entry) = self.entry(id) else {
+            return Ok(());
+        };
+        let Some(pid) = entry.plugin_id() else {
+            return Ok(());
+        };
+        let key = id.to_owned();
+        let raw = self.db_read(|c| Ok(mam_db::plugin_settings::get(c, GRANTED, &key)?))?;
+        let granted = crate::install::store::known_perms(raw.as_deref());
+        self.put_entry(Entry {
+            granted,
+            ..(*entry).clone()
+        });
+        self.refresh_grants(&pid);
+        self.emit(id, ChangeReason::PermissionsChanged);
+        Ok(())
+    }
+
     /// 허용 권한을 정확히 `perms` 로 바꾼다 — 아는 권한 문자열이고 manifest 가 선언한 것의 부분집합이어야 한다
     pub fn grant_permissions(
         &self,
@@ -124,7 +152,8 @@ impl PluginRuntime {
             entry.plugin_id().ok_or(InstallError::NotInstalled)?,
             entry.pkg.as_ref().ok_or(InstallError::NotInstalled)?,
         );
-        let granted = parse_granted_perms(&perms, &pkg.manifest.permissions)?;
+        let mut granted = parse_granted_perms(&perms, &pkg.manifest.permissions)?;
+        keep_consent_granted(&mut granted, &entry.granted, &pkg.manifest.permissions);
         let (key, raw) = (id.to_owned(), granted_raw(&granted));
         self.db_write(Priority::High, move |c| put_row(c, GRANTED, &key, &raw))?;
         self.put_entry(Entry {
@@ -138,7 +167,22 @@ impl PluginRuntime {
     }
 }
 
-/// 권한 문자열 -> 집합. 모르는 문자열이거나 선언하지 않은 권한이면 `UnknownPermission`
+/// 이미 허용돼 있던 동의 전용 권한(`meta.tmdb`)을 새 허용 집합에 되살린다 — 허용 요청은 이 권한을 걸러내므로(동의가 유일한 경로),
+/// "정확히 이 집합으로 저장" 이 동의로 얻은 허용을 지우지 않게 한다. 선언하지 않은 권한은 되살리지 않는다
+pub(crate) fn keep_consent_granted(
+    granted: &mut BTreeSet<Permission>,
+    prior: &BTreeSet<Permission>,
+    declared: &BTreeSet<Permission>,
+) {
+    granted.extend(
+        prior
+            .iter()
+            .filter(|p| p.is_consent_granted() && declared.contains(p)),
+    );
+}
+
+/// 권한 문자열 -> 집합. 모르는 문자열이거나 선언하지 않은 권한이면 `UnknownPermission`.
+/// 동의 전용 권한(`meta.tmdb`)은 아는 문자열이면 선언 여부와 무관하게 조용히 버린다 (동의로만 허용)
 pub(crate) fn parse_granted_perms(
     perms: &[String],
     declared: &BTreeSet<Permission>,
@@ -146,6 +190,9 @@ pub(crate) fn parse_granted_perms(
     let mut out = BTreeSet::new();
     for s in perms {
         let p: Permission = s.parse().map_err(|_| InstallError::UnknownPermission)?;
+        if p.is_consent_granted() {
+            continue;
+        }
         if !declared.contains(&p) {
             return Err(InstallError::UnknownPermission);
         }

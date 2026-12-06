@@ -21,7 +21,7 @@ import * as ipc from "@/lib/ipc-plugin"
 const P = MOCK_STRUCT_PLUGIN
 const nav = () => screen.getByRole("navigation", { name: "라이브러리 탐색" })
 const groupsRegion = () => within(nav()).getByRole("region", { name: "그룹" })
-// 구성 트리는 그룹 안에서만 보인다 — 폴더 전체를 연결한 그룹 "모음"을 펼친 상태로 시작한다 (구성이 2개라 구성 이름 소제목 region 이 생긴다)
+// 구성 트리는 그룹 안에서만 보인다 — 폴더 전체를 연결한 그룹 "모음"을 펼친 상태로 시작한다 (구성이 2개라 구성 이름 region 이 생긴다)
 const tv = () => within(groupsRegion()).getByRole("region", { name: "TV 시리즈" })
 const GID = 1
 async function openGroup(user: ReturnType<typeof userEvent.setup>) {

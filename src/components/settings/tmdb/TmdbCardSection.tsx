@@ -52,7 +52,12 @@ function StatusBody({ plugin, status }: { plugin: PluginInfo; status: TmdbStatus
   const setConsent = useTmdbSetConsent(plugin.id)
   const retry = useTmdbRetryFailed(plugin.id)
   const clear = useTmdbClearCache(plugin.id)
-  const [withdrawOpen, setWithdrawOpen] = useState(false)
+  const [mode, setMode] = useState<"give" | "withdraw">("give")
+  const [open, setOpen] = useState(false)
+  const openDialog = (m: "give" | "withdraw") => {
+    setMode(m)
+    setOpen(true)
+  }
   const { counts, cache } = status
   const waiting = counts.queued + counts.deferred
   const actionError = [retry, clear].find((m) => m.isError)?.error ?? null
@@ -65,12 +70,17 @@ function StatusBody({ plugin, status }: { plugin: PluginInfo; status: TmdbStatus
               <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0" />
               {t("tmdb.consent.given", { date: status.consent.at === null ? "" : formatDate(status.consent.at) })}
             </span>
-            <Button size="xs" variant="outline" onClick={() => setWithdrawOpen(true)}>
+            <Button size="xs" variant="outline" onClick={() => openDialog("withdraw")}>
               {t("tmdb.consent.withdraw")}
             </Button>
           </>
         ) : (
-          <span className="break-keep text-muted-foreground">{t("tmdb.consent.notGiven")}</span>
+          <>
+            <span className="break-keep text-muted-foreground">{t("tmdb.consent.notGiven")}</span>
+            <Button size="xs" variant="outline" onClick={() => openDialog("give")}>
+              {t("tmdb.consent.give")}
+            </Button>
+          </>
         )}
       </Row>
       <KeyRow status={status} pluginId={plugin.id} />
@@ -122,15 +132,15 @@ function StatusBody({ plugin, status }: { plugin: PluginInfo; status: TmdbStatus
         </p>
       )}
       <TmdbConsentDialog
-        mode="withdraw"
-        open={withdrawOpen}
+        mode={mode}
+        open={open}
         pluginName={plugin.displayName}
         pending={setConsent.isPending}
         error={setConsent.isError ? setConsent.error : null}
-        onConfirm={() => setConsent.mutate(false, { onSuccess: () => setWithdrawOpen(false) })}
+        onConfirm={() => setConsent.mutate(mode === "give", { onSuccess: () => setOpen(false) })}
         onCancel={() => {
           setConsent.reset()
-          setWithdrawOpen(false)
+          setOpen(false)
         }}
       />
     </>
@@ -139,7 +149,7 @@ function StatusBody({ plugin, status }: { plugin: PluginInfo; status: TmdbStatus
 
 /**
  * `meta.tmdb` 를 선언한 플러그인 카드 안의 TMDB 영역 — 전송 항목·동의·키·네트워크·집계·캐시와 이용 고지.
- * (켜기 전 동의 Dialog 는 `PluginRow` 가 `useTmdbEnableGate` 로 띄운다.) 상태는 `tmdb://changed`·창 포커스로 다시 받는다.
+ * 동의는 켜기와 분리 — 이 영역에서만 받는다(동의하면 호스트가 `meta.tmdb` 를 허용). 상태는 `tmdb://changed`·창 포커스로 다시 받는다.
  */
 export function TmdbCardSection({ plugin }: { plugin: PluginInfo }) {
   const { t } = useTranslation()
@@ -163,10 +173,6 @@ export function TmdbCardSection({ plugin }: { plugin: PluginInfo }) {
           {t("common.loading")}
         </p>
       )}
-      <p className="flex items-start gap-1 text-xs break-keep text-muted-foreground">
-        <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        {t("tmdb.dualTreeHint")}
-      </p>
       <TmdbAttribution />
     </section>
   )

@@ -24,6 +24,11 @@ pub const ORIGIN: &str = "plugin_origin";
 /// `"true"` — 사용자가 동봉(기본 제공) 플러그인을 제거했다. 제거 **뒤에도 남아야** 하므로 [`ALL_PREFIXES`] 에 넣지 않는다
 /// (다음 시작의 동봉 reconcile 이 다시 설치하지 않게 하는 기록).
 pub const BUNDLED_REMOVED: &str = "plugin_bundled_removed";
+/// `{"into":"<plugin id>","at":<ms>,"links":<n>,"settings":<bool>}` — 은퇴한 동봉 플러그인(키의 id)의 데이터를 다른 플러그인으로 한 번 이관했다는 표지.
+/// 이관 단계의 멱등성 근거라 플러그인 제거 **뒤에도 남아야** 하므로 [`ALL_PREFIXES`] 에 넣지 않는다 (`BUNDLED_REMOVED` 와 같은 이유).
+pub const MERGED: &str = "plugin_merged";
+/// `"true"` — 사용자가 이관 안내를 닫았다. 키의 id 는 [`MERGED`] 와 같은 은퇴한 플러그인 id. [`ALL_PREFIXES`] 밖 (다시 뜨지 않게)
+pub const MERGE_NOTICE_DISMISSED: &str = "plugin_merge_notice_dismissed";
 
 /// 설치된 패키지 파일(manifest·main·l10n) 내용 해시 hex — 같은 버전이라도 내용이 바뀐 재설치를 알아보는 데 쓴다
 pub const PKG_HASH: &str = "plugin_pkg_hash";

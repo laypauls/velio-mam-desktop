@@ -70,7 +70,7 @@ function Notice({ children }: { children: ReactNode }) {
 
 /**
  * 펼친 그룹의 본문 — 안내(연결 없음·모두 숨김·구성 없음·적용 범위 밖)와 그룹 안 구성 트리.
- * 구성이 1개면 바로, 2개 이상이면 구성 소제목 아래에 노드를 둔다(provider 이름을 하드코딩하지 않는다). 그룹 갤러리는 구성과 무관하게 쓸 수 있다.
+ * 구성이 1개면 바로, 2개 이상이면 구성마다 화면에 보이는 소제목 없이 section(aria-label = provider 제목)으로 감싸 노드를 둔다(provider 이름을 하드코딩하지 않는다). 그룹 갤러리는 구성과 무관하게 쓸 수 있다.
  */
 function GroupBody({ group, onEditFolders }: { group: LibraryGroup; onEditFolders: () => void }) {
   const { t } = useTranslation()
@@ -108,7 +108,6 @@ function GroupBody({ group, onEditFolders }: { group: LibraryGroup; onEditFolder
       {shown.length >= 2 &&
         shown.map((tree) => (
           <section key={`${tree.pluginId}/${tree.providerId}`} aria-label={tree.title} className="flex flex-col">
-            <h3 className="px-2 py-1 text-xs font-medium text-muted-foreground">{tree.title}</h3>
             <StructTreeBody tree={tree} groupId={group.groupId} />
           </section>
         ))}

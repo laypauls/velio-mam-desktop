@@ -82,6 +82,7 @@ mod settings_view_options;
 mod settings_viewer_placement;
 mod tmdb_backup;
 mod tmdb_eqp;
+mod tmdb_merge;
 mod tmdb_purge;
 mod tmdb_queries;
 mod tmdb_requests;

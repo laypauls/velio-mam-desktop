@@ -139,7 +139,7 @@ pub struct StructTreeInfo {
     pub unprocessed: i64,
     /// 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순)
     pub excluded_by: Vec<StructExcludedBy>,
-    /// 플러그인 manifest 가 `meta.tmdb` 를 선언했으면 `"tmdb"` — 화면이 이 트리에만 포스터·TMDB 헤더를 붙인다
+    /// 플러그인 manifest 가 `meta.tmdb` 를 선언했고 허용(TMDB 동의)돼 있으면 `"tmdb"` — 화면이 이 트리에만 포스터·TMDB 헤더를 붙인다
     pub meta_source: Option<&'static str>,
 }
 

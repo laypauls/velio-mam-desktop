@@ -30,6 +30,9 @@ impl PluginRuntime {
     pub(crate) fn info_of(&self, entry: &Entry, locale: &str) -> PluginInfo {
         let mut info = entry.info(locale, self.worker_available);
         info.bundled_available = self.is_bundled_id(&entry.id);
+        let (retired_into, merge_notice) = self.merge_view(&entry.id, entry.origin);
+        info.retired_into = retired_into;
+        info.merge_notice = merge_notice;
         if info.status != PluginStatus::Broken {
             let id = entry.id.clone();
             match self.db_read(|c| Ok(get_scope(c, &id)?)) {

@@ -37,7 +37,7 @@ describe("series-mapper 번들 플러그인", () => {
     const ko = JSON.parse(read(join(PLUGIN, "l10n", "ko.json")))
     const en = JSON.parse(read(join(PLUGIN, "l10n", "en.json")))
     expect(m.id).toBe("app.velio.series-mapper")
-    expect(m.permissions).toEqual(["asset.read.metadata", "asset.read.location"])
+    expect(m.permissions).toEqual(["asset.read.metadata", "asset.read.location", "meta.tmdb"])
     const structure: { title: string }[] = m.contributes.providers.structure
     const keys = [m.displayName, m.description, ...structure.map((s) => s.title)]
     for (const k of keys) {
@@ -74,6 +74,15 @@ describe("series-mapper 번들 플러그인", () => {
     expect(contractViolation({ ...ok, sort: 1_000_000_000 }, 1)).toBe("sort")
     expect(contractViolation({ ...ok, confidence: 1.2 }, 1)).toBe("confidence")
     expect(contractViolation({ ...ok, extra: 1 }, 1)).toBe("unknown field")
+  })
+
+  it("T-sm-07 [Business rule] TMDB 허용 없음 모드(meta.status 가 granted:false·permission_denied·unknown_method)에서 코퍼스 스냅샷이 2.0.1 과 같고 `ref` 키가 없으며 호스트 호출이 예산 이내", () => {
+    for (const status of ["none", "denied", "error:permission_denied"]) {
+      const r = runAccuracy({ status })
+      expect(r.cases, status).toBeGreaterThanOrEqual(MIN_CASES)
+      expect(r.problems, status).toEqual([])
+      expect(r.snapshotDiffs, status).toEqual([])
+    }
   })
 
   it("T-sm-04[Business rule] 코퍼스가 목표 정확도를 만족하고 스냅샷·출력 계약 위반이 없다", () => {

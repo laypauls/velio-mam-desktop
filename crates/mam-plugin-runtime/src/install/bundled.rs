@@ -138,7 +138,7 @@ impl PluginRuntime {
             .collect()
     }
 
-    fn lock_with_retry(&self, retry: LockRetry) -> Result<MutexGuard<'_, ()>, InstallError> {
+    pub(crate) fn lock_with_retry(&self, retry: LockRetry) -> Result<MutexGuard<'_, ()>, InstallError> {
         let mut last = InstallError::Busy;
         for attempt in 0..retry.tries.max(1) {
             if attempt > 0 {
@@ -179,6 +179,7 @@ impl PluginRuntime {
                 ),
             }
         }
+        self.merge_retired(retry);
         changed
     }
 
@@ -263,9 +264,13 @@ impl PluginRuntime {
             }
             _ => {
                 // B4 업그레이드 — 늘어난 권한은 허용하지 않고, 있으면 꺼 둔다. 옛 항목이 손상됐으면 전부 새 권한으로 본다
+                // (동의로만 허용되는 권한 — `meta.tmdb` — 은 늘어나도 세지 않는다: 동의 전에는 호스트가 막아 둔다)
                 let added = match entry.as_ref().and_then(|e| e.pkg.as_ref()) {
-                    Some(old) => declared.difference(&old.manifest.permissions).count(),
-                    None => declared.len(),
+                    Some(old) => declared
+                        .difference(&old.manifest.permissions)
+                        .filter(|p| !p.is_consent_granted())
+                        .count(),
+                    None => declared.iter().filter(|p| !p.is_consent_granted()).count(),
                 };
                 let granted = old_granted.intersection(&declared).copied().collect();
                 let keep_enabled = was_enabled && added == 0;

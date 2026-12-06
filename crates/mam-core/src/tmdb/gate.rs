@@ -153,11 +153,12 @@ impl TmdbGate {
 
     /// 현재 상태. `grants` = 설치됨·활성·`meta.tmdb` 허용 판정(주입)
     pub fn state(&self, plugin_id: &str, grants: &dyn Fn(&str) -> bool) -> GateState {
-        if !grants(plugin_id) {
-            return GateState::PluginInactive;
-        }
+        // 동의가 없으면 `meta.tmdb` 허용도 없으므로(동의가 허용을 추가한다) 동의 부족을 먼저 알린다 — 그렇지 않으면 동의 전 호출이 모두 "비활성"으로 보인다
         if !self.has_consent(plugin_id) {
             return GateState::ConsentMissing;
+        }
+        if !grants(plugin_id) {
+            return GateState::PluginInactive;
         }
         let Some(key) = self.key_src.key(plugin_id) else {
             return GateState::KeyMissing;

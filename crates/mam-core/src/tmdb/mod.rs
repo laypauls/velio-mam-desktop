@@ -42,7 +42,7 @@ pub use limiter::Limiter;
 pub use miss::{MissBuffer, MissOutcome};
 pub use scope::{DbGroupScope, GroupScopeProbe, StructParamsSource};
 pub use service::{CacheRead, ServiceError, TmdbService};
-pub use service_edit::{ClearReport, ConsentChange};
+pub use service_edit::{ClearReport, ConsentChange, META_TMDB};
 pub use view::{
     CacheStatus, EpisodeInfo, MetaState, Network, NodeDetail, NodeMeta, SeasonInfo, Status,
     StatusCounts, StatusEnv,

@@ -4,6 +4,8 @@
 pub(crate) mod boot;
 pub mod bundled;
 pub mod bundled_copy;
+mod merge;
+pub use merge::RETIRED_BUNDLED;
 mod fsx;
 mod inspect;
 pub(crate) mod package;

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { usePluginSettingsStatus } from "@/hooks/usePluginSettings"
 import { usePluginEnable, useRetryPluginFailed, useRunAllPlugin } from "@/hooks/usePlugins"
-import { useTmdbEnableGate, useTmdbStatus } from "@/hooks/useTmdb"
 import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
 import type { PluginInfo, PluginTaskCount } from "@/lib/ipc-plugin"
@@ -14,13 +13,13 @@ import { TMDB_PERMISSION } from "@/lib/ipc-contract-tmdb"
 import { usePermissionLabel } from "./pluginPermissions"
 import { PluginCopySourceDialog } from "./PluginCopySourceDialog"
 import { PluginEnableConsentDialog } from "./PluginEnableConsentDialog"
+import { PluginMergeNotice } from "./PluginMergeNotice"
 import { PluginRevertDialog } from "./PluginRevertDialog"
 import { PluginRowMenu } from "./PluginRowMenu"
 import { PluginScopeField } from "./PluginScopeField"
 import { PluginSettingsButton } from "./PluginSettingsButton"
 import { PluginSettingsInfo } from "./PluginSettingsInfo"
 import { TmdbCardSection } from "./tmdb/TmdbCardSection"
-import { TmdbConsentDialog } from "./tmdb/TmdbConsentDialog"
 
 /** 전체 실행 대상 — 내보내기 제공자는 대기열 작업이 아니라 선택 자산 내보내기로만 쓴다 */
 const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) => p.kind !== "export")
@@ -29,7 +28,18 @@ const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) =>
  * 설치된 플러그인 한 카드 — 제목·버전·출처(기본 제공/사용자 설치)·미서명·ID·권한·활성 스위치 / 작업 수·재시도·전체 실행·⋯ 메뉴·제거. 작업 실패는 카드 안 인라인.
  * 기본 제공 플러그인은 켜기 전에 권한 동의 Dialog 를 거친다(O3). 기본 제공본은 미서명 경고 대신 "기본 제공" 배지를 보인다.
  */
-export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo; counts: PluginTaskCount | undefined; onUninstall: () => void }) {
+export function PluginRow({
+  plugin,
+  counts,
+  onUninstall,
+  retiredIntoName,
+}: {
+  plugin: PluginInfo
+  counts: PluginTaskCount | undefined
+  onUninstall: () => void
+  /** 은퇴한 플러그인이 통합된 대상의 표시 이름 — 목록에 없으면 생략(id 로 대체) */
+  retiredIntoName?: string
+}) {
   const { t } = useTranslation()
   const permissionLabel = usePermissionLabel()
   const runAll = useRunAllPlugin()
@@ -45,10 +55,11 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
   const granted = plugin.permissions.filter((p) => plugin.granted.includes(p))
   const track = { onMutate: () => setError(null), onError: (e: unknown) => setError(e) }
   const settings = usePluginSettingsStatus(plugin)
-  // `meta.tmdb` 플러그인은 켜기 전에 TMDB 전송 동의를 먼저 받는다(동의 → 기존 권한 동의 → 켜기)
+  // `meta.tmdb` 는 켜기와 무관 — TMDB 동의는 카드의 TMDB 영역에서만 받는다
   const metaTmdb = plugin.permissions.includes(TMDB_PERMISSION)
-  const tmdbStatus = useTmdbStatus(plugin.id, metaTmdb)
-  const tmdbGate = useTmdbEnableGate(plugin.id, metaTmdb, tmdbStatus.data?.consent.given, enable.request)
+  // 은퇴한 동봉 플러그인 — 통합 대상이 같은 일을 하므로 다시 켜 트리를 중복시키지 못하게 한다(이미 켜져 있으면 끌 수는 있다)
+  const retired = plugin.retiredInto !== null
+  const mergedName = retiredIntoName ?? plugin.retiredInto ?? ""
   // 설정이 바뀐 뒤 실행 가능한 모든 provider 를 차례로 다시 실행 — 하나가 실패하면 거기서 멈추고 카드에 표시
   const runAllProviders = async () => {
     setError(null)
@@ -87,24 +98,31 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
               {t(`settings.plugins.status.${plugin.status}`)}
             </Badge>
           )}
+          {retired && (
+            <Badge variant="secondary" className="rounded-sm">
+              {t("settings.plugins.merged.badge", { name: mergedName })}
+            </Badge>
+          )}
         </div>
         <Switch
           checked={plugin.enabled}
-          disabled={!usable || enable.pending}
+          disabled={!usable || enable.pending || (retired && !plugin.enabled)}
           aria-label={t("settings.plugins.enableLabel", { name: plugin.displayName })}
           onCheckedChange={(enabled) => {
             setError(null)
-            tmdbGate.request(enabled)
+            enable.request(enabled)
           }}
         />
       </div>
       <p className="text-xs break-all text-muted-foreground">{plugin.id}</p>
       {plugin.description && <p className="text-xs break-keep text-muted-foreground">{plugin.description}</p>}
+      {retired && <p className="text-xs break-keep text-muted-foreground">{t("settings.plugins.merged.hint", { name: mergedName })}</p>}
       <p className="text-xs break-keep">
         {t("settings.plugins.permissions", { list: granted.length > 0 ? granted.map(permissionLabel).join(" · ") : t("settings.plugins.permissionsNone") })}
       </p>
       <PluginScopeField plugin={plugin} onStart={() => setError(null)} onError={setError} />
-      {metaTmdb && <TmdbCardSection plugin={plugin} />}
+      <PluginMergeNotice plugin={plugin} />
+      {metaTmdb && !retired && <TmdbCardSection plugin={plugin} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs">
           <span>{t("settings.plugins.counts", { pending: formatNumber(pending), failed: formatNumber(failed) })}</span>
@@ -152,17 +170,6 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
         <p role="alert" className="text-xs text-destructive">
           {t(errorKey(error))}
         </p>
-      )}
-      {metaTmdb && (
-        <TmdbConsentDialog
-          mode="give"
-          open={tmdbGate.open}
-          pluginName={plugin.displayName}
-          pending={tmdbGate.pending}
-          error={tmdbGate.error}
-          onConfirm={tmdbGate.confirm}
-          onCancel={tmdbGate.cancel}
-        />
       )}
       <PluginEnableConsentDialog
         plugin={plugin}

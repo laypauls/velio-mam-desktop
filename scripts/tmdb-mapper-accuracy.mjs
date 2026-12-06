@@ -1,4 +1,4 @@
-// tmdb-mapper 정확도·계약 리포트 — 개발용 빠른 반복 도구. **합성 TMDB 응답만 쓰고 실호출은 0건이다.**
+// TMDB 연결 정확도·계약 리포트 (3.0.0~ series-mapper 대상; 파일 이름은 tmdb-mapper 시절 그대로) — 개발용 빠른 반복 도구. **합성 TMDB 응답만 쓰고 실호출은 0건이다.**
 //
 // 주의: Node(V8) `node:vm` 에서 main.js 를 돌린다. 실제 플러그인은 QuickJS-NG 워커에서 돌아가므로 정규식·유니코드 동작이 미세하게 다를 수 있다.
 // 합성 응답(test/fixtures/tmdb, `person` 섞임)에서 나온 수치는 **회귀 지표일 뿐 실제 TMDB 정확도가 아니다**(실데이터 PoC 는 저장소 밖 스크립트).
@@ -18,14 +18,15 @@ import vm from "node:vm"
 import { contractViolation } from "./series-mapper-accuracy.mjs"
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..")
-export const TMDB_DIR = join(ROOT, "bundled-plugins", "tmdb-mapper")
+export const TMDB_DIR = join(ROOT, "bundled-plugins", "series-mapper") // 3.0.0~ TMDB 연결은 series-mapper 가 한다(tmdb-mapper 은퇴)
+const TMDB_TEST = join(TMDB_DIR, "test", "tmdb")
 export const SERIES_DIR = join(ROOT, "bundled-plugins", "series-mapper")
 
 /** 합성 코퍼스 목표 — 계획 단계 3 완료 기준의 회귀 판(제외 후 TV high ≥ 85%, 자동 연결 오연결 ≤ 1/40). 실데이터 수치가 아니다 */
 export const TARGETS = { tvHigh: 0.85, mislinkRate: 1 / 40, exact: 1 }
 export const MIN_CASES = 60
-/** settings.get + asset.get + asset.siblings + meta.search(ko-KR, en-US) */
-export const MAX_HOST_CALLS = 5
+/** settings.get + asset.get + asset.siblings + meta.status + meta.search(ko-KR, en-US) */
+export const MAX_HOST_CALLS = 6
 const LANGS = ["ko-KR", "en-US", "ja-JP", "de-DE", "es-ES", "fr-FR"]
 
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/\r\n/g, "\n"))
@@ -42,7 +43,7 @@ const oracleId = (q) => {
 
 /** 합성 응답표: { "ko-KR": { <질의 키>: 후보[] }, "en-US": {…} } — fixtures/tmdb/*.json 병합 */
 export function loadFixtures() {
-  const dir = join(TMDB_DIR, "test", "fixtures", "tmdb")
+  const dir = join(TMDB_TEST, "fixtures", "tmdb")
   const out = Object.fromEntries(LANGS.map((l) => [l, {}]))
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
     for (const [lang, table] of Object.entries(readJson(join(dir, f)).responses)) {
@@ -54,12 +55,12 @@ export function loadFixtures() {
 
 /**
  * 플러그인을 stub `mam` 과 함께 로드한다. mode: "fixture"(합성 응답표) · "oracle"(질의마다 정확 일치 1건) · "unavailable" · "none"(unknown_method) · "error:<code>".
- * 시험은 state.input·settings·settingsError·stale 을 바꿔 가며 run() 한다.
+ * state.status: "granted"(기본, mode "none" 은 "none") · "denied"(granted:false) · "none"(unknown_method) · "error:<code>" — `meta.status` 응답. 시험은 state.input·settings·settingsError·stale 을 바꿔 가며 run() 한다.
  * @returns {{ run: (assetId?: number) => any, state: { input: any, settings: any, searches: any[], calls: number } }}
  */
 export function loadPlugin(dir, mode, fixtures) {
   const handlers = {}
-  const state = { input: null, settings: {}, settingsError: null, stale: false, unavailableLanguages: [], searches: [], calls: 0 }
+  const state = { input: null, settings: {}, settingsError: null, status: mode === "none" ? "none" : "granted", statusCalls: 0, stale: false, unavailableLanguages: [], searches: [], calls: 0 }
   const mam = {
     providers: { register: (id, fn) => void (handlers[id] = fn) },
     commands: { register() {} },
@@ -81,6 +82,13 @@ export function loadPlugin(dir, mode, fixtures) {
         if (method === "asset.siblings") {
           if (inp.siblingsError) throw hostErr(inp.siblingsError)
           return { items: (inp.siblings ?? []).map((s, i) => ({ assetId: 1000 + i, fileName: s.fileName, sizeBytes: s.sizeBytes ?? null, mediaType: s.mediaType ?? "video" })), truncated: !!inp.truncated }
+        }
+        if (method === "meta.status") {
+          state.statusCalls++
+          if (Object.keys(params ?? {}).length > 0) throw hostErr("bad_request", "params must be empty")
+          if (state.status === "none") throw hostErr("unknown_method")
+          if (state.status.startsWith("error:")) throw hostErr(state.status.slice(6))
+          return { granted: state.status === "granted" }
         }
         if (method === "meta.search") {
           state.searches.push(params)
@@ -144,7 +152,7 @@ const expectedRef = (e) => (e === "omit" ? undefined : e === null ? null : { sou
 /** 합성 코퍼스 실행 */
 export function runTmdbCases({ update = false } = {}) {
   const fixtures = loadFixtures()
-  const group = readJson(join(TMDB_DIR, "test", "corpus", "tmdb-cases.json"))
+  const group = readJson(join(TMDB_TEST, "corpus", "tmdb-cases.json"))
   const failures = []
   const problems = []
   const snap = {}
@@ -206,7 +214,7 @@ export function runTmdbCases({ update = false } = {}) {
   m.persons = Object.values(fixtures).reduce((n, t) => n + Object.values(t).flat().filter((x) => x.type === "person").length, 0)
 
   const snapshotDiffs = []
-  const snapPath = join(TMDB_DIR, "test", "snapshots", "tmdb-cases.json")
+  const snapPath = join(TMDB_TEST, "snapshots", "tmdb-cases.json")
   if (update || !existsSync(snapPath)) {
     mkdirSync(dirname(snapPath), { recursive: true })
     const lines = Object.entries(snap).map(([id, v]) => ` ${JSON.stringify(id)}: ${JSON.stringify(v)}`)
@@ -249,6 +257,7 @@ export function runCorpusParity() {
       res.maxCalls = Math.max(res.maxCalls, tm.state.calls)
       if (tm.state.calls > MAX_HOST_CALLS) res.problems.push(`${c.id} ${tm.state.calls} host calls (> ${MAX_HOST_CALLS})`)
       if (JSON.stringify(stripRefs(a)) !== JSON.stringify(b)) res.mismatches.push(`${f}:${c.id}`)
+      if (b !== null && JSON.stringify(b).includes("\"ref\"")) res.problems.push(`${c.id} ref key emitted without meta.tmdb`)
       if (a) {
         res.results++
         const v = contractViolation(stripRefs(a), 2) || refViolation(a)

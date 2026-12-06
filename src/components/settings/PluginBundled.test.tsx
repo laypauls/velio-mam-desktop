@@ -46,6 +46,8 @@ const base: PluginInfo = {
   scope: { mode: "all" },
   origin: "bundled",
   bundledAvailable: true,
+  retiredInto: null,
+  mergeNotice: null,
 }
 
 let plugins: PluginInfo[] = []

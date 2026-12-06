@@ -7,7 +7,7 @@
 
 use crate::common_integ::Integ;
 use crate::common_rt::{EN, FixedClock, T0, copy_dir, snapshot};
-use crate::sample_series::{ID, PROVIDERS, bundle_dir, corpus, perms, snapshots};
+use crate::sample_series::{ID, PROVIDERS, bundle_dir, bundle_version, corpus, perms, snapshots};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -483,7 +483,7 @@ fn t_pseries_13_a_modified_copy_reinstalled_under_the_same_id_changes_results_an
     .unwrap();
     it.rt
         .rt
-        .install(&copy, ID, "2.0.1", perms(), EN)
+        .install(&copy, ID, &bundle_version(), perms(), EN)
         .expect("reinstall the edited copy");
     it.edit(a, "again");
     it.jobs.feed_tick();

@@ -141,6 +141,8 @@ impl TmdbApi {
             .service
             .set_consent(plugin, given)
             .map_err(tmdb_error)?;
+        // 코어가 같은 트랜잭션으로 `meta.tmdb` 허용을 더하거나 뺐다 — 런타임 항목·권한 레지스트리(메모리)를 DB 에 맞춘다
+        self.d.runtime.reload_granted(plugin)?;
         if change == ConsentChange::Granted {
             self.kick();
         }

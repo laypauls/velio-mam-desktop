@@ -1185,6 +1185,12 @@
         "bundled": "Intégré",
         "user": "Installé par l'utilisateur"
       },
+      "merged": {
+        "badge": "Intégré à {{name}}",
+        "hint": "Les fonctions de ce plugin ont été intégrées à {{name}} ; il ne peut plus être réactivé. Supprimez-le si vous n'en avez plus besoin.",
+        "notice": "Les liaisons TMDB ont été intégrées à ce plugin. Si vous acceptez TMDB, {{count}} liaisons existantes seront restaurées.",
+        "dismiss": "Fermer l'avis"
+      },
       "menu": "Plus d'options pour {{name}}",
       "copySource": "Créer une copie modifiable…",
       "revertBundled": "Rétablir la version intégrée",
@@ -1287,6 +1293,7 @@
         "noPermissions": "Ce plugin ne demande aucune autorisation.",
         "notProvided": "Les autorisations de modifier les fichiers originaux, d'accéder au réseau ou d'exécuter des programmes ne sont pas accordées.",
         "notProvidedTmdb": "Les autorisations de modifier les fichiers originaux ou d'exécuter des programmes, ainsi que tout accès réseau arbitraire, ne sont pas accordées. Les requêtes TMDB sont effectuées par l'application à sa place.",
+        "tmdbByConsent": "Les requêtes TMDB sont autorisées par le consentement TMDB de cette carte. Il n'est pas nécessaire pour activer le plugin.",
         "overwrite": "Cela écrase le plugin existant portant le même ID : le paquet peut provenir d'un autre auteur et aura accès aux données existantes du plugin.",
         "install": "Installer"
       },
@@ -2506,8 +2513,9 @@
     "consent": {
       "label": "Consentement",
       "given": "Accepté le {{date}}",
-      "notGiven": "Non accepté - une confirmation sera demandée avant l'activation",
+      "notGiven": "Non accepté - tant que vous n'acceptez pas, seule l'arborescence des séries s'affiche, sans infos TMDB",
       "withdraw": "Retirer le consentement",
+      "give": "Accepter…",
       "dialog": {
         "title": "{{name}} - envoie des informations à TMDB",
         "description": "Le plugin {{name}} envoie à TMDB (themoviedb.org) des titres extraits des noms de fichiers et de dossiers pour récupérer affiches, synopsis et distribution. Rien n'est envoyé avant votre accord.",
@@ -2516,7 +2524,7 @@
         "notSendsHeading": "Non envoyé",
         "notSends": "Chemins, noms de fichiers, années, contenu des fichiers, miniatures",
         "scopeNote": "Les titres de séries et de films (y compris les films isolés) affichés dans les groupes de la bibliothèque et non exclus par les motifs d'exclusion ou les dossiers exclus seront envoyés. Réduisez-les avec la portée et excludeFolders.",
-        "confirm": "Accepter et continuer"
+        "confirm": "Accepter"
       },
       "withdrawDialog": {
         "title": "{{name}} - retirer le consentement TMDB ?",
@@ -2562,7 +2570,6 @@
       "clear": "Vider le cache",
       "cleared": "Cache vidé (entrées {{entries}}, affiches {{images}})"
     },
-    "dualTreeHint": "Si series-mapper est aussi activé, chaque groupe affiche l'arborescence des séries en double.",
     "statusLoadError": "Impossible de charger l'état de TMDB.",
     "reviewBadge": "À vérifier sur TMDB",
     "header": {

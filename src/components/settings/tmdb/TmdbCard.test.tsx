@@ -1,4 +1,4 @@
-// Categories: Happy (T-ui-tmdb-01 consent gate, 03 key check, 04 status, 06 clear cache, 07 attribution) / Validation (02 key alert, 08 no key text) / Business rule (01 consent gate ON, 05 withdraw) / External (01c consent failure, 03b check errors)
+// Categories: Happy (T-ui-tmdb-01b consent in card, 03 key check, 04 status, 06 clear cache, 07 attribution) / Validation (02 key alert, 08 no key text) / Business rule (01 enable without consent, 02d permission dialog, 05 withdraw) / External (01d consent failure, 02e grant failure, 02f enable error, 03b check errors)
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
@@ -11,7 +11,7 @@ import * as plugin from "@/lib/ipc-plugin"
 import type { PluginInfo } from "@/lib/ipc-plugin"
 import * as tmdb from "@/lib/ipc-tmdb"
 import type { TmdbStatus } from "@/lib/ipc-tmdb"
-import { noConsentStatus, tmdbPlugin, tmdbStatus } from "@/test/tmdb"
+import { noConsentStatus, tmdbPlugin, tmdbPluginNotGranted, tmdbStatus } from "@/test/tmdb"
 import { GeneralTab } from "../GeneralTab"
 import { PluginsTab } from "../PluginsTab"
 import { TMDB_ATTRIBUTION_TEXT } from "./TmdbAttribution"
@@ -79,84 +79,166 @@ beforeEach(async () => {
 })
 afterEach(() => vi.clearAllMocks())
 
-describe("tmdb card — enable gate", () => {
-  it("T-ui-tmdb-01 [Business rule] turning on without consent opens the TMDB consent dialog first; cancel never calls enable or consent", async () => {
+describe("tmdb card — enable and TMDB consent are separate", () => {
+  const toggle = () => screen.getByRole("switch", { name: "TMDB 메타데이터 사용" })
+
+  it("T-ui-tmdb-01 [Business rule] turning on without TMDB consent enables directly — no TMDB dialog, no consent call", async () => {
     // Arrange
+    plugins = [tmdbPluginNotGranted()]
     status = noConsentStatus
     const { user } = setup()
     await section()
     // Act
-    await user.click(screen.getByRole("switch", { name: "TMDB 메타데이터 사용" }))
-    // Assert: 동의 AlertDialog 가 먼저, 전송·미전송 항목과 단독 영화 안내
+    await user.click(toggle())
+    // Assert
+    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
+  })
+
+  it("T-ui-tmdb-01b [Happy] the card's [동의…] opens the TMDB consent dialog; agreeing saves given=true and never touches enable", async () => {
+    // Arrange
+    plugins = [tmdbPluginNotGranted({ enabled: true })]
+    status = noConsentStatus
+    vi.mocked(tmdb.tmdbSetConsent).mockResolvedValue(tmdbStatus)
+    const { user } = setup()
+    const s = await section()
+    // Act
+    await user.click(await within(s).findByRole("button", { name: "동의…" }))
     const dialog = await screen.findByRole("alertdialog")
+    // Assert: 전송·미전송 항목과 단독 영화 안내
     expect(within(dialog).getByText("TMDB 메타데이터 — TMDB 로 정보를 보냅니다")).toBeInTheDocument()
     expect(within(dialog).getByText("파일·폴더 이름에서 뽑은 제목, 언어")).toBeInTheDocument()
     expect(within(dialog).getByText("경로, 파일 이름, 연도, 파일 내용, 썸네일")).toBeInTheDocument()
     expect(within(dialog).getByText(/라이브러리 그룹에 표시되는 시리즈·영화 제목\(단독 영화 포함\) 중 제외 패턴·제외 폴더에 걸리지 않은 것이 전송됩니다/)).toBeInTheDocument()
+    expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
+    // Act
+    await user.click(within(dialog).getByRole("button", { name: "동의" }))
+    // Assert
+    await waitFor(() => expect(tmdb.tmdbSetConsent).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
     expect(plugin.pluginSetEnabled).not.toHaveBeenCalled()
-    // Act: 취소
-    await user.click(within(dialog).getByRole("button", { name: "취소" }))
+  })
+
+  it("T-ui-tmdb-01c [Business rule] cancelling the TMDB consent dialog changes nothing", async () => {
+    // Arrange
+    plugins = [tmdbPluginNotGranted({ enabled: true })]
+    status = noConsentStatus
+    const { user } = setup()
+    const s = await section()
+    // Act
+    await user.click(await within(s).findByRole("button", { name: "동의…" }))
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "취소" }))
     // Assert
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
     expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
     expect(plugin.pluginSetEnabled).not.toHaveBeenCalled()
   })
 
-  it("T-ui-tmdb-01b [Happy] agreeing saves the consent first, then enables the plugin; turning off never asks", async () => {
+  it("T-ui-tmdb-01d [External] a failed consent save stays in the dialog as an inline alert", async () => {
     // Arrange
-    status = noConsentStatus
-    vi.mocked(tmdb.tmdbSetConsent).mockResolvedValue(tmdbStatus)
-    const { user } = setup()
-    await section()
-    // Act
-    await user.click(screen.getByRole("switch", { name: "TMDB 메타데이터 사용" }))
-    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "동의하고 계속" }))
-    // Assert
-    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
-    expect(tmdb.tmdbSetConsent).toHaveBeenCalledWith("app.velio.tmdb-mapper", true)
-    expect(vi.mocked(tmdb.tmdbSetConsent).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(plugin.pluginSetEnabled).mock.invocationCallOrder[0])
-  })
-
-  it("T-ui-tmdb-01c [External] a failed consent save stays in the dialog as an inline alert and does not enable the plugin", async () => {
-    // Arrange
+    plugins = [tmdbPluginNotGranted({ enabled: true })]
     status = noConsentStatus
     vi.mocked(tmdb.tmdbSetConsent).mockRejectedValue({ code: "io", message: "x" })
     const { user } = setup()
-    await section()
+    const s = await section()
     // Act
-    await user.click(screen.getByRole("switch", { name: "TMDB 메타데이터 사용" }))
+    await user.click(await within(s).findByRole("button", { name: "동의…" }))
     const dialog = await screen.findByRole("alertdialog")
-    await user.click(within(dialog).getByRole("button", { name: "동의하고 계속" }))
+    await user.click(within(dialog).getByRole("button", { name: "동의" }))
     // Assert
     expect(await within(dialog).findByRole("alert")).toBeInTheDocument()
-    expect(plugin.pluginSetEnabled).not.toHaveBeenCalled()
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument()
   })
 
-  it("T-ui-tmdb-01d [Business rule] with consent already given the toggle enables directly (no TMDB dialog); a bundled plugin then goes through the permission consent", async () => {
-    // Arrange: 동봉본 + 권한 미허용
-    plugins = [tmdbPlugin({ origin: "bundled", bundledAvailable: true, granted: [] })]
-    const { user } = setup()
-    await section()
-    await screen.findByText(/동의함/)
-    // Act
-    await user.click(screen.getByRole("switch", { name: "TMDB 메타데이터 사용" }))
-    // Assert: 기존 권한 동의 Dialog 만 열린다
-    expect(await screen.findByRole("dialog", { name: /켜기/ })).toBeInTheDocument()
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
-    expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
+  it("T-ui-tmdb-01e [Boundary] with consent given there is no [동의…] button, only the withdraw button", async () => {
+    // Arrange: 동의됨
+    plugins = [tmdbPlugin({ enabled: true })]
+    setup()
+    const s = await section()
+    await within(s).findByText(/동의함/)
+    // Assert
+    expect(within(s).queryByRole("button", { name: "동의…" })).not.toBeInTheDocument()
+    expect(within(s).getByRole("button", { name: "동의 철회" })).toBeInTheDocument()
   })
 
-  it("T-ui-tmdb-01e [Boundary] a plugin without meta.tmdb gets no TMDB section and never queries TMDB", async () => {
+  it("T-ui-tmdb-01f [Boundary] a plugin without meta.tmdb gets no TMDB section and never queries TMDB", async () => {
     // Arrange
     plugins = [tmdbPlugin({ permissions: ["asset.read.metadata"], granted: [] })]
     const { user } = setup()
     // Act
     await screen.findByRole("heading", { name: "TMDB 메타데이터" })
-    await user.click(screen.getByRole("switch", { name: "TMDB 메타데이터 사용" }))
+    await user.click(toggle())
     // Assert
     expect(screen.queryByRole("region", { name: "TMDB 메타데이터" })).not.toBeInTheDocument()
     expect(tmdb.tmdbStatus).not.toHaveBeenCalled()
     expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true)
+  })
+
+  it("T-ui-tmdb-02c [Business rule] a bundled plugin whose only ungranted permission is meta.tmdb enables directly (no permission dialog)", async () => {
+    // Arrange
+    plugins = [tmdbPluginNotGranted({ origin: "bundled", bundledAvailable: true })]
+    status = noConsentStatus
+    const { user } = setup()
+    await section()
+    // Act
+    await user.click(toggle())
+    // Assert
+    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(plugin.pluginGrantPermissions).not.toHaveBeenCalled()
+    expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
+  })
+
+  it("T-ui-tmdb-02d [Business rule] the bundled permission dialog lists only dialog-granted permissions, explains meta.tmdb comes from the card's consent, and never requests meta.tmdb", async () => {
+    // Arrange
+    plugins = [tmdbPluginNotGranted({ origin: "bundled", bundledAvailable: true, permissions: ["asset.read.metadata", "meta.tmdb"] })]
+    vi.mocked(plugin.pluginGrantPermissions).mockResolvedValue(tmdbPlugin())
+    const { user } = setup()
+    await section()
+    // Act
+    await user.click(toggle())
+    const dialog = await screen.findByRole("dialog", { name: /켜기/ })
+    // Assert: 목록에는 일반 권한만, TMDB 는 안내 문구
+    expect(within(dialog).getByText("자산 메타데이터 읽기")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/TMDB 메타데이터 조회\(/)).not.toBeInTheDocument()
+    expect(within(dialog).getByText("TMDB 조회는 이 카드의 TMDB 동의로 허용됩니다. 켜는 데 필요하지 않습니다.")).toBeInTheDocument()
+    // Act
+    await user.click(within(dialog).getByRole("button", { name: "허용하고 켜기" }))
+    // Assert: meta.tmdb 제외 후 허용 → 켜기 순서
+    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    expect(plugin.pluginGrantPermissions).toHaveBeenCalledWith("app.velio.tmdb-mapper", ["asset.read.metadata"])
+    expect(vi.mocked(plugin.pluginGrantPermissions).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(plugin.pluginSetEnabled).mock.invocationCallOrder[0])
+    expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
+  })
+
+  it("T-ui-tmdb-02e [External] a failed permission grant stays in the dialog as an alert and does not enable the plugin", async () => {
+    // Arrange
+    plugins = [tmdbPluginNotGranted({ origin: "bundled", bundledAvailable: true, permissions: ["asset.read.metadata", "meta.tmdb"] })]
+    vi.mocked(plugin.pluginGrantPermissions).mockRejectedValue({ code: "io", message: "x" })
+    const { user } = setup()
+    await section()
+    // Act
+    await user.click(toggle())
+    const dialog = await screen.findByRole("dialog", { name: /켜기/ })
+    await user.click(within(dialog).getByRole("button", { name: "허용하고 켜기" }))
+    // Assert
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument()
+    expect(plugin.pluginSetEnabled).not.toHaveBeenCalled()
+  })
+
+  it("T-ui-tmdb-02f [External] an enable error is shown as an inline alert on the card", async () => {
+    // Arrange
+    plugins = [tmdbPluginNotGranted()]
+    vi.mocked(plugin.pluginSetEnabled).mockRejectedValue({ code: "io", message: "x" })
+    const { user } = setup()
+    await section()
+    // Act
+    await user.click(toggle())
+    // Assert
+    const c = await card()
+    expect(await within(c).findByRole("alert")).toBeInTheDocument()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
   })
 })
 
@@ -230,7 +312,7 @@ describe("tmdb card — key", () => {
 })
 
 describe("tmdb card — status, consent, cache", () => {
-  it("T-ui-tmdb-04c [Happy] the card states the group-only scope and the dual-tree note (always visible), lists file name and year as not sent, and has a single run button", async () => {
+  it("T-ui-tmdb-04c [Happy] the card states the group-only scope (always visible), lists file name and year as not sent, and has a single run button", async () => {
     // Arrange
     plugins = [tmdbPlugin({ enabled: true })]
     setup()
@@ -239,7 +321,7 @@ describe("tmdb card — status, consent, cache", () => {
     const c = await card()
     // Assert: 안내 문구 (E4·E6) — 상태 조회 전에도 항상 보인다
     expect(within(s).getByText("라이브러리 그룹에 넣은 관리 폴더의 항목만 조회합니다")).toBeInTheDocument()
-    expect(within(s).getByText("series-mapper 도 켜져 있으면 그룹마다 시리즈 트리가 두 벌 보입니다.")).toBeInTheDocument()
+    expect(within(s).queryByText(/두 벌/)).not.toBeInTheDocument()
     expect(within(s).getByText(/보내지 않는 정보:.*파일 이름, 연도/)).toBeInTheDocument()
     expect(within(c).getByText("라이브러리 그룹의 시리즈·영화에 포스터·줄거리·출연 정보를 붙입니다.")).toBeInTheDocument()
     // 실행 버튼은 구성 하나(series)뿐 — TV·영화 따로 없음

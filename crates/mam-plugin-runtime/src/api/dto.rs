@@ -108,6 +108,18 @@ pub struct PluginInfo {
     pub origin: Origin,
     /// 같은 id 의 동봉본이 있다 (되돌리기·편집용 복사본 가능)
     pub bundled_available: bool,
+    /// 은퇴한 동봉 플러그인이면 통합된 플러그인 id (동봉 출처 설치본만 — 사용자가 직접 설치한 같은 id 는 `None`)
+    pub retired_into: Option<String>,
+    /// 이관 안내 — 이 플러그인으로 은퇴한 플러그인의 연결을 복사했고 사용자가 아직 닫지 않았을 때만
+    pub merge_notice: Option<MergeNotice>,
+}
+
+/// 은퇴한 플러그인에서 연결을 이관받은 직후의 1회 안내 (`plugin_dismiss_merge_notice` 로 닫는다)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MergeNotice {
+    /// 이관된 연결(`linked`) 수 — 동의하면 복원되는 건수
+    pub links: i64,
 }
 
 /// 동봉 플러그인 목록 항목 (설치 여부와 무관)

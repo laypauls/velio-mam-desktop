@@ -19,6 +19,11 @@ export function useNotProvidedText(permissions: readonly PluginPermission[]): st
   return t(permissions.includes("meta.tmdb") ? "settings.plugins.consent.notProvidedTmdb" : "settings.plugins.consent.notProvided")
 }
 
+/** 권한 Dialog 에서 허용하는 권한 — `meta.tmdb` 는 TMDB 동의로만 허용되므로 제외한다 */
+export function dialogPermissions(permissions: readonly PluginPermission[]): PluginPermission[] {
+  return permissions.filter((p) => p !== "meta.tmdb")
+}
+
 /** 권한을 사용자 말(번역)로 바꾸는 함수 */
 export function usePermissionLabel(): (permission: PluginPermission) => string {
   const { t } = useTranslation()

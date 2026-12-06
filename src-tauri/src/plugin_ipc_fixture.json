@@ -21,7 +21,9 @@
     "workerAvailable": true,
     "scope": { "mode": "folders", "folderIds": [1, 2] },
     "origin": "bundled",
-    "bundledAvailable": true
+    "bundledAvailable": true,
+    "retiredInto": null,
+    "mergeNotice": null
   },
   "pluginInfoBroken": {
     "id": "com.example.gone",
@@ -39,7 +41,9 @@
     "workerAvailable": false,
     "scope": { "mode": "all" },
     "origin": "user",
-    "bundledAvailable": false
+    "bundledAvailable": false,
+    "retiredInto": null,
+    "mergeNotice": null
   },
   "bundledPluginInfo": { "id": "app.velio.series-mapper", "version": "1.0.0", "displayName": "Series mapper", "installed": true, "removed": false },
   "bundledPluginInfoRemoved": { "id": "app.velio.series-mapper", "version": "1.0.0", "displayName": "Series mapper", "installed": false, "removed": true },

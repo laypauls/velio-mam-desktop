@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { tmdbErrorKey } from "@/lib/errors-tmdb"
 
 interface Props {
-  /** give = 켜기 전 동의, withdraw = 동의 철회 */
+  /** give = 카드에서 동의, withdraw = 동의 철회 */
   mode: "give" | "withdraw"
   open: boolean
   pluginName: string
@@ -43,7 +43,7 @@ function GiveBody({ pluginName }: { pluginName: string }) {
 }
 
 /**
- * TMDB 전송 동의(켜기 전)·철회 확인 — 동의 전에는 TMDB 로 어떤 요청도 가지 않는다. 취소하면 아무것도 바뀌지 않는다.
+ * TMDB 전송 동의·철회 확인 — 동의 전에는 TMDB 로 어떤 요청도 가지 않는다. 취소하면 아무것도 바뀌지 않는다.
  * 파괴적 원본 작업이 아니므로 비밀번호는 없다. 실패는 Dialog 안 인라인.
  */
 export function TmdbConsentDialog({ mode, open, pluginName, pending, error, onConfirm, onCancel }: Props) {

@@ -44,7 +44,10 @@ export const nodeDetail = (patch: Partial<TmdbNodeDetail> & { nodeId: number }):
   ...patch,
 })
 
-/** `meta.tmdb` 를 선언한 플러그인 — 구성 provider `series` 1개(전체 실행 버튼 1개) */
+/** `meta.tmdb` 를 선언했지만 TMDB 동의 전이라 허용되지 않은 플러그인 — 동의 전 기본 상태 */
+export const tmdbPluginNotGranted = (patch: Partial<PluginInfo> = {}): PluginInfo => tmdbPlugin({ granted: [], ...patch })
+
+/** `meta.tmdb` 를 선언하고 TMDB 동의로 허용된 플러그인 — 구성 provider `series` 1개(전체 실행 버튼 1개) */
 export function tmdbPlugin(patch: Partial<PluginInfo> = {}): PluginInfo {
   return {
     id: TMDB_PLUGIN,
@@ -63,6 +66,8 @@ export function tmdbPlugin(patch: Partial<PluginInfo> = {}): PluginInfo {
     scope: { mode: "all" },
     origin: "user",
     bundledAvailable: false,
+    retiredInto: null,
+    mergeNotice: null,
     ...patch,
   }
 }

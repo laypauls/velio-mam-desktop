@@ -9,6 +9,7 @@ import {
   pluginGrantPermissions,
   pluginInspectDir,
   pluginInstall,
+  pluginDismissMergeNotice,
   pluginList,
   pluginListBundled,
   pluginReinstallBundled,
@@ -22,6 +23,7 @@ import {
   type PluginPreview,
   type PluginScope,
 } from "@/lib/ipc-plugin"
+import { TMDB_PERMISSION } from "@/lib/ipc-contract-tmdb"
 import { useJobSummary } from "./useJobSummary"
 import { qk } from "./keys"
 
@@ -215,6 +217,18 @@ export function useReinstallBundled() {
   })
 }
 
+/** 이관 안내 닫기 — 닫은 사실은 호스트가 저장하므로 목록을 다시 받으면 안내가 사라진다. 실패는 호출한 쪽이 인라인으로 보인다 */
+export function useDismissMergeNotice() {
+  const refresh = useRefreshPlugins()
+  return useMutation({
+    mutationFn: (pluginId: string) => pluginDismissMergeNotice(pluginId),
+    onSuccess: () => refresh(),
+  })
+}
+
+/** 권한 Dialog 로 허용하는 권한 — `meta.tmdb` 는 카드의 TMDB 동의로만 허용되므로 켜기를 막지도, 요청에 싣지도 않는다 */
+const dialogGrantable = (plugin: PluginInfo) => plugin.permissions.filter((p) => p !== TMDB_PERMISSION)
+
 /**
  * 켜기 흐름 — 기본 제공 플러그인은 선언한 권한을 **모두** 허용해야 켤 수 있다(O3).
  * 켜기 요청 → (허용되지 않은 권한이 있으면) 동의 Dialog → 전부 허용 → 켜기. 동의를 취소하면 꺼진 채로 남는다.
@@ -233,7 +247,7 @@ export function usePluginEnable(plugin: PluginInfo, onError: (e: unknown) => voi
   })
   const grantAndEnable = useMutation({
     mutationFn: async () => {
-      await pluginGrantPermissions(plugin.id, plugin.permissions)
+      await pluginGrantPermissions(plugin.id, dialogGrantable(plugin))
       return pluginSetEnabled(plugin.id, true)
     },
     onSuccess: () => {
@@ -241,7 +255,7 @@ export function usePluginEnable(plugin: PluginInfo, onError: (e: unknown) => voi
       return refresh()
     },
   })
-  const needsConsent = plugin.origin === "bundled" && plugin.permissions.some((p) => !plugin.granted.includes(p))
+  const needsConsent = plugin.origin === "bundled" && dialogGrantable(plugin).some((p) => !plugin.granted.includes(p))
   return {
     consentOpen: consent,
     pending: enable.isPending || grantAndEnable.isPending,

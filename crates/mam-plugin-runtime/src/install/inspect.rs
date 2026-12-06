@@ -60,7 +60,11 @@ impl PluginRuntime {
         let has_kept_data = previous.is_none()
             && (self.db_read(|c| kept_data_exists(c, &id))? || self.plugin_data_dir_exists(&id));
         let added_permissions = if previous.is_some() {
-            m.permissions.difference(&granted).copied().collect()
+            m.permissions
+                .difference(&granted)
+                .filter(|p| !p.is_consent_granted()) // 동의로만 허용되는 권한은 권한 Dialog 의 "추가" 로 묻지 않는다
+                .copied()
+                .collect()
         } else {
             Vec::new()
         };

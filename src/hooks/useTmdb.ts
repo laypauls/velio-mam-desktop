@@ -1,5 +1,5 @@
 import { useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { onStructChanged } from "@/lib/ipc-plugin"
 import {
   onTmdbChanged,
@@ -157,34 +157,4 @@ export function useTmdbResetLink(pluginId: string, providerId: string) {
 
 export function useTmdbOpenPage(pluginId: string, providerId: string) {
   return useMutation({ mutationFn: (nodeId: number) => tmdbOpenPage(pluginId, providerId, nodeId) })
-}
-
-/**
- * 켜기 토글 흐름 — `meta.tmdb` 플러그인은 TMDB 전송 동의가 없으면 동의 AlertDialog 를 먼저 띄운다.
- * 동의하면 저장한 뒤 `proceed`(기존 권한 동의 흐름 → 켜기)를 부른다. 취소·실패면 켜기를 부르지 않는다. 끄기는 묻지 않는다.
- * 상태를 아직 모르면(조회 중·실패) 동의 없음으로 보고 묻는다 — 동의 전에 켜지는 쪽으로 틀리지 않는다.
- */
-export function useTmdbEnableGate(pluginId: string, metaTmdb: boolean, given: boolean | undefined, proceed: (enabled: boolean) => void) {
-  const [open, setOpen] = useState(false)
-  const consent = useTmdbSetConsent(pluginId)
-  return {
-    open,
-    pending: consent.isPending,
-    error: consent.isError ? consent.error : null,
-    request: (enabled: boolean) => {
-      if (enabled && metaTmdb && given !== true) setOpen(true)
-      else proceed(enabled)
-    },
-    confirm: () =>
-      consent.mutate(true, {
-        onSuccess: () => {
-          setOpen(false)
-          proceed(true)
-        },
-      }),
-    cancel: () => {
-      consent.reset()
-      setOpen(false)
-    },
-  }
 }

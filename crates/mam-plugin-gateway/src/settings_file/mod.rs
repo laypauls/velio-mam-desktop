@@ -7,6 +7,7 @@
 //! 락: `slots`(RwLock)는 말단 — 파일 IO 중에는 쥐지 않는다. 슬롯별 캐시 Mutex 는 그 플러그인의 stat·읽기를 직렬화한다(호출 간 경쟁은 짧다).
 //! 로그: 플러그인 id·이슈 종류·줄 번호만 남긴다. 값·키 목록·파일 원문은 어떤 레벨로도 남기지 않는다.
 
+mod edit;
 mod hash;
 mod merge;
 mod secret;
@@ -258,13 +259,18 @@ impl PluginSettingsStore {
     pub fn ensure_file(&self, id: &str) -> Result<PathBuf, SettingsFileError> {
         let slot = self.slot(id).ok_or(SettingsFileError::NotDeclared)?;
         let _guard = lock(&self.create_lock);
+        self.ensure_locked(id, &slot).map(|(path, _)| path)
+    }
+
+    /// `ensure_file` 본문 — `create_lock` 을 쥐고 부른다. (경로, 이번에 새로 만들었는가)
+    fn ensure_locked(&self, id: &str, slot: &Slot) -> Result<(PathBuf, bool), SettingsFileError> {
         self.layout.ensure_plugin_dir(id).map_err(layout_err)?;
         let path = self.layout.settings_file(id).map_err(layout_err)?;
         match fs::symlink_metadata(&path) {
             Ok(m) if is_reparse_point(&m) || !m.is_file() => {
                 return Err(SettingsFileError::Unsafe);
             }
-            Ok(_) => return Ok(path),
+            Ok(_) => return Ok((path, false)),
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
@@ -282,11 +288,65 @@ impl PluginSettingsStore {
                     let _ = fs::remove_file(&path);
                     return Err(e.into());
                 }
-                Ok(path)
+                Ok((path, true))
             }
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok(path),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => Ok((path, false)),
             Err(e) => Err(e.into()),
         }
+    }
+
+    /// 이관 단계 전용 — `values`(이 플러그인 템플릿에 있는 키·같은 JSON 형만)를 사용자 파일에 반영한다.
+    /// 파일이 없으면 템플릿 원문으로 만들고 그 기본값을 바꾼다. 있으면 **파일에 없는 키만** 닫는 `}` 앞에 추가한다(있는 키는 그대로).
+    /// 주석·들여쓰기·줄바꿈은 보존하고 임시 파일 + rename 으로 원자 기록한다. 반영한 키 수를 돌려준다(0 이면 파일을 쓰지 않는다).
+    /// 오류·로그에 키 이름·값을 싣지 않는다.
+    pub fn merge_missing(
+        &self,
+        id: &str,
+        values: &serde_json::Map<String, Value>,
+    ) -> Result<usize, SettingsFileError> {
+        let slot = self.slot(id).ok_or(SettingsFileError::NotDeclared)?;
+        let wanted: Vec<(&str, &Value)> = values
+            .iter()
+            .filter(|(k, v)| {
+                slot.template
+                    .defaults()
+                    .get(k.as_str())
+                    .is_some_and(|d| std::mem::discriminant(d) == std::mem::discriminant(*v))
+            })
+            .map(|(k, v)| (k.as_str(), v))
+            .collect();
+        if wanted.is_empty() {
+            return Ok(0);
+        }
+        let invalid = || {
+            SettingsFileError::Io(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "settings file cannot be edited",
+            ))
+        };
+        let _guard = lock(&self.create_lock);
+        let (path, created) = self.ensure_locked(id, &slot)?;
+        let text = match self.read_file(id) {
+            FileRead::Bytes(b) => String::from_utf8(b).map_err(|_| invalid())?,
+            _ => return Err(invalid()),
+        };
+        let (out, applied) = edit::apply(&text, &wanted, created).map_err(|_| invalid())?;
+        if applied == 0 {
+            return Ok(0);
+        }
+        if out.len() > MAX_SETTINGS_BYTES {
+            return Err(invalid());
+        }
+        let tmp = path.with_file_name(".settings.json.tmp");
+        let _ = fs::remove_file(&tmp);
+        let written = fs::File::create_new(&tmp)
+            .and_then(|mut f| f.write_all(out.as_bytes()).and_then(|()| f.sync_all()))
+            .and_then(|()| fs::rename(&tmp, &path));
+        if let Err(e) = written {
+            let _ = fs::remove_file(&tmp);
+            return Err(e.into());
+        }
+        Ok(applied)
     }
 
     /// Phase B 호스트 게이트웨이 전용(내부 Rust API). manifest `secrets` 에 없는 키는 `NotDeclared`.

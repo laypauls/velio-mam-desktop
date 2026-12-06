@@ -1184,6 +1184,12 @@
         "bundled": "기본 제공",
         "user": "사용자 설치"
       },
+      "merged": {
+        "badge": "{{name}}에 통합됨",
+        "hint": "이 플러그인의 기능은 {{name}}에 통합되어 다시 켤 수 없습니다. 필요 없으면 제거하세요.",
+        "notice": "TMDB 연결이 이 플러그인으로 통합되었습니다. TMDB 에 동의하면 기존 연결 {{count}}건이 복원됩니다.",
+        "dismiss": "안내 닫기"
+      },
       "menu": "{{name}} 더 보기",
       "copySource": "편집용 복사본 만들기…",
       "revertBundled": "기본 제공본으로 되돌리기",
@@ -1286,6 +1292,7 @@
         "noPermissions": "이 플러그인은 권한을 요청하지 않습니다.",
         "notProvided": "원본 파일 수정·네트워크·프로그램 실행 권한은 제공되지 않습니다.",
         "notProvidedTmdb": "원본 파일 수정·프로그램 실행 권한과 임의 네트워크 접속은 제공되지 않습니다. TMDB 조회는 앱이 대신 수행합니다.",
+        "tmdbByConsent": "TMDB 조회는 이 카드의 TMDB 동의로 허용됩니다. 켜는 데 필요하지 않습니다.",
         "overwrite": "같은 ID 의 기존 플러그인을 덮어씁니다 — 다른 작성자의 패키지일 수 있고, 기존 플러그인 데이터에 접근합니다.",
         "install": "설치"
       },
@@ -2505,8 +2512,9 @@
     "consent": {
       "label": "동의",
       "given": "{{date}} 동의함",
-      "notGiven": "동의하지 않음 — 켜기 전에 먼저 확인합니다",
+      "notGiven": "동의하지 않음 — 동의 전에는 TMDB 정보 없이 시리즈 트리만 표시합니다",
       "withdraw": "동의 철회",
+      "give": "동의…",
       "dialog": {
         "title": "{{name}} — TMDB 로 정보를 보냅니다",
         "description": "{{name}} 플러그인은 파일·폴더 이름에서 뽑은 제목을 TMDB(themoviedb.org)로 보내 포스터·줄거리·출연 정보를 받아 옵니다. 동의하기 전에는 아무것도 전송하지 않습니다.",
@@ -2515,7 +2523,7 @@
         "notSendsHeading": "보내지 않는 정보",
         "notSends": "경로, 파일 이름, 연도, 파일 내용, 썸네일",
         "scopeNote": "라이브러리 그룹에 표시되는 시리즈·영화 제목(단독 영화 포함) 중 제외 패턴·제외 폴더에 걸리지 않은 것이 전송됩니다. 적용 범위·excludeFolders 로 줄이세요.",
-        "confirm": "동의하고 계속"
+        "confirm": "동의"
       },
       "withdrawDialog": {
         "title": "{{name}} — TMDB 동의를 철회할까요?",
@@ -2561,7 +2569,6 @@
       "clear": "캐시 비우기",
       "cleared": "캐시를 비웠습니다 (항목 {{entries}}, 포스터 {{images}})"
     },
-    "dualTreeHint": "series-mapper 도 켜져 있으면 그룹마다 시리즈 트리가 두 벌 보입니다.",
     "statusLoadError": "TMDB 상태를 불러오지 못했습니다.",
     "reviewBadge": "TMDB 확인 필요",
     "header": {

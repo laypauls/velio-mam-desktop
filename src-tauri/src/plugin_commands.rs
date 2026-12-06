@@ -155,6 +155,17 @@ pub async fn plugin_reinstall_bundled(
     blocking(move || Ok(rt.reinstall_bundled(&plugin_id, &language(&st))?)).await
 }
 
+/// 이관 안내를 닫는다 (은퇴한 플러그인에서 연결을 이관받은 플러그인의 카드 안내) — 멱등. 통합 대상이 아닌 id 는 `not_found`
+#[tauri::command]
+pub async fn plugin_dismiss_merge_notice(
+    runtime: Runtime<'_>,
+    storage: Settings<'_>,
+    plugin_id: String,
+) -> Result<PluginInfo, CommandError> {
+    let (rt, st) = (Arc::clone(&runtime), Arc::clone(&storage));
+    blocking(move || Ok(rt.dismiss_merge_notice(&plugin_id, &language(&st))?)).await
+}
+
 /// 동봉 소스를 `dest_dir/<폴더>` 로 복사한다 (편집용). 관리 폴더·MAMData·백업 폴더와 겹치거나 이미 있으면 `invalid_input`
 #[tauri::command]
 pub async fn plugin_copy_bundled_source(

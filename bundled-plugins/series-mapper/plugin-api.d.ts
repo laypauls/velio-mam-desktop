@@ -139,6 +139,13 @@ interface MamHostMethods {
     params: { ifRevision?: string };
     result: { values: Record<string, unknown>; revision: string } | { unchanged: true; revision: string };
   };
+  /**
+   * 권한 불필요(활성 플러그인만). 이 플러그인에 `meta.tmdb` 가 **지금 허용돼 있는가** — `meta.tmdb` 는 권한 Dialog 가 아니라 사용자의 TMDB 동의로만 허용된다.
+   * `granted: false` 이면 `meta.search`·`meta.details` 는 `permission_denied` 이고 구성 결과의 `ref` 키는 `output_invalid` 이므로, 이때는 `ref` 를 내지 말고 시리즈 트리만 반환한다.
+   * 네트워크·DB 접근 없음(메모리 권한 조회). params 는 비어 있어야 한다(그 밖은 `bad_request`). 이 메서드가 없는 구 호스트는 `unknown_method` — `granted: false` 와 같게 처리한다.
+   * 동의·허용이 바뀌면 호스트가 이 플러그인의 결과를 전체 다시 처리한다.
+   */
+  'meta.status': { params: Record<string, never>; result: { granted: boolean } };
 }
 
 // ---- 진입점 ---------------------------------------------------------------------------------

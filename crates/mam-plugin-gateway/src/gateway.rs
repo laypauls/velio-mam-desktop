@@ -173,6 +173,9 @@ impl Gateway {
         if method == "settings.get" {
             return self.settings_get(cx, params);
         }
+        if method == "meta.status" {
+            return self.meta_status(cx, &params);
+        }
         let perm = match method {
             "asset.get" => Permission::AssetReadMetadata,
             "asset.getDerived" => Permission::AssetReadDerived,

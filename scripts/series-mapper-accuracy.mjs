@@ -29,7 +29,7 @@ export const TARGETS = {
 }
 export const MIN_CASES = 150
 const PROVIDER = "series" // 구성 1개 — TV·영화를 구분하지 않는다
-const MAX_HOST_CALLS = 3 // settings.get + asset.get + asset.siblings
+const MAX_HOST_CALLS = 4 // settings.get + asset.get + asset.siblings + meta.status
 
 /** @param {string} p */
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/\r\n/g, "\n"))
@@ -42,7 +42,8 @@ function loadManifest() {
 }
 
 /** main.js 를 stub `mam` 과 함께 로드해 provider 핸들러 맵을 돌려준다 */
-function loadPlugin() {
+/** @param {"none" | "denied" | string} status `meta.status` 응답: "none"=unknown_method(구 호스트) · "denied"={granted:false} · "error:<code>" — 어느 쪽이든 2.0.1 과 같은 출력이어야 한다 */
+function loadPlugin(status = "none") {
   const handlers = {}
   const state = { current: null, calls: 0 }
   const mam = {
@@ -67,6 +68,8 @@ function loadPlugin() {
           if (inp.siblingsError) throw Object.assign(new Error("denied"), { code: inp.siblingsError })
           return { items: (inp.siblings ?? []).map((s, i) => ({ assetId: 1000 + i, fileName: s.fileName, sizeBytes: s.sizeBytes ?? null, mediaType: s.mediaType ?? "video" })), truncated: !!inp.truncated }
         }
+        if (method === "meta.status" && status === "denied") return { granted: false }
+        if (method === "meta.status" && status.startsWith("error:")) throw Object.assign(new Error(status), { code: status.slice(6) })
         throw Object.assign(new Error("unknown_method"), { code: "unknown_method" })
       },
     },
@@ -115,10 +118,10 @@ const seasonOf = (r) => (r && r.path[1] ? r.path[1].key : null)
  * 코퍼스 전체 실행. `update` 면 스냅샷을 새로 쓴다.
  * @returns {{ fields: Record<string, {ok:number,total:number}>, failures: string[], problems: string[], cases: number, byCategory: Record<string, number>, snapshotDiffs: string[] }}
  */
-export function runAccuracy({ update = false, verbose = false } = {}) {
+export function runAccuracy({ update = false, verbose = false, status = "none" } = {}) {
   const { min, structure } = loadManifest()
   const depth = Object.fromEntries(structure.map((s) => [s.id, s.maxDepth]))
-  const { handlers, state } = loadPlugin()
+  const { handlers, state } = loadPlugin(status)
   const corpus = loadCorpus()
   const f = { tvSeriesKey: counter(), tvEpisode: counter(), tvSeason: counter(), tvTitle: counter(), movieKey: counter(), movieSort: counter(), decision: counter(), review: counter() }
   const failures = []
@@ -147,6 +150,7 @@ export function runAccuracy({ update = false, verbose = false } = {}) {
           out = null
         }
         if (state.calls > MAX_HOST_CALLS) problems.push(`${c.id} [${p}] ${state.calls} host calls (> ${MAX_HOST_CALLS})`)
+        if (out !== null && JSON.stringify(out).includes("\"ref\"")) problems.push(`${c.id} [${p}] ref key emitted while TMDB is not granted`)
         const v = contractViolation(out, depth[p])
         if (v) problems.push(`${c.id} [${p}] output contract: ${v}`)
         got[p] = out

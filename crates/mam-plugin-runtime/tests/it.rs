@@ -12,6 +12,7 @@ mod test_registration;
 
 // 테스트 모듈 — 파일 위치는 그대로(tests/<이름>.rs)
 mod bundled;
+mod consent_perm;
 mod export_sec;
 mod install_boot;
 mod install_flow;
@@ -45,4 +46,5 @@ mod sample_series;
 mod sample_series_pipeline;
 mod struct_jobs;
 mod struct_provider_cleanup;
+mod tmdb_merge;
 mod worker_isolation;

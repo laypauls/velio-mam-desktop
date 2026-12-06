@@ -72,6 +72,15 @@ export interface PluginInfo {
   origin: PluginOrigin
   /** 같은 id 의 동봉본이 있다("기본 제공본으로 되돌리기" 가능) */
   bundledAvailable: boolean
+  /** 은퇴한 동봉 플러그인이면 통합된 플러그인 id (동봉 출처 설치본만) — 목록에서 "통합됨" 배지 + [제거] 로 보인다 */
+  retiredInto: string | null
+  /** 이관 안내 — 은퇴한 플러그인의 연결을 이관받았고 아직 닫지 않았을 때만. 닫기는 `pluginDismissMergeNotice` */
+  mergeNotice: PluginMergeNotice | null
+}
+
+/** 이관 직후 1회 안내 — links = 이관된 연결 수(동의하면 복원되는 건수) */
+export interface PluginMergeNotice {
+  links: number
 }
 
 export type PluginOrigin = "bundled" | "user"
@@ -330,5 +339,6 @@ export interface PluginApi {
   pluginRetryFailed(pluginId: string): Promise<number>
   pluginListBundled(): Promise<BundledPluginInfo[]>
   pluginReinstallBundled(pluginId: string): Promise<PluginInfo>
+  pluginDismissMergeNotice(pluginId: string): Promise<PluginInfo>
   pluginCopyBundledSource(pluginId: string, destDir: string): Promise<{ path: string }>
 }

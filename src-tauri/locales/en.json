@@ -1185,6 +1185,12 @@
         "bundled": "Built-in",
         "user": "User-installed"
       },
+      "merged": {
+        "badge": "Merged into {{name}}",
+        "hint": "This plugin's features were merged into {{name}} and it cannot be turned on again. Remove it if you no longer need it.",
+        "notice": "TMDB links were merged into this plugin. If you consent to TMDB, {{count}} existing links will be restored.",
+        "dismiss": "Dismiss notice"
+      },
       "menu": "More for {{name}}",
       "copySource": "Make an editable copy…",
       "revertBundled": "Restore the built-in version",
@@ -1287,6 +1293,7 @@
         "noPermissions": "This plugin doesn't request any permissions.",
         "notProvided": "Permissions to modify original files, access the network, or run programs are not provided.",
         "notProvidedTmdb": "Permissions to modify original files or run programs, and arbitrary network access, are not provided. The app performs TMDB lookups on the plugin's behalf.",
+        "tmdbByConsent": "TMDB lookups are allowed by the TMDB consent on this card. It is not required to turn the plugin on.",
         "overwrite": "This overwrites the existing plugin with the same ID — the package may come from a different author, and it will have access to the existing plugin data.",
         "install": "Install"
       },
@@ -2506,8 +2513,9 @@
     "consent": {
       "label": "Consent",
       "given": "Agreed on {{date}}",
-      "notGiven": "Not agreed - you will be asked before turning it on",
+      "notGiven": "Not agreed - until you agree, only the series tree is shown without TMDB info",
       "withdraw": "Withdraw consent",
+      "give": "Agree…",
       "dialog": {
         "title": "{{name}} - sends information to TMDB",
         "description": "The {{name}} plugin sends titles taken from file and folder names to TMDB (themoviedb.org) to fetch posters, synopses and cast. Nothing is sent before you agree.",
@@ -2516,7 +2524,7 @@
         "notSendsHeading": "Not sent",
         "notSends": "Paths, file names, years, file contents, thumbnails",
         "scopeNote": "Series and movie titles shown in library groups (including standalone movies) that are not caught by the exclude patterns or excluded folders will be sent. Narrow them with the scope and excludeFolders.",
-        "confirm": "Agree and continue"
+        "confirm": "Agree"
       },
       "withdrawDialog": {
         "title": "{{name}} - withdraw TMDB consent?",
@@ -2562,7 +2570,6 @@
       "clear": "Clear cache",
       "cleared": "Cache cleared (entries {{entries}}, posters {{images}})"
     },
-    "dualTreeHint": "If series-mapper is also on, each group shows the series tree twice.",
     "statusLoadError": "Could not load the TMDB status.",
     "reviewBadge": "Needs TMDB review",
     "header": {

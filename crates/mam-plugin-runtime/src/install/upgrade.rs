@@ -18,9 +18,9 @@ use semver::Version;
 use super::fsx::remove_confined;
 use super::package::Package;
 use super::stage::{promote, write_staging};
-use super::store::{granted_raw, installed_raw, parse_installed, put_row};
+use super::store::{granted_raw, installed_raw, known_perms, parse_installed, put_row};
 use crate::api::{ChangeReason, InstallError, Origin, Permission, PluginId, PluginInfo};
-use crate::runtime::{PluginRuntime, parse_granted_perms};
+use crate::runtime::{PluginRuntime, keep_consent_granted, parse_granted_perms};
 
 pub(crate) struct Done {
     pub id: String,
@@ -83,7 +83,11 @@ impl PluginRuntime {
         if m.id.as_str() != expected_id || m.version.to_string() != expected_version {
             return Err(InstallError::PreviewMismatch);
         }
-        let granted = parse_granted_perms(granted, &m.permissions)?;
+        let mut granted = parse_granted_perms(granted, &m.permissions)?;
+        // 이미 동의로 얻은 `meta.tmdb` 허용은 덮어 설치해도 유지한다 (동의 행이 남아 있는데 허용만 사라지는 불일치 방지)
+        let key = expected_id.to_owned();
+        let prior = known_perms(self.db_read(|c| Ok(get(c, GRANTED, &key)?))?.as_deref());
+        keep_consent_granted(&mut granted, &prior, &m.permissions);
         self.install_pkg(
             pkg,
             InstallMode {
