@@ -10,6 +10,22 @@
 #   - 바이너리 ID 는 `cargo nextest list --workspace --list-type binaries-only` 로 확인(mam-desktop 의 lib 은 `mam-desktop`)
 #   - 이름은 정확 일치(`=`) — 오타가 조용히 0건 제외가 되지 않도록 T-nextest-01 가드
 #     (crates/mam-db/tests/nextest_slow_group.rs)가 모든 이름의 함수가 소스에 있는지 검사한다
+experimental = ["setup-scripts"]
+
+# 플러그인 워커 1회 빌드 — 실행 시작 시 `cargo build -p mam-plugin-worker` 를 한 번 돌리고 경로를 MAM_PLUGIN_WORKER_EXE 로
+# 모든 테스트에 전달한다(테스트 헬퍼가 환경변수를 우선 사용 — 안 그러면 테스트 프로세스마다 cargo build 를 돌려 건당 0.47 s + 잠금 대기).
+# 빌드 실패 시 실행 전체가 실패한다. CARGO_TARGET_DIR 은 cargo 가 그대로 따른다. 개발(dev) 프로필 전용 — `--cargo-profile release` 는 미지원.
+[scripts.setup.build-plugin-worker]
+command = 'powershell -NoProfile -ExecutionPolicy Bypass -File scripts/nextest-build-worker.ps1'
+
+[[profile.default.scripts]]
+filter = 'all()'
+setup = 'build-plugin-worker'
+
+[[profile.full.scripts]]
+filter = 'all()'
+setup = 'build-plugin-worker'
+
 [profile.default]
 default-filter = '''
 not (

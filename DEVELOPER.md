@@ -57,6 +57,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 - **nextest 프로파일** (`.config/nextest.toml`): `default` = 병렬 실행 중 10 s 이상 걸린 26건(느린 그룹) 제외, `full` = 전체. 느린 그룹 이름은 `T-nextest-01` 가드(`crates/mam-db/tests/nextest_slow_group.rs`)가 실존을 검사한다. 새 테스트가 10 s 이상이면 `default-filter` 에 추가. 문서 테스트는 전 crate 0건이라 nextest 로 잃는 검증이 없다. 측정: [measurements.md](docs/dev/measurements.md)
+- **nextest 워커 1회 빌드** (setup 스크립트 `scripts/nextest-build-worker.ps1`, `.config/nextest.toml` 의 `experimental = ["setup-scripts"]`): 실행 시작 시 `cargo build -p mam-plugin-worker` 를 한 번 돌리고 경로를 `MAM_PLUGIN_WORKER_EXE` 로 모든 테스트에 전달한다(`default`·`full` 공통). 플러그인 통합 테스트가 프로세스마다 cargo 를 돌리지 않아 건당 0.47 s → 0.035 s. 빌드 실패면 테스트 없이 실행이 실패한다. `CARGO_TARGET_DIR` 은 cargo 가 따른다. dev 프로필 전용(`--cargo-profile release` 미지원). `cargo test` 는 스크립트를 거치지 않아 테스트 바이너리마다 기존대로 빌드하고, 환경변수를 직접 주면 그 경로를 우선 쓴다
+- **의존성 `opt-level = 2`** (루트 `Cargo.toml` `[profile.dev.package."*"]`, 워크스페이스 크레이트는 최적화 0 유지, release 무영향): 테스트·`tauri dev` 가 빨라지는 대신 **의존성 cold 빌드가 약 3.4 분 → 약 9~10 분**으로 늘어난다(`target` 정리 후·`Cargo.lock` 갱신 후 1회, 증분은 거의 같다)
 - **`tauri dev` 는 동시에 하나만** — 단일 인스턴스 뮤텍스 + Vite :1420. 병행 실행은 다른 식별자 빌드가 필요하다(`MAM_DATA_DIR` 만으로는 안 됨): `pnpm tauri build --no-bundle --config '{"identifier":"com.mam.desktop.<시험용>"}'`(`pnpm tauri dev` 도 같은 `--config`)
 - 프로세스는 PID 로만 종료한다(이름 종료 금지 — `.claude/rules/project.md` §5)
 

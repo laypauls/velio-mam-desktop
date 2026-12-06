@@ -18,6 +18,9 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+# 의존성만 최적화(워크스페이스 크레이트는 opt 0 유지 — "*" 는 멤버를 제외한다). 테스트 프로세스마다 ko-dic 로드 1.06 s → 0.2 s, SQLite 도 빠르다.
+# 대가: 의존성 cold 빌드 약 203 s → 527 s(캐시 없을 때 1회). release 프로필은 영향 없음.
+opt-level = 2
 
 # 테스트 타깃(tests/*.rs 278개)마다 incremental 폴더가 생겨 target/debug/incremental 이 수일 만에 수십 GB 로 커졌다.
 # 테스트 크레이트는 작아 재컴파일 비용이 낮으므로 test 프로파일만 끈다 — dev(라이브러리·tauri dev)는 유지.
