@@ -95,7 +95,9 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Set-Content -Path dist/index.html -Value '<!doctype html><title>ci placeholder</title>'
-      - run: cargo test --workspace
+      # nextest, full profile = slow group included (.config/nextest.toml). Doc-tests are 0 in every crate, so nothing is lost vs `cargo test`.
+      - uses: taiki-e/install-action@nextest
+      - run: cargo nextest run --workspace --profile full
 
       # OPTIONAL / NOT CONFIGURED: imports a code-signing certificate so tauri signs exe + installer
       # (bundle.windows.certificateThumbprint) BEFORE the updater .sig is computed.

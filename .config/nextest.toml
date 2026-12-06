@@ -1,0 +1,50 @@
+# cargo-nextest 설정 — 설치: `cargo install cargo-nextest --locked`
+#   작업 중/일반 확인 : cargo nextest run --workspace            (profile default — 느린 그룹 제외, 약 5분)
+#   마감 전체 1회·CI  : cargo nextest run --workspace --profile full  (느린 그룹 포함, 약 8.5분)
+#   대상만            : cargo nextest run -p <crate>  /  -E 'test(/<모듈>::/)'
+#
+# 느린 그룹 — 병렬 실행 중 10 s 이상 걸린 테스트 26건(2026-12-06 실측, Ryzen 5 3600 6C/12T).
+# default 에서 빼서 일상 실행 시간을 줄이고, full 과 CI 가 전부 실행한다(검증이 빠지는 것이 아니라 시점이 다르다).
+# 새 테스트가 10 s 이상이면(nextest 의 SLOW 경고가 단서) 아래 `default-filter` 의 `not ( … )` 안에
+# `| (binary_id(<바이너리>) & test(=<모듈>::<함수>))` 를 추가한다.
+#   - 바이너리 ID 는 `cargo nextest list --workspace --list-type binaries-only` 로 확인(mam-desktop 의 lib 은 `mam-desktop`)
+#   - 이름은 정확 일치(`=`) — 오타가 조용히 0건 제외가 되지 않도록 T-nextest-01 가드
+#     (crates/mam-db/tests/nextest_slow_group.rs)가 모든 이름의 함수가 소스에 있는지 검사한다
+[profile.default]
+default-filter = '''
+not (
+    (binary_id(mam-core::it) & test(=ai_jobs_subtitle::t_subtitle_23_pages_of_500_cover_every_asset_exactly_once))
+  | (binary_id(mam-core::it) & test(=collection_order::t_cord_11_repeated_inserts_into_one_gap_rebalance_and_keep_order_within_bounds))
+  | (binary_id(mam-core::it) & test(=plugin_struct_order::t_pstruct_27_node_page_query_time_on_dev_scale_cases))
+  | (binary_id(mam-core::it) & test(=protect_auth::t_prot_04_five_failures_lock_for_30s_and_hash_has_no_plaintext))
+  | (binary_id(mam-core::it) & test(=scene_exec::t_scene_34_tool_errors_map_to_fixed_failure_codes_and_keep_existing_cuts))
+  | (binary_id(mam-core::it) & test(=watch_pending::t_pending_01_same_path_reported_1000_times_is_one_row_and_a_rereport_restarts_the_settling))
+  | (binary_id(mam-db::it) & test(=scene_cuts_jobs::t_scene_12_backfill_boundaries_exactly_one_batch_and_zero_targets))
+  | (binary_id(mam-desktop) & test(=load_soak::smoke::t_p4_smoke_01_harness_runs_scan_process_ai_and_search_end_to_end))
+  | (binary_id(mam-desktop) & test(=search_hybrid::tests::t_p3w_32_filters_are_applied_before_ranking_not_after_the_top_candidates))
+  | (binary_id(mam-desktop) & test(=search_hybrid::tests::t_search_rating_h01_hybrid_applies_the_rating_range_before_ranking))
+  | (binary_id(mam-plugin-gateway::it) & test(=e2e::t_pgw_41_ten_thousand_host_calls_hit_the_message_cap_and_kv_stays_consistent))
+  | (binary_id(mam-plugin-gateway::it) & test(=kv_meter_race::t_pgw_race_01_first_kv_set_and_provider_record_keep_the_meter_equal_to_the_db_sum))
+  | (binary_id(mam-plugin-runtime::it) & test(=jobs_feed_scan::t_pjob_28_one_tick_folds_at_most_500_event_ids))
+  | (binary_id(mam-plugin-runtime::it) & test(=jobs_requeue::t_preq_04_a_list_larger_than_one_chunk_is_requeued_completely))
+  | (binary_id(mam-plugin-runtime::it) & test(=jobs_runall::t_pjob_19_run_all_tasks_every_active_asset_in_three_batches_then_forces_a_rerun_of_finished_work))
+  | (binary_id(mam-plugin-runtime::it) & test(=sample_series::t_pseries_05_worst_case_provider_calls_stay_far_below_the_two_second_cpu_limit))
+  | (binary_id(mam-plugin-runtime::it) & test(=sample_series_pipeline::t_pseries_10_corpus_through_the_real_gateway_and_recorder_matches_the_snapshots))
+  | (binary_id(mam-search::it) & test(=coordinator_sync::t_coord_15_search_is_not_ready_instead_of_empty_while_the_first_build_runs))
+  | (binary_id(mam-search::it) & test(=resilience_corruption::t_res_05_corrupted_tantivy_index_is_detected_on_open_and_rebuilt_with_identical_results))
+  | (binary_id(mam-vector::it) & test(=determinism::t_det_01_search_is_bit_identical_across_runs_and_thread_counts))
+  | (binary_id(mam-vector::it) & test(=determinism::t_det_02_subset_and_filtered_search_are_bit_identical))
+  | (binary_id(mam-vector::it) & test(=determinism::t_det_03_search_multi_is_bit_identical))
+  | (binary_id(mam-vector::it) & test(=embed_store::t_emb_05_generation_search_matches_exact_scan))
+  | (binary_id(mam-vector::it) & test(=embed_store::t_emb_08_incremental_add_while_searching_and_resume_after_restart))
+  | (binary_id(mam-vector::it) & test(=resilience_index::t_res_06_damaged_vector_index_is_rebuilt_from_sqlite_and_raw_with_identical_full_ranking))
+  | (binary_id(mam-vector::it) & test(=resilience_index::t_res_06e_corrupt_pointer_rebuild_leaves_single_generation_and_valid_pointer))
+)
+'''
+slow-timeout = { period = "30s" }
+fail-fast = false
+
+[profile.full]
+default-filter = "all()"
+slow-timeout = { period = "30s" }
+fail-fast = false

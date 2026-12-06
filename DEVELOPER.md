@@ -41,17 +41,22 @@
 pnpm install                 # 의존성 설치
 pnpm tauri dev               # 개발 실행 (Vite :1420 + Rust 앱)
 pnpm dev:temp                # 개발 실행 + 합성 테스트 라이브러리 (아래)
+cargo install cargo-nextest --locked   # Rust 테스트 러너 (최초 1회)
 pnpm tauri build             # 설치 프로그램 빌드 (release) — updater 서명 키 필요 ("릴리스·업데이트")
 
 pnpm typecheck               # TypeScript 검사
 pnpm test                    # vitest 1회 실행 — 파일 지정: pnpm test src/lib/ipc.test.ts
 pnpm test:watch              # vitest watch
 
-cargo test --workspace       # Rust 테스트 (특정 crate·모듈: cargo test -p <crate> --test it -- <모듈>::)
+cargo nextest run --workspace                  # Rust 테스트, 느린 그룹 제외 (default, 약 5분)
+cargo nextest run --workspace --profile full    # 마감 전체 1회·CI — 느린 그룹 26건 포함 (약 8.5분)
+cargo nextest run -p <crate>                    # 대상만 (모듈: -E 'test(/<모듈>::/)')
+cargo test -p <crate> --test it -- <모듈>::     # 같은 대상을 cargo test 로도 가능
 cargo fmt --all -- --check   # Rust 포맷 검사
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+- **nextest 프로파일** (`.config/nextest.toml`): `default` = 병렬 실행 중 10 s 이상 걸린 26건(느린 그룹) 제외, `full` = 전체. 느린 그룹 이름은 `T-nextest-01` 가드(`crates/mam-db/tests/nextest_slow_group.rs`)가 실존을 검사한다. 새 테스트가 10 s 이상이면 `default-filter` 에 추가. 문서 테스트는 전 crate 0건이라 nextest 로 잃는 검증이 없다. 측정: [measurements.md](docs/dev/measurements.md)
 - **`tauri dev` 는 동시에 하나만** — 단일 인스턴스 뮤텍스 + Vite :1420. 병행 실행은 다른 식별자 빌드가 필요하다(`MAM_DATA_DIR` 만으로는 안 됨): `pnpm tauri build --no-bundle --config '{"identifier":"com.mam.desktop.<시험용>"}'`(`pnpm tauri dev` 도 같은 `--config`)
 - 프로세스는 PID 로만 종료한다(이름 종료 금지 — `.claude/rules/project.md` §5)
 
@@ -259,7 +264,7 @@ pnpm tauri build --config src-tauri/tauri.sidecars.conf.json   # 사이드카를
 
 ## CI (GitHub Actions)
 
-- `.github/workflows/ci.yml` (push / PR / 수동): `frontend`(`install --frozen-lockfile` → `typecheck` → `test`), `rust`(`cargo fmt --all --check` → clippy → `cargo test --workspace`, `--all-features` 없음), `build`(서명 없는 NSIS 설치기). cargo 잡은 gitignore 된 `dist/` 대신 빈 `dist/index.html` 자리표시자를 만든다
+- `.github/workflows/ci.yml` (push / PR / 수동): `frontend`(`install --frozen-lockfile` → `typecheck` → `test`), `rust`(`cargo fmt --all --check` → clippy → `cargo nextest run --workspace --profile full`, `--all-features` 없음), `build`(서명 없는 NSIS 설치기). cargo 잡은 gitignore 된 `dist/` 대신 빈 `dist/index.html` 자리표시자를 만든다
 - CI 설치기: `./scripts/fetch-sidecars.ps1` 후 `pnpm tauri build --config .github/tauri.ci.conf.json --config src-tauri/tauri.sidecars.conf.json`
 - 캐시: `LINDERA_BUILD_DICTIONARY_CACHE_DIR`(= `$RUNNER_TEMP/lindera-dict-cache`), `%LOCALAPPDATA%\ort.pyke.io`, `Swatinem/rust-cache`, pnpm store
 - `.github/workflows/release.yml` (태그 `v*` / 수동): 서명 입력이 없거나 태그≠`tauri.conf.json` 버전이면 실패. 설치기 + `.sig` + `latest.json` 스텁, 태그면 초안 릴리스

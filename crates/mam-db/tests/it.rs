@@ -33,6 +33,7 @@ mod library_groups_schema;
 mod migrate_apply;
 mod migrate_fk;
 mod migrate_guards;
+mod nextest_slow_group;
 mod play_ranges_migration;
 mod plugin_images;
 mod plugin_kv;
