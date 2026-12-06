@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import ko from "@/i18n/locales/ko.json"
 import { copyErrorKey } from "@/components/settings/PluginCopySourceDialog"
 import { errorKey, isCommandError } from "@/lib/errors"
-import type { CommandError, SearchRequest } from "@/lib/ipc-contract"
+import type { CommandError, SearchIndex, SearchIndexSection, SearchRequest } from "@/lib/ipc-contract"
 import {
   PLUGIN_PERMISSIONS,
   STRUCT_ASSET_INFO_MAX,
@@ -21,6 +21,8 @@ import {
   structAssetInfo,
   structChildren,
   structFindNodes,
+  structGroupSeries,
+  structGroupSeriesIndex,
   structMergeNode,
   structMoveAsset,
   structNodeMerges,
@@ -38,6 +40,8 @@ import {
   type StructNodeInfo,
   type StructNodeMatch,
   type StructNodePath,
+  type StructSeriesItem,
+  type StructSeriesPage,
   type StructTreeInfo,
 } from "./ipc"
 import { DEFAULT_FILTERS, effectiveFilters } from "@/stores/search"
@@ -53,6 +57,11 @@ const fx = fixtureJson as unknown as {
   structChildrenPage: StructChildrenPage
   structChildrenPageLast: StructChildrenPage
   structNodePath: StructNodePath
+  structSeriesItem: StructSeriesItem
+  structSeriesItemPlain: StructSeriesItem
+  structSeriesPage: StructSeriesPage
+  structSeriesPageLast: StructSeriesPage
+  structSeriesIndex: SearchIndex
   structNodeMatch: StructNodeMatch
   structAssetInfo: StructAssetInfo
   structAssetInfoPlain: StructAssetInfo
@@ -67,13 +76,17 @@ const fx = fixtureJson as unknown as {
 
 /** 컴파일 타임 완전성: 계약에 필드가 생기면 이 리터럴이 깨진다 */
 const KEYS = {
-  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, excludedBy: 1, metaSource: 1 } satisfies Record<keyof StructTreeInfo, 1>,
+  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, rootCount: 1, excludedBy: 1, metaSource: 1 } satisfies Record<keyof StructTreeInfo, 1>,
   excludedBy: { providerId: 1, title: 1 } satisfies Record<keyof StructExcludedBy, 1>,
   node: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1 } satisfies Record<keyof StructNodeInfo, 1>,
   match: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1, path: 1 } satisfies Record<keyof StructNodeMatch, 1>,
   page: { items: 1, nextCursor: 1 } satisfies Record<keyof StructChildrenPage, 1>,
   path: { path: 1, count: 1 } satisfies Record<keyof StructNodePath, 1>,
   asset: { assetId: 1, label: 1, overridden: 1, suggestion: 1 } satisfies Record<keyof StructAssetInfo, 1>,
+  series: { pluginId: 1, providerId: 1, nodeId: 1, title: 1, count: 1, coverAssetId: 1, metaSource: 1 } satisfies Record<keyof StructSeriesItem, 1>,
+  seriesPage: { items: 1, nextCursor: 1, total: 1 } satisfies Record<keyof StructSeriesPage, 1>,
+  index: { total: 1, generation: 1, kind: 1, sections: 1 } satisfies Record<keyof SearchIndex, 1>,
+  indexSection: { key: 1, label: 1, count: 1 } satisfies Record<keyof SearchIndexSection, 1>,
   merge: { nodeId: 1, title: 1 } satisfies Record<keyof StructMergeInfo, 1>,
   changed: { pluginId: 1, providerId: 1 } satisfies Record<keyof StructChanged, 1>,
   bundled: { id: 1, version: 1, displayName: 1, installed: 1, removed: 1 } satisfies Record<keyof BundledPluginInfo, 1>,
@@ -103,6 +116,9 @@ describe("struct ipc wrappers", () => {
     { name: "structMergeNode", call: () => structMergeNode(P, V, 6, 5), command: "struct_merge_node", args: { pluginId: P, providerId: V, fromNodeId: 6, toNodeId: 5 } },
     { name: "structUnmergeNode", call: () => structUnmergeNode(P, V, 6), command: "struct_unmerge_node", args: { pluginId: P, providerId: V, fromNodeId: 6 } },
     { name: "structNodeMerges", call: () => structNodeMerges(P, V, 5), command: "struct_node_merges", args: { pluginId: P, providerId: V, nodeId: 5 } },
+    { name: "structGroupSeries", call: () => structGroupSeries(3, null, 60), command: "struct_group_series", args: { groupId: 3, cursor: null, limit: 60 } },
+    { name: "structGroupSeries(cursor)", call: () => structGroupSeries(3, "sr1:60", 200), command: "struct_group_series", args: { groupId: 3, cursor: "sr1:60", limit: 200 } },
+    { name: "structGroupSeriesIndex", call: () => structGroupSeriesIndex(3), command: "struct_group_series_index", args: { groupId: 3 } },
   ]
 
   it("T-ui-ipc-struct-01 [Happy] each wrapper invokes the exact command with the exact camelCase args and returns the server value", async () => {
@@ -227,6 +243,14 @@ describe("struct fixture contract", () => {
     expect(keysOf(fx.bundledPluginInfoRemoved)).toEqual(expected(KEYS.bundled))
     expect(keysOf(fx.bundledCopyResult)).toEqual(["path"])
     for (const n of fx.structChildrenPage.items) expect(keysOf(n)).toEqual(expected(KEYS.node))
+    // 그룹 시리즈 그리드 (T-ui-ipc-struct-11) — Rust `T-ipc-struct-04b` 가 같은 픽스처를 직렬화로 검증한다
+    expect(keysOf(fx.structSeriesItem)).toEqual(expected(KEYS.series))
+    expect(keysOf(fx.structSeriesItemPlain)).toEqual(expected(KEYS.series))
+    expect(keysOf(fx.structSeriesPage)).toEqual(expected(KEYS.seriesPage))
+    expect(keysOf(fx.structSeriesPageLast)).toEqual(expected(KEYS.seriesPage))
+    for (const it of fx.structSeriesPage.items) expect(keysOf(it)).toEqual(expected(KEYS.series))
+    expect(keysOf(fx.structSeriesIndex)).toEqual(expected(KEYS.index))
+    for (const sec of fx.structSeriesIndex.sections) expect(keysOf(sec)).toEqual(expected(KEYS.indexSection))
     for (const m of [fx.structNodePath.path, fx.structNodeMatch.path, fx.structAssetInfo.suggestion ?? []].flat()) expect(keysOf(m)).toEqual(expected(KEYS.merge))
   })
 
@@ -260,6 +284,18 @@ describe("struct fixture contract", () => {
     expect(fx.bundledPluginInfoRemoved).toMatchObject({ installed: false, removed: true })
   })
 
+  it("T-ui-ipc-struct-11 [Happy] series fixture semantics: cover may be null, tmdb only as the literal, the index is an initial index with positive counts summing under total", () => {
+    // Assert
+    expect(fx.structSeriesItem.coverAssetId).toEqual(expect.any(Number))
+    expect(fx.structSeriesItem.metaSource).toBe("tmdb")
+    expect(fx.structSeriesItemPlain).toMatchObject({ coverAssetId: null, metaSource: null })
+    expect(fx.structSeriesPage.nextCursor).toMatch(/^sr1:\d+$/)
+    expect(fx.structSeriesPageLast).toEqual({ items: [], nextCursor: null, total: 0 })
+    expect(fx.structSeriesIndex.kind).toBe("initial")
+    expect(fx.structSeriesIndex.sections.every((s) => s.label === null && s.count >= 1)).toBe(true)
+    expect(fx.structSeriesIndex.sections.reduce((n, s) => n + s.count, 0)).toBe(fx.structSeriesIndex.total)
+  })
+
   it("T-ui-ipc-struct-09 [Happy] wrappers return the fixture payloads unchanged and the event forwards the fixture payload", async () => {
     // Arrange
     const returns: [() => Promise<unknown>, unknown][] = [
@@ -272,6 +308,8 @@ describe("struct fixture contract", () => {
       [() => structAcceptSuggestion(P, V, [501]), fx.structUpdated],
       [() => structMergeNode(P, V, 13, 12), fx.structNodePath],
       [() => structNodeMerges(P, V, 12), [fx.structMergeInfo]],
+      [() => structGroupSeries(3, null, 60), fx.structSeriesPage],
+      [() => structGroupSeriesIndex(3), fx.structSeriesIndex],
       [() => pluginListBundled(), [fx.bundledPluginInfo, fx.bundledPluginInfoRemoved]],
       [() => pluginCopyBundledSource(P, "D:/Work"), fx.bundledCopyResult],
     ]

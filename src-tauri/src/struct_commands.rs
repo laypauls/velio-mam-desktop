@@ -1,16 +1,19 @@
-//! 플러그인 구성 보기 command 10개 (명세 §7.2). 본문은 `struct_api::StructApi` 에 있고 여기서는 `spawn_blocking`·언어 읽기·
+//! 플러그인 구성 보기 command 12개 (명세 §7.2). 본문은 `struct_api::StructApi` 에 있고 여기서는 `spawn_blocking`·언어 읽기·
 //! 오류 변환(`struct_error`)만 한다. 계약 정본: 프론트 `ipc-contract-plugin.ts` 의 `StructApi`, 래퍼 `ipc-plugin.ts`.
 
 use std::sync::Arc;
 
 use mam_core::plugin_struct::{AssetStructInfo, ChildrenPage, NodeMatch, NodePath};
+use mam_core::query::SearchIndex;
 use tauri::State;
 
 use crate::error::CommandError;
 use crate::plugin_commands::language;
 use crate::storage_commands::Storage;
 use crate::struct_api::StructApi;
-use crate::struct_dto::{StructFail, StructMergeInfo, StructTreeInfo, StructUpdated, struct_error};
+use crate::struct_dto::{
+    StructFail, StructMergeInfo, StructSeriesPage, StructTreeInfo, StructUpdated, struct_error,
+};
 
 type Api<'a> = State<'a, Arc<StructApi>>;
 
@@ -182,4 +185,27 @@ pub async fn struct_node_merges(
         a.node_merges(&plugin_id, &provider_id, node_id)
     })
     .await
+}
+
+/// 그룹 시리즈 카드 한 페이지 — 그룹의 모든 구성 트리의 1단 표시 노드를 제목 순으로 합친 목록. `limit` 1..=200, 커서는 목록 위치
+#[tauri::command]
+pub async fn struct_group_series(
+    api: Api<'_>,
+    group_id: i64,
+    cursor: Option<String>,
+    limit: i64,
+) -> Result<StructSeriesPage, CommandError> {
+    run(&api, move |a| {
+        a.group_series(group_id, cursor.as_deref(), limit)
+    })
+    .await
+}
+
+/// 그룹 시리즈 목록의 첫 글자 구간 (`kind = "initial"`) — 레일용
+#[tauri::command]
+pub async fn struct_group_series_index(
+    api: Api<'_>,
+    group_id: i64,
+) -> Result<SearchIndex, CommandError> {
+    run(&api, move |a| a.group_series_index(group_id)).await
 }

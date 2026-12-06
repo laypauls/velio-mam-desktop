@@ -59,6 +59,7 @@ mod storage_open;
 mod struct_api;
 mod struct_commands;
 mod struct_dto;
+mod struct_series;
 #[cfg(test)]
 mod struct_test_env;
 mod subtitle_commands;
@@ -869,6 +870,8 @@ pub fn run() {
             struct_commands::struct_merge_node,
             struct_commands::struct_unmerge_node,
             struct_commands::struct_node_merges,
+            struct_commands::struct_group_series,
+            struct_commands::struct_group_series_index,
             library_group_commands::library_groups_list,
             library_group_commands::library_group_create,
             library_group_commands::library_group_update,

@@ -548,6 +548,7 @@ fn t_ipc_struct_04_tree_node_children_and_path_dtos_serialize_to_the_shared_fixt
         unclassified: 4,
         review: 3,
         unprocessed: 0,
+        root_count: 18,
         excluded_by: vec![crate::struct_api::StructExcludedBy {
             provider_id: "movies".into(),
             title: "Movie series".into(),
@@ -579,6 +580,61 @@ fn t_ipc_struct_04_tree_node_children_and_path_dtos_serialize_to_the_shared_fixt
     assert_eq!(ser(&page), fx["structChildrenPage"]);
     assert_eq!(ser(&last), fx["structChildrenPageLast"]);
     assert_eq!(ser(&path), fx["structNodePath"]);
+}
+
+#[test]
+fn t_ipc_struct_04b_group_series_dtos_serialize_to_the_shared_fixture() {
+    // 분류: Happy — 시리즈 카드·페이지·구간 (Rust <-> TS 동시 변경). 프론트 쪽 가드는 `T-ui-ipc-struct-*`
+    // Arrange
+    use crate::struct_dto::{StructSeriesItem, StructSeriesPage};
+    use mam_core::query::{IndexKind, IndexSection, SearchIndex};
+    let fx = fixture();
+    let item = StructSeriesItem {
+        plugin_id: "app.velio.tmdb-mapper".into(),
+        provider_id: "series".into(),
+        node_id: 11,
+        title: "Breaking Bad".into(),
+        count: 62,
+        cover_asset_id: Some(501),
+        meta_source: Some("tmdb"),
+    };
+    let plain = StructSeriesItem {
+        plugin_id: "app.velio.series-mapper".into(),
+        provider_id: "tv".into(),
+        node_id: 14,
+        title: "나의 아저씨".into(),
+        count: 16,
+        cover_asset_id: None,
+        meta_source: None,
+    };
+    let page = StructSeriesPage {
+        items: vec![item.clone()],
+        next_cursor: Some("sr1:1".into()),
+        total: 48,
+    };
+    let last = StructSeriesPage {
+        items: vec![],
+        next_cursor: None,
+        total: 0,
+    };
+    let section = |key: &str, count| IndexSection {
+        key: key.into(),
+        label: None,
+        count,
+    };
+    let index = SearchIndex {
+        total: 48,
+        generation: 123_456_789,
+        kind: IndexKind::Initial,
+        sections: vec![section("b", 40), section("ㄴ", 8)],
+    };
+
+    // Act / Assert
+    assert_eq!(ser(&item), fx["structSeriesItem"]);
+    assert_eq!(ser(&plain), fx["structSeriesItemPlain"]);
+    assert_eq!(ser(&page), fx["structSeriesPage"]);
+    assert_eq!(ser(&last), fx["structSeriesPageLast"]);
+    assert_eq!(ser(&index), fx["structSeriesIndex"]);
 }
 
 #[test]

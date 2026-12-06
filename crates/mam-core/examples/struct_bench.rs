@@ -767,6 +767,91 @@ fn group_bench(
             .map(|(fp, ranges)| fp % 1000 + ranges.len() as u64);
         format!("{fp:?}")
     });
+    // G6 — 시리즈 그리드 (`struct_group_series`): 합친 목록(제목 키 정렬 + 첫 글자 구간) 비용과 대표 자산 일괄 질의.
+    // 목록은 집계의 1단 표시 노드(movies: 큰 루트 n/200 + 단독 영화 n/10)를 정렬한다 — IPC 층(`src-tauri/src/struct_series.rs`)과 같은 키·구간 함수.
+    {
+        use mam_search::coordinator::{name_initial_bounds, name_initial_slot};
+        use unicode_normalization::UnicodeNormalization;
+        for (label, g) in [("G50", g50), ("G100", g100)] {
+            let scope = StructScope::Group(g);
+            let build = || {
+                let c = svc.census_in(scope, PLUGIN, "movies", pe).unwrap();
+                let roots = c.children.get(&None).map_or(&[][..], Vec::as_slice);
+                let mut rows: Vec<(String, String, i64)> = roots
+                    .iter()
+                    .map(|id| {
+                        let t = &c.nodes[id].title;
+                        (t.nfc().collect::<String>().to_lowercase(), t.clone(), *id)
+                    })
+                    .collect();
+                rows.sort();
+                let bounds = name_initial_bounds();
+                let mut per = vec![0i64; bounds.len()];
+                for r in &rows {
+                    per[name_initial_slot(&bounds, &r.1)] += 1;
+                }
+                (rows, per.iter().filter(|c| **c > 0).count())
+            };
+            row(
+                &format!("G6 시리즈 목록 정렬·구간({label}, 집계 적중)"),
+                "<= 300",
+                iters,
+                |_| {
+                    let (rows, sections) = build();
+                    format!("{} series / {sections} sections", rows.len())
+                },
+            );
+            // 지문 확인 + 목록 캐시 적중 경로 = 그룹 집계 적중(G1b) + 지문(G5) 만큼 — 목록 재정렬 없음
+            let (rows, _) = build();
+            let sorted_ids: Vec<i64> = rows.iter().map(|r| r.2).collect();
+            for count in [60usize, 200] {
+                let ids = &sorted_ids[..count.min(sorted_ids.len())];
+                row(
+                    &format!("G6 대표 자산 일괄 질의 첫 페이지 {count}장({label})"),
+                    "<= 150",
+                    iters,
+                    |_| {
+                        let v = svc.series_covers(scope, PLUGIN, "movies", pe, ids).unwrap();
+                        format!("{} covers", v.iter().flatten().count())
+                    },
+                );
+            }
+            // 마지막 페이지 근처 (단독 영화 루트 구간)
+            let tail = &sorted_ids[sorted_ids.len().saturating_sub(60)..];
+            row(
+                &format!("G6 대표 자산 일괄 질의 마지막 60장({label})"),
+                "<= 150",
+                iters,
+                |_| {
+                    let v = svc.series_covers(scope, PLUGIN, "movies", pe, tail).unwrap();
+                    format!("{} covers", v.iter().flatten().count())
+                },
+            );
+        }
+        // 최악 — 노드 하나가 전체 소속인 구성(sparse: 루트 1개 · n 건)의 대표 자산 (정렬 키 인덱스 순서로 첫 행에서 멈추는지)
+        let sparse = StructParams {
+            asset_kinds: vec![],
+            min_members: 1,
+            min_confidence: 0.6,
+            exclude_by: vec![],
+        };
+        let scope = StructScope::Group(g100);
+        let big = svc
+            .children_in(scope, PLUGIN, "sparse", &sparse, None, None, 10)
+            .unwrap();
+        let root = big.items[0].node_id;
+        row(
+            "G6 대표 자산 — 거대 노드 1장(sparse, G100)",
+            "<= 150",
+            iters,
+            |_| {
+                let v = svc
+                    .series_covers(scope, PLUGIN, "sparse", &sparse, &[root])
+                    .unwrap();
+                format!("{:?} (노드 {} 건)", v[0], big.items[0].count)
+            },
+        );
+    }
     // MEM — 그룹 집계(캐시된 항목) 크기 추정 + 프로세스 작업 집합
     let c = census_g(g100);
     let node_bytes: usize = c

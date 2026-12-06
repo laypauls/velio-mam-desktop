@@ -866,6 +866,24 @@
     "sceneExtract": "シーン切替点を抽出",
     "resumeClear": "続きから再生をリセット"
   },
+  "series": {
+    "section": "シリーズ",
+    "label": "シリーズ一覧",
+    "count": "シリーズ {{count}} 件",
+    "fileCount": "ファイル {{count}} 件",
+    "sidebarTitle": "シリーズ {{series}} 件 · ファイル {{files}} 件",
+    "cardLabel": "{{title}}、ファイル {{count}} 件",
+    "mode": {
+      "label": "表示",
+      "series": "シリーズ",
+      "files": "すべてのファイル"
+    },
+    "empty": {
+      "title": "このグループにシリーズはありません",
+      "description": "このグループにはシリーズにまとめられた項目がありません。構成プラグインがオフか、ファイルがまだ分類されていない可能性があります。",
+      "action": "すべてのファイルを表示"
+    }
+  },
   "libraryGroups": {
     "title": "グループ",
     "create": "グループを作成",

@@ -81,13 +81,13 @@
   "eventName": "plugin://changed",
   "structTreeInfo": {
     "pluginId": "app.velio.series-mapper", "providerId": "tv", "title": "TV series", "pluginName": "Series mapper",
-    "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0,
+    "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0, "rootCount": 18,
     "excludedBy": [{ "providerId": "movies", "title": "Movie series" }],
     "metaSource": null
   },
   "structTreeInfoTmdb": {
     "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "title": "Series (TMDB)", "pluginName": "TMDB metadata",
-    "maxDepth": 2, "classified": 80, "unclassified": 0, "review": 5, "unprocessed": 0,
+    "maxDepth": 2, "classified": 80, "unclassified": 0, "review": 5, "unprocessed": 0, "rootCount": 9,
     "excludedBy": [],
     "metaSource": "tmdb"
   },
@@ -103,6 +103,26 @@
   "structNodePath": {
     "path": [{ "nodeId": 11, "title": "Breaking Bad" }, { "nodeId": 12, "title": "Season 1" }],
     "count": 7
+  },
+  "structSeriesItem": {
+    "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "nodeId": 11, "title": "Breaking Bad", "count": 62,
+    "coverAssetId": 501, "metaSource": "tmdb"
+  },
+  "structSeriesItemPlain": {
+    "pluginId": "app.velio.series-mapper", "providerId": "tv", "nodeId": 14, "title": "나의 아저씨", "count": 16,
+    "coverAssetId": null, "metaSource": null
+  },
+  "structSeriesPage": {
+    "items": [
+      { "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "nodeId": 11, "title": "Breaking Bad", "count": 62, "coverAssetId": 501, "metaSource": "tmdb" }
+    ],
+    "nextCursor": "sr1:1",
+    "total": 48
+  },
+  "structSeriesPageLast": { "items": [], "nextCursor": null, "total": 0 },
+  "structSeriesIndex": {
+    "total": 48, "generation": 123456789, "kind": "initial",
+    "sections": [{ "key": "b", "label": null, "count": 40 }, { "key": "ㄴ", "label": null, "count": 8 }]
   },
   "structNodeMatch": {
     "nodeId": 12, "title": "Season 1", "depth": 2, "count": 7, "hasChildren": false, "merged": true,

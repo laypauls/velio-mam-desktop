@@ -137,6 +137,8 @@ pub struct StructTreeInfo {
     pub unclassified: i64,
     pub review: i64,
     pub unprocessed: i64,
+    /// 범위(전역·그룹) 집계의 1단 표시 노드 수 — 그룹이 인식한 시리즈 수 (집계가 없으면 0)
+    pub root_count: i64,
     /// 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순)
     pub excluded_by: Vec<StructExcludedBy>,
     /// 플러그인 manifest 가 `meta.tmdb` 를 선언했고 허용(TMDB 동의)돼 있으면 `"tmdb"` — 화면이 이 트리에만 포스터·TMDB 헤더를 붙인다
@@ -155,6 +157,30 @@ pub struct StructExcludedBy {
 pub struct StructMergeInfo {
     pub node_id: i64,
     pub title: String,
+}
+
+/// 그룹 시리즈 그리드의 카드 한 장 (`struct_group_series`)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StructSeriesItem {
+    pub plugin_id: String,
+    pub provider_id: String,
+    pub node_id: i64,
+    pub title: String,
+    /// 하위 포함 건수 (그룹 범위)
+    pub count: i64,
+    /// 노드 소속 중 구성 정렬 첫 자산 (표시 대상이 없으면 `null`)
+    pub cover_asset_id: Option<i64>,
+    /// 이 트리가 TMDB 메타를 쓰면 `"tmdb"` — 화면이 linked 노드만 포스터를 조회한다
+    pub meta_source: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StructSeriesPage {
+    pub items: Vec<StructSeriesItem>,
+    pub next_cursor: Option<String>,
+    pub total: i64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

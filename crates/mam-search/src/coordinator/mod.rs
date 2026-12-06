@@ -28,6 +28,7 @@ pub use collection_order::CollectionOrder;
 pub use handle::SearchHandle;
 pub use sections::{
     Section, SectionIndex, SectionKind, local_utc_offset_secs, name_initial_bounds,
+    name_initial_slot,
 };
 
 use std::sync::Arc;

@@ -5,6 +5,8 @@
  * - 필드는 camelCase, 시각은 UTC Unix ms.
  */
 
+import type { SearchIndex } from "./ipc-contract"
+
 // ─── 권한·제공자 ─────────────────────────────────────────────────────────────
 
 /** 플러그인이 요청·부여받을 수 있는 권한 — Rust 의 권한 문자열과 같다 */
@@ -208,6 +210,8 @@ export interface StructTreeInfo {
   unclassified: number
   review: number
   unprocessed: number
+  /** 범위(전역·그룹) 집계의 1단 표시 노드 수 — 그룹 안에서 인식된 시리즈 수 */
+  rootCount: number
   /** 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순). 비면 제외 없음 */
   excludedBy: StructExcludedBy[]
   /** 플러그인이 `meta.tmdb` 를 선언했으면 "tmdb" — 트리 포스터·노드 상세 헤더를 쓴다 */
@@ -276,6 +280,30 @@ export const STRUCT_MAX_ASSETS = 5_000
 /** `struct_asset_info` 한 번에 물을 수 있는 자산 수 상한 */
 export const STRUCT_ASSET_INFO_MAX = 200
 
+/** 그룹 시리즈 그리드의 카드 한 장 (`struct_group_series`) */
+export interface StructSeriesItem {
+  pluginId: string
+  providerId: string
+  nodeId: number
+  title: string
+  /** 하위 포함 건수 (그룹 범위) */
+  count: number
+  /** 노드 소속 중 구성 정렬 첫 자산 — 표시 대상이 없으면 null */
+  coverAssetId: number | null
+  /** "tmdb" 면 linked 노드의 포스터를 `tmdbNodeMeta` 로 조회한다 */
+  metaSource: "tmdb" | null
+}
+
+export interface StructSeriesPage {
+  items: StructSeriesItem[]
+  /** 합친 목록 위치(`sr1:<n>`) — 불투명 값으로 그대로 되돌려 보낸다 */
+  nextCursor: string | null
+  total: number
+}
+
+/** `struct_group_series` 한 번에 받을 수 있는 카드 수 상한 */
+export const STRUCT_SERIES_MAX_LIMIT = 200
+
 /** 구성 보기 command — Tauri 구현은 `ipc-plugin.ts` 래퍼, mock 은 `lib/api/mock-struct.ts` */
 export interface StructApi {
   /** `groupId` 가 있으면 그 라이브러리 그룹의 연결 폴더 안 자산만 센 값(없는 그룹 not_found). null·생략 = 전체 */
@@ -290,6 +318,10 @@ export interface StructApi {
   structMergeNode(pluginId: string, providerId: string, fromNodeId: number, toNodeId: number): Promise<StructNodePath>
   structUnmergeNode(pluginId: string, providerId: string, fromNodeId: number): Promise<void>
   structNodeMerges(pluginId: string, providerId: string, nodeId: number): Promise<StructMergeInfo[]>
+  /** 그룹의 모든 구성 트리의 1단 표시 노드를 제목 순(NFC+소문자, 코드포인트)으로 합친 카드 목록. limit 1..=200, 없는 그룹 not_found */
+  structGroupSeries(groupId: number, cursor: string | null, limit: number): Promise<StructSeriesPage>
+  /** 위 목록의 첫 글자 구간 — `kind` 는 항상 "initial", 파일 이름 정렬의 `search_index` 와 같은 구간 키. Σcount = total */
+  structGroupSeriesIndex(groupId: number): Promise<SearchIndex>
   onStructChanged(handler: (change: StructChanged) => void): Promise<() => void>
 }
 

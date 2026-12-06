@@ -26,6 +26,7 @@ pub mod location;
 pub mod nav;
 pub mod placement;
 mod scoped;
+mod series;
 pub mod siblings;
 mod virtual_nodes;
 

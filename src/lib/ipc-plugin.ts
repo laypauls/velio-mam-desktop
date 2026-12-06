@@ -22,8 +22,10 @@ import {
   type StructMergeInfo,
   type StructNodeMatch,
   type StructNodePath,
+  type StructSeriesPage,
   type StructTreeInfo,
 } from "./ipc-contract-plugin"
+import type { SearchIndex } from "./ipc-contract"
 
 export { PLUGIN_CHANGED_EVENT, PLUGIN_PERMISSIONS, STRUCT_ASSET_INFO_MAX, STRUCT_CHANGED_EVENT, STRUCT_MAX_ASSETS } from "./ipc-contract-plugin"
 export type {
@@ -65,6 +67,8 @@ export type {
   StructNodeRef,
   StructNodeSel,
   StructPathEntry,
+  StructSeriesItem,
+  StructSeriesPage,
   StructTreeInfo,
 } from "./ipc-contract-plugin"
 
@@ -237,6 +241,16 @@ export function structUnmergeNode(pluginId: string, providerId: string, fromNode
 /** 이 노드로 합쳐진 원래 노드 목록 */
 export function structNodeMerges(pluginId: string, providerId: string, nodeId: number): Promise<StructMergeInfo[]> {
   return invoke<StructMergeInfo[]>("struct_node_merges", { pluginId, providerId, nodeId })
+}
+
+/** 그룹 시리즈 카드 한 페이지 — 그룹의 모든 구성 트리 1단 노드를 제목 순으로 합친 목록. limit 1..=200, cursor 는 이전 응답의 nextCursor */
+export function structGroupSeries(groupId: number, cursor: string | null, limit: number): Promise<StructSeriesPage> {
+  return invoke<StructSeriesPage>("struct_group_series", { groupId, cursor, limit })
+}
+
+/** 그룹 시리즈 목록의 첫 글자 구간 (`kind: "initial"`) */
+export function structGroupSeriesIndex(groupId: number): Promise<SearchIndex> {
+  return invoke<SearchIndex>("struct_group_series_index", { groupId })
 }
 
 /** `plugin://struct-changed` 구독 — 구성 기록이 커밋되거나 구성 편집이 끝나면 온다(구성당 최대 1회/초) */

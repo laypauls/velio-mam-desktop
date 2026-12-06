@@ -39,20 +39,24 @@ describe("library sidebar groups", () => {
     const tv = await within(groupsRegion()).findByRole("button", { name: /^TV\d/ })
     const movie = within(groupsRegion()).getByRole("button", { name: /^영화\d/ })
     expect(tv.compareDocumentPosition(movie) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(tv).toHaveTextContent(new Intl.NumberFormat("ko-KR").format(groups[0].assetCount))
-    // 접힌 상태에서는 그룹 안 구성을 조회하지 않는다
+    // 숫자 = 시리즈 수(구성 트리 1단 노드 합계), 파일 수는 툴팁 — 접힌 그룹도 숫자 때문에 트리를 조회한다
+    const fmt = (n: number) => new Intl.NumberFormat("ko-KR").format(n)
+    const seriesCount = (await api.structTrees(groups[0].groupId)).reduce((n, x) => n + x.rootCount, 0)
+    expect(seriesCount).toBeGreaterThan(0)
+    expect(tv).toHaveTextContent(fmt(seriesCount))
+    expect(within(tv).getByTitle(`시리즈 ${fmt(seriesCount)}개 · 파일 ${fmt(groups[0].assetCount)}개`)).toBeInTheDocument()
     const spy = vi.spyOn(api, "structTrees")
     // Act: 이름 클릭 → 그룹 보기
     await user.click(tv)
     // Assert
     expect(useSearchStore.getState().view).toEqual({ kind: "group", groupId: groups[0].groupId })
     expect(tv).toHaveAttribute("aria-current", "true")
-    expect(spy.mock.calls.filter((c) => c[0] === groups[0].groupId)).toHaveLength(0)
     // Act: 펼치기
     await user.click(within(groupsRegion()).getByRole("button", { name: "TV 펼치기", expanded: false }))
-    // Assert: 그 그룹의 트리만 조회
+    // Assert: 다시 조회해도 이 그룹의 트리만 (다른 그룹 트리를 건드리지 않는다)
     expect(await within(groupsRegion()).findByRole("button", { name: /^브레이킹 배드\d/ })).toBeInTheDocument()
-    expect(spy.mock.calls.filter((c) => c[0] === groups[0].groupId)).toHaveLength(1)
+    expect(spy.mock.calls.some((c) => c[0] === groups[0].groupId)).toBe(true)
+    expect(spy.mock.calls.filter((c) => c[0] != null).every((c) => c[0] === groups[0].groupId)).toBe(true)
     expect(within(groupsRegion()).getByRole("button", { name: "TV 접기", expanded: true })).toBeInTheDocument()
   })
 

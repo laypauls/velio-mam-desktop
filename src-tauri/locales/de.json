@@ -866,6 +866,24 @@
     "sceneExtract": "Szenenwechsel erkennen",
     "resumeClear": "Fortsetzen zurücksetzen"
   },
+  "series": {
+    "section": "Serien",
+    "label": "Serienliste",
+    "count": "{{count}} Serien",
+    "fileCount": "{{count}} Dateien",
+    "sidebarTitle": "{{series}} Serien · {{files}} Dateien",
+    "cardLabel": "{{title}}, {{count}} Dateien",
+    "mode": {
+      "label": "Ansicht",
+      "series": "Serien",
+      "files": "Alle Dateien"
+    },
+    "empty": {
+      "title": "Keine Serien in dieser Gruppe",
+      "description": "In dieser Gruppe wurde nichts zu einer Serie zusammengefasst. Möglicherweise ist das Strukturplugin deaktiviert oder die Dateien sind noch nicht klassifiziert.",
+      "action": "Alle Dateien anzeigen"
+    }
+  },
   "libraryGroups": {
     "title": "Gruppen",
     "create": "Gruppe erstellen",

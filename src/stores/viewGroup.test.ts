@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { sameView } from "@/components/shell/SidebarParts"
 import { viewSection } from "@/components/shell/railSections"
-import { DEFAULT_FILTERS, STRUCT_SORT, effectiveFilters, requestSort, resetAllStores, useSearchStore, type SidebarView } from "@/stores"
+import { DEFAULT_FILTERS, STRUCT_SORT, effectiveFilters, requestSort, resetAllStores, seriesGroupIdOf, useSearchStore, type SidebarView } from "@/stores"
 
 const P = "app.velio.series-mapper"
 
@@ -54,5 +54,27 @@ describe("group view state", () => {
     expect(sameView(inGroup, { ...global, groupId: 4 })).toBe(true)
     expect(sameView({ kind: "group", groupId: 1 }, { kind: "group", groupId: 2 })).toBe(false)
     expect(viewSection({ kind: "group", groupId: 1 })).toBe("library")
+  })
+  it("T-ui-series-14 [Business rule] a group view without mode is the series grid, mode files is the file gallery; both share the same request filters and keep the user sort", () => {
+    // Arrange
+    const series: SidebarView = { kind: "group", groupId: 4 }
+    const files: SidebarView = { kind: "group", groupId: 4, mode: "files" }
+    const s = useSearchStore.getState()
+    s.setSort({ field: "name", direction: "asc" })
+    // Assert: 시리즈 보기 판정 — 그룹 id, 파일 보기·다른 보기는 null
+    expect(seriesGroupIdOf(series)).toBe(4)
+    expect(seriesGroupIdOf(files)).toBeNull()
+    expect(seriesGroupIdOf({ kind: "all" })).toBeNull()
+    expect(seriesGroupIdOf({ kind: "structNode", pluginId: P, providerId: "series", node: 1, groupId: 4 })).toBeNull()
+    // 두 보기는 서로 다른 보기이고 같은 구간(라이브러리)에 속한다
+    expect(sameView(series, files)).toBe(false)
+    expect(viewSection(files)).toBe("library")
+    // 파일 보기 요청은 기존 그룹 보기와 같다 (groupId 필터, mode 는 요청에 실리지 않는다)
+    expect(effectiveFilters(files, DEFAULT_FILTERS)).toEqual(effectiveFilters(series, DEFAULT_FILTERS))
+    expect(effectiveFilters(files, DEFAULT_FILTERS)).toMatchObject({ groupId: 4 })
+    // 전환해도 정렬은 그대로
+    s.setView(files)
+    s.setView(series)
+    expect(useSearchStore.getState().sort).toEqual({ field: "name", direction: "asc" })
   })
 })

@@ -31,10 +31,12 @@ const MAX_INFO_ASSETS: usize = 200;
 const MAX_EDIT_ASSETS: usize = 5_000;
 
 pub struct StructApi {
-    runtime: Arc<PluginRuntime>,
-    svc: Arc<StructService>,
-    groups: Arc<LibraryGroups>,
+    pub(crate) runtime: Arc<PluginRuntime>,
+    pub(crate) svc: Arc<StructService>,
+    pub(crate) groups: Arc<LibraryGroups>,
     sink: Arc<dyn EventSink>,
+    /// 그룹별 시리즈 목록 캐시 (`struct_series.rs`)
+    pub(crate) series: crate::struct_series::SeriesCache,
 }
 
 impl StructApi {
@@ -49,11 +51,12 @@ impl StructApi {
             svc,
             groups,
             sink,
+            series: Default::default(),
         }
     }
 
     /// 활성·Ok 플러그인의 구성 provider 값 — `plugin_disabled`/`not_found` 게이트
-    fn params(&self, plugin: &str, provider: &str) -> Result<StructParams, StructFail> {
+    pub(crate) fn params(&self, plugin: &str, provider: &str) -> Result<StructParams, StructFail> {
         check_id(plugin)?;
         check_id(provider)?;
         let spec = self.runtime.provider(plugin, provider)?;
@@ -79,7 +82,7 @@ impl StructApi {
     }
 
     /// `group` 인자 -> 집계 범위. 생략 = 전역, `< 1` = `invalid_input("groupId")`. 그룹 존재는 호출하는 쪽이 범위 질의에서 확인한다
-    fn scope(group: Option<i64>) -> Result<StructScope, StructFail> {
+    pub(crate) fn scope(group: Option<i64>) -> Result<StructScope, StructFail> {
         match group {
             None => Ok(StructScope::All),
             Some(g) if g < 1 => Err(StructFail::Invalid("groupId")),
@@ -138,6 +141,9 @@ impl StructApi {
                     unclassified: n(|c| c.unclassified),
                     review: n(|c| c.review),
                     unprocessed: if census.is_some() { n(|c| c.unprocessed) } else { unregistered },
+                    root_count: n(|c| {
+                        i64::try_from(c.children.get(&None).map_or(0, Vec::len)).unwrap_or(i64::MAX)
+                    }),
                     excluded_by: view
                         .exclude
                         .iter()

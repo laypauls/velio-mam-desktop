@@ -26,7 +26,7 @@ const TMDB_MAPPER = "app.velio.tmdb-mapper"
 const IMG = "0123456789abcdef0123456789abcdef"
 
 const tree = (pluginId: string, title: string, metaSource: "tmdb" | null): StructTreeInfo => ({
-  pluginId, providerId: "series", title, pluginName: title, maxDepth: 2, classified: 3, unclassified: 0, review: 0, unprocessed: 0, excludedBy: [], metaSource,
+  pluginId, providerId: "series", title, pluginName: title, maxDepth: 2, classified: 3, unclassified: 0, review: 0, unprocessed: 0, rootCount: 3, excludedBy: [], metaSource,
 })
 const node = (nodeId: number, title: string): StructNodeInfo => ({ nodeId, title, depth: 1, count: nodeId * 10, hasChildren: false, merged: false })
 const page: StructChildrenPage = { items: [node(1, "비밀의 숲"), node(2, "오징어 게임"), node(3, "새 시리즈")], nextCursor: null }

@@ -13,8 +13,11 @@ export type SidebarView =
   | { kind: "rating"; value: 0 | 1 | 2 | 3 | 4 | 5 }
   | { kind: "collection"; collectionId: number }
   | { kind: "folder"; folderId: number; relPath: string | null }
-  /** 라이브러리 그룹 — 연결 관리 폴더 안 전체 미디어 (검색·필터·사용자 정렬 가능) */
-  | { kind: "group"; groupId: number }
+  /**
+   * 라이브러리 그룹. `mode` 생략 = 시리즈 카드 그리드(`SeriesGallery`, 검색 요청 없음),
+   * `"files"` = 연결 관리 폴더 안 전체 미디어 (검색·필터·사용자 정렬 가능)
+   */
+  | { kind: "group"; groupId: number; mode?: "files" }
   /** 플러그인 구성 트리의 노드 (`node` 숫자 = DB 로컬 노드 id — 저장하지 않는다). `groupId` 가 있으면 그 그룹 안의 구성(전역 트리와 구분) */
   | { kind: "structNode"; pluginId: string; providerId: string; node: StructNodeSel; groupId?: number }
 
@@ -100,6 +103,11 @@ export const useSearchStore = create<SearchState>()((set) => ({
 /** 구성 노드 보기 — 텍스트 검색·의미 검색·세부 필터가 동작하지 않는다(O1) */
 export function isStructView(view: SidebarView): boolean {
   return view.kind === "structNode"
+}
+
+/** 시리즈 카드 그리드로 보는 그룹 — 그룹 id, 아니면 null (파일 갤러리·다른 보기) */
+export function seriesGroupIdOf(view: SidebarView): number | null {
+  return view.kind === "group" && view.mode !== "files" ? view.groupId : null
 }
 
 /** 의미 모드는 질의가 있을 때만 유효하다 (빈 질의는 목록 조회). */

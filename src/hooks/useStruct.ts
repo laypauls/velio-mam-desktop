@@ -16,7 +16,7 @@ export function useStructTrees() {
   return useQuery({ queryKey: qk.struct.trees, queryFn: () => api.structTrees(), retry: false })
 }
 
-/** 한 라이브러리 그룹 안의 구성 목록 — 건수는 그 그룹의 연결 폴더 안 값. `groupId` 가 null 이면 조회하지 않는다(펼친 그룹만 조회). */
+/** 한 라이브러리 그룹 안의 구성 목록 — 건수는 그 그룹의 연결 폴더 안 값(`rootCount` 합 = 사이드바 시리즈 수). `groupId` 가 null 이면 조회하지 않는다. */
 export function useGroupStructTrees(groupId: number | null) {
   const api = useApi()
   return useQuery({
@@ -120,6 +120,7 @@ export function useStructAssetInfo(struct: { pluginId: string; providerId: strin
 /** 한 구성의 조회 캐시를 비운다 (트리 목록 + 자식·경로·합침·카드 정보) */
 export function invalidateStruct(qc: QueryClient, pluginId: string, providerId: string): void {
   void qc.invalidateQueries({ queryKey: qk.struct.trees })
+  void qc.invalidateQueries({ queryKey: qk.struct.series })
   void qc.invalidateQueries({ queryKey: qk.struct.tree(pluginId, providerId) })
 }
 

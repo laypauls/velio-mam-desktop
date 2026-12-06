@@ -866,6 +866,24 @@
     "sceneExtract": "Detectar cambios de escena",
     "resumeClear": "Restablecer reanudación"
   },
+  "series": {
+    "section": "Series",
+    "label": "Lista de series",
+    "count": "{{count}} series",
+    "fileCount": "{{count}} archivos",
+    "sidebarTitle": "{{series}} series · {{files}} archivos",
+    "cardLabel": "{{title}}, {{count}} archivos",
+    "mode": {
+      "label": "Vista",
+      "series": "Series",
+      "files": "Todos los archivos"
+    },
+    "empty": {
+      "title": "No hay series en este grupo",
+      "description": "Nada en este grupo se ha agrupado en una serie. Puede que el complemento de estructura esté desactivado o que los archivos aún no estén clasificados.",
+      "action": "Ver todos los archivos"
+    }
+  },
   "libraryGroups": {
     "title": "Grupos",
     "create": "Crear grupo",

@@ -314,3 +314,5 @@ mod group;
 pub use group::*;
 mod probe;
 pub use probe::*;
+mod cover;
+pub use cover::*;

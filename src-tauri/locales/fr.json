@@ -866,6 +866,24 @@
     "sceneExtract": "Extraire les changements de scène",
     "resumeClear": "Réinitialiser la reprise"
   },
+  "series": {
+    "section": "Séries",
+    "label": "Liste des séries",
+    "count": "{{count}} séries",
+    "fileCount": "{{count}} fichiers",
+    "sidebarTitle": "{{series}} séries · {{files}} fichiers",
+    "cardLabel": "{{title}}, {{count}} fichiers",
+    "mode": {
+      "label": "Affichage",
+      "series": "Séries",
+      "files": "Tous les fichiers"
+    },
+    "empty": {
+      "title": "Aucune série dans ce groupe",
+      "description": "Rien dans ce groupe n'a été regroupé en série. Le module de structure est peut-être désactivé ou les fichiers ne sont pas encore classés.",
+      "action": "Afficher tous les fichiers"
+    }
+  },
   "libraryGroups": {
     "title": "Groupes",
     "create": "Créer un groupe",

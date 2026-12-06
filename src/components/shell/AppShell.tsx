@@ -5,7 +5,8 @@ import { Gallery } from "@/components/gallery/Gallery"
 import { SettingsPage } from "@/components/settings/SettingsPage"
 import { ScenesPage } from "@/components/scenes/ScenesPage"
 import { ContentViewer } from "@/components/viewer/ContentViewer"
-import { useProtectStore, useViewStore } from "@/stores"
+import { SeriesGallery } from "@/components/series/SeriesGallery"
+import { seriesGroupIdOf, useProtectStore, useSearchStore, useViewStore } from "@/stores"
 import { selectPanelVisible } from "@/stores/view"
 import { useAnalysisEvents } from "@/hooks/useAnalysisEvents"
 import { useFolderCountSync } from "@/hooks/useFolderCountSync"
@@ -48,6 +49,7 @@ export function AppShell() {
   const scenes = useViewStore((s) => s.screen === "scenes")
   const openSettings = useProtectStore((s) => s.openSettings)
   const rowRef = useRef<HTMLDivElement>(null)
+  const seriesGroupId = useSearchStore((s) => seriesGroupIdOf(s.view))
   useAnalysisEvents()
   useFolderCountSync()
   useCardDisplayPersistence()
@@ -87,7 +89,8 @@ export function AppShell() {
               {/* 보기 영역은 왼쪽·오른쪽 배치 모두 이 행 안(갤러리 형제)이라 TopBar 는 움직이지 않는다. 갤러리 최소 폭(288)은 보기 영역 폭 계산(viewerFit)이 보장한다 */}
               {placement === "left" && <ContentViewer />}
               <main className="flex min-w-0 flex-1">
-                <Gallery />
+                {/* 그룹 보기의 기본은 시리즈 카드 그리드, `모든 파일` 전환(mode: "files")이면 파일 갤러리. 그룹마다 새로 시작한다 */}
+                {seriesGroupId !== null ? <SeriesGallery key={seriesGroupId} groupId={seriesGroupId} /> : <Gallery />}
               </main>
               {placement === "right" && <ContentViewer />}
               <DetailPanel />

@@ -9,7 +9,7 @@ use common::{doc, indexed};
 use mam_search::AssetDoc;
 use mam_search::coordinator::{
     CoordRequest, Direction, SearchHandle, SectionIndex, SectionKind, SortField, SortSpec,
-    name_initial_bounds,
+    name_initial_bounds, name_initial_slot,
 };
 use mam_search::{FilenameStrategy, Filters, MediaType};
 use tempfile::tempdir;
@@ -493,4 +493,31 @@ fn t_sect_17_section_index_before_the_index_is_ready_fails() {
         h.section_index(&creq(SortField::Name, false), &utc),
         Err(mam_search::SearchError::NotReady)
     ));
+}
+
+#[test]
+fn t_sect_18_initial_slot_of_a_name_matches_the_bounds_used_by_the_index() {
+    // 분류: Happy + Boundary(가장자리·정규화) — 시리즈 그리드 레일이 같은 함수로 구간을 정한다
+    // Arrange
+    let bounds = name_initial_bounds();
+    let key = |name: &str| bounds[name_initial_slot(&bounds, name)].0.clone();
+
+    // Act / Assert
+    assert_eq!(key(""), "sym");
+    assert_eq!(key("123 abc"), "sym");
+    assert_eq!(key("Apple"), "a");
+    assert_eq!(key("zebra"), "z");
+    assert_eq!(key("Éclair"), "etc");
+    assert_eq!(key("가나"), "ㄱ");
+    assert_eq!(key("깨"), "ㄱ"); // ㄲ 은 ㄱ 에 합친다
+    assert_eq!(key("힣"), "ㅎ");
+    assert_eq!(key("\u{1F600}"), "etc_end");
+    // NFD(자모 분해)도 NFC 로 접어 같은 구간
+    let nfd: String = "가".nfd().collect();
+    assert_eq!(key(&nfd), "ㄱ");
+    // 이름 키 순서의 단조성: 정렬하면 구간 번호가 줄지 않는다
+    let mut names = vec!["zeta", "Alpha", "_x", "나", "가", "Éa", "9"];
+    names.sort_by_key(|n| n.nfc().collect::<String>().to_lowercase());
+    let slots: Vec<usize> = names.iter().map(|n| name_initial_slot(&bounds, n)).collect();
+    assert!(slots.windows(2).all(|w| w[0] <= w[1]), "{slots:?}");
 }

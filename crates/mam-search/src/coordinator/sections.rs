@@ -104,6 +104,15 @@ pub fn name_initial_bounds() -> Vec<(String, u64)> {
     v
 }
 
+/// 이름이 속하는 구간의 번호 (`bounds` = [`name_initial_bounds`] 의 결과) — 색인의 `name_hi` 와 같은 키(NFC + 소문자 앞 8바이트)로 고른다.
+/// 목록을 이름 키 순으로 정렬해 두면 번호가 단조 증가해 구간이 연속이다 (시리즈 그리드 레일이 같은 규칙을 재사용한다).
+pub fn name_initial_slot(bounds: &[(String, u64)], name: &str) -> usize {
+    let (hi, _) = crate::doc::name_sort_key(name);
+    bounds
+        .partition_point(|(_, start)| *start <= hi)
+        .saturating_sub(1)
+}
+
 // ---- 월 구간 ----
 
 /// 1970-01-01 기준 일 수 -> (연, 월). Howard Hinnant 의 civil_from_days.

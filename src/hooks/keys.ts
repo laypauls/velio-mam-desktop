@@ -89,6 +89,10 @@ export const qk = {
     trees: ["struct", "trees"] as const,
     /** 라이브러리 그룹 안의 트리 목록 — `trees` 접두 아래라 기존 무효화가 닿는다 */
     groupTrees: (groupId: number) => ["struct", "trees", "group", groupId] as const,
+    /** 그룹 시리즈 그리드 — `series` 접두(구성 변경 무효화) 아래 목록 블록·첫 글자 구간 */
+    series: ["struct", "series"] as const,
+    groupSeriesBlock: (groupId: number, block: number) => ["struct", "series", groupId, "block", block] as const,
+    groupSeriesIndex: (groupId: number) => ["struct", "series", groupId, "index"] as const,
     tree: (pluginId: string, providerId: string) => ["struct", "tree", pluginId, providerId] as const,
     children: (pluginId: string, providerId: string, nodeId: number | null) => ["struct", "tree", pluginId, providerId, "children", nodeId] as const,
     path: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "path", nodeId] as const,

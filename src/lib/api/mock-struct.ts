@@ -1,4 +1,4 @@
-import type { CommandError, SearchFilters, SearchRequest } from "@/lib/ipc-contract"
+import type { CommandError, SearchFilters, SearchIndex, SearchRequest } from "@/lib/ipc-contract"
 import type {
   StructAssetInfo,
   StructChanged,
@@ -8,11 +8,13 @@ import type {
   StructNodeSel,
   StructPathEntry,
   StructApi,
+  StructSeriesItem,
   StructTreeInfo,
 } from "@/lib/ipc-contract-plugin"
 import type { MockCtx } from "./mock-ctx"
 import type { MockDb, Rec } from "./mock-data"
 import { groupFolderSet } from "./mock-groups"
+import { initialKey } from "./mock-search"
 import { TREES, type MockNode, type MockTree } from "./mock-struct-trees"
 
 /** 구성 보기 mock — TV·영화 두 트리(합친 노드·확인 필요·분류되지 않음 포함). 정의 데이터는 `mock-struct-trees.ts`. */
@@ -24,6 +26,16 @@ const PLUGIN_NAME = "시리즈 맵핑"
 const byTitle = (a: { title: string }, b: { title: string }) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0)
 
 const err = (code: CommandError["code"], message: string): CommandError => ({ code, message })
+
+const SERIES_CURSOR = "sr1:"
+const SERIES_MAX_LIMIT = 200
+/** 시리즈 목록 정렬 키 — NFC + 소문자, 코드 포인트 순 (백엔드 `struct_group_series` 와 같다) */
+const foldTitle = (title: string) => title.normalize("NFC").toLowerCase()
+const hashOf = (text: string) => {
+  let h = 0
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) % 2_147_483_647
+  return h
+}
 
 /** 한 mock DB 의 사용자 수정 상태 — 구성 키(`plugin/provider`)별 */
 interface TreeState {
@@ -236,12 +248,32 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
       unclassified: c.byNode.get("unclassified")?.length ?? 0,
       review: c.byNode.get("review")?.length ?? 0,
       unprocessed,
+      rootCount: visibleNodes(d, tree, scope).filter((x) => x.parent === null).length,
       metaSource: null,
       excludedBy: tree.excludeClassifiedBy.flatMap((id) => {
         const other = TREES.find((t) => t.providerId === id)
         return other ? [{ providerId: id, title: other.title }] : []
       }),
     }
+  }
+
+  /** 그룹의 합친 시리즈 목록 — 모든 mock 구성의 1단 표시 노드를 제목 키 → 제목 → 구성 → 노드 순으로 */
+  const seriesList = (groupId: number): StructSeriesItem[] => {
+    const d = db()
+    const scope = groupFolderSet(d, groupId) // 없는 그룹 not_found, 잘못된 id invalid_input
+    const rows = TREES.flatMap((tree) => {
+      const c = census(d, tree, scope)
+      return visibleNodes(d, tree, scope)
+        .filter((x) => x.parent === null)
+        .map((x) => {
+          const under = tree.nodes.filter((m) => isUnder(tree, m.id, x.id)).flatMap((m) => c.byNode.get(m.id) ?? [])
+          const cover = under.filter((r) => r.avail !== "missing").reduce<number | null>((min, r) => (min === null || r.id < min ? r.id : min), null)
+          const item: StructSeriesItem = { pluginId: MOCK_STRUCT_PLUGIN, providerId: tree.providerId, nodeId: x.id, title: x.title, count: c.counts.get(x.id) ?? 0, coverAssetId: cover, metaSource: null }
+          return item
+        })
+    })
+    const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+    return rows.sort((a, b) => cmp(foldTitle(a.title), foldTitle(b.title)) || cmp(a.title, b.title) || cmp(a.providerId, b.providerId) || a.nodeId - b.nodeId)
   }
 
   const apply = async (pluginId: string, providerId: string, assetIds: number[], fn: (tree: MockTree, ts: TreeState, assetId: number) => boolean) => {
@@ -359,6 +391,35 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
       return [...ts.merges]
         .filter(([from]) => resolve(ts, from) === nodeId)
         .map(([from]) => ({ nodeId: from, title: nodeOrThrow(tree, from).title }))
+    },
+    structGroupSeries: async (groupId, cursor, limit) => {
+      await wait()
+      if (!Number.isInteger(groupId) || groupId < 1) throw err("invalid_input", "groupId")
+      if (!Number.isInteger(limit) || limit < 1 || limit > SERIES_MAX_LIMIT) throw err("invalid_input", "limit")
+      let start = 0
+      if (cursor !== null) {
+        const m = cursor.startsWith(SERIES_CURSOR) ? /^\d+$/.exec(cursor.slice(SERIES_CURSOR.length)) : null
+        if (m === null) throw err("invalid_input", "cursor")
+        start = Number(m[0])
+      }
+      const all = seriesList(groupId)
+      const begin = Math.min(start, all.length)
+      const end = Math.min(begin + limit, all.length)
+      return { items: all.slice(begin, end), nextCursor: end < all.length ? `${SERIES_CURSOR}${end}` : null, total: all.length }
+    },
+    structGroupSeriesIndex: async (groupId): Promise<SearchIndex> => {
+      await wait()
+      if (!Number.isInteger(groupId) || groupId < 1) throw err("invalid_input", "groupId")
+      const all = seriesList(groupId)
+      // 목록이 제목 키 순이라 구간은 연속이다 — 첫 등장 순서가 곧 구간 순서
+      const sections: SearchIndex["sections"] = []
+      for (const it of all) {
+        const key = initialKey(it.title)
+        const last = sections[sections.length - 1]
+        if (last?.key === key) last.count++
+        else sections.push({ key, label: null, count: 1 })
+      }
+      return { total: all.length, generation: hashOf(all.map((i) => `${i.providerId}:${i.nodeId}:${i.title}:${i.count}`).join("|")), kind: "initial", sections }
     },
     onStructChanged: async (handler) => {
       const st = stateOf(db())

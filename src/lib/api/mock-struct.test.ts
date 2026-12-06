@@ -202,4 +202,86 @@ describe("mock structure api", () => {
     // Assert
     await expect(a.structNodePath(P, "tv", 2)).rejects.toMatchObject({ code: "not_found" })
   })
+
+  describe("group series (struct_group_series / struct_group_series_index)", () => {
+    // Categories: Happy (11 sort·cursor, 12 index) / Validation (13) / Business rule (14 group scope·rootCount)
+    const fold = (t: string) => t.normalize("NFC").toLowerCase()
+    async function groupOf(a: ReturnType<typeof api>, folderIds: number[]) {
+      return (await a.libraryGroupCreate("모음", folderIds)).groupId
+    }
+
+    it("T-ui-mockstruct-11 [Happy] series merge every tree's visible 1st-level nodes sorted by the NFC+lowercase key; the cursor continues without gaps or duplicates", async () => {
+      // Arrange
+      const a = api()
+      const g = await groupOf(a, (await a.listFolders()).map((f) => f.folderId))
+      // Act
+      const all = await a.structGroupSeries(g, null, 200)
+      const walked: string[] = []
+      let cursor: string | null = null
+      do {
+        const p: Awaited<ReturnType<typeof a.structGroupSeries>> = await a.structGroupSeries(g, cursor, 3)
+        walked.push(...p.items.map((i) => `${i.providerId}:${i.nodeId}`))
+        cursor = p.nextCursor
+      } while (cursor !== null)
+      // Assert
+      expect(all.total).toBe(all.items.length)
+      expect(all.items.map((i) => fold(i.title))).toEqual(all.items.map((i) => fold(i.title)).sort())
+      expect(new Set(all.items.map((i) => i.providerId))).toEqual(new Set(["tv", "movies"]))
+      expect(walked).toEqual(all.items.map((i) => `${i.providerId}:${i.nodeId}`))
+      expect(all.items.every((i) => i.metaSource === null && i.count > 0 && i.coverAssetId !== null)).toBe(true)
+      expect(all.items.map((i) => i.title)).not.toContain("Squid Game") // 합쳐져 사라진 노드
+      expect(keysOf(all.items[0])).toEqual(fxKeys("structSeriesItem"))
+      expect(keysOf(all)).toEqual(fxKeys("structSeriesPage"))
+    })
+
+    it("T-ui-mockstruct-12 [Happy] the index uses the name initial keys, has no empty section and sums to total", async () => {
+      // Arrange
+      const a = api()
+      const g = await groupOf(a, (await a.listFolders()).map((f) => f.folderId))
+      // Act
+      const idx = await a.structGroupSeriesIndex(g)
+      const list = await a.structGroupSeries(g, null, 200)
+      // Assert
+      expect(idx.kind).toBe("initial")
+      expect(idx.total).toBe(list.total)
+      expect(idx.sections.reduce((n, s) => n + s.count, 0)).toBe(idx.total)
+      expect(idx.sections.every((s) => s.count > 0 && s.label === null)).toBe(true)
+      expect(new Set(idx.sections.map((s) => s.key)).size).toBe(idx.sections.length)
+      expect(keysOf(idx)).toEqual(keysOf({ total: 1, generation: 1, kind: 1, sections: 1 }))
+    })
+
+    it("T-ui-mockstruct-13 [Validation] limit 1..=200, cursor format and the group id are validated; an unknown group is not_found", async () => {
+      // Arrange
+      const a = api()
+      const g = await groupOf(a, [1])
+      // Act / Assert
+      for (const bad of [0, 201, 1.5]) await expect(a.structGroupSeries(g, null, bad)).rejects.toMatchObject({ code: "invalid_input" })
+      for (const bad of ["", "sr1:", "sr1:x", "c1:1", "1"]) await expect(a.structGroupSeries(g, bad, 10)).rejects.toMatchObject({ code: "invalid_input" })
+      await expect(a.structGroupSeries(0, null, 10)).rejects.toMatchObject({ code: "invalid_input" })
+      await expect(a.structGroupSeriesIndex(0)).rejects.toMatchObject({ code: "invalid_input" })
+      await expect(a.structGroupSeries(g + 99, null, 10)).rejects.toMatchObject({ code: "not_found" })
+      await expect(a.structGroupSeriesIndex(g + 99)).rejects.toMatchObject({ code: "not_found" })
+      expect((await a.structGroupSeries(g, "sr1:9999", 10)).items).toEqual([])
+      expect((await a.structGroupSeries(g, null, 1)).items).toHaveLength(1)
+    })
+
+    it("T-ui-mockstruct-14 [Business rule] rootCount is the scoped 1st-level node count (global vs group) and hidden-only groups are empty", async () => {
+      // Arrange
+      const a = api()
+      const folders = (await a.listFolders()).map((f) => f.folderId)
+      const g = await groupOf(a, [folders[0]])
+      // Act
+      const global = await a.structTrees()
+      const scoped = await a.structTrees(g)
+      const roots = async (p: string, gid?: number) => (await a.structChildren(P, p, null, null, 500, gid)).items.length
+      // Assert: rootCount = structChildren(1단) 길이
+      for (const t of global) expect(t.rootCount).toBe(await roots(t.providerId))
+      for (const t of scoped) expect(t.rootCount).toBe(await roots(t.providerId, g))
+      expect(scoped.reduce((n, t) => n + t.rootCount, 0)).toBe((await a.structGroupSeries(g, null, 200)).total)
+      expect(scoped.reduce((n, t) => n + t.rootCount, 0)).toBeLessThanOrEqual(global.reduce((n, t) => n + t.rootCount, 0))
+      await a.setFolderHidden(folders[0], true)
+      expect((await a.structGroupSeries(g, null, 10)).total).toBe(0)
+      expect((await a.structGroupSeriesIndex(g)).sections).toEqual([])
+    })
+  })
 })

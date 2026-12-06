@@ -115,7 +115,7 @@ function GroupBody({ group, onEditFolders }: { group: LibraryGroup; onEditFolder
   )
 }
 
-/** 사이드바 그룹 한 줄 — 이름 클릭 = 그룹 갤러리, ▾ = 펼치기(그 그룹의 구성 트리는 펼칠 때만 조회), ⋯ = 그룹 메뉴 */
+/** 사이드바 그룹 한 줄 — 이름 클릭 = 그룹 시리즈 그리드, ▾ = 펼치기(구성 트리 표시), ⋯ = 그룹 메뉴. 숫자 = 시리즈 수(툴팁에 파일 수) */
 export function GroupTree({ group, first, last, actions }: { group: LibraryGroup; first: boolean; last: boolean; actions: GroupTreeActions }) {
   const { t } = useTranslation()
   const expanded = useStructUiStore((s) => s.expandedGroups[group.groupId] === true)
@@ -123,6 +123,9 @@ export function GroupTree({ group, first, last, actions }: { group: LibraryGroup
   const view = useSearchStore((s) => s.view)
   const setView = useSearchStore((s) => s.setView)
   const active = view.kind === "group" && view.groupId === group.groupId
+  // 접힌 그룹도 구성 트리를 조회한다(숫자 때문) — GroupBody 와 같은 조회 키라 캐시를 공유한다
+  const trees = useGroupStructTrees(group.groupId)
+  const seriesCount = trees.isSuccess ? trees.data.reduce((n, x) => n + x.rootCount, 0) : null
   const Chevron = expanded ? ChevronDown : ChevronRight
   return (
     <li>
@@ -145,7 +148,15 @@ export function GroupTree({ group, first, last, actions }: { group: LibraryGroup
         >
           <Boxes aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{group.name}</span>
-          <span className="ml-auto text-xs text-muted-foreground tabular-nums">{formatNumber(group.assetCount)}</span>
+          {/* 숫자 = 그룹 안 시리즈 수(구성 트리 1단 노드 합계). 로딩·오류 중에는 비운다 — 파일 수로 대체하지 않는다 */}
+          {seriesCount !== null && (
+            <span
+              title={t("series.sidebarTitle", { series: formatNumber(seriesCount), files: formatNumber(group.assetCount) })}
+              className="ml-auto text-xs text-muted-foreground tabular-nums"
+            >
+              {formatNumber(seriesCount)}
+            </span>
+          )}
         </button>
         <GroupMenu group={group} first={first} last={last} actions={actions} />
       </div>

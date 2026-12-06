@@ -23,6 +23,7 @@ export {
   activeFilterCount,
   isSemanticActive,
   isStructView,
+  seriesGroupIdOf,
   DEFAULT_FILTERS,
   DEFAULT_SORT,
   COLLECTION_SORT,

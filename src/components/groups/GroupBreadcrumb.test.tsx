@@ -24,7 +24,7 @@ afterEach(() => {
 })
 
 describe("group breadcrumb", () => {
-  it("T-ui-libgrp-13 [Happy] a group view shows 그룹 · 건수, and a group structure node shows 그룹 › 노드 · 건수 with the group name as a button back to the group", async () => {
+  it("T-ui-libgrp-13 [Happy] a group view (series mode) shows 그룹 · 시리즈 수, and a group structure node shows 그룹 › 노드 · 건수 with the group name as a button back to the group", async () => {
     // Arrange
     const { api } = await setupGroups({ groups: [["TV", [2]]] })
     const group = (await api.libraryGroupsList())[0]
@@ -33,7 +33,8 @@ describe("group breadcrumb", () => {
     // Assert 1
     const crumb = await screen.findByRole("navigation", { name: "그룹 경로" })
     expect(within(crumb).getByText("TV")).toHaveAttribute("aria-current", "page")
-    expect(crumb).toHaveTextContent(`· ${fmt(group.assetCount)}개`)
+    const seriesTotal = (await api.structGroupSeries(group.groupId, null, 200)).total
+    await waitFor(() => expect(crumb).toHaveTextContent(`· 시리즈 ${fmt(seriesTotal)}개`))
     // Act 2: 그룹 안 구성 노드 (그룹 안에서 건수가 있는 첫 1단 노드)
     const first = (await api.structChildren(P, "tv", null, null, 100, group.groupId)).items[0]
     act(() => useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "tv", node: first.nodeId, groupId: group.groupId }))
@@ -58,5 +59,19 @@ describe("group breadcrumb", () => {
     const crumb = await screen.findByRole("navigation", { name: "구성 경로" })
     expect(within(crumb).getByText("분류되지 않음")).toHaveAttribute("aria-current", "page")
     expect(screen.queryByRole("navigation", { name: "그룹 경로" })).not.toBeInTheDocument()
+  })
+  it("T-ui-series-13 [Happy] the group name button of a group structure node returns to the series grid, not the file gallery", async () => {
+    // Arrange
+    const { api } = await setupGroups({ groups: [["TV", [2]]] })
+    const group = (await api.libraryGroupsList())[0]
+    const first = (await api.structChildren(P, "tv", null, null, 100, group.groupId)).items[0]
+    act(() => useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "tv", node: first.nodeId, groupId: group.groupId }))
+    const nav = await screen.findByRole("navigation", { name: "그룹 경로" })
+    // Act
+    await userEvent.setup().click(within(nav).getByRole("button", { name: "TV" }))
+    // Assert
+    expect(await screen.findByRole("listbox", { name: "시리즈 목록" })).toBeInTheDocument()
+    expect(screen.queryByRole("listbox", { name: "미디어 목록" })).not.toBeInTheDocument()
+    expect(useSearchStore.getState().view).toEqual({ kind: "group", groupId: group.groupId })
   })
 })

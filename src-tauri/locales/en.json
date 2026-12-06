@@ -866,6 +866,24 @@
     "sceneExtract": "Extract scene cuts",
     "resumeClear": "Reset resume position"
   },
+  "series": {
+    "section": "Series",
+    "label": "Series list",
+    "count": "{{count}} series",
+    "fileCount": "{{count}} files",
+    "sidebarTitle": "{{series}} series · {{files}} files",
+    "cardLabel": "{{title}}, {{count}} files",
+    "mode": {
+      "label": "View",
+      "series": "Series",
+      "files": "All files"
+    },
+    "empty": {
+      "title": "No series in this group",
+      "description": "Nothing in this group has been grouped into a series. The structure plugin may be off, or files may not be classified yet.",
+      "action": "View all files"
+    }
+  },
   "libraryGroups": {
     "title": "Groups",
     "create": "Create group",

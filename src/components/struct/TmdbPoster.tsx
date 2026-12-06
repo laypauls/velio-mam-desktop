@@ -26,13 +26,14 @@ function safeUrl(pluginId: string, imageId: string | null): string | null {
  * 없거나 불러오지 못하면 lucide `Tv`/`Film` 아이콘. `review` 상태면 ⚠ 배지(`aria-label` "TMDB 확인 필요").
  * 포스터는 연결 확정(linked) 노드만 받는다(호스트 규칙) — 그 밖은 항상 아이콘이다.
  */
-export function TmdbPoster({ pluginId, meta, size }: { pluginId: string; meta: TmdbNodeMeta; size: "tree" | "header" }) {
+export function TmdbPoster({ pluginId, meta, size }: { pluginId: string; meta: TmdbNodeMeta; size: "tree" | "header" | "card" }) {
   const { t } = useTranslation()
   const [failed, setFailed] = useState(false)
   const url = failed ? null : safeUrl(pluginId, meta.posterImageId)
   const tree = size === "tree"
+  const sizeClass = { tree: "h-7.5 w-5", header: "h-[7.5rem] w-20 rounded-md", card: "size-full rounded-lg" }[size]
   return (
-    <span className={cn("relative flex shrink-0 items-center justify-center overflow-visible rounded-sm bg-muted", tree ? "h-7.5 w-5" : "h-[7.5rem] w-20 rounded-md")}>
+    <span className={cn("relative flex shrink-0 items-center justify-center overflow-visible rounded-sm bg-muted", sizeClass)}>
       {url !== null ? (
         <img
           data-testid="tmdb-poster"
@@ -45,7 +46,7 @@ export function TmdbPoster({ pluginId, meta, size }: { pluginId: string; meta: T
           className="size-full rounded-[inherit] object-cover"
         />
       ) : (
-        <FallbackIcon mediaType={meta.mediaType} className={cn("text-muted-foreground", tree ? "size-3.5" : "size-8")} />
+        <FallbackIcon mediaType={meta.mediaType} className={cn("text-muted-foreground", tree ? "size-3.5" : size === "card" ? "size-12" : "size-8")} />
       )}
       {meta.state === "review" && (
         <span role="img" aria-label={t("tmdb.reviewBadge")} className="absolute -top-1 -right-1 flex rounded-full bg-background p-px text-foreground">
