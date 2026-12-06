@@ -32,7 +32,7 @@ function at(el: HTMLMediaElement, seconds: number) {
 /** 영상 길이 100초, fps 25(반 프레임 20ms), 컷 10s(자동) · 20s(사용자) · 30s(자동) */
 async function mount(over: Parameters<typeof mountScenePlayer>[0] = {}) {
   const mounted = await mountScenePlayer({ scene: sceneCuts(1, [auto(10_000), user(20_000), auto(30_000)]), ...over })
-  await screen.findByRole("button", { name: /장면전환점 표시/ })
+  await screen.findByRole("group", { name: /현재 장면/ })
   return mounted
 }
 

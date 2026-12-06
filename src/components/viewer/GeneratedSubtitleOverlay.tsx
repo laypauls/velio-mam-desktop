@@ -19,7 +19,7 @@ export function MpvGeneratedSubtitle({ ui, timeMs, playing, rate, fileShown }: {
 
 /**
  * 플레이어 영상 위에 겹치는 생성된 자막(부모는 `relative`). 자체 크기 컨테이너(`inset-0`)를 두고 글자 크기·여백을 무대 높이(`cqh`)에 비례시키며 최대 2줄로 제한한다. 텍스트는 React 텍스트 노드라 이스케이프가 필요 없다.
- * 위치: 자막 파일이 함께 표시되면 위쪽(파일 자막은 아래), 생성된 자막만 표시되면 아래쪽.
+ * 위치: 자막 파일이 함께 표시되면 위쪽(파일 자막은 아래), 생성된 자막만 표시되면 아래쪽 — 오버레이 컨트롤이 보이는 동안(`group/player` 안의 `data-overlay-visible`)은 컨트롤 위로 올라간다.
  * 시각 장식 겹침이라 포인터 이벤트를 받지 않는다(클릭은 재생 토글로 통과). `segment` 가 null 이면 아무것도 그리지 않는다.
  */
 export function GeneratedSubtitleOverlay({ segment, fileShown }: { segment: SubtitleSegment | null; fileShown: boolean }) {
@@ -29,7 +29,7 @@ export function GeneratedSubtitleOverlay({ segment, fileShown }: { segment: Subt
       <div
         data-slot="generated-subtitle"
         data-position={fileShown ? "top" : "bottom"}
-        className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-[clamp(8px,3cqh,24px)]", fileShown ? "top-[clamp(6px,4cqh,24px)]" : "bottom-[clamp(8px,5cqh,32px)]")}
+        className={cn("pointer-events-none absolute inset-x-0 flex justify-center px-[clamp(8px,3cqh,24px)]", fileShown ? "top-[clamp(6px,4cqh,24px)]" : "bottom-[clamp(8px,5cqh,32px)] transition-[bottom] group-has-[[data-overlay-visible=true]]/player:bottom-28")}
       >
         <p className="line-clamp-2 max-w-4/5 rounded-md bg-background/70 px-3 py-1 text-center text-[length:clamp(12px,6cqh,32px)] font-medium break-keep whitespace-pre-line text-foreground">{segment.text}</p>
       </div>

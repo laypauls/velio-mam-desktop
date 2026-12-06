@@ -12,6 +12,7 @@ import type { AssetDetail } from "@/lib/ipc-contract"
 import { resetAllStores, useSelectionStore, useViewStore } from "@/stores"
 import { VIEWER_DEFAULT_WIDTH, VIEWER_MIN_WIDTH } from "@/stores/view"
 import { stubMedia } from "@/test/media"
+import { openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { ContentViewer } from "./ContentViewer"
 
 // 내장 플레이어(WebGL 캔버스·SharedBuffer)은 jsdom 에서 열 수 없다 — 어떤 엔진이 선택됐는지만 보는 스텁
@@ -187,11 +188,10 @@ describe("ContentViewer — video / audio", () => {
     await openWith({ mediaType: "video", playable: true, fileName: "clip.mp4" })
     const video = await screen.findByLabelText<HTMLVideoElement>("clip.mp4", { selector: "video" })
     // Act
-    await user.click(screen.getByRole("combobox", { name: "재생 속도" }))
-    await user.click(await screen.findByRole("option", { name: "1.5×" }))
+    pickSubItem(within(await openPlayerSub(user, /재생 속도/)).getByRole("menuitemradio", { name: "1.5×" }))
     // Assert
     expect(video.playbackRate).toBe(1.5)
-    expect(screen.getByRole("combobox", { name: "재생 속도" })).toHaveTextContent("1.5×")
+    expect(await screen.findByRole("button", { name: "플레이어 설정 (재생 속도 1.5×)" })).toBeInTheDocument()
   })
 
   it("T-ui-viewer-07 [Business rule] frame step pauses and moves by 1/fps from the asset fps", async () => {

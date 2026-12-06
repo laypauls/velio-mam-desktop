@@ -1,10 +1,12 @@
 // Categories: Business rule (T-ui-autoplay-01..04 built-in player, T-ui-ranges-30..34 ranges-only) / Happy (T-ui-input-01, 02, 05) / Boundary (T-ui-input-03 fractional wheel) / Validation (T-ui-input-04 gating)
 import { act, fireEvent, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { WHEEL_IDLE_MS } from "./wheelNotches"
 import { advance, fakeTimers, selectRangeByContextMenu } from "@/test/ranges"
 import { CONTAIN_1080P, mountMpv, mpvQueueItem } from "@/test/mpv"
+import { rangesOnlyChecked, toggleRangesOnly } from "@/test/playerMenu"
 
 beforeEach(() => {
   Element.prototype.hasPointerCapture ??= () => false
@@ -179,14 +181,15 @@ describe("built-in player ranges-only (player_set_ranges)", () => {
     await t.ready()
     await screen.findByRole("button", { name: /구간 1/ })
     expect(t.setPlayerRanges).not.toHaveBeenCalled()
-    const toggle = screen.getByRole("button", { name: "구간만" })
+    const user = userEvent.setup()
+    expect(await rangesOnlyChecked(user)).toBe(false)
     // Act 1: 켬
-    fireEvent.click(toggle)
+    await toggleRangesOnly(user)
     // Assert 1
     await waitFor(() => expect(t.setPlayerRanges).toHaveBeenCalledWith(1, RANGES))
     await waitFor(() => expect(screen.getByRole("button", { name: "구간만" })).toHaveAttribute("aria-pressed", "true"))
     expect((await t.api.getSettings()).playRangesOnly).toBe(true)
-    // Act 2: 끔
+    // Act 2: 끔 (켜진 동안은 구간 알약의 [ ] 도 같은 동작)
     fireEvent.click(screen.getByRole("button", { name: "구간만" }))
     // Assert 2
     await waitFor(() => expect(t.setPlayerRanges).toHaveBeenLastCalledWith(1, null))

@@ -1,7 +1,6 @@
 import { Pause, Play, SkipBack, SkipForward, SquareChevronLeft, SquareChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
-import { formatDuration } from "@/lib/format"
 import { useHoldRepeat } from "./useHoldRepeat"
 
 /** 이전/다음 콘텐츠 이동 — 연속 재생은 대기열, 단독 보기는 갤러리의 현재 결과 순서. 처음/끝에서는 숨기지 않고 비활성화한다 */
@@ -14,14 +13,9 @@ export interface ContentNav {
 
 interface Props {
   paused: boolean
-  /** 프레임 이동 버튼 노출 (영상만) */
-  frameStep: boolean
   /** 없으면 이전/다음 콘텐츠 버튼을 그리지 않는다 */
   nav?: ContentNav
-  /** 프레임 이동 버튼 비활성 (시작 전) */
-  stepDisabled?: boolean
   onTogglePlay: () => void
-  onStep: (dir: 1 | -1) => void | Promise<unknown>
 }
 
 /** 프레임 이동 버튼 — 누르고 있으면 반복한다 (`useHoldRepeat`) */
@@ -34,8 +28,8 @@ function FrameStepButton({ dir, label, title, disabled, onStep }: { dir: 1 | -1;
   )
 }
 
-/** 재생 그룹 — `[이전 콘텐츠] [이전 프레임] (재생) [다음 프레임] [다음 콘텐츠]` */
-export function PlayControls({ paused, frameStep, nav, stepDisabled, onTogglePlay, onStep }: Props) {
+/** 재생 그룹 — `[이전 콘텐츠] (재생) [다음 콘텐츠]` */
+export function PlayControls({ paused, nav, onTogglePlay }: Props) {
   const { t } = useTranslation()
   const tip = (label: string, key: string) => t("viewer.withKey", { label, key })
   return (
@@ -44,9 +38,6 @@ export function PlayControls({ paused, frameStep, nav, stepDisabled, onTogglePla
         <Button size="icon-sm" variant="ghost" aria-label={t("viewer.contentPrev")} title={tip(t("viewer.contentPrev"), "Shift+P")} disabled={!nav.canPrev} onClick={nav.onPrev}>
           <SkipBack aria-hidden="true" />
         </Button>
-      )}
-      {frameStep && (
-        <FrameStepButton dir={-1} label={t("viewer.framePrev")} title={tip(t("viewer.framePrev"), ",")} disabled={stepDisabled} onStep={onStep} />
       )}
       <Button
         size="icon"
@@ -58,9 +49,6 @@ export function PlayControls({ paused, frameStep, nav, stepDisabled, onTogglePla
       >
         {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
       </Button>
-      {frameStep && (
-        <FrameStepButton dir={1} label={t("viewer.frameNext")} title={tip(t("viewer.frameNext"), ".")} disabled={stepDisabled} onStep={onStep} />
-      )}
       {nav && (
         <Button size="icon-sm" variant="ghost" aria-label={t("viewer.contentNext")} title={tip(t("viewer.contentNext"), "Shift+N")} disabled={!nav.canNext} onClick={nav.onNext}>
           <SkipForward aria-hidden="true" />
@@ -70,14 +58,14 @@ export function PlayControls({ paused, frameStep, nav, stepDisabled, onTogglePla
   )
 }
 
-/** `현재 / 전체` 시간 — 재생 그룹 오른쪽 */
-export function PlayTime({ currentSec, totalSec }: { currentSec: number; totalSec: number }) {
+/** 프레임 이동 그룹 `[‹] [›]` (영상만) — 정지 중 1프레임, 재생 중 설정한 초. 시간 알약 옆에 둔다 */
+export function FrameStepControls({ disabled, onStep }: { disabled?: boolean; onStep: (dir: 1 | -1) => void | Promise<unknown> }) {
   const { t } = useTranslation()
-  const current = formatDuration(currentSec * 1000)
-  const total = formatDuration(totalSec * 1000)
+  const tip = (label: string, key: string) => t("viewer.withKey", { label, key })
   return (
-    <span className="text-xs text-muted-foreground tabular-nums" aria-label={t("viewer.position", { current, total })}>
-      {current} / {total}
-    </span>
+    <div className="flex items-center">
+      <FrameStepButton dir={-1} label={t("viewer.framePrev")} title={tip(t("viewer.framePrev"), ",")} disabled={disabled} onStep={onStep} />
+      <FrameStepButton dir={1} label={t("viewer.frameNext")} title={tip(t("viewer.frameNext"), ".")} disabled={disabled} onStep={onStep} />
+    </div>
   )
 }

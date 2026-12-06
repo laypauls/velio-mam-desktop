@@ -1,8 +1,10 @@
 // Categories: Business rule (T-ui-ranges-54, 54b) / Boundary (paused vs stopped)
 import { act, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { usePlaybackStore } from "@/stores"
+import { rangesOnlyChecked } from "@/test/playerMenu"
 import { mountHtmlPlayer, queueItem, restoreFrames } from "@/test/ranges"
 
 beforeEach(() => {
@@ -45,16 +47,15 @@ describe("collection context while paused (regression: pause dropped the range e
 
   it("T-ui-ranges-54b [Boundary] once the queue stops (neither playing nor paused) the item falls back to the single-play setting", async () => {
     // Arrange
+    const user = userEvent.setup()
     const t = await mountHtmlPlayer({ ranges: RANGES, settings: SETTINGS })
     vi.spyOn(t.api, "collectionPlayRangeSummary").mockResolvedValue([])
     act(() => usePlaybackStore.getState().start(1, queue))
     await waitFor(() => expect(t.media.play).toHaveBeenCalled())
     // Act
     act(() => usePlaybackStore.setState({ status: "stopped" }))
-    // Assert: 단독 재생 토글이 컨트롤 바에 나타나고 꺼짐으로 보인다
-    const bar = screen.getByRole("group", { name: "연속 재생" })
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "구간만" })).toHaveLength(2)) // 재생 바 + 컨트롤 바
-    const controlBarToggle = screen.getAllByRole("button", { name: "구간만" }).find((b) => !bar.contains(b))
-    expect(controlBarToggle).toHaveAttribute("aria-pressed", "false")
+    // Assert: 단독 재생 토글이 ⚙ 메뉴에 나타나고 꺼짐으로 보인다 (재생 바의 토글은 그대로)
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "구간만" })).toHaveLength(1))
+    await waitFor(async () => expect(await rangesOnlyChecked(user)).toBe(false))
   })
 })

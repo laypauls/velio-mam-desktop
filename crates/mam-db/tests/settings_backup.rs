@@ -98,6 +98,7 @@ fn t_store_08b_serializes_to_the_frontend_contract_shape() {
             "sceneDetectSensitivity": "medium",
             "sceneRecentSearches": [],
             "playerPlayingStepSec": 5,
+            "playerControlsOverlay": false,
             "resumeEnabled": true,
             "resumeMinDurationSec": 180,
             "layout": {"detailOpen": true, "sidebarOpen": true, "viewerWidth": 520, "detailTab": "info", "filmstripHeight": 104, "sidebarSection": "library"},

@@ -93,6 +93,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     sceneDetectAuto: false,
     sceneDetectSensitivity: "medium",
     playerPlayingStepSec: 5,
+    playerControlsOverlay: false,
     viewerPlacement: "left",
     layout: { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104, sidebarSection: "library" },
     playerVolume: { level: 100, muted: false },
@@ -245,7 +246,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       if (rest.sceneDetectSensitivity !== undefined && !SCENE_SENSITIVITIES.includes(rest.sceneDetectSensitivity)) {
         throw cmdError("invalid_input", "sceneDetectSensitivity must be low|medium|high")
       }
-      for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "generatedSubtitleVisible", "sceneCutsVisible", "sceneDetectAuto", "resumeEnabled"] as const) {
+      for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "generatedSubtitleVisible", "sceneCutsVisible", "sceneDetectAuto", "resumeEnabled", "playerControlsOverlay"] as const) {
         if (rest[k] !== undefined && typeof rest[k] !== "boolean") throw cmdError("invalid_input", k + " must be a boolean")
       }
       if (rest.sceneRecentSearches !== undefined) {

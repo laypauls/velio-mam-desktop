@@ -6,6 +6,7 @@ import { useApi } from "@/lib/api"
 import type { AssetDetail } from "@/lib/ipc-contract"
 import { usePlaybackStore, usePlayerVolumeStore } from "@/stores"
 import { MediaControls, type ControlsBinding } from "./MediaControls"
+import { useControlsOverlay } from "./useControlsOverlay"
 import { PlayFeedbackOverlay } from "./PlayFeedbackOverlay"
 import { resumeRestartTarget } from "./resumeRanges"
 import { ResumeNotice } from "./ResumeNotice"
@@ -61,6 +62,7 @@ export function MediaPlayer({ asset, name }: { asset: AssetDetail; name: string 
   // 생성된 자막(음성 인식 결과) — 영상만, 열기 성공 뒤에만. 자막 파일과 별개로 HTML 오버레이로 그린다
   const generated = useGeneratedSubtitle(asset.assetId, isVideo && opened)
   const subtitles: SubtitleUi = { ...fileSubtitles, generated }
+  const controlsOverlay = useControlsOverlay()
   // 연속 재생의 현재 항목이거나 설정 "열 때 자동 재생" 이 켜져 있으면 열리면 자동 재생하고, 끝나면/오류가 나면 대기열에 알린다
   const autoplay = useOpenAutoplay(asset.assetId)
   const onEnd = () => usePlaybackStore.getState().reportEnded(asset.assetId)
@@ -181,7 +183,7 @@ export function MediaPlayer({ asset, name }: { asset: AssetDetail; name: string 
   useVolumeWheel(stage, wheelNotches)
 
   return (
-    <div tabIndex={-1} className="relative flex min-h-0 flex-1 flex-col outline-none">
+    <div tabIndex={-1} className="group/player relative flex min-h-0 flex-1 flex-col outline-none">
       <ViewerContextMenu asset={asset}>
         <div ref={setStage} className="relative flex min-h-0 flex-1 items-center justify-center bg-viewer-stage" onClick={userTogglePlay}>
           <PlayFeedbackOverlay toggle={feedback.toggle} seek={feedback.seek} />
@@ -198,7 +200,7 @@ export function MediaPlayer({ asset, name }: { asset: AssetDetail; name: string 
           )}
         </div>
       </ViewerContextMenu>
-      <MediaControls {...controls} fallbackDurationMs={asset.durationMs} frameStep={isVideo} nav={contentNav} ranges={rangeCtl.ui} scene={sceneCtl.ui} onVolumeNotches={wheelNotches} subtitles={isVideo ? subtitles : undefined} />
+      <MediaControls {...controls} fallbackDurationMs={asset.durationMs} frameStep={isVideo} nav={contentNav} ranges={rangeCtl.ui} scene={sceneCtl.ui} onVolumeNotches={wheelNotches} subtitles={isVideo ? subtitles : undefined} overlay={controlsOverlay} />
     </div>
   )
 }

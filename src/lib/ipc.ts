@@ -229,6 +229,8 @@ export interface Settings {
   sceneDetectSensitivity: SceneSensitivity
   /** 기본 5 (정수 1~60) */
   playerPlayingStepSec: number
+  /** 기본 false (영상 아래 고정), true = 영상 위 오버레이 + 재생 중 유휴 시 숨김 */
+  playerControlsOverlay: boolean
   /** 기본 "right" (갤러리 오른쪽), "left" = 창 맨 왼쪽 */
   viewerPlacement: ViewerPlacement
   /** 기본 { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104, sidebarSection: "library" } */

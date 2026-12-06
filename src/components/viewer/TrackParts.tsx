@@ -8,8 +8,8 @@ export function spanStyle(startMs: number, endMs: number, durationMs: number): C
   return { left: `${(startMs / durationMs) * 100}%`, width: `${((endMs - startMs) / durationMs) * 100}%` }
 }
 
-/** 구간 박스 세로 자리 — 36px 트랙 가운데 22px */
-const BOX_Y = "absolute top-1/2 h-[22px] -translate-y-1/2"
+/** 구간 박스 세로 자리 — 36px 트랙 가운데 12px, 트랙에 hover 하면 레일과 함께 18px 로 커진다 */
+const BOX_Y = "absolute top-1/2 h-3 -translate-y-1/2 transition-[height] group-hover/track:h-[18px]"
 
 interface BoxProps {
   index: number

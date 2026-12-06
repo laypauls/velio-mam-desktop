@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { SEGMENTS } from "@/test/generatedSubtitle"
+import { openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { subTrack } from "@/test/subtitles"
+import { PlayerSettingsMenu } from "./PlayerSettingsMenu"
 import { SubtitleMenu } from "./SubtitleMenu"
 import type { GeneratedSubtitleUi } from "./useGeneratedSubtitle"
 import type { SubtitleUi } from "./useSubtitles"
@@ -26,14 +28,17 @@ const gen = (over: Partial<GeneratedSubtitleUi> = {}): GeneratedSubtitleUi => ({
 })
 const file = (over: Partial<SubtitleUi> = {}): SubtitleUi => ({ tracks: [subTrack("a.srt", "en")], selectedId: null, effectiveId: null, select: vi.fn(), loading: false, ...over })
 const cc = () => screen.getByRole("button", { name: "자막" })
+/** ⚙ 메뉴 › 자막 하위 메뉴를 렌더하고 연다 */
+async function openSub(user: ReturnType<typeof userEvent.setup>, ui: SubtitleUi) {
+  const view = render(<PlayerSettingsMenu rate={1} onRate={vi.fn()} subtitles={ui} />)
+  return { view, menu: await openPlayerSub(user, /^자막/) }
+}
 
-describe("SubtitleMenu — 자막 파일 / 생성된 자막 groups", () => {
+describe("⚙ 메뉴 › 자막 — 자막 파일 / 생성된 자막 groups", () => {
   it("T-ui-gensub-06 [Happy] both exist → two labeled groups: file radios (끄기 + tracks) and one generated checkbox using the transcript language", async () => {
     // Arrange
-    render(<SubtitleMenu ui={file({ generated: gen({ language: "en" }) })} />)
     // Act
-    await userEvent.setup().click(cc())
-    const menu = await screen.findByRole("menu")
+    const { menu } = await openSub(userEvent.setup(), file({ generated: gen({ language: "en" }) }))
     // Assert
     expect(within(menu).getByText("자막 파일")).toBeInTheDocument()
     expect(within(menu).getByText("생성된 자막")).toBeInTheDocument()
@@ -45,20 +50,17 @@ describe("SubtitleMenu — 자막 파일 / 생성된 자막 groups", () => {
   it("T-ui-gensub-06 [Business rule] no file tracks → disabled 자막 파일 없음 (no radios); no generated subtitle → disabled 생성된 자막 없음", async () => {
     // Arrange: 생성된 자막만
     const user = userEvent.setup()
-    const a = render(<SubtitleMenu ui={file({ tracks: [], generated: gen() })} />)
     // Act
-    await user.click(cc())
-    let menu = await screen.findByRole("menu")
+    const a = await openSub(user, file({ tracks: [], generated: gen() }))
+    let menu = a.menu
     // Assert
     expect(within(menu).getByRole("menuitem", { name: "자막 파일 없음" })).toHaveAttribute("aria-disabled", "true")
     expect(within(menu).queryByRole("menuitemradio")).not.toBeInTheDocument()
     expect(within(menu).getByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" })).toBeInTheDocument()
-    a.unmount()
+    a.view.unmount()
     // Arrange: 자막 파일만
-    render(<SubtitleMenu ui={file({ generated: gen({ available: false, shown: false, segments: [], language: null }) })} />)
     // Act
-    await user.click(cc())
-    menu = await screen.findByRole("menu")
+    menu = (await openSub(user, file({ generated: gen({ available: false, shown: false, segments: [], language: null }) }))).menu
     // Assert
     expect(within(menu).getByRole("menuitem", { name: "생성된 자막 없음" })).toHaveAttribute("aria-disabled", "true")
     expect(within(menu).queryByRole("menuitemcheckbox")).not.toBeInTheDocument()
@@ -70,15 +72,14 @@ describe("SubtitleMenu — 자막 파일 / 생성된 자막 groups", () => {
     const user = userEvent.setup()
     const g = gen()
     const ui = file({ generated: g, effectiveId: "a.srt" })
-    render(<SubtitleMenu ui={ui} />)
+    await openSub(user, ui)
     // Act
-    await user.click(cc())
-    await user.click(await screen.findByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" }))
+    pickSubItem(await screen.findByRole("menuitemcheckbox", { name: "한국어 (자동 생성)" }))
     // Assert
     expect(g.toggle).toHaveBeenCalledTimes(1)
     expect(ui.select).not.toHaveBeenCalled()
     // Act: 메뉴는 열린 채 — 끄기
-    await user.click(await screen.findByRole("menuitemradio", { name: "자막 끄기" }))
+    pickSubItem(await screen.findByRole("menuitemradio", { name: "자막 끄기" }))
     // Assert
     expect(ui.select).toHaveBeenCalledWith(null)
   })
