@@ -40,6 +40,8 @@ const RULES = {
     { name: 'dashNumber', conf: 'dashNumber', re: /(?<=\S) - (?<eps>\d{1,3})(?![0-9A-Za-z])/, noYear: true },
     // 프로그램 240102 · 프로그램 20240102 — 날짜만 있는 방송 (정렬은 날짜 YYYYMMDD)
     { name: 'dateOnly', conf: 'date', re: /(?<![0-9])(?<date>(?:20\d{2}|\d{2})(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))(?![0-9])/ },
+    // 발리에서_생긴일_01부 · 제3부 — "N부" 회차 (뒤가 한글이면 "20부작" 같은 낱말로 보고 제외). 날짜가 있는 이름은 위 dateOnly 가 먼저 잡아 날짜 정렬을 유지한다
+    { name: 'koPart', conf: 'pattern', re: /(?<![0-9])(?:제 ?)?(?<eps>\d{1,4}) ?부(?![가-힣])/ },
   ],
 
   // 제목 끝에서 지울 꼬리: 합본·회차 범위 / Trailing tags stripped from a title: compilation ("합본") and episode ranges

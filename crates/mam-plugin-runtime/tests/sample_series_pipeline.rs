@@ -483,7 +483,7 @@ fn t_pseries_13_a_modified_copy_reinstalled_under_the_same_id_changes_results_an
     .unwrap();
     it.rt
         .rt
-        .install(&copy, ID, "2.0.0", perms(), EN)
+        .install(&copy, ID, "2.0.1", perms(), EN)
         .expect("reinstall the edited copy");
     it.edit(a, "again");
     it.jobs.feed_tick();

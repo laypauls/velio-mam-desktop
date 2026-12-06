@@ -19,7 +19,7 @@
 
 | 항목 | 역할 | 예 |
 |---|---|---|
-| `episode` | 회차 패턴. 위에서부터 먼저 맞는 것 하나. 이름 있는 그룹 `season`·`eps`·`date`, `conf`는 `confidence` 키 | `Show.S01E03` · `S01E01E02`(첫 회차로 정렬, 라벨에 범위) · `S00E01`(스페셜) · `1x03` · `Season 1 Episode 3` · `시즌2 03화` · `프로그램.E123.240101`(정렬은 회차, 날짜는 라벨) · `3화`/`제3회` · `E03` · `Show - 03` · `프로그램 240102`(날짜만) · `프로그램.060506.e001`(날짜가 회차 앞 — 날짜는 제목에서 빼고 라벨로) · `드라마 1-2회 합본`(범위·합본은 제목에서 뺌, 첫 회차로 정렬) · `dashNumber` 는 이름에 연도가 있으면 건너뜀(`Title (2023) - 2` 는 영화) |
+| `episode` | 회차 패턴. 위에서부터 먼저 맞는 것 하나. 이름 있는 그룹 `season`·`eps`·`date`, `conf`는 `confidence` 키 | `Show.S01E03` · `S01E01E02`(첫 회차로 정렬, 라벨에 범위) · `S00E01`(스페셜) · `1x03` · `Season 1 Episode 3` · `시즌2 03화` · `프로그램.E123.240101`(정렬은 회차, 날짜는 라벨) · `3화`/`제3회` · `E03` · `Show - 03` · `프로그램 240102`(날짜만) · `발리에서 생긴일 01부`·`제3부`(N부 — 날짜 규칙 뒤, `20부작` 처럼 뒤가 한글이면 제외) · `프로그램.060506.e001`(날짜가 회차 앞 — 날짜는 제목에서 빼고 라벨로) · `드라마 1-2회 합본`(범위·합본은 제목에서 뺌, 첫 회차로 정렬) · `dashNumber` 는 이름에 연도가 있으면 건너뜀(`Title (2023) - 2` 는 영화) |
 | `seasonFolder` | 시즌 폴더 이름. 그룹 `n`(필수), `title`(선택) | `Season 01` · `시즌 2` · `S1` · `2기` · `Breaking Bad Season 1`(제목 포함) |
 | `specialFolder` | 시즌 0(스페셜) 폴더 | `Specials` · `스페셜` · `특집` |
 | `specialSuffix` | 스페셜 폴더 안 파일 제목 끝에서 뺄 낱말 | `겨울 항구 스페셜 01화` → `겨울 항구` |
@@ -70,6 +70,7 @@
 - **1.0.4**: 구성 선언 `excludeClassifiedBy`(영화↔TV 가 서로 분류한 자산을 상대의 "분류되지 않음"에서 뺌)가 들어가고, `movies` 의 `minMembers` 가 2 → 1 이 되어 1편뿐인 영화도 영화 트리에 편 1개짜리 노드로 나타납니다("분류되지 않음"에 쌓이지 않음). 트리 제목은 "TV 시리즈"·"영화 시리즈" → "TV"·"영화" 로 바뀌었습니다(내부 id 는 그대로). 설정 파일은 1.0.2~ 입니다. 동봉 자동 업그레이드는 **버전이 오를 때만** 다시 설치하므로 1.0.4 로 올라가면 새 선언이 반영되고, 패키지 변경(`main.js`·템플릿)을 감지해 **모든 영상이 한 번 다시 처리**됩니다(백그라운드, 결과는 기본 설정에서 이전과 같음). 1.0.1 에서 올라오는 경우에도 재처리는 한 번입니다. 자산당 호스트 호출은 3회(`settings.get` 포함)입니다.
 
 - **2.0.0**: 구성 `tv`·`movies` 를 `series` 하나로 합치고(`excludeClassifiedBy` 제거 — 호스트 기능은 유지), 규칙 R1 을 넣었습니다. 구성 id 가 바뀌므로 이전 `tv`·`movies` 분류·사용자 수정(옮기기·합치기·이름 변경)은 이어지지 않고, 업그레이드 시 호스트가 사라진 구성의 데이터를 지운 뒤 모든 영상이 `series` 로 한 번 다시 처리됩니다(백그라운드). 권한 변화는 없습니다.
+- **2.0.1**: 한국어 `N부`·`제N부` 회차 표기(`발리에서_생긴일_01부`)를 인식합니다. 날짜가 있는 방송(`가요대축제.231215.1부`)은 지금처럼 날짜로 정렬하고, `20부작` 같은 낱말은 회차로 읽지 않습니다. 두 편짜리 영화 `외계+인 1부`·`2부` 는 시리즈 하나(E01·E02)로 묶입니다. 버전이 오르므로 동봉 자동 업그레이드 뒤 기존 영상이 한 번 다시 판정됩니다(백그라운드).
 
 ## 수정해서 쓰기
 
@@ -100,6 +101,7 @@
 - **Confidence** below 0.6 lands in "needs review": bare numbers (0.5) and name-ordered episodes (0.4).
 - **R1 (2.0.0)**: without an episode pattern, ≥3 `01.Title`/`02 Title` videos with distinct numbers in one folder become episodes of a series named after the folder (confidence 0.7). Not applied in generic folders (`movie`, `영화`, `Downloads`, plus `extraGenericFolders`), season folders, or when the sibling list is truncated; names with a year are not counted. Same-title TV and movie share one node (key = title).
 - **2.0.0**: `tv` + `movies` merged into `series`; `excludeClassifiedBy` dropped (host support stays). The provider id change discards old `tv`/`movies` classifications and user edits; the host removes the vanished providers' derived data on upgrade and every video is re-processed once.
+- **2.0.1**: Korean `N부` / `제N부` episode notation (`Title_01부`) is recognised after the date rule, so date-first broadcasts (`show.231215.1부`) still sort by date; words like `20부작` (followed by Hangul) are not read as episodes. Two-part films (`외계+인 1부`/`2부`) now merge into one series. Existing videos are re-judged once after the bundled auto-upgrade.
 - **Limits**: heuristics only; a title node groups ≥ 2 members with the same title plus a sequel marker (use `aliases` for differently titled sequels), while a lone film is shown as its own one-file node; accuracy figures come from the synthetic corpus in `test/corpus/`.
 - **Settings (1.0.2)**: *Open settings* on the plugin card creates `MAMData\plugin-data\app.velio.series-mapper\settings.json` (comments allowed) with three data keys: `aliases` (`{ "variant": "display title" }`, wins over the built-in table), `extraNoise` and `extraGenericFolders` (string arrays). Limits: 1,000 aliases (200 chars each), 200 items per list (64 chars each); excess/invalid items are ignored. Saving does not re-process videos already handled — run "all in scope" again. The file is not in the database backup. 3 host calls per asset (incl. `settings.get`).
 - **1.0.4**: adds the structure declaration `excludeClassifiedBy` (movies and TV hide assets the other tree already classified from their "Unclassified" node) and lowers `movies` `minMembers` from 2 to 1, so a lone film appears as its own node in the Movies tree instead of piling up in "Unclassified". Tree titles are now "TV" and "Movies" (ids unchanged). The bundled auto-upgrade reinstalls only when the version increases, so 1.0.4 is what delivers these declarations; the upgrade re-processes every video once (background), also when coming from 1.0.1.

@@ -34,7 +34,7 @@ describe("tmdb-mapper 번들 플러그인 — 패키지", () => {
     const m = readJson(join(PLUGIN, "plugin.json"))
     const structure = m.contributes.providers.structure
     expect(m.id).toBe("app.velio.tmdb-mapper")
-    expect(m.version).toBe("1.0.1")
+    expect(m.version).toBe("1.0.2")
     expect(structure.map((s: { id: string }) => s.id)).toEqual(["series"])
     expect(structure[0]).toEqual({ id: "series", title: "provider.series", assetKinds: ["video"], maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true })
     expect(structure[0].excludeClassifiedBy).toBeUndefined()

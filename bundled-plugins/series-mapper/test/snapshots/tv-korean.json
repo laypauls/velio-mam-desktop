@@ -24,5 +24,14 @@
  "tvk-023": {"series":{"path":[{"key":"노래하는정원","title":"노래하는 정원"}],"sort":20230610,"label":"2023-06-10","confidence":0.8}},
  "tvk-024": {"series":{"path":[{"key":"낮과밤의도서관","title":"낮과 밤의 도서관"}],"sort":12,"label":"E12","confidence":0.9}},
  "tvk-025": {"series":{"path":[{"key":"별빛식당","title":"별빛 식당"},{"key":"s01","title":"시즌 1","sort":1}],"sort":3,"label":"S01E03","confidence":0.9}},
- "tvk-026": {"series":{"path":[{"key":"한강일기","title":"한강 일기"}],"sort":3,"label":"E03","confidence":0.9}}
+ "tvk-026": {"series":{"path":[{"key":"한강일기","title":"한강 일기"}],"sort":3,"label":"E03","confidence":0.9}},
+ "tvk-027": {"series":{"path":[{"key":"발리에서생긴일","title":"발리에서 생긴일"}],"sort":1,"label":"E01","confidence":0.9}},
+ "tvk-028": {"series":{"path":[{"key":"발리에서생긴일","title":"발리에서 생긴일"}],"sort":2,"label":"E02","confidence":0.9}},
+ "tvk-029": {"series":{"path":[{"key":"발리에서생긴일","title":"발리에서 생긴일"}],"sort":10,"label":"E10","confidence":0.9}},
+ "tvk-030": {"series":{"path":[{"key":"발리에서생긴일","title":"발리에서 생긴일"}],"sort":20,"label":"E20","confidence":0.9}},
+ "tvk-031": {"series":{"path":[{"key":"겨울소나타","title":"겨울 소나타"}],"sort":3,"label":"E03","confidence":0.9}},
+ "tvk-032": {"series":{"path":[{"key":"외계인","title":"외계+인"}],"sort":1,"label":"E01","confidence":0.9}},
+ "tvk-033": {"series":{"path":[{"key":"외계인","title":"외계+인"}],"sort":2,"label":"E02","confidence":0.9}},
+ "tvk-034": {"series":{"path":[{"key":"가요대축제","title":"가요대축제"}],"sort":20231215,"label":"2023-12-15 — 1부","confidence":0.8}},
+ "tvk-035": {"series":{"path":[{"key":"누들로드","title":"누들로드"}],"sort":1,"label":"E01","confidence":0.9}}
 }
