@@ -98,7 +98,7 @@ describe("mouse input on the built-in player stage (DOM events)", () => {
     expect(t.control).toHaveBeenCalledWith("toggle")
   })
 
-  it("T-ui-input-02 [Happy] wheel steps volume by 5% per notch (down lowers, up raises) and shows the level inside the control bar", async () => {
+  it("T-ui-input-02 [Happy] wheel steps volume by 5% per notch (down lowers, up raises) and shows the level on the stage", async () => {
     // Arrange
     const t = await mountMpv()
     await t.ready()
@@ -162,7 +162,7 @@ describe("mouse input on the built-in player stage (DOM events)", () => {
     expect(t.setVolume).toHaveBeenLastCalledWith(95, false)
   })
 
-  it("T-ui-input-05 [Happy] the arrow-key volume also flashes the level in the control bar", async () => {
+  it("T-ui-input-05 [Happy] the arrow-key volume also flashes the level on the stage", async () => {
     // Arrange
     const t = await mountMpv()
     await t.ready()

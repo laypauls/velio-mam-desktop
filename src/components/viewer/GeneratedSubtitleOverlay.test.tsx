@@ -40,6 +40,15 @@ describe("<GeneratedSubtitleOverlay>", () => {
     expect(overlay?.className).toContain("pointer-events-none")
   })
 
+  it("T-ui-gensub-18 [Business rule] bottom subtitle dodges visible overlay/fullscreen controls and returns down when the pane is idle (class contract only — jsdom has no :has layout)", () => {
+    // Arrange + Act
+    render(<GeneratedSubtitleOverlay segment={{ startMs: 0, endMs: 1, text: "아래 자막" }} fileShown={false} />)
+    // Assert
+    const cls = screen.getByText("아래 자막").closest("[data-slot=generated-subtitle]")?.className ?? ""
+    expect(cls).toContain("group-has-[[data-overlay-visible=true]]/player:bottom-28")
+    expect(cls).toContain("group-data-[idle=true]/pane:bottom-[clamp(8px,5cqh,32px)]!")
+  })
+
   it("T-ui-gensub-04 [Validation] markup-like text is rendered literally (React text node, no HTML parsing)", () => {
     // Arrange + Act
     render(<GeneratedSubtitleOverlay segment={{ startMs: 0, endMs: 1, text: "<b>굵게</b> & 1 < 2" }} fileShown={false} />)

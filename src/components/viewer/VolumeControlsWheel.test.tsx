@@ -9,6 +9,7 @@ import { stubMedia, useStubbedDetail } from "@/test/media"
 import { mountMpv } from "@/test/mpv"
 import { MediaControls } from "./MediaControls"
 import type { MediaState } from "./useMediaState"
+import { VolumeControl } from "./VolumeControl"
 import { VolumeIndicator, useVolumeWheel } from "./useVolumeWheel"
 import { useVolumeNotches } from "./wheelNotches"
 
@@ -55,6 +56,24 @@ describe("VolumeIndicator — icon + percent on one line", () => {
     // Assert
     expect(screen.getByRole("status")).toHaveTextContent("시스템 음량을 조정할 수 없습니다.")
     expect(screen.queryByText(/%/)).toBeNull()
+  })
+})
+
+describe("VolumeControl — slider thumb", () => {
+  it("T-ui-volthumb-01 [Regression] the thumb gets a solid bg-primary override from the control (shared slider thumb is bg-background and read as a hole on the filled range); size and focus ring stay", () => {
+    // Arrange + Act: jsdom 은 색을 계산하지 않는다 — Slider 루트의 하위 선택자 class 와 thumb 속성 계약만 확인한다
+    stubLayout()
+    render(<VolumeControl volume={0.5} muted={false} onVolume={vi.fn()} onToggleMute={vi.fn()} boxRef={vi.fn()} />)
+    // Assert
+    const thumb = screen.getByRole("slider", { name: "음량" })
+    expect(thumb).toHaveAttribute("data-slot", "slider-thumb")
+    expect(thumb.className).toContain("size-4")
+    expect(thumb.className).toContain("focus-visible:ring-4")
+    const root = thumb.closest("[data-slot=slider]")
+    expect(root?.className).toContain("[&_[data-slot=slider-thumb]]:bg-primary")
+    // 루트 높이는 트랙(6px)뿐이고 thumb 은 절대 위치 — overflow-hidden 컨테이너가 16px thumb + 4px 링을 자르지 않도록 세로 패딩(py-2.5 = 6+20px)이 필요하다
+    expect(root?.parentElement?.className).toContain("overflow-hidden")
+    expect(root?.parentElement?.className).toContain("py-2.5")
   })
 })
 
@@ -179,5 +198,17 @@ describe("players — wheel over the volume slider", () => {
     expect(step).toHaveBeenCalledTimes(1)
     expect(step.mock.calls[0][0]).toBeCloseTo(0.05, 9)
     expect(t.setVolume).toHaveBeenCalledTimes(1)
+  })
+
+  it("T-ui-volwheel-19 [Regression] built-in player: the volume indicator lives on the stage, not inside the control bar (it used to cover the scene chip)", async () => {
+    // Arrange
+    const t = await mountMpv()
+    await t.ready()
+    // Act
+    fireEvent.wheel(t.stage(), { deltaY: 100 })
+    // Assert
+    const indicator = await screen.findByText("음량 95%")
+    expect(indicator.closest("[data-player-controls]")).toBeNull()
+    expect(indicator.closest('[role="img"]')).toBe(t.stage())
   })
 })

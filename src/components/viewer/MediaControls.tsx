@@ -17,7 +17,7 @@ import type { SubtitleUi } from "./useSubtitles"
 import type { RangeUi } from "./useRangeController"
 import type { SceneUi } from "./useSceneController"
 import { VolumeControl } from "./VolumeControl"
-import { VolumeIndicator, useVolumeWheel } from "./useVolumeWheel"
+import { useVolumeWheel } from "./useVolumeWheel"
 
 export type { ContentNav } from "./PlayControls"
 
@@ -43,11 +43,6 @@ interface Props extends ControlsBinding {
   ranges?: RangeUi
   /** 이전/다음 콘텐츠 버튼. 없으면(이동할 대상 없음) 그리지 않는다 */
   nav?: ContentNav
-  /** 음량 변경 직후 잠깐 보일 음량(0..1) — 컨트롤 바 안에 표시 */
-  volumeLevel?: number | null
-  /** 표시기가 시스템 음량인지 / 시스템 음량 오류 문구 */
-  volumeSystem?: boolean
-  volumeError?: string | null
   /** 음소거 버튼·음량 슬라이더 위 휠 → (소수) 노치 + Shift(시스템 음량). 스테이지 휠과 같은 누적기(useVolumeNotches)를 넘긴다 */
   onVolumeNotches?: (notches: number, shift: boolean) => void
   /** 장면전환점 눈금·장면 그룹(추출 칩·이전/다음·토글)·우클릭 메뉴 (영상만). 없으면 그리지 않는다 */
@@ -64,10 +59,11 @@ interface Props extends ControlsBinding {
  * 영상·음성 공통 컨트롤 바 — 위 줄: 탐색 트랙(전체 폭), 아래 줄: `재생 · 다음 · 음량 · (시간 · 장면) · 프레임 이동 · (구간)` … `CC · ⚙ · 전체화면`.
  * 배속·자막 트랙·장면 표시·구간만·오버레이 배치는 ⚙ 메뉴에 있다. 브라우저 기본 controls 는 쓰지 않는다.
  * 배치: 기본은 영상 아래 고정. 설정이 켜진 영상은 영상 위 하단 그라데이션 오버레이이고 재생 중 마우스가 2.5초 멈추면 숨긴다
- * (정지·메뉴 열림·컨트롤 hover 중에는 유지). 오버레이가 보이는 동안 `data-overlay-visible` 로 알려 생성된 자막이 위로 비켜난다.
- * 전체화면은 설정과 무관하게 항상 오버레이(부모 pane 의 `data-idle` 로 숨김).
+ * (정지·메뉴 열림·컨트롤 hover 중에는 유지). 오버레이가 보이는 동안 `data-overlay-visible` 로 알려 생성된 자막·이어보기 안내가 위로 비켜난다.
+ * 전체화면은 설정과 무관하게 항상 오버레이(부모 pane 의 `data-idle` 로 숨김) — `data-overlay-visible` 는 항상 켜 두고,
+ * idle 로 숨겨지면 비켜난 요소가 pane `data-idle` 규칙으로 원래 위치로 내려온다.
  */
-export function MediaControls({ state, fallbackDurationMs, frameStep, ranges, nav, volumeLevel, volumeSystem, volumeError, onVolumeNotches, subtitles, scene, onTogglePlay, onSeek, onStep, onRate, onVolume, onToggleMute, idle = false, overlay }: Props) {
+export function MediaControls({ state, fallbackDurationMs, frameStep, ranges, nav, onVolumeNotches, subtitles, scene, onTogglePlay, onSeek, onStep, onRate, onVolume, onToggleMute, idle = false, overlay }: Props) {
   const root = useRef<HTMLDivElement>(null)
   useFocusExclusion(root)
   const [volumeBox, setVolumeBox] = useState<HTMLDivElement | null>(null)
@@ -81,7 +77,7 @@ export function MediaControls({ state, fallbackDurationMs, frameStep, ranges, na
     <div
       ref={root}
       data-player-controls=""
-      data-overlay-visible={floating && !hidden ? "true" : undefined}
+      data-overlay-visible={(floating && !hidden) || fullscreen ? "true" : undefined}
       className={cn(
         "@container flex flex-col gap-1 px-4 py-2",
         // 고정 배치: 영상 아래 카드색 바. 오버레이는 그라데이션만(배경색을 깔면 그라데이션이 가려진다)
@@ -101,7 +97,6 @@ export function MediaControls({ state, fallbackDurationMs, frameStep, ranges, na
         {ranges && <RangeControls ui={ranges} />}
         {scene && <SceneControls ui={scene} />}
         <div className="relative ml-auto flex items-center gap-1">
-          {(volumeLevel !== undefined || volumeError != null) && <VolumeIndicator level={volumeLevel ?? null} system={volumeSystem} error={volumeError} className="top-1/2 right-full mr-2 -translate-y-1/2" />}
           {subtitles && <SubtitleMenu ui={subtitles} />}
           <PlayerSettingsMenu rate={state.rate} onRate={onRate} disabled={idle} subtitles={subtitles} scene={scene} ranges={ranges} overlay={frameStep ? overlay : undefined} />
           <FullscreenButton />

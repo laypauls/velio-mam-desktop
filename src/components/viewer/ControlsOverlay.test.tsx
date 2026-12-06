@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { FULLSCREEN_IDLE_MS } from "./useFullscreenIdle"
+import { useViewStore } from "@/stores"
 import { openPlayerMenu } from "@/test/playerMenu"
 import { advance, fakeTimers, mountHtmlPlayer, renderHtmlPlayer } from "@/test/ranges"
 
@@ -102,6 +103,24 @@ describe("controls overlay (setting ON, video)", () => {
     // Assert
     await vi.waitFor(() => expect(bar()).toHaveAttribute("data-overlay-visible", "true"))
     expect(update).toHaveBeenCalledWith({ playerControlsOverlay: true })
+  })
+})
+
+describe("fullscreen controls are an overlay too", () => {
+  afterEach(() => act(() => useViewStore.setState({ fullscreen: false })))
+
+  it("T-ui-ovl-18 [Business rule, gate ON] fullscreen sets data-overlay-visible even with the overlay setting off (so notices/subtitles dodge); leaving fullscreen clears it", async () => {
+    // Arrange: 고정 배치(설정 꺼짐) — 전체화면이 아니면 속성이 없다 (jsdom 은 :has 레이아웃을 계산하지 않아 속성 계약까지만 확인)
+    await mountHtmlPlayer()
+    expect(bar()).not.toHaveAttribute("data-overlay-visible")
+    // Act
+    act(() => useViewStore.setState({ fullscreen: true }))
+    // Assert
+    expect(bar()).toHaveAttribute("data-overlay-visible", "true")
+    // Act
+    act(() => useViewStore.setState({ fullscreen: false }))
+    // Assert
+    expect(bar()).not.toHaveAttribute("data-overlay-visible")
   })
 })
 

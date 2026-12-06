@@ -32,7 +32,7 @@ import { usePublishMpvClock } from "./usePublishClock"
 import { useSubtitles, type SubtitleUi } from "./useSubtitles"
 import { useSystemVolume } from "./useSystemVolume"
 import { useToggleFullscreen } from "./useToggleFullscreen"
-import { useVolumeIndicator, useVolumeWheel } from "./useVolumeWheel"
+import { VolumeIndicator, useVolumeIndicator, useVolumeWheel } from "./useVolumeWheel"
 import { useWebglRenderer } from "./useWebglRenderer"
 import { useVolumeNotches } from "./wheelNotches"
 
@@ -182,11 +182,12 @@ export function MpvPlayer({ asset, name }: { asset: AssetDetail; name: string })
           <canvas ref={setCanvasEl} aria-hidden="true" className="absolute inset-0 size-full object-contain" />
           <MpvGeneratedSubtitle ui={generated} timeMs={state.currentTime * 1000} playing={!state.paused} rate={state.rate} fileShown={fileSubtitles.effectiveId !== null} />
           <PlayFeedbackOverlay toggle={feedback.toggle} seek={feedback.seek} />
+          <VolumeIndicator level={indicator.level} system={indicator.system} error={indicator.error} />
         </div>
         <ResumeNotice restoredMs={session.startMs} onRestart={() => base.onSeek(resumeRestartTarget(rangeCtl.activeRanges) / 1000)} />
         {restartStatus !== null && <PlayerRestartNotice assetId={asset.assetId} status={restartStatus} attempt={playback.restarting} onRetry={session.restart} />}
       </div>
-      <MediaControls {...controls} fallbackDurationMs={asset.durationMs} frameStep nav={contentNav} ranges={rangeCtl.ui} scene={sceneCtl.ui} volumeLevel={indicator.level} volumeSystem={indicator.system} volumeError={indicator.error} onVolumeNotches={wheelNotches} subtitles={subtitles} overlay={controlsOverlay} />
+      <MediaControls {...controls} fallbackDurationMs={asset.durationMs} frameStep nav={contentNav} ranges={rangeCtl.ui} scene={sceneCtl.ui} onVolumeNotches={wheelNotches} subtitles={subtitles} overlay={controlsOverlay} />
     </div>
   )
 }

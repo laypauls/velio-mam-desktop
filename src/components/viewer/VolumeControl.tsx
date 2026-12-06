@@ -25,8 +25,9 @@ export function VolumeControl({ volume, muted, disabled, onVolume, onToggleMute,
       <Button size="icon-sm" variant="ghost" aria-label={muted ? t("viewer.unmute") : t("viewer.mute")} aria-pressed={muted} disabled={disabled} onClick={onToggleMute}>
         {muted || volume === 0 ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
       </Button>
-      <div className="w-0 overflow-hidden px-0 opacity-0 transition-[width,opacity,padding] group-focus-within/vol:w-24 group-focus-within/vol:px-1.5 group-focus-within/vol:opacity-100 group-hover/vol:w-24 group-hover/vol:px-1.5 group-hover/vol:opacity-100">
-        <Slider aria-label={t("viewer.volume")} disabled={disabled} className="w-full" min={0} max={1} step={0.05} value={[shown]} onValueChange={([v]) => onVolume(v)} />
+      <div className="w-0 overflow-hidden px-0 py-2.5 opacity-0 transition-[width,opacity,padding] group-focus-within/vol:w-24 group-focus-within/vol:px-1.5 group-focus-within/vol:opacity-100 group-hover/vol:w-24 group-hover/vol:px-1.5 group-hover/vol:opacity-100">
+        {/* 공용 슬라이더의 thumb 은 bg-background 라 채워진 range(bg-primary) 위에서 테두리가 묻혀 구멍처럼 보인다 — 이 컨트롤에서만 채운 원판으로 덮어쓴다 */}
+        <Slider aria-label={t("viewer.volume")} disabled={disabled} className="w-full [&_[data-slot=slider-thumb]]:bg-primary"min={0} max={1} step={0.05} value={[shown]} onValueChange={([v]) => onVolume(v)} />
       </div>
     </div>
   )
