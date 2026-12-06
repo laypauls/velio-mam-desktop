@@ -14,5 +14,6 @@ mod manifest_boundary;
 mod manifest_happy;
 mod manifest_settings;
 mod manifest_structure;
+mod manifest_tmdb;
 mod manifest_validation;
 mod when_vectors;

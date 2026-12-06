@@ -49,7 +49,7 @@ fn t_mig_01_latest_schema_has_no_saved_searches_but_keeps_recent_searches() {
     assert_eq!(
         report.applied,
         vec![
-            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
         ]
     );
     assert!(!table_exists(&db.conn, "saved_searches"));
@@ -82,7 +82,7 @@ fn t_mig_02_v20_applies_to_a_v19_db_with_saved_rows_and_keeps_recent_rows() {
     assert_eq!(
         report.applied,
         vec![
-            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38
         ]
     );
     assert!(report.backup.is_some_and(|b| b.is_file()));
@@ -105,5 +105,5 @@ fn t_mig_03_rerunning_after_v20_is_a_noop() {
 
     // Assert
     assert!(again.applied.is_empty());
-    assert_eq!(applied_versions(&db.conn).last(), Some(&37));
+    assert_eq!(applied_versions(&db.conn).last(), Some(&38));
 }

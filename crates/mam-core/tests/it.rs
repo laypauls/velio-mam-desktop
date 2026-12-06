@@ -16,6 +16,7 @@ mod scene_support;
 #[path = "common/struct_env.rs"]
 mod struct_env;
 mod subtitle_support;
+mod tmdb_support;
 #[path = "../../test_registration.rs"]
 mod test_registration;
 
@@ -143,6 +144,15 @@ mod subtitle_parse;
 mod summary_hidden_scan;
 mod summary_total;
 mod system_dirs;
+mod tmdb_ai_guard;
+mod tmdb_client;
+mod tmdb_gate;
+mod tmdb_images;
+mod tmdb_query;
+mod tmdb_scope;
+mod tmdb_service;
+mod tmdb_view;
+mod tmdb_worker;
 mod user_data;
 mod user_metadata_defs;
 mod user_metadata_external;

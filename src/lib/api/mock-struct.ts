@@ -236,6 +236,7 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
       unclassified: c.byNode.get("unclassified")?.length ?? 0,
       review: c.byNode.get("review")?.length ?? 0,
       unprocessed,
+      metaSource: null,
       excludedBy: tree.excludeClassifiedBy.flatMap((id) => {
         const other = TREES.find((t) => t.providerId === id)
         return other ? [{ providerId: id, title: other.title }] : []

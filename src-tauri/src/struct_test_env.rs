@@ -63,6 +63,27 @@ pub const MANIFEST_XS: &str = r#"{
   }
 }"#;
 
+/// [`MANIFEST`] + TMDB 메타 권한 (`meta.tmdb` 는 설정 파일·비밀 `tmdbApiKey` 선언이 함께 필요하다)
+pub const MANIFEST_TMDB: &str = r#"{
+  "apiVersion": 1,
+  "id": "com.example.structfix",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.1.0" },
+  "main": "main.js",
+  "displayName": "plugin.name",
+  "permissions": ["asset.read.metadata", "meta.tmdb"],
+  "settings": "settings.json",
+  "secrets": ["tmdbApiKey"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "tv", "title": "provider.tv", "assetKinds": ["image", "video"], "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6 },
+        { "id": "movies", "title": "provider.movies", "assetKinds": ["video"], "maxDepth": 1, "minMembers": 2, "minConfidence": 0.6 }
+      ]
+    }
+  }
+}"#;
+
 /// 방출된 이벤트를 모은다
 #[derive(Default)]
 pub struct RecSink(pub Mutex<Vec<(String, serde_json::Value)>>);
@@ -121,6 +142,15 @@ impl SEnv {
 
     /// 지정한 manifest 로 설치한다 (`MANIFEST_XS` 등)
     pub fn new_with(manifest: &str) -> Self {
+        Self::build(manifest, &["asset.read.metadata"], false)
+    }
+
+    /// TMDB 시험용 — [`MANIFEST_TMDB`] 를 설치하고 `meta.tmdb` 도 허용한다 (설정 파일 템플릿 포함)
+    pub fn new_tmdb() -> Self {
+        Self::build(MANIFEST_TMDB, &["asset.read.metadata", "meta.tmdb"], true)
+    }
+
+    fn build(manifest: &str, granted: &[&str], settings_file: bool) -> Self {
         let dir = TempDir::new().unwrap();
         let data_root = dir.path().join("MAMData");
         fs::create_dir_all(&data_root).unwrap();
@@ -149,6 +179,13 @@ impl SEnv {
             "mam.providers.register('tv', () => null);\n",
         )
         .unwrap();
+        if settings_file {
+            fs::write(
+                src.join("settings.json"),
+                "{\n  \"tmdbApiKey\": \"\"\n}\n",
+            )
+            .unwrap();
+        }
         fs::write(
             src.join("l10n").join("en.json"),
             r#"{"plugin.name":"Struct Fixture","provider.tv":"TV series","provider.movies":"Movie series"}"#,
@@ -174,7 +211,7 @@ impl SEnv {
             &src,
             PLUGIN,
             "1.0.0",
-            vec!["asset.read.metadata".into()],
+            granted.iter().map(|p| (*p).to_owned()).collect(),
             "en",
         )
         .unwrap();

@@ -5,7 +5,8 @@ use serde::{Serialize, Serializer};
 
 use crate::error::ManifestError;
 
-/// 알려진 권한 7종. 그 외 문자열은 `UnknownPermission`.
+/// 알려진 권한 8종. 그 외 문자열은 `UnknownPermission`.
+/// 새 권한은 **끝에만** 추가한다 — 게이트웨이 권한 비트가 `ALL` 의 인덱스다(`grants.rs` `bit`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Permission {
     AssetReadMetadata,
@@ -15,10 +16,12 @@ pub enum Permission {
     TagWrite,
     ExportWrite,
     AssetReadLocation,
+    /// TMDB 메타 조회(`meta.search`·`meta.details`)와 구성 결과 `ref` — 선언하려면 비밀 `tmdbApiKey` 도 선언해야 한다
+    MetaTmdb,
 }
 
 impl Permission {
-    pub const ALL: [Permission; 7] = [
+    pub const ALL: [Permission; 8] = [
         Permission::AssetReadMetadata,
         Permission::AssetReadDerived,
         Permission::KvRead,
@@ -26,6 +29,7 @@ impl Permission {
         Permission::TagWrite,
         Permission::ExportWrite,
         Permission::AssetReadLocation,
+        Permission::MetaTmdb,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -37,6 +41,7 @@ impl Permission {
             Permission::TagWrite => "tag.write",
             Permission::ExportWrite => "export.write",
             Permission::AssetReadLocation => "asset.read.location",
+            Permission::MetaTmdb => "meta.tmdb",
         }
     }
 }

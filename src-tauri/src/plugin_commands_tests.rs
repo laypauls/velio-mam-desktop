@@ -548,6 +548,7 @@ fn t_ipc_struct_04_tree_node_children_and_path_dtos_serialize_to_the_shared_fixt
             provider_id: "movies".into(),
             title: "Movie series".into(),
         }],
+        meta_source: None,
     };
     let page = mam_core::plugin_struct::ChildrenPage {
         items: vec![

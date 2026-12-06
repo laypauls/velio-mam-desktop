@@ -7,6 +7,7 @@
 use std::time::Instant;
 
 use mam_core::plugin_struct::siblings::dir_of;
+use mam_plugin_manifest::Permission;
 use mam_core::purge::asset_is_active;
 use mam_db::plugin_settings::{self, INSTALLED};
 use mam_db::plugin_struct::StructError;
@@ -21,6 +22,7 @@ use serde_json::Value;
 
 use crate::gateway::Gateway;
 use crate::record::{Completion, RecordError, Recorded};
+use crate::record_ref::{RawRef, RefWrite, Refs, apply_refs, double_option, parse_refs};
 
 /// manifest `structure` provider 의 호스트 검증 인자
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -42,6 +44,8 @@ struct RawStep {
     key: String,
     title: String,
     sort: Option<Value>,
+    #[serde(default, deserialize_with = "double_option")]
+    r#ref: RawRef,
 }
 
 #[derive(Deserialize)]
@@ -51,6 +55,8 @@ struct RawStruct {
     sort: Option<Value>,
     label: Option<String>,
     confidence: Option<f64>,
+    #[serde(default, deserialize_with = "double_option")]
+    r#ref: RawRef,
 }
 
 struct Step {
@@ -65,6 +71,7 @@ struct Output {
     sort: String,
     label: Option<String>,
     confidence: f64,
+    refs: Refs,
 }
 
 fn invalid(m: &'static str) -> RecordError {
@@ -107,13 +114,15 @@ fn parse_step(raw: &RawStep) -> Result<Step, RecordError> {
     })
 }
 
-fn parse_output(out: Value, opts: StructOpts) -> Result<Output, RecordError> {
+/// `meta_allowed` = 기록 시점에 `meta.tmdb` 가 허용됐는가 — `ref` 키가 하나라도 있는데 아니면 거부한다
+fn parse_output(out: Value, opts: StructOpts, meta_allowed: bool) -> Result<Output, RecordError> {
     if out.is_null() {
         return Ok(Output {
             path: None,
             sort: String::new(),
             label: None,
             confidence: 1.0,
+            refs: Refs::default(),
         });
     }
     if !out.is_object() {
@@ -124,6 +133,9 @@ fn parse_output(out: Value, opts: StructOpts) -> Result<Output, RecordError> {
     if raw.path.is_empty() || raw.path.len() > usize::from(opts.max_depth) {
         return Err(invalid("path length out of range"));
     }
+    // 권한 없는 `ref` 는 모양보다 먼저 거부한다 (키 존재 여부만 본다)
+    let step_refs: Vec<&RawRef> = raw.path.iter().map(|s| &s.r#ref).collect();
+    let refs = parse_refs(&step_refs, &raw.r#ref, meta_allowed)?;
     let path = raw
         .path
         .iter()
@@ -148,6 +160,7 @@ fn parse_output(out: Value, opts: StructOpts) -> Result<Output, RecordError> {
         sort: sort_text(raw.sort.as_ref())?.unwrap_or_default(),
         label,
         confidence,
+        refs,
     })
 }
 
@@ -168,6 +181,10 @@ struct Job {
     out: Output,
     completion: Completion,
     now: i64,
+    /// `meta.tmdb` 허용 — `ref` 쓰기와 회차 번호 정리를 켠다
+    meta_allowed: bool,
+    /// TMDB 언어 (서비스가 연결돼 있을 때만) — 상세·시즌 요청 키에 쓴다
+    lang: Option<&'static str>,
 }
 
 /// 처리 시점의 활성 위치 폴더 `(volume_id, dir_key)` — 활성 위치가 없으면 `None`
@@ -219,6 +236,25 @@ fn apply(tx: &Transaction<'_>, j: &Job) -> Result<Recorded, RecordError> {
     };
     // 옛 노드 정리·구성 세대 +1 은 record_member 안에서 같은 트랜잭션으로 한다
     record_member(tx, plugin_ref, provider_ref, j.asset_id, &rec, j.now).map_err(struct_err)?;
+    if j.meta_allowed {
+        let keys: Vec<&str> = j
+            .out
+            .path
+            .iter()
+            .flatten()
+            .map(|s| s.key.as_str())
+            .collect();
+        let w = RefWrite {
+            plugin_ref,
+            provider_ref,
+            provider: &j.provider,
+            asset_id: j.asset_id,
+            keys: &keys,
+            lang: j.lang,
+            now: j.now,
+        };
+        apply_refs(tx, &w, &j.out.refs)?;
+    }
     let Completion {
         task_id,
         processed_rev,
@@ -248,7 +284,8 @@ impl Gateway {
         opts: StructOpts,
         deadline: Instant,
     ) -> Result<Recorded, RecordError> {
-        let out = parse_output(out, opts)?;
+        let meta_allowed = self.grants.allows(plugin, Permission::MetaTmdb);
+        let out = parse_output(out, opts, meta_allowed)?;
         let job = Job {
             plugin: plugin.to_owned(),
             provider: provider.to_owned(),
@@ -256,6 +293,8 @@ impl Gateway {
             out,
             completion,
             now: self.clock.now_ms(),
+            meta_allowed,
+            lang: self.meta.get().map(|m| m.app_language()),
         };
         let wait = (Instant::now() + self.cfg.write_wait).min(deadline);
         let result = self.pool.write_until(Priority::Low, wait, move |c| {
@@ -270,69 +309,5 @@ impl Gateway {
 }
 
 #[cfg(test)]
-mod tests {
-    //! 분류: Validation / Boundary (DB 접근 전 검증 — 순수 함수). DB 를 쓰는 경로는 `tests/record_struct.rs`.
-    use serde_json::json;
-
-    use super::*;
-
-    const OPTS: StructOpts = StructOpts { max_depth: 2 };
-
-    fn ok(v: Value) -> Output {
-        parse_output(v, OPTS).unwrap_or_else(|e| panic!("{e}"))
-    }
-
-    #[test]
-    fn t_pstruct_33a_numeric_sort_is_zero_padded_and_strings_pass_through() {
-        let o = ok(json!({"path": [{"key": "a", "title": "A", "sort": 7}], "sort": 120}));
-        assert_eq!(o.sort, "0000000120");
-        assert_eq!(o.path.unwrap()[0].sort.as_deref(), Some("0000000007"));
-        assert_eq!(
-            ok(json!({"path": [{"key": "a", "title": "A"}], "sort": "s01e03"})).sort,
-            "s01e03"
-        );
-        assert_eq!(ok(Value::Null).path.is_none(), true);
-    }
-
-    #[test]
-    fn t_pstruct_33b_invalid_shapes_are_rejected() {
-        let step = || json!({"key": "a", "title": "A"});
-        for bad in [
-            json!({}),
-            json!(5),
-            json!({"path": []}),
-            json!({"path": [step(), step(), step()]}),
-            json!({"path": [step()], "extra": 1}),
-            json!({"path": [{"key": "a", "title": "A", "x": 1}]}),
-            json!({"path": [{"key": "a\u{1f}b", "title": "A"}]}),
-            json!({"path": [{"key": "  ", "title": "A"}]}),
-            json!({"path": [{"key": "a", "title": "\u{200b}"}]}),
-            json!({"path": [step()], "sort": 1.5}),
-            json!({"path": [step()], "sort": -1}),
-            json!({"path": [step()], "sort": 1_000_000_000i64}),
-            json!({"path": [step()], "sort": true}),
-            json!({"path": [step()], "confidence": 1.01}),
-            json!({"path": [step()], "confidence": -0.1}),
-            json!({"path": [step()], "confidence": "0.5"}),
-            json!({"path": [{"key": "k".repeat(129), "title": "A"}]}),
-            json!({"path": [{"key": "a", "title": "t".repeat(201)}]}),
-            json!({"path": [step()], "label": "l".repeat(201)}),
-        ] {
-            assert!(parse_output(bad.clone(), OPTS).is_err(), "{bad}");
-        }
-    }
-
-    #[test]
-    fn t_pstruct_33c_boundaries_pass_and_label_is_cleaned() {
-        let o = ok(json!({
-            "path": [{"key": "k".repeat(128), "title": "t".repeat(200)}],
-            "label": "  A\u{200b}\nB  ", "confidence": 0
-        }));
-        assert_eq!(o.label.as_deref(), Some("A B"));
-        assert_eq!(o.confidence, 0.0);
-        assert_eq!(
-            ok(json!({"path": [{"key": "a", "title": "A"}], "sort": 999_999_999})).sort,
-            "0999999999"
-        );
-    }
-}
+#[path = "record_struct_tests.rs"]
+mod tests;

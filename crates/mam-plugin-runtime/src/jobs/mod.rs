@@ -11,6 +11,7 @@ mod feed;
 mod hooks;
 mod housekeeping;
 mod reprocess;
+mod requeue;
 mod run_all;
 mod siblings;
 mod struct_notify;
@@ -35,6 +36,7 @@ pub use self::core::{
 };
 pub use self::export::{ExportError, MAX_EXPORT_ASSETS, MAX_EXPORT_BYTES};
 pub use self::reprocess::REPROCESS_PRIORITY;
+pub use self::requeue::RequeueError;
 pub use self::run_all::RunAllError;
 
 pub struct PluginJobsDeps {

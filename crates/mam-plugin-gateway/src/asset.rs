@@ -13,7 +13,7 @@ use mam_plugin_host::CallCx;
 use mam_plugin_manifest::Permission;
 use serde_json::{Value, json};
 
-use crate::errors::GwError;
+use crate::errors::{GwError, NOT_FOUND_ASSET, UNAVAILABLE_DERIVED};
 use crate::gateway::Gateway;
 use crate::params::{AssetParams, DerivedParams, asset_id, parse};
 
@@ -21,7 +21,7 @@ impl Gateway {
     fn load_detail(&self, cx: &CallCx<'_>, id: i64) -> Result<AssetDetail, GwError> {
         self.pool
             .read_until(self.read_deadline(cx), move |c| Ok(detail(c, id)?))?
-            .ok_or(GwError::NotFound)
+            .ok_or(GwError::NotFound(NOT_FOUND_ASSET))
     }
 
     pub(crate) fn asset_get(&self, cx: &CallCx<'_>, params: Value) -> Result<Value, GwError> {
@@ -72,17 +72,17 @@ impl Gateway {
         Self::in_scope(cx, id)?;
         let d = self.load_detail(cx, id)?;
         if d.status != "active" {
-            return Err(GwError::NotFound);
+            return Err(GwError::NotFound(NOT_FOUND_ASSET));
         }
         if d.media_type == "audio" {
-            return Err(GwError::Unavailable); // 음성은 썸네일이 없다
+            return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)); // 음성은 썸네일이 없다
         }
         // 썸네일은 MAM 캐시의 로컬 파일이다 — 원본은 열지 않고, 오프라인 자산도 돌려준다. 경로는 정수 id 로만 만든다(탈출 없음)
         let path = thumbnail_path(&self.cfg.cache_root, id, size);
         let len = match std::fs::metadata(&path) {
             Ok(m) if m.is_file() => m.len(),
-            Ok(_) => return Err(GwError::Unavailable),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(GwError::Unavailable),
+            Ok(_) => return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)),
             Err(e) => return Err(GwError::internal(e)),
         };
         if len > self.cfg.derived_max_bytes {
@@ -98,7 +98,7 @@ impl Gateway {
         let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or(0));
         let file = match std::fs::File::open(&path) {
             Ok(f) => f,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(GwError::Unavailable),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)),
             Err(e) => return Err(GwError::internal(e)),
         };
         // 검사 뒤 파일이 커졌어도 상한을 넘겨 읽지 않는다

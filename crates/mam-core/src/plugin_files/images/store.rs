@@ -317,6 +317,73 @@ impl PluginImageStore {
         }
     }
 
+    /// 이미지를 지운다 — 플러그인 잠금 안에서 행 삭제 트랜잭션 → 커밋 뒤 confined 파일 삭제 (정리·철회·캐시 비우기용).
+    /// 행이 이미 지워져 있어도(호출자가 같은 트랜잭션에서 지운 경우) 파일은 지운다. 지운 파일 수(없던 파일은 세지 않음)를 돌려준다.
+    /// 같은 `image_id` 를 동시에 새로 받는 쓰기가 있으면 그 잠금과 겹치지 않는다(받는 쪽은 잠금 안에서 파일·행을 기록한다)
+    pub fn remove_images(&self, plugin_id: &str, ids: &[ImageId]) -> Result<usize, ImageError> {
+        self.layout
+            .plugin_dir(plugin_id)
+            .map_err(|_| ImageError::UnsafePath)?;
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        let slot = self.plugin_slot(plugin_id);
+        let _guard = lock(&slot.reconciled);
+        let (pid, owned) = (plugin_id.to_owned(), ids.to_vec());
+        self.pool
+            .write_until(Priority::Low, Instant::now() + DB_WRITE_WAIT, move |conn| {
+                let tx = conn.transaction()?;
+                if let Some(plugin_ref) = mam_db::plugin_registry::lookup(&tx, &pid)? {
+                    for id in &owned {
+                        db_images::delete(&tx, plugin_ref, id.as_str())?;
+                    }
+                }
+                tx.commit()?;
+                Ok(())
+            })?;
+        let mut removed = 0;
+        for id in ids {
+            let existed = self
+                .layout
+                .image_file(plugin_id, id)
+                .ok()
+                .is_some_and(|p| fs::symlink_metadata(p).is_ok());
+            match self.layout.remove_image_file(plugin_id, id) {
+                Ok(()) => removed += usize::from(existed),
+                Err(e) => {
+                    tracing::warn!(plugin_id, kind = ?e.kind(), "plugin image file not removed")
+                }
+            }
+        }
+        Ok(removed)
+    }
+
+    /// 행과 파일(일반 파일, 저장 크기와 같음)이 모두 있는가 — `image_id` 로 확인한다(`find_by_source` 에 기대지 않는다)
+    pub fn contains_image(&self, plugin_id: &str, image_id: &ImageId) -> Result<bool, ImageError> {
+        self.layout
+            .plugin_dir(plugin_id)
+            .map_err(|_| ImageError::UnsafePath)?;
+        let row = self
+            .pool
+            .read_until(Instant::now() + DB_READ_WAIT, |conn| {
+                let Some(plugin_ref) = mam_db::plugin_registry::lookup(conn, plugin_id)? else {
+                    return Ok(None);
+                };
+                Ok(db_images::find_by_id(conn, plugin_ref, image_id.as_str())?)
+            })?;
+        let Some(row) = row else { return Ok(false) };
+        if self.layout.check_chain(plugin_id, true).is_err() {
+            return Err(ImageError::UnsafePath);
+        }
+        let path = self
+            .layout
+            .image_file(plugin_id, image_id)
+            .map_err(layout_err)?;
+        Ok(fs::symlink_metadata(&path).is_ok_and(|m| {
+            m.is_file() && !crate::plugin_files::is_reparse_point(&m) && m.len() == row.bytes
+        }))
+    }
+
     /// 받지 않고 DB·파일만 본다 — 행과 파일(일반 파일, 저장 크기와 같음)이 모두 있을 때만 `Some`
     pub fn lookup(
         &self,
@@ -502,9 +569,10 @@ impl PluginImageStore {
                         db_images::delete(&tx, plugin_ref, &old.image_id)?;
                         to_delete.extend(ImageId::parse(&old.image_id));
                     }
-                    // 같은 바이트가 이미 있으면(다른 식별자) 그 행을 돌려준다 — 새 행 없음
-                    // TODO(phase-b): 이 경로는 새 `source_ref` 를 기록하지 않는다(같은 바이트의 두 번째 식별자는 다음 호출에서 다시 받는다).
-                    // 두 식별자를 한 파일에 매핑할지(행 모델 변경 필요)는 Phase B(TMDB 원천)에서 정한다
+                    // 같은 바이트가 이미 있으면(다른 식별자) 그 행을 돌려준다 — 새 행 없음.
+                    // 규칙(ADR-B4, 행 모델은 바꾸지 않는다): 같은 바이트의 두 번째 `source_ref` 는 행을 만들지 않는다 —
+                    // `find_by_source` 는 첫 식별자로만 찾으므로, 호출자는 반환된 `image_id` 를 기억해야 한다
+                    // (TMDB: `tmdb_cache.poster_image_id`). 기억한 `image_id` 로는 `contains_image` 로 행·파일을 확인한다
                     if let Some(existing) = db_images::find_by_id(&tx, plugin_ref, iid.as_str())? {
                         return Ok(Committed {
                             stored: StoredImage {

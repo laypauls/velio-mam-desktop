@@ -5,6 +5,7 @@
 
 mod autodisable;
 mod contrib;
+mod declared;
 mod entry;
 mod invoke;
 pub(crate) mod l10n;

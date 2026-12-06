@@ -104,6 +104,19 @@ export const qk = {
   },
   /** 라이브러리 그룹 목록(이름·연결 폴더·자산 수) */
   libraryGroups: ["libraryGroups"] as const,
+  /**
+   * TMDB 메타 — `all` = 전체 접두, `plugin(p)` = 한 플러그인의 모든 조회(`tmdb://changed` 무효화 접두).
+   * 노드 id(DB 로컬 정수)는 키에만 쓴다. 키(API key) 값은 어떤 캐시에도 넣지 않는다.
+   */
+  tmdb: {
+    all: ["tmdb"] as const,
+    plugin: (pluginId: string) => ["tmdb", pluginId] as const,
+    status: (pluginId: string) => ["tmdb", pluginId, "status"] as const,
+    nodeMeta: (pluginId: string, providerId: string, ids: readonly number[]) => ["tmdb", pluginId, "meta", providerId, ids.join(",")] as const,
+    /** 한 구성의 노드 메타 전체 접두(`plugin://struct-changed` 무효화) */
+    nodeMetaAll: (pluginId: string, providerId: string) => ["tmdb", pluginId, "meta", providerId] as const,
+    detail: (pluginId: string, providerId: string, nodeId: number) => ["tmdb", pluginId, "detail", providerId, nodeId] as const,
+  },
   /** 기본(동봉) 플러그인 목록 — `plugin://changed` 로 무효화 */
   bundledPlugins: ["bundledPlugins"] as const,
   /** 장면 검색 결과 (접두 무효화용 `momentsAll`) — 요청(커서 제외)이 키다 */

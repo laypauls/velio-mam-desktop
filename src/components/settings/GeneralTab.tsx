@@ -8,6 +8,7 @@ import { LanguageSection } from "./LanguageSection"
 import { SettingRow } from "./SettingRow"
 import { SettingsSubsection } from "./SettingsSubsection"
 import { ThemeSection } from "./ThemeSection"
+import { TmdbAttribution } from "./tmdb/TmdbAttribution"
 import { UpdateSection } from "./UpdateSection"
 
 function PathRow({ label, value }: { label: string; value: string }) {
@@ -56,6 +57,7 @@ export function GeneralTab({ settings }: { settings: Settings }) {
             </>
           )}
         </dl>
+        <TmdbAttribution />
       </SettingsSubsection>
     </div>
   )

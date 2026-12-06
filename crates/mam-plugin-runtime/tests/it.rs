@@ -30,6 +30,7 @@ mod jobs_integration;
 mod jobs_outputs;
 mod jobs_pause;
 mod jobs_race;
+mod jobs_requeue;
 mod jobs_runall;
 mod jobs_scope;
 mod jobs_state;

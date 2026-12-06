@@ -41,6 +41,8 @@ pub use when::{WhenContext, WhenError, WhenErrorKind, WhenEvalError, WhenExpr, W
 pub const MANIFEST_FILE_NAME: &str = "plugin.json";
 pub const L10N_DIR: &str = "l10n";
 pub const SUPPORTED_API_VERSIONS: &[u32] = &[1];
+/// `meta.tmdb` 권한이 요구하는 비밀 키 이름 — manifest 검증과 게이트웨이·키 원천이 함께 쓰는 단일 정의
+pub const TMDB_API_KEY_SECRET: &str = "tmdbApiKey";
 
 /// 제안 한도(미측정). 모두 바이트 또는 개수.
 pub mod limits {

@@ -1,5 +1,5 @@
 {
-  "permissions": ["asset.read.metadata", "asset.read.derived", "kv.read", "kv.write", "tag.write", "export.write", "asset.read.location"],
+  "permissions": ["asset.read.metadata", "asset.read.derived", "kv.read", "kv.write", "tag.write", "export.write", "asset.read.location", "meta.tmdb"],
   "errorCodes": ["plugin_invalid", "plugin_incompatible", "plugin_disabled", "plugin_permission_denied", "plugin_timeout", "plugin_error", "plugin_consent_required"],
   "pluginInfo": {
     "id": "com.example.exif-summary",
@@ -78,7 +78,14 @@
   "structTreeInfo": {
     "pluginId": "app.velio.series-mapper", "providerId": "tv", "title": "TV series", "pluginName": "Series mapper",
     "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0,
-    "excludedBy": [{ "providerId": "movies", "title": "Movie series" }]
+    "excludedBy": [{ "providerId": "movies", "title": "Movie series" }],
+    "metaSource": null
+  },
+  "structTreeInfoTmdb": {
+    "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "title": "Series (TMDB)", "pluginName": "TMDB metadata",
+    "maxDepth": 2, "classified": 80, "unclassified": 0, "review": 5, "unprocessed": 0,
+    "excludedBy": [],
+    "metaSource": "tmdb"
   },
   "structNodeInfo": { "nodeId": 11, "title": "Breaking Bad", "depth": 1, "count": 62, "hasChildren": true, "merged": false },
   "structChildrenPage": {
@@ -122,5 +129,55 @@
   },
   "pluginSettingsIssueKinds": ["syntax", "tooLarge", "notObject", "notUtf8", "unreadable"],
   "pluginSettingsOpenResult": { "action": "opened", "path": "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json" },
-  "pluginSettingsOpenResultRevealed": { "action": "revealed", "path": "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json" }
+  "pluginSettingsOpenResultRevealed": { "action": "revealed", "path": "D:\\MAMData\\plugin-data\\app.velio.series-mapper\\settings.json" },
+  "tmdbStatus": {
+    "consent": { "given": true, "at": 1764900000000 }, "key": "set", "network": "ok", "rateLimitedUntil": null,
+    "counts": { "linked": 1204, "review": 37, "unlinked": 112, "queued": 3, "deferred": 2, "outOfScope": 9, "failed": 0 },
+    "budgetExceeded": false,
+    "cache": { "entries": 2410, "images": 1180, "imageBytes": 39845888 }
+  },
+  "tmdbStatusLimited": {
+    "consent": { "given": false, "at": null }, "key": "invalidFormat", "network": "rateLimited", "rateLimitedUntil": 1764900060000,
+    "counts": { "linked": 0, "review": 0, "unlinked": 0, "queued": 0, "deferred": 0, "outOfScope": 0, "failed": 4 },
+    "budgetExceeded": true,
+    "cache": { "entries": 0, "images": 0, "imageBytes": 0 }
+  },
+  "tmdbKeyStates": ["set", "empty", "invalidFormat", "rejected"],
+  "tmdbNetworks": ["ok", "offline", "rateLimited", "paused"],
+  "tmdbKeyChecks": ["ok", "rejected", "missing", "invalidFormat", "offline", "unavailable"],
+  "tmdbNodeMeta": {
+    "nodeId": 11, "state": "linked", "origin": "user", "mediaType": "tv", "tmdbId": 1399, "title": "Game of Thrones",
+    "originalTitle": "Game of Thrones", "year": 2011, "posterImageId": "0123456789abcdef0123456789abcdef", "pending": false, "season": null
+  },
+  "tmdbNodeMetaSeason": {
+    "nodeId": 12, "state": "linked", "origin": "auto", "mediaType": "tv", "tmdbId": 1399, "title": "Game of Thrones",
+    "originalTitle": "Game of Thrones", "year": 2011, "posterImageId": null, "pending": true, "season": 2
+  },
+  "tmdbNodeMetaNone": {
+    "nodeId": 13, "state": "none", "origin": null, "mediaType": null, "tmdbId": null, "title": null,
+    "originalTitle": null, "year": null, "posterImageId": null, "pending": false, "season": null
+  },
+  "tmdbNodeDetail": {
+    "nodeId": 11, "state": "linked", "origin": "user", "mediaType": "tv", "tmdbId": 1399, "title": "Game of Thrones",
+    "originalTitle": "Game of Thrones", "year": 2011, "posterImageId": "0123456789abcdef0123456789abcdef", "pending": false, "season": null,
+    "overview": "Nine noble families fight for control.", "genres": ["Drama"], "rating": 8.4, "voteCount": 24000, "cast": ["Emilia Clarke"],
+    "seasons": [{ "season": 1, "name": "Season 1", "episodeCount": 10 }],
+    "episodes": [
+      { "episode": 1, "name": "Winter Is Coming", "airDate": "2011-04-17", "local": true },
+      { "episode": 2, "name": "The Kingsroad", "airDate": null, "local": false }
+    ],
+    "stale": false
+  },
+  "tmdbSearchResult": {
+    "items": [
+      { "tmdbId": 1399, "mediaType": "tv", "title": "Game of Thrones", "originalTitle": "Game of Thrones", "year": 2011, "originCountry": ["US"] },
+      { "tmdbId": 603, "mediaType": "movie", "title": "The Matrix", "originalTitle": "The Matrix", "year": null, "originCountry": [] }
+    ]
+  },
+  "tmdbClearResult": { "deletedEntries": 5, "deletedImages": 2 },
+  "tmdbRetryResult": { "requeued": 3 },
+  "tmdbChanged": { "pluginId": "app.velio.tmdb-mapper" },
+  "tmdbEventName": "tmdb://changed",
+  "tmdbErrorCodes": ["meta_consent_required", "meta_config"],
+  "tmdbCommands": ["tmdb_status", "tmdb_set_consent", "tmdb_check_key", "tmdb_node_meta", "tmdb_node_detail", "tmdb_search", "tmdb_set_link", "tmdb_reset_link", "tmdb_clear_cache", "tmdb_retry_failed", "tmdb_open_page"]
 }

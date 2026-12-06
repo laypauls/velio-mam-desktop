@@ -38,6 +38,7 @@ pub mod scene;
 pub mod secret;
 pub mod storage;
 pub mod subtitle;
+pub mod tmdb;
 pub mod userdata;
 pub mod volume;
 pub mod watch;

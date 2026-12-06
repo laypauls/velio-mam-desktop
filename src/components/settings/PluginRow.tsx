@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { usePluginSettingsStatus } from "@/hooks/usePluginSettings"
 import { usePluginEnable, useRetryPluginFailed, useRunAllPlugin } from "@/hooks/usePlugins"
+import { useTmdbEnableGate, useTmdbStatus } from "@/hooks/useTmdb"
 import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
 import type { PluginInfo, PluginTaskCount } from "@/lib/ipc-plugin"
+import { TMDB_PERMISSION } from "@/lib/ipc-contract-tmdb"
 import { usePermissionLabel } from "./pluginPermissions"
 import { PluginCopySourceDialog } from "./PluginCopySourceDialog"
 import { PluginEnableConsentDialog } from "./PluginEnableConsentDialog"
@@ -17,6 +19,8 @@ import { PluginRowMenu } from "./PluginRowMenu"
 import { PluginScopeField } from "./PluginScopeField"
 import { PluginSettingsButton } from "./PluginSettingsButton"
 import { PluginSettingsInfo } from "./PluginSettingsInfo"
+import { TmdbCardSection } from "./tmdb/TmdbCardSection"
+import { TmdbConsentDialog } from "./tmdb/TmdbConsentDialog"
 
 /** 전체 실행 대상 — 내보내기 제공자는 대기열 작업이 아니라 선택 자산 내보내기로만 쓴다 */
 const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) => p.kind !== "export")
@@ -41,6 +45,10 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
   const granted = plugin.permissions.filter((p) => plugin.granted.includes(p))
   const track = { onMutate: () => setError(null), onError: (e: unknown) => setError(e) }
   const settings = usePluginSettingsStatus(plugin)
+  // `meta.tmdb` 플러그인은 켜기 전에 TMDB 전송 동의를 먼저 받는다(동의 → 기존 권한 동의 → 켜기)
+  const metaTmdb = plugin.permissions.includes(TMDB_PERMISSION)
+  const tmdbStatus = useTmdbStatus(plugin.id, metaTmdb)
+  const tmdbGate = useTmdbEnableGate(plugin.id, metaTmdb, tmdbStatus.data?.consent.given, enable.request)
   // 설정이 바뀐 뒤 실행 가능한 모든 provider 를 차례로 다시 실행 — 하나가 실패하면 거기서 멈추고 카드에 표시
   const runAllProviders = async () => {
     setError(null)
@@ -86,7 +94,7 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
           aria-label={t("settings.plugins.enableLabel", { name: plugin.displayName })}
           onCheckedChange={(enabled) => {
             setError(null)
-            enable.request(enabled)
+            tmdbGate.request(enabled)
           }}
         />
       </div>
@@ -96,6 +104,7 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
         {t("settings.plugins.permissions", { list: granted.length > 0 ? granted.map(permissionLabel).join(" · ") : t("settings.plugins.permissionsNone") })}
       </p>
       <PluginScopeField plugin={plugin} onStart={() => setError(null)} onError={setError} />
+      {metaTmdb && <TmdbCardSection plugin={plugin} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs">
           <span>{t("settings.plugins.counts", { pending: formatNumber(pending), failed: formatNumber(failed) })}</span>
@@ -143,6 +152,17 @@ export function PluginRow({ plugin, counts, onUninstall }: { plugin: PluginInfo;
         <p role="alert" className="text-xs text-destructive">
           {t(errorKey(error))}
         </p>
+      )}
+      {metaTmdb && (
+        <TmdbConsentDialog
+          mode="give"
+          open={tmdbGate.open}
+          pluginName={plugin.displayName}
+          pending={tmdbGate.pending}
+          error={tmdbGate.error}
+          onConfirm={tmdbGate.confirm}
+          onCancel={tmdbGate.cancel}
+        />
       )}
       <PluginEnableConsentDialog
         plugin={plugin}

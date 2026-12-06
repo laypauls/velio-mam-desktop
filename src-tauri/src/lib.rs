@@ -64,6 +64,17 @@ mod struct_test_env;
 mod subtitle_commands;
 mod subtitle_export;
 mod system_volume;
+mod tmdb_api;
+mod tmdb_commands;
+mod tmdb_dto;
+mod tmdb_http;
+mod tmdb_notify;
+mod tmdb_scope;
+#[cfg(test)]
+mod tmdb_test_env;
+#[cfg(test)]
+mod tmdb_commands_tests;
+mod tmdb_wiring;
 mod tray;
 mod update;
 mod update_guard;
@@ -485,6 +496,33 @@ pub fn run() {
         Arc::clone(&library_groups),
         Arc::clone(&ai_sink) as _,
     ));
+    // 8b-4. TMDB 메타데이터: 서비스·워커·IPC 본문. 동의·키·권한이 모두 있어야 요청이 나가고, 전송 범위는 라이브러리 그룹 판정이 정한다.
+    //       게이트웨이(`meta.*`)에 서비스를 연결하고(`PluginRuntime::boot` 뒤), 워커는 `PluginJobs` 뒤에 시작한다
+    let tmdb = {
+        let (language_storage, pause_queue) = (Arc::clone(&storage), Arc::clone(ingest.jobs()));
+        tmdb_wiring::build(
+            tmdb_wiring::TmdbDeps {
+                pool: Arc::clone(&storage.pool),
+                clock: Arc::new(SystemClock),
+                plugin_data_root: paths.plugin_data(),
+                runtime: Arc::clone(&plugin_runtime),
+                jobs: Arc::clone(&plugin_jobs),
+                structs: Arc::clone(&struct_service),
+                sink: Arc::clone(&ai_sink) as _,
+                http: Arc::new(tmdb_http::UreqTmdbHttp::new()),
+                fetcher: Arc::new(tmdb_http::UreqImageFetcher::new()),
+                opener: Arc::new(ai::ShellUrlOpener),
+                keys: Arc::new(tmdb_wiring::CachedKeys::from_runtime(&plugin_runtime)),
+                app_language: tmdb_wiring::cached_language(move || {
+                    plugin_commands::language(&language_storage)
+                }),
+                paused: Arc::new(move || pause_queue.is_paused(JobKind::Plugin)),
+                tuning: mam_core::tmdb::WorkerTuning::default(),
+                notify_gap: tmdb_notify::NOTIFY_GAP,
+            },
+            true,
+        )
+    };
     let struct_runtime = Arc::clone(&plugin_runtime);
     search.set_struct_view(
         Arc::clone(&struct_service),
@@ -553,6 +591,7 @@ pub fn run() {
         ai_requests: ai.in_flight(),
         ai_service: Arc::clone(&ai),
         plugin_jobs: Arc::clone(&plugin_jobs),
+        tmdb_worker: tmdb.worker.clone(),
         plugin_runtime: Arc::clone(&plugin_runtime),
         storage: Arc::clone(&storage),
         once: exit_run::RunOnce::default(),
@@ -591,6 +630,8 @@ pub fn run() {
         .manage(struct_service)
         .manage(struct_api)
         .manage(library_groups)
+        .manage(tmdb.api)
+        .manage(tmdb.scope)
         .setup(move |app| {
             // 동봉 언어팩 첫 실행 복사 — 없는 파일만, 실패해도 시작을 막지 않는다 (검증 모드는 setup 에 오지 않는다)
             match app.path().resource_dir() {
@@ -832,6 +873,17 @@ pub fn run() {
             library_group_commands::library_group_update,
             library_group_commands::library_group_delete,
             library_group_commands::library_group_reorder,
+            tmdb_commands::tmdb_status,
+            tmdb_commands::tmdb_set_consent,
+            tmdb_commands::tmdb_check_key,
+            tmdb_commands::tmdb_node_meta,
+            tmdb_commands::tmdb_node_detail,
+            tmdb_commands::tmdb_search,
+            tmdb_commands::tmdb_set_link,
+            tmdb_commands::tmdb_reset_link,
+            tmdb_commands::tmdb_clear_cache,
+            tmdb_commands::tmdb_retry_failed,
+            tmdb_commands::tmdb_open_page,
             plugin_settings_commands::plugin_settings_status,
             plugin_settings_commands::plugin_open_settings,
             plugin_job_commands::plugin_run_all,

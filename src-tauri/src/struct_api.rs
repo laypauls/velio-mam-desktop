@@ -14,7 +14,7 @@ use mam_core::plugin_struct::{
 };
 use mam_core::scan::IngestError;
 use mam_plugin_runtime::{
-    PluginRuntime, PluginStatus, ProviderInvoker, ProviderKind, RunError, STRUCT_CHANGED_EVENT,
+    Permission, PluginRuntime, PluginStatus, ProviderInvoker, ProviderKind, RunError, STRUCT_CHANGED_EVENT,
     StructChanged,
 };
 
@@ -146,6 +146,10 @@ impl StructApi {
                             title: x.title.clone(),
                         })
                         .collect(),
+                    meta_source: info
+                        .permissions
+                        .contains(&Permission::MetaTmdb)
+                        .then_some("tmdb"),
                 });
             }
         }

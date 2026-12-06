@@ -48,7 +48,7 @@ export function UnprocessedHint({ tree }: { tree: StructTreeInfo }) {
 
 /** 한 구성의 본문 — 1단 노드 + 확인 필요·분류되지 않음 + 분류 전 안내. 전역 트리와 그룹 안 트리(`groupId`)가 같이 쓴다 */
 export function StructTreeBody({ tree, groupId }: { tree: StructTreeInfo; groupId?: number }) {
-  const struct = { pluginId: tree.pluginId, providerId: tree.providerId }
+  const struct = { pluginId: tree.pluginId, providerId: tree.providerId, metaSource: tree.metaSource }
   return (
     <div className="flex flex-col">
       <StructNodeList struct={struct} parentId={null} indent={0} groupId={groupId} />

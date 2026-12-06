@@ -11,16 +11,24 @@ pub(crate) enum GwError {
     PermissionDenied(Permission),
     BadRequest(&'static str),
     UnknownMethod,
-    NotFound,
+    /// 정적 메시지 — 자산 없음(`NOT_FOUND_ASSET`) 또는 TMDB 에 없는 작품
+    NotFound(&'static str),
     /// 활성이 아니거나 모르는 플러그인의 `settings.get`
     Inactive,
     TooLarge(&'static str),
     Quota(&'static str),
-    Unavailable,
+    /// 정적 메시지 — 파생 데이터 없음(`UNAVAILABLE_DERIVED`) 또는 메타 캐시 미스·조회 꺼짐
+    Unavailable(&'static str),
     Busy,
     /// 상세(로그 전용)
     Internal(String),
 }
+
+pub(crate) const NOT_FOUND_ASSET: &str = "asset not found";
+pub(crate) const UNAVAILABLE_DERIVED: &str = "derived data is not available";
+pub(crate) const META_NOT_CACHED: &str = "metadata is not cached yet";
+pub(crate) const META_DISABLED: &str = "metadata lookup is disabled";
+pub(crate) const META_NOT_FOUND: &str = "metadata not found";
 
 /// 사용자(플러그인)에게 나갈 수 있는 모든 메시지 — 누출 시험이 이 표와 대조한다
 pub const ALLOWED_MESSAGES: &[&str] = &[
@@ -31,6 +39,7 @@ pub const ALLOWED_MESSAGES: &[&str] = &[
     "permission denied: tag.write",
     "permission denied: export.write",
     "permission denied: asset.read.location",
+    "permission denied: meta.tmdb",
     "plugin is not enabled",
     "invalid params",
     "invalid asset id",
@@ -41,6 +50,13 @@ pub const ALLOWED_MESSAGES: &[&str] = &[
     "invalid tag name",
     "invalid tag list",
     "invalid derived kind",
+    "invalid query",
+    "invalid language",
+    "invalid ref",
+    "ref requires meta.tmdb",
+    "metadata is not cached yet",
+    "metadata lookup is disabled",
+    "metadata not found",
     "unknown method",
     "asset not found",
     "value too large",
@@ -65,11 +81,11 @@ impl GwError {
             Self::PermissionDenied(p) => (codes::PERMISSION_DENIED, permission_message(p)),
             Self::BadRequest(m) => (codes::BAD_REQUEST, m),
             Self::UnknownMethod => (codes::UNKNOWN_METHOD, "unknown method"),
-            Self::NotFound => (codes::NOT_FOUND, "asset not found"),
+            Self::NotFound(m) => (codes::NOT_FOUND, m),
             Self::Inactive => (codes::PERMISSION_DENIED, "plugin is not enabled"),
             Self::TooLarge(m) => (codes::TOO_LARGE, m),
             Self::Quota(m) => (codes::QUOTA_EXCEEDED, m),
-            Self::Unavailable => (codes::UNAVAILABLE, "derived data is not available"),
+            Self::Unavailable(m) => (codes::UNAVAILABLE, m),
             Self::Busy => (codes::BUSY, "host is busy"),
             Self::Internal(detail) => {
                 tracing::error!(target: "mam::plugin", plugin_id = plugin, method = method, error = %detail, "host function failed");
@@ -89,6 +105,7 @@ fn permission_message(perm: Permission) -> &'static str {
         Permission::TagWrite => "permission denied: tag.write",
         Permission::ExportWrite => "permission denied: export.write",
         Permission::AssetReadLocation => "permission denied: asset.read.location",
+        Permission::MetaTmdb => "permission denied: meta.tmdb",
     }
 }
 

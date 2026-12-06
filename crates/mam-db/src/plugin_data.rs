@@ -11,6 +11,7 @@ use rusqlite::{Connection, params};
 
 use crate::plugin_images::{DELETE_IMAGES_SQL, HAS_IMAGES_SQL, images_table_exists};
 use crate::plugin_registry;
+use crate::tmdb;
 
 /// 한 번에 지우는 최대 행 수
 pub const BATCH: usize = 5_000;
@@ -90,6 +91,7 @@ pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> 
     let scopes = scope_tables_exist(conn)?;
     let structs = struct_tables_exist(conn)?;
     let images = images_table_exists(conn)?;
+    let tmdb = tmdb::tables_exist(conn)?;
     for (plugin_ref, plugin_id) in plugin_registry::all(conn)? {
         let mut probes: Vec<&str> = vec![HAS_KV_GLOBAL_SQL, HAS_KV_ASSET_SQL, HAS_TASKS_SQL];
         if scopes {
@@ -105,6 +107,9 @@ pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> 
         }
         if images {
             probes.push(HAS_IMAGES_SQL);
+        }
+        if tmdb {
+            probes.extend(tmdb::HAS_SQLS);
         }
         for sql in probes {
             if conn.prepare_cached(sql)?.exists([plugin_ref])? {
@@ -144,6 +149,13 @@ pub fn delete_plugin_batch(
     }
     if images_table_exists(conn)? {
         total += conn.execute(DELETE_IMAGES_SQL, params![plugin_ref, limit])?;
+    }
+    if tmdb::tables_exist(conn)? {
+        total += tmdb::delete_all_batch(
+            conn,
+            plugin_ref,
+            usize::try_from(limit).unwrap_or(usize::MAX),
+        )?;
     }
     if scope_tables_exist(conn)? {
         for sql in DELETE_SCOPE_SQLS {

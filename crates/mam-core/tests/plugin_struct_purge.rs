@@ -105,3 +105,52 @@ fn t_pstruct_06b_linked_tables_list_both_struct_tables_before_plugin_tasks_and_n
         assert!(pos(table).is_none(), "{table} 는 자산에 매이지 않는다");
     }
 }
+
+#[test]
+fn t_pstruct_06c_purge_assets_removes_tmdb_episode_refs_and_waiters_of_that_asset_only() {
+    // Arrange: 자산 2개 각각 회차 번호·대기 행 1건, 요청 행 1건(두 자산이 같은 키를 기다린다)
+    let e = SEnv::new();
+    e.folder("lib", false, true);
+    let (gone, kept) = (e.asset("lib/gone.jpg"), e.asset("lib/kept.jpg"));
+    let (pr, vr) = (e.pr, e.vr);
+    e.exec(&format!(
+        "INSERT INTO tmdb_requests (plugin_ref, request_key, kind, params, state, priority, next_at, created_at, updated_at)
+           VALUES ({pr}, 'tv:1', 'tv', '{{}}', 'queued', 50, 1, 1, 1);"
+    ));
+    for id in [gone, kept] {
+        e.exec(&format!(
+            "INSERT INTO tmdb_episode_refs (plugin_ref, provider_ref, asset_id, season, episode, updated_at)
+               VALUES ({pr}, {vr}, {id}, 1, 2, 1);
+             INSERT INTO tmdb_waiters (plugin_ref, request_key, asset_id, created_at)
+               VALUES ({pr}, 'tv:1', {id}, 1);"
+        ));
+    }
+    let rows = |table: &str, id: i64| {
+        e.count(&format!(
+            "SELECT count(*) FROM {table} WHERE asset_id = {id}"
+        ))
+    };
+
+    // Act: 정리 (두 번 - 멱등)
+    for _ in 0..2 {
+        e.pool
+            .write(Priority::High, move |c| {
+                let tx = c.transaction()?;
+                purge_assets(&tx, 99, &[gone])?;
+                tx.commit()?;
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    // Assert: 그 자산의 행만 사라지고, 다른 자산 행과 요청 행은 남는다
+    assert_eq!(
+        (rows("tmdb_episode_refs", gone), rows("tmdb_waiters", gone)),
+        (0, 0)
+    );
+    assert_eq!(
+        (rows("tmdb_episode_refs", kept), rows("tmdb_waiters", kept)),
+        (1, 1)
+    );
+    assert_eq!(e.count("SELECT count(*) FROM tmdb_requests"), 1);
+}

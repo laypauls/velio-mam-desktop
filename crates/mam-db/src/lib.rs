@@ -28,6 +28,7 @@ mod pool;
 pub mod scene_cuts;
 pub mod settings;
 pub mod theme;
+pub mod tmdb;
 pub mod view_options;
 
 pub use backup::{BackupMeta, inspect_backup, quick_check, restore_backup, snapshot};

@@ -33,7 +33,7 @@ pub enum ErrorCode {
     PasswordAlreadySet,
     /// 외부 AI 전송 동의 전 요청 (P3)
     ConsentRequired,
-    /// 외부 AI API 4xx/5xx/timeout — 메시지는 정제됨 (P3)
+    /// 외부 AI API 4xx/5xx/timeout, 외부 메타 원천(TMDB) 5xx·429·timeout — 메시지는 정제됨 (P3)
     ProviderError,
     /// 진행 중인 외부 AI 요청 때문에 지금은 할 수 없다 (예: 구독 로그아웃)
     AiBusy,
@@ -76,6 +76,10 @@ pub enum ErrorCode {
     PluginTimeout,
     /// 플러그인 실행 중 오류 — 메시지는 정적 i18n 키(`plugin.error.*`)
     PluginError,
+    /// 외부 메타 원천(TMDB)으로 정보를 보내는 데 대한 동의가 없다 (키 확인·직접 검색 — 동의 후 다시)
+    MetaConsentRequired,
+    /// 외부 메타 원천(TMDB) API 키가 없거나 형식이 틀리거나 거부됐다
+    MetaConfig,
 }
 
 #[derive(Debug, PartialEq, Eq)]

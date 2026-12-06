@@ -5,6 +5,7 @@
 
 // 공용 헬퍼 — 각 테스트 모듈은 `use crate::<이름>;` 로 가져온다
 mod common;
+mod meta_support;
 #[path = "../../test_registration.rs"]
 mod test_registration;
 
@@ -15,8 +16,10 @@ mod e2e;
 mod kv;
 mod kv_meter_race;
 mod logs;
+mod meta_gw;
 mod perms;
 mod record;
+mod record_struct_ref;
 mod settings_gw;
 mod settings_secret_keys;
 mod struct_gw;

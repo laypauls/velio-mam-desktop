@@ -103,7 +103,7 @@ fn t_pmanifest_04_permission_roundtrip() {
         let parsed: Permission = p.as_str().parse().expect("known permission");
         assert_eq!(parsed, p);
     }
-    assert_eq!(Permission::ALL.len(), 7);
+    assert_eq!(Permission::ALL.len(), 8);
 }
 
 #[test]

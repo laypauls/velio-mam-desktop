@@ -9,12 +9,12 @@
 /** 호스트가 거절·실패시킬 때 `mam.host.call` 이 던지는 오류의 `code`. 메시지는 고정 문자열이며 입력을 되돌려주지 않는다 */
 type MamHostErrorCode =
   | 'permission_denied' // 매니페스트에 선언하고 사용자가 허용한 권한이 아니거나 플러그인이 비활성 (비활성 플러그인의 `settings.get` 포함)
-  | 'bad_request' // 알 수 없는 파라미터, 잘못된 id·키·태그 이름·limit (`pluginId` 같은 추가 필드 포함)
+  | 'bad_request' // 알 수 없는 파라미터, 잘못된 id·키·태그 이름·limit·쿼리·언어 (`pluginId`·`meta.search` 의 `type` 같은 추가 필드 포함)
   | 'unknown_method' // 아래 `MamHostMethods` 에 없는 메서드
-  | 'not_found' // 자산이 없거나, 비활성이거나, 이 호출의 범위(선택·작업 자산) 밖 — 모두 같은 응답
+  | 'not_found' // 자산이 없거나, 비활성이거나, 이 호출의 범위(선택·작업 자산) 밖 — 모두 같은 응답. `meta.details` 는 TMDB 에 없는 작품도 이 코드(메시지로 구분)
   | 'too_large' // KV 값 64 KiB 초과, 썸네일 1 MiB 초과
   | 'quota_exceeded' // KV 총량 256 MiB, 자산당 태그 100개, 호출당 새 태그 200개, 호출당 파생 데이터 32 MiB
-  | 'unavailable' // 썸네일이 아직 없음(재시도 가능)
+  | 'unavailable' // 썸네일이 아직 없음, 메타 캐시 미스, 메타 조회 꺼짐(동의·키 없음) — 재시도 가능
   | 'busy' // DB 대기 마감 도달(재시도 가능)
   | 'internal' // 호스트 내부 오류 — 상세는 앱 로그에만 남는다
   | 'host_panic';
@@ -75,6 +75,20 @@ interface MamSiblingsResult {
   truncated: boolean;
 }
 
+/** `meta.tmdb` 후보 1건 — 호스트가 축소한 TMDB 검색 결과. 줄거리·포스터·출연은 주지 않는다 */
+interface MamMetaCandidate {
+  id: number;
+  /** TMDB `media_type` — 노드 분류가 아니다. `meta.details` 와 `ref.type` 에 그대로 넘긴다(id 는 종류별 이름공간: `tv/1399` ≠ `movie/1399`) */
+  type: 'tv' | 'movie';
+  title: string;
+  originalTitle: string;
+  originalLanguage: string | null;
+  year: number | null;
+  originCountry: string[];
+  voteCount: number;
+  popularity: number;
+}
+
 interface MamHostMethods {
   'asset.get': { params: { assetId: number }; result: MamAssetInfo };
   'asset.getDerived': { params: { assetId: number; kind: 'thumbnail'; size?: 'small' | 'large' }; result: MamDerivedData };
@@ -93,6 +107,26 @@ interface MamHostMethods {
   };
   /** `tag.write`. tags 1~20개, 이름 1~100자. 이미 붙은 태그는 건너뛴다. 제거 API 는 없다 */
   'tag.add': { params: { assetId: number; tags: string[] }; result: { added: number } };
+  /**
+   * 권한 `meta.tmdb`. **캐시만 읽는다** — 없으면 `unavailable` 을 던지고, 호스트가 뒤에서 받아 둔 뒤 이 자산을 다시 처리한다.
+   * 검색은 TMDB 전체 검색(`multi`) 하나라 종류를 고르지 않는다 — 결과 `type` 이 tv/movie 를 알려 주고 인물은 호스트가 걸러 20건 미만일 수 있다.
+   * `assetId` 는 이 호출 범위의 자산이어야 한다(밖이면 `not_found`). 라이브러리 그룹에 보이지 않는 자산은 호스트가 TMDB 요청을 만들지 않는다(계속 `unavailable`).
+   * TMDB 로는 `query`(정규화)와 언어만 간다 — 경로·자산 id·연도는 가지 않는다. `query`: 1~100자, 제어문자·`/`·`\`·드라이브/UNC 형태·미디어 확장자 끝은 `bad_request`.
+   * `language` 생략 = 앱 언어. 동의가 없거나 키가 없으면 `unavailable`(요청 0건). `stale: true` = 7일 지난 값(호스트가 새로 받는 중).
+   */
+  'meta.search': {
+    params: { assetId: number; query: string; language?: 'ko-KR' | 'en-US' | 'ja-JP' | 'de-DE' | 'es-ES' | 'fr-FR' };
+    result: { status: 'hit'; stale: boolean; language: string; results: MamMetaCandidate[] };
+  };
+  /** 권한 `meta.tmdb`. 캐시만 읽는다(규칙은 `meta.search` 와 같음). `type` 은 후보의 `type` 을 그대로 — 틀리면 TMDB 404 → `not_found`. `id` 1..=2^31-1 */
+  'meta.details': {
+    params: { assetId: number; type: 'tv' | 'movie'; id: number; language?: 'ko-KR' | 'en-US' | 'ja-JP' | 'de-DE' | 'es-ES' | 'fr-FR' };
+    result: {
+      status: 'hit';
+      stale: boolean;
+      item: { id: number; type: 'tv' | 'movie'; title: string; originalTitle: string; year: number | null; seasons?: { season: number; episodeCount: number }[] };
+    };
+  };
   /**
    * 권한 불필요. 사용자 설정 파일(템플릿 기본값 위에 사용자 값을 덮은 최상위 객체). manifest `secrets` 항목은 들어 있지 않다.
    * 파일이 없거나 오류이면 템플릿 기본값. `settings` 를 선언하지 않은 플러그인은 `{ values: {}, revision: "" }`.
@@ -149,14 +183,37 @@ interface MamAutoProviderOutput {
   tags?: string[];
 }
 
+/**
+ * 외부 메타 연결 — `meta.tmdb` 가 허용된 플러그인만 쓸 수 있다(없으면 `output_invalid`). 필드 생략 = 이전 연결 유지, `null` = "연결 없음"으로 판단
+ * (사용자가 고정한 연결은 어느 쪽으로도 바뀌지 않는다). `type` 은 노드 분류가 아니라 **플러그인이 고른 검색 결과의 `type`** 이다.
+ */
+type MamTmdbWorkRef = {
+  source: 'tmdb';
+  type: 'tv' | 'movie';
+  /** 1..=2^31-1 */
+  id: number;
+  /** true = 확인 필요(포스터를 받지 않는다) */
+  review?: boolean;
+};
+/** 2단 노드의 시즌 번호(0..=1000). 같은 노드의 `path[0].ref.type` 이 `movie` 이면 함께 쓸 수 없다(`output_invalid`) */
+type MamTmdbSeasonRef = { source: 'tmdb'; season: number };
+/** 이 자산의 시즌·회차 번호(이름에서 뽑은 값). `episode` 0..=10000 */
+type MamTmdbEpisodeRef = { source: 'tmdb'; season: number; episode?: number };
+
 /** 구성 노드 하나 — `key` 가 같으면 같은 노드(관리 폴더를 가로질러 합쳐진다) */
 interface MamStructureNode {
   /** 앞뒤 공백 제거 후 1~128자, 제어문자 불가 */
   key: string;
-  /** 표시 이름. 1~200자 */
+  /** 표시 이름. 1~200자. `meta.tmdb` 로 받은 텍스트(제목·줄거리 등)를 넣지 말 것 — 표시는 호스트가 따로 한다(TMDB 약관: ML·AI 입력 금지 데이터와 분리) */
   title: string;
   /** 형제 정렬 키 — 문자열(≤ 64자) 또는 정수 0..=999,999,999 (실수·음수 불가) */
   sort?: string | number;
+  /**
+   * `path[0]` 은 `MamTmdbWorkRef | null`, `path[1]` 은 `MamTmdbSeasonRef | null`, 그 밖의 위치는 불가.
+   * **`ref` 는 노드 입력(1단 `key`·`title`)과 호스트 캐시만으로 정해야 한다 — 파일 연도·회차/제목 경로·시즌 유무·폴더 같은 자산마다 다른 신호를 쓰지 말 것.**
+   * 같은 `key` 의 노드에 모든 자산이 같은 값을 줘야 하고, 자산마다 다르면 처리 순서에 따라 연결이 바뀐다(호스트는 마지막에 쓴 값을 남긴다).
+   */
+  ref?: MamTmdbWorkRef | MamTmdbSeasonRef | null;
 }
 
 /**
@@ -173,6 +230,8 @@ type MamStructureResult = {
   label?: string;
   /** 0.0..=1.0, 기본 1.0. `minConfidence` 미만이면 "확인 필요" 로 분류된다 */
   confidence?: number;
+  /** 이 자산의 시즌·회차(이름에서 뽑은 값, `meta.tmdb` 필요). 생략·`null` = 없음(이전 값 삭제) */
+  ref?: MamTmdbEpisodeRef | null;
 } | null;
 
 /** export provider 반환값 — `text` 와 `dataBase64` 중 정확히 하나. 디코딩 후 3 MiB − 4 KiB 이하, 자산 5,000개 이하 */

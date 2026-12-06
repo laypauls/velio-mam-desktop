@@ -167,6 +167,16 @@ impl CensusCache {
         self.group.put(key, census);
     }
 
+    /// 이 구성의 그룹 집계가 캐시된 그룹 id (유효성은 호출자가 지문으로 확인한다)
+    pub(super) fn group_ids(&self, pr: i64, vr: i64) -> Vec<i64> {
+        self.group
+            .entries
+            .iter()
+            .filter(|((p, v, _), _)| *p == pr && *v == vr)
+            .map(|((_, _, g), _)| *g)
+            .collect()
+    }
+
     /// 그룹이 지워졌을 때 그 그룹의 항목을 비운다 (메모리 회수 — 정확성과 무관: 번호는 다시 쓰이지 않는다)
     pub(super) fn forget_group(&mut self, group_id: i64) {
         self.group.entries.retain(|((_, _, g), _)| *g != group_id);

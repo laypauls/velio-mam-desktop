@@ -64,7 +64,9 @@
     "plugin_permission_denied": "このプラグインには許可されていない機能です。設定 > プラグインで権限を確認してください。",
     "plugin_timeout": "プラグインが制限時間内に終了しなかったため中断しました。",
     "plugin_error": "プラグインの実行中にエラーが発生しました。",
-    "plugin_consent_required": "標準搭載プラグインをオンにするには、要求されたすべての権限を許可する必要があります。"
+    "plugin_consent_required": "標準搭載プラグインをオンにするには、要求されたすべての権限を許可する必要があります。",
+    "meta_consent_required": "TMDB への情報送信に同意していません。プラグインのカードで同意してから、もう一度お試しください。",
+    "meta_config": "TMDB の API キーがないか、正しくありません。プラグインの設定ファイルの tmdbApiKey を確認してください。"
   },
   "startup": {
     "restored": "バックアップ ({{date}}) から復元しました。検索インデックスを再作成しています。",
@@ -1261,7 +1263,8 @@
         "kvWrite": "プラグインデータの保存",
         "tagWrite": "タグの追加",
         "exportWrite": "エクスポートファイルの書き込み",
-        "assetReadLocation": "場所（管理フォルダからの相対パス）と同じフォルダのファイル一覧の読み取り"
+        "assetReadLocation": "場所（管理フォルダからの相対パス）と同じフォルダのファイル一覧の読み取り",
+        "metaTmdb": "TMDB メタデータの取得(タイトルと言語を送信)"
       },
       "consent": {
         "title": {
@@ -1277,6 +1280,7 @@
         "kept": "既存の権限",
         "noPermissions": "このプラグインは権限を要求していません。",
         "notProvided": "元ファイルの変更、ネットワークアクセス、プログラム実行の権限は付与されません。",
+        "notProvidedTmdb": "元ファイルの変更・プログラム実行の権限と任意のネットワークアクセスは付与されません。TMDB の検索はアプリが代わりに行います。",
         "overwrite": "同じ ID の既存プラグインを上書きします。別の作成者のパッケージである可能性があり、既存のプラグインデータにアクセスします。",
         "install": "インストール"
       },
@@ -2478,6 +2482,113 @@
       "matchLabel": "{{name}} の一致方式",
       "matchAny": "いずれかを含む",
       "matchAll": "すべてを含む"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "TMDB に接続できません。インターネット接続を確認してください。",
+      "unavailable": "TMDB サービスでエラーが発生しました。しばらくしてからもう一度お試しください。"
+    },
+    "card": {
+      "section": "TMDB メタデータ",
+      "sends": "送信する情報: ファイル名・フォルダー名から取り出したタイトル、言語",
+      "notSends": "送信しない情報: パス、ファイル名、年、ファイルの内容、サムネイル",
+      "scope": "ライブラリグループに追加した管理フォルダーの項目だけを取得します。"
+    },
+    "consent": {
+      "label": "同意",
+      "given": "{{date}} に同意済み",
+      "notGiven": "未同意 - オンにする前に確認します",
+      "withdraw": "同意を撤回",
+      "dialog": {
+        "title": "{{name}} - TMDB に情報を送信します",
+        "description": "プラグイン {{name}} は、ファイル名・フォルダー名から取り出したタイトルを TMDB (themoviedb.org) に送り、ポスター・あらすじ・出演者を取得します。同意するまでは何も送信しません。",
+        "sendsHeading": "送信する情報",
+        "sends": "ファイル名・フォルダー名から取り出したタイトル、言語",
+        "notSendsHeading": "送信しない情報",
+        "notSends": "パス、ファイル名、年、ファイルの内容、サムネイル",
+        "scopeNote": "ライブラリグループに表示されるシリーズ・映画のタイトル(単独の映画を含む)のうち、除外パターンや除外フォルダーに該当しないものが送信されます。適用範囲と excludeFolders で絞り込んでください。",
+        "confirm": "同意して続行"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} - TMDB への同意を撤回しますか?",
+        "description": "撤回すると、TMDB の応答キャッシュ、ポスター、待機中のリクエスト、自動リンクが削除されます。固定したリンクとシーズン・エピソード番号は残ります。以後 TMDB へのリクエストは送信されません。",
+        "confirm": "同意を撤回"
+      }
+    },
+    "key": {
+      "label": "API キー",
+      "set": "設定済み (設定ファイル)",
+      "empty": "API キーがありません - [設定を開く]から tmdbApiKey を入力してください",
+      "invalidFormat": "API キーの形式が正しくありません - 設定ファイルの tmdbApiKey を確認してください",
+      "rejected": "TMDB が API キーを拒否しました - 設定ファイルの tmdbApiKey を確認してください"
+    },
+    "keyCheck": {
+      "button": "キーを確認",
+      "needsConsent": "同意すると確認できます",
+      "ok": "正常",
+      "rejected": "拒否されました",
+      "missing": "キーがありません",
+      "invalidFormat": "形式エラー",
+      "offline": "オフライン",
+      "unavailable": "TMDB に接続できません"
+    },
+    "network": {
+      "label": "ネットワーク",
+      "ok": "正常",
+      "paused": "一時停止中",
+      "offline": "オフライン - 待機中",
+      "rateLimited": "リクエスト制限中 ({{until}} まで)",
+      "rateLimitedNoTime": "リクエスト制限中"
+    },
+    "budgetExceeded": "1日のリクエスト上限に達しました。明日続きを取得します。",
+    "counts": {
+      "label": "状態",
+      "summary": "リンク済み {{linked}} · TMDB 要確認 {{review}} · 未リンク {{unlinked}}",
+      "queue": "待機中の取得 {{waiting}} · グループ外で保留 {{outOfScope}} · 失敗 {{failed}}",
+      "retry": "再試行"
+    },
+    "cache": {
+      "label": "キャッシュ",
+      "summary": "項目 {{entries}} · ポスター {{images}} ({{size}})",
+      "clear": "キャッシュを消去",
+      "cleared": "キャッシュを消去しました (項目 {{entries}}、ポスター {{images}})"
+    },
+    "dualTreeHint": "series-mapper もオンの場合、グループごとにシリーズのツリーが二重に表示されます。",
+    "statusLoadError": "TMDB の状態を読み込めませんでした。",
+    "reviewBadge": "TMDB 要確認",
+    "header": {
+      "section": "TMDB 情報",
+      "none": "未判定",
+      "unlinked": "リンクなし",
+      "review": "TMDB 要確認 - 候補が正しいか確認してください",
+      "pending": "待機中 - まもなく取得します",
+      "fetching": "詳細を取得中",
+      "stale": "古い情報 - 更新中",
+      "openPage": "TMDB で見る",
+      "confirm": "この作品で確定",
+      "change": "リンクを変更...",
+      "unlink": "リンクを解除",
+      "reset": "自動に戻す",
+      "configTitle": "(構成: {{title}})",
+      "expand": "もっと見る",
+      "collapse": "閉じる",
+      "cast": "出演: {{names}}",
+      "episodes": "エピソード",
+      "seasonCount": "シーズン {{season}} · {{count}} 話",
+      "notOwned": "(ライブラリにありません)"
+    },
+    "link": {
+      "title": "{{name}} - リンクを変更",
+      "description": "TMDB で作品を検索し、このノードにリンクします。入力した検索語は TMDB に送信されます。",
+      "type_tv": "TV",
+      "type_movie": "映画",
+      "query": "検索語",
+      "search": "検索",
+      "empty": "検索結果がありません",
+      "results": "検索結果",
+      "note": "このノードの {{count}} 話が選択した作品にリンクされます",
+      "confirm": "リンク"
     }
   }
 }

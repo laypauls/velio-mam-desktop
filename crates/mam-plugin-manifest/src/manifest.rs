@@ -6,7 +6,7 @@ use semver::{Version, VersionReq};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::SUPPORTED_API_VERSIONS;
+use crate::{SUPPORTED_API_VERSIONS, TMDB_API_KEY_SECRET};
 use crate::contributions::{ActivationEvent, Contributes, build_activation, build_contributes};
 use crate::error::{ManifestError, required};
 use crate::ids::{PluginId, SettingKey, TitleKey, check_len};
@@ -136,6 +136,14 @@ fn build(raw: RawManifest, api_version: u32) -> Result<Manifest, ManifestError> 
         .map(SettingsPath::parse_manifest)
         .transpose()?;
     let secrets = build_secrets(raw.secrets, settings.is_some())?;
+    if permissions.contains(&Permission::MetaTmdb)
+        && !secrets.iter().any(|k| k.as_str() == TMDB_API_KEY_SECRET)
+    {
+        return Err(ManifestError::MissingSecretFor {
+            permission: Permission::MetaTmdb,
+            key: TMDB_API_KEY_SECRET,
+        });
+    }
 
     Ok(Manifest {
         api_version,

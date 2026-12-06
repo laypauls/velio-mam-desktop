@@ -1,7 +1,7 @@
 // 분류: Happy / Boundary / Business rule
 // series-mapper 샘플 플러그인 — 타입 선언 사본 일치, manifest·l10n 정합, 코퍼스 정확도(개발용 V8 하네스).
 // 권위 있는 실행은 Rust `T-pseries-*`(실제 QuickJS 워커)이며, 이 시험은 빠른 회귀 가드다.
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { MIN_CASES, TARGETS, contractViolation, runAccuracy } from "./series-mapper-accuracy.mjs"
@@ -11,10 +11,25 @@ const PLUGIN = join(ROOT, "bundled-plugins", "series-mapper")
 const read = (p: string) => readFileSync(p, "utf8").replace(/\r\n/g, "\n")
 
 describe("series-mapper 번들 플러그인", () => {
-  it("T-sm-01 [Business rule] plugin-api.d.ts 사본이 examples 원본과 바이트 단위로 같다", () => {
+  it("T-sm-01 [Business rule] 번들 플러그인마다 둔 plugin-api.d.ts 사본이 examples 원본과 바이트 단위로 같다(series-mapper 포함, 새 번들 플러그인은 자동으로 대상)", () => {
     const a = read(join(ROOT, "examples", "plugins", "plugin-api.d.ts"))
-    const b = read(join(PLUGIN, "plugin-api.d.ts"))
-    expect(b).toBe(a)
+    const bundled = join(ROOT, "bundled-plugins")
+    const copies = readdirSync(bundled)
+      .map((d) => join(bundled, d, "plugin-api.d.ts"))
+      .filter((f) => existsSync(f))
+    expect(copies.map((f) => f.replace(bundled, "")).some((f) => f.includes("series-mapper"))).toBe(true)
+    for (const f of copies) expect(read(f), f).toBe(a)
+  })
+
+  it("T-sm-01b [Business rule] d.ts 의 TMDB 계약 — meta.search 에 type 없음, 후보 type 은 노드 분류 아님, ref 는 노드 입력만, 그룹 밖 자산은 요청 없음", () => {
+    const d = read(join(ROOT, "examples", "plugins", "plugin-api.d.ts"))
+    const search = d.slice(d.indexOf("'meta.search': {"), d.indexOf("'meta.details': {"))
+    expect(search).toContain("params: { assetId: number; query: string;")
+    expect(search).not.toMatch(/type/)
+    expect(d).toContain("TMDB `media_type` — 노드 분류가 아니다")
+    expect(d).toContain("라이브러리 그룹에 보이지 않는 자산은 호스트가 TMDB 요청을 만들지 않는다")
+    expect(d).toContain("자산마다 다른 신호를 쓰지 말 것")
+    expect(d).toMatch(/'meta\.details': \{\s+params: \{ assetId: number; type: 'tv' \| 'movie'; id: number;/)
   })
 
   it("T-sm-02 [Happy] manifest 필드와 l10n 키가 ko/en 양쪽에 모두 있다", () => {

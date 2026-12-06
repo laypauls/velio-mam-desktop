@@ -51,6 +51,8 @@ tempfile = "3"
 # examples/search_e2e_bench.rs (P2-5 종단 지연 측정)
 mam-search = { path = "../mam-search" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# tmdb 시험 — 캡처한 tracing 출력에 키가 없음을 단언 (T-tmdb-client-05)
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 
 # 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
 [[test]]

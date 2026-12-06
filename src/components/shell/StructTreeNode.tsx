@@ -1,17 +1,22 @@
 import { ChevronDown, ChevronRight, Layers, MoreHorizontal, Merge, Undo2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { TmdbPoster } from "@/components/struct/TmdbPoster"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useStructChildren } from "@/hooks/useStruct"
+import { useTmdbNodeMetaPages } from "@/hooks/useTmdb"
 import { formatNumber } from "@/lib/format"
 import type { StructNodeInfo } from "@/lib/ipc-contract-plugin"
+import type { TmdbNodeMeta } from "@/lib/ipc-contract-tmdb"
 import { cn } from "@/lib/utils"
 import { useSearchStore, useStructUiStore } from "@/stores"
 
 interface Ref {
   pluginId: string
   providerId: string
+  /** "tmdb" 이면 1단 노드에 TMDB 포스터를 붙인다(`StructTreeInfo.metaSource`) */
+  metaSource?: "tmdb" | null
 }
 
 /** 노드 ⋯ 메뉴 — 다른 노드에 합치기, 합쳐진 이름 보기·분리(합쳐진 노드일 때만). */
@@ -44,7 +49,7 @@ function NodeMenu({ struct, node }: { struct: Ref; node: StructNodeInfo }) {
 }
 
 /** 구성 트리의 노드 한 줄 — 자식은 펼칠 때만 조회한다(지연 로딩). 들여쓰기는 깊이별 동적 값이라 style 을 쓴다(`FolderTree` 와 같다). */
-export function StructTreeNode({ struct, node, indent, groupId }: { struct: Ref; node: StructNodeInfo; indent: number; groupId?: number }) {
+export function StructTreeNode({ struct, node, indent, groupId, meta }: { struct: Ref; node: StructNodeInfo; indent: number; groupId?: number; meta?: TmdbNodeMeta }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const view = useSearchStore((s) => s.view)
@@ -75,11 +80,11 @@ export function StructTreeNode({ struct, node, indent, groupId }: { struct: Ref;
         <button
           type="button"
           aria-current={active ? "true" : undefined}
-          title={node.title}
           onClick={() => setView({ kind: "structNode", ...struct, node: node.nodeId, ...(groupId !== undefined ? { groupId } : {}) })}
+          title={meta?.title ? `${node.title} — ${meta.title}${meta.year === null ? "" : ` (${meta.year})`}` : node.title}
           className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
         >
-          <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          {meta ? <TmdbPoster pluginId={struct.pluginId} meta={meta} size="tree" /> : <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
           <span className="truncate">{node.title}</span>
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">{formatNumber(node.count)}</span>
         </button>
@@ -94,6 +99,9 @@ export function StructTreeNode({ struct, node, indent, groupId }: { struct: Ref;
 export function StructNodeList({ struct, parentId, indent, groupId }: { struct: Ref; parentId: number | null; indent: number; groupId?: number }) {
   const { t } = useTranslation()
   const q = useStructChildren(struct.pluginId, struct.providerId, parentId, true, groupId)
+  // 1단 노드만 TMDB 메타를 받는다 — 받아 온 페이지(≤100개)마다 1회 배치
+  const tmdb = struct.metaSource === "tmdb" && parentId === null
+  const metas = useTmdbNodeMetaPages(struct.pluginId, struct.providerId, q.data?.pages.map((p) => p.items.map((n) => n.nodeId)) ?? [], tmdb)
   if (q.isPending) return <p className="px-3 py-1 text-xs text-muted-foreground">{t("common.loading")}</p>
   if (q.isError) {
     return (
@@ -106,7 +114,7 @@ export function StructNodeList({ struct, parentId, indent, groupId }: { struct: 
   return (
     <ul>
       {nodes.map((node) => (
-        <StructTreeNode key={node.nodeId} struct={struct} node={node} indent={indent} groupId={groupId} />
+        <StructTreeNode key={node.nodeId} struct={struct} node={node} indent={indent} groupId={groupId} meta={tmdb ? metas.get(node.nodeId) : undefined} />
       ))}
       {q.hasNextPage && (
         <li style={{ paddingLeft: indent * 12 + 24 }}>

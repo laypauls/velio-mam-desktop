@@ -9,6 +9,7 @@ mod common;
 mod scene_support;
 #[path = "../../test_registration.rs"]
 mod test_registration;
+mod tmdb_support;
 
 // 테스트 모듈 — 파일 위치는 그대로(tests/<이름>.rs)
 mod ai_task_origin_migration;
@@ -77,4 +78,10 @@ mod settings_subtitle;
 mod settings_theme;
 mod settings_view_options;
 mod settings_viewer_placement;
+mod tmdb_backup;
+mod tmdb_eqp;
+mod tmdb_purge;
+mod tmdb_queries;
+mod tmdb_requests;
+mod tmdb_schema;
 mod user_data_schema;

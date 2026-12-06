@@ -35,8 +35,11 @@ pub const REPROCESS: &str = "plugin_reprocess";
 /// (`changed = declared && 현재 해시 != 이 값(없으면 템플릿 기본값 해시)`). 제거 시 함께 지운다
 pub const SETTINGS_APPLIED: &str = "plugin_settings_applied";
 
+/// `{"v":1,"source":"tmdb","at":<ms>}` — 외부 메타 원천(TMDB) 전송 동의 (플러그인별, AI 동의와 별개). 제거·철회 시 함께 지운다
+pub const META_CONSENT: &str = "plugin_meta_consent";
+
 /// 모든 접두어 (복원·철회가 한 번에 훑는다). [`BUNDLED_REMOVED`] 는 제외 — 제거 뒤에도 남아야 한다.
-pub const ALL_PREFIXES: [&str; 8] = [
+pub const ALL_PREFIXES: [&str; 9] = [
     INSTALLED,
     ENABLED,
     GRANTED,
@@ -45,6 +48,7 @@ pub const ALL_PREFIXES: [&str; 8] = [
     PKG_HASH,
     REPROCESS,
     SETTINGS_APPLIED,
+    META_CONSENT,
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

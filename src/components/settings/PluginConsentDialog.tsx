@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { PluginInstallFlow } from "@/hooks/usePlugins"
 import { errorKey } from "@/lib/errors"
 import type { PluginPermission, PluginPreview } from "@/lib/ipc-plugin"
-import { usePermissionLabel } from "./pluginPermissions"
+import { useNotProvidedText, usePermissionLabel } from "./pluginPermissions"
 
 function PermissionList({ title, permissions, highlight = false }: { title: string; permissions: PluginPermission[]; highlight?: boolean }) {
   const label = usePermissionLabel()
@@ -23,7 +23,8 @@ function PermissionList({ title, permissions, highlight = false }: { title: stri
 
 function ConsentBody({ preview }: { preview: PluginPreview }) {
   const { t } = useTranslation()
-  const added = preview.change === "upgrade" ? preview.addedPermissions : []
+  const notProvided = useNotProvidedText(preview.permissions)
+  const added =preview.change === "upgrade" ? preview.addedPermissions : []
   const kept = preview.permissions.filter((p) => !added.includes(p))
   // 같은 ID 의 설치본 또는 보존 데이터가 있으면 다른 작성자의 패키지가 기존 데이터에 접근할 수 있다
   const overwrites = preview.installed !== null || preview.hasKeptData
@@ -47,7 +48,7 @@ function ConsentBody({ preview }: { preview: PluginPreview }) {
       )}
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <ShieldAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        {t("settings.plugins.consent.notProvided")}
+        {notProvided}
       </p>
     </div>
   )

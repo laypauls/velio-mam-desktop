@@ -110,6 +110,10 @@ export type ErrorCode =
   | "volume_has_folders"
   /** 같은 범위의 폴더 제거가 진행 중 */
   | "busy"
+  /** 외부 메타(TMDB) 전송 동의가 없다 — AI `consent_required` 와 구분 */
+  | "meta_consent_required"
+  /** 외부 메타(TMDB) API 키가 없거나 형식·인증이 잘못됨 */
+  | "meta_config"
   // P3 AI (ipc-contract-ai.ts)
   | AiErrorCode
   // 내장 플레이어 (ipc-contract-player.ts)

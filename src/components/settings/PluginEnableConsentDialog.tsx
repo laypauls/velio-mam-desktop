@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { errorKey } from "@/lib/errors"
 import type { PluginInfo } from "@/lib/ipc-plugin"
-import { usePermissionLabel } from "./pluginPermissions"
+import { useNotProvidedText, usePermissionLabel } from "./pluginPermissions"
 
 interface Props {
   plugin: PluginInfo
@@ -19,6 +19,7 @@ interface Props {
 export function PluginEnableConsentDialog({ plugin, open, pending, error, onConfirm, onCancel }: Props) {
   const { t } = useTranslation()
   const label = usePermissionLabel()
+  const notProvided = useNotProvidedText(plugin.permissions)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !pending && onCancel()}>
       <DialogContent className="sm:max-w-md">
@@ -36,7 +37,7 @@ export function PluginEnableConsentDialog({ plugin, open, pending, error, onConf
         </section>
         <p className="flex items-start gap-1.5 text-xs break-keep text-muted-foreground">
           <ShieldAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-          {t("settings.plugins.consent.notProvided")}
+          {notProvided}
         </p>
         {error !== null && (
           <p role="alert" className="text-sm break-keep text-destructive">

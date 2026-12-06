@@ -15,6 +15,9 @@ use tauri::State;
 
 use crate::error::CommandError;
 use crate::ingest_commands::run_blocking;
+use crate::tmdb_scope::{
+    ScopeNotifier, create_group_notifying, delete_group_notifying, update_group_notifying,
+};
 
 type Groups<'a> = State<'a, Arc<LibraryGroups>>;
 
@@ -45,44 +48,48 @@ pub async fn library_groups_list(
     run_blocking(Arc::clone(&groups), |g| g.list()).await
 }
 
-/// 그룹 만들기 — `folder_ids` 는 비어 있어도 된다. 이름 중복은 `already_registered`
+/// 그룹 만들기 — `folder_ids` 는 비어 있어도 된다. 이름 중복은 `already_registered`. 성공하면 TMDB 전송 범위를 다시 판정하게 알린다
 #[tauri::command]
 pub async fn library_group_create(
     groups: Groups<'_>,
+    scope: State<'_, Arc<ScopeNotifier>>,
     name: String,
     folder_ids: Vec<i64>,
 ) -> Result<LibraryGroupView, CommandError> {
-    run_blocking(Arc::clone(&groups), move |g| g.create(&name, &folder_ids)).await
-}
-
-/// 수정 — 준 것만 바꾼다(폴더는 전체 교체). 둘 다 생략하면 현재 값을 돌려준다
-#[tauri::command]
-pub async fn library_group_update(
-    groups: Groups<'_>,
-    group_id: i64,
-    name: Option<String>,
-    folder_ids: Option<Vec<i64>>,
-) -> Result<LibraryGroupView, CommandError> {
+    let scope = Arc::clone(&scope);
     run_blocking(Arc::clone(&groups), move |g| {
-        g.update(
-            check_group_id(group_id)?,
-            name.as_deref(),
-            folder_ids.as_deref(),
-        )
+        create_group_notifying(g, &scope, &name, &folder_ids)
     })
     .await
 }
 
-/// 그룹과 연결만 삭제 — 폴더·파일·분류는 그대로 (비밀번호 없음: 원본과 무관)
+/// 수정 — 준 것만 바꾼다(폴더는 전체 교체). 둘 다 생략하면 현재 값을 돌려준다. 성공하면 TMDB 전송 범위를 다시 판정하게 알린다
+#[tauri::command]
+pub async fn library_group_update(
+    groups: Groups<'_>,
+    scope: State<'_, Arc<ScopeNotifier>>,
+    group_id: i64,
+    name: Option<String>,
+    folder_ids: Option<Vec<i64>>,
+) -> Result<LibraryGroupView, CommandError> {
+    let scope = Arc::clone(&scope);
+    run_blocking(Arc::clone(&groups), move |g| {
+        update_group_notifying(g, &scope, group_id, name.as_deref(), folder_ids.as_deref())
+    })
+    .await
+}
+
+/// 그룹과 연결만 삭제 — 폴더·파일·분류는 그대로 (비밀번호 없음: 원본과 무관). 성공하면 TMDB 전송 범위를 다시 판정하게 알린다
 #[tauri::command]
 pub async fn library_group_delete(
     groups: Groups<'_>,
     structs: State<'_, Arc<StructService>>,
+    scope: State<'_, Arc<ScopeNotifier>>,
     group_id: i64,
 ) -> Result<(), CommandError> {
-    let structs = Arc::clone(&structs);
+    let (structs, scope) = (Arc::clone(&structs), Arc::clone(&scope));
     run_blocking(Arc::clone(&groups), move |g| {
-        delete_group(g, &structs, group_id)
+        delete_group_notifying(g, &structs, &scope, group_id)
     })
     .await
 }

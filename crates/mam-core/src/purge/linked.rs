@@ -30,6 +30,10 @@ pub const LINKED_TABLES: &[&str] = &[
     // 구성 소속·수정(V35) — 노드·재매핑·세대는 자산에 매이지 않는다. 노드가 먼저 지워지는 일은 없다(NO ACTION 자식)
     "plugin_struct_members",
     "plugin_struct_overrides",
+    // TMDB 회차 번호·캐시 미스 대기(V38) — 자산별 파생 행. 소프트 삭제라 CASCADE 가 안 돌므로 직접 지운다.
+    // 대기 행이 없어진 요청 행은 대기자 없는 요청과 같게 처리된다(워커가 승격·소비 때 빈 대기를 건너뜀)
+    "tmdb_episode_refs",
+    "tmdb_waiters",
     "plugin_tasks",
     "jobs",
 ];

@@ -225,11 +225,12 @@ fn t_pmanifest_struct_09_permission_string() {
         "asset.read.location".parse::<Permission>(),
         Ok(Permission::AssetReadLocation)
     );
-    assert_eq!(Permission::ALL.len(), 7);
-    // 기존 6종의 순서(= 게이트웨이 권한 비트 위치)가 유지되고 새 권한은 마지막이다
+    assert_eq!(Permission::ALL.len(), 8);
+    // 기존 권한의 순서(= 게이트웨이 권한 비트 위치)가 유지되고 새 권한은 항상 마지막이다
     assert_eq!(Permission::ALL[0], Permission::AssetReadMetadata);
     assert_eq!(Permission::ALL[5], Permission::ExportWrite);
     assert_eq!(Permission::ALL[6], Permission::AssetReadLocation);
+    assert_eq!(Permission::ALL[7], Permission::MetaTmdb);
     assert!(matches!(
         "asset.read.locations".parse::<Permission>(),
         Err(E::UnknownPermission { .. })

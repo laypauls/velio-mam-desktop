@@ -16,6 +16,7 @@ export const PLUGIN_PERMISSIONS = [
   "tag.write",
   "export.write",
   "asset.read.location",
+  "meta.tmdb",
 ] as const
 export type PluginPermission = (typeof PLUGIN_PERMISSIONS)[number]
 
@@ -200,6 +201,8 @@ export interface StructTreeInfo {
   unprocessed: number
   /** 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순). 비면 제외 없음 */
   excludedBy: StructExcludedBy[]
+  /** 플러그인이 `meta.tmdb` 를 선언했으면 "tmdb" — 트리 포스터·노드 상세 헤더를 쓴다 */
+  metaSource: "tmdb" | null
 }
 
 export interface StructExcludedBy {

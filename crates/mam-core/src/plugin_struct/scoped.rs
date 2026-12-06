@@ -228,3 +228,37 @@ impl StructService {
         Ok(n)
     }
 }
+
+impl StructService {
+    /// 이미 계산돼 있는 **그룹 집계 캐시**만 보고 `node` 가 어느 그룹에서든 표시 노드인지 답한다 — 집계를 계산하지 않는다.
+    /// `Some(true)` = 표시, `Some(false)` = 유효한 캐시는 있으나 모두 숨김, `None` = 유효한 캐시 없음 (TMDB 전송 판정 — 명세 §17.4 ⑤)
+    pub fn peek_group_visible(
+        &self,
+        plugin_ref: i64,
+        provider_ref: i64,
+        params: &StructParams,
+        node: i64,
+    ) -> Result<Option<bool>, IngestError> {
+        self.read(|c| {
+            let ids = self.lock().group_ids(plugin_ref, provider_ref);
+            if ids.is_empty() {
+                return Ok(None);
+            }
+            let base = cache::fingerprint(c, plugin_ref, provider_ref, params)?;
+            let mut found = false;
+            for g in ids {
+                let Some((fp, _)) = cache::group_fingerprint(c, base, g)? else {
+                    continue;
+                };
+                let hit = self.lock().get_group((plugin_ref, provider_ref, g), fp);
+                if let Some(census) = hit {
+                    found = true;
+                    if census.is_visible(node) {
+                        return Ok(Some(true));
+                    }
+                }
+            }
+            Ok(found.then_some(false))
+        })
+    }
+}

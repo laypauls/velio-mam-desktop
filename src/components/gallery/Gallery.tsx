@@ -12,6 +12,7 @@ import type { ClickMods } from "@/stores/selection"
 import { AssetContextMenu } from "./AssetContextMenu"
 import { GroupBreadcrumb } from "@/components/groups/GroupBreadcrumb"
 import { StructBreadcrumb } from "@/components/struct/StructBreadcrumb"
+import { TmdbNodeHeader } from "@/components/struct/TmdbNodeHeader"
 import { CollectionHeader } from "./CollectionHeader"
 import { DegradedNotice } from "./DegradedNotice"
 import { EmptyState } from "./EmptyState"
@@ -199,6 +200,7 @@ function GalleryBody({ paging, pageSize, indexRail, titleEditEnabled, capturedAt
           <CollectionHeader />
           <GroupBreadcrumb />
           <StructBreadcrumb />
+          <TmdbNodeHeader />
           <SelectionBar lookup={lookup} />
           {win.degraded && win.request.mode === "hybrid" && <DegradedNotice />}
           {win.isError && hasItems && <InlineError error={win.error} onRetry={win.retry} />}

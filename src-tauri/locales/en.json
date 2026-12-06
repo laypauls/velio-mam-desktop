@@ -64,7 +64,9 @@
     "plugin_permission_denied": "This plugin isn't allowed to use that feature. Check its permissions in Settings > Plugins.",
     "plugin_timeout": "The plugin didn't finish within the time limit and was stopped.",
     "plugin_error": "An error occurred while running the plugin.",
-    "plugin_consent_required": "To turn on a built-in plugin, allow all of the permissions it requests."
+    "plugin_consent_required": "To turn on a built-in plugin, allow all of the permissions it requests.",
+    "meta_consent_required": "You have not agreed to send information to TMDB. Agree on the plugin card, then try again.",
+    "meta_config": "The TMDB API key is missing or invalid. Check tmdbApiKey in the plugin settings file."
   },
   "startup": {
     "restored": "Restored from the backup ({{date}}). Rebuilding the search index.",
@@ -1261,7 +1263,8 @@
         "kvWrite": "Save plugin data",
         "tagWrite": "Add tags",
         "exportWrite": "Write export files",
-        "assetReadLocation": "Read location (path relative to the managed folder) and sibling file list"
+        "assetReadLocation": "Read location (path relative to the managed folder) and sibling file list",
+        "metaTmdb": "Look up TMDB metadata (sends titles and language)"
       },
       "consent": {
         "title": {
@@ -1277,6 +1280,7 @@
         "kept": "Existing permissions",
         "noPermissions": "This plugin doesn't request any permissions.",
         "notProvided": "Permissions to modify original files, access the network, or run programs are not provided.",
+        "notProvidedTmdb": "Permissions to modify original files or run programs, and arbitrary network access, are not provided. The app performs TMDB lookups on the plugin's behalf.",
         "overwrite": "This overwrites the existing plugin with the same ID — the package may come from a different author, and it will have access to the existing plugin data.",
         "install": "Install"
       },
@@ -2478,6 +2482,113 @@
       "matchLabel": "{{name}} match mode",
       "matchAny": "Contains any",
       "matchAll": "Contains all"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "Cannot reach TMDB. Check your internet connection.",
+      "unavailable": "The TMDB service returned an error. Try again later."
+    },
+    "card": {
+      "section": "TMDB metadata",
+      "sends": "Sent: titles taken from file and folder names, language",
+      "notSends": "Not sent: paths, file names, years, file contents, thumbnails",
+      "scope": "Only items in managed folders added to a library group are looked up."
+    },
+    "consent": {
+      "label": "Consent",
+      "given": "Agreed on {{date}}",
+      "notGiven": "Not agreed - you will be asked before turning it on",
+      "withdraw": "Withdraw consent",
+      "dialog": {
+        "title": "{{name}} - sends information to TMDB",
+        "description": "The {{name}} plugin sends titles taken from file and folder names to TMDB (themoviedb.org) to fetch posters, synopses and cast. Nothing is sent before you agree.",
+        "sendsHeading": "Sent",
+        "sends": "Titles taken from file and folder names, language",
+        "notSendsHeading": "Not sent",
+        "notSends": "Paths, file names, years, file contents, thumbnails",
+        "scopeNote": "Series and movie titles shown in library groups (including standalone movies) that are not caught by the exclude patterns or excluded folders will be sent. Narrow them with the scope and excludeFolders.",
+        "confirm": "Agree and continue"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} - withdraw TMDB consent?",
+        "description": "Withdrawing deletes the TMDB response cache, posters, pending requests and automatic links. Links you pinned and season and episode numbers are kept. No further requests are sent to TMDB.",
+        "confirm": "Withdraw consent"
+      }
+    },
+    "key": {
+      "label": "API key",
+      "set": "Set (settings file)",
+      "empty": "No API key - enter tmdbApiKey via Open settings",
+      "invalidFormat": "The API key format is invalid - check tmdbApiKey in the settings file",
+      "rejected": "TMDB rejected the API key - check tmdbApiKey in the settings file"
+    },
+    "keyCheck": {
+      "button": "Check key",
+      "needsConsent": "Available after you agree",
+      "ok": "OK",
+      "rejected": "Rejected",
+      "missing": "No key",
+      "invalidFormat": "Invalid format",
+      "offline": "Offline",
+      "unavailable": "Cannot reach TMDB"
+    },
+    "network": {
+      "label": "Network",
+      "ok": "OK",
+      "paused": "Paused",
+      "offline": "Offline - waiting",
+      "rateLimited": "Rate limited (until {{until}})",
+      "rateLimitedNoTime": "Rate limited"
+    },
+    "budgetExceeded": "The daily request limit was reached. Lookups continue tomorrow.",
+    "counts": {
+      "label": "Status",
+      "summary": "Linked {{linked}} · Needs TMDB review {{review}} · Unlinked {{unlinked}}",
+      "queue": "Waiting lookups {{waiting}} · Held outside groups {{outOfScope}} · Failed {{failed}}",
+      "retry": "Retry"
+    },
+    "cache": {
+      "label": "Cache",
+      "summary": "Entries {{entries}} · Posters {{images}} ({{size}})",
+      "clear": "Clear cache",
+      "cleared": "Cache cleared (entries {{entries}}, posters {{images}})"
+    },
+    "dualTreeHint": "If series-mapper is also on, each group shows the series tree twice.",
+    "statusLoadError": "Could not load the TMDB status.",
+    "reviewBadge": "Needs TMDB review",
+    "header": {
+      "section": "TMDB info",
+      "none": "Not decided yet",
+      "unlinked": "Not linked",
+      "review": "Needs TMDB review - check that the candidate is correct",
+      "pending": "Waiting - will be looked up soon",
+      "fetching": "Fetching details",
+      "stale": "Outdated info - refreshing",
+      "openPage": "View on TMDB",
+      "confirm": "Confirm this title",
+      "change": "Change link...",
+      "unlink": "Unlink",
+      "reset": "Revert to automatic",
+      "configTitle": "(structure: {{title}})",
+      "expand": "Show more",
+      "collapse": "Show less",
+      "cast": "Cast: {{names}}",
+      "episodes": "Episodes",
+      "seasonCount": "Season {{season}} · {{count}} episodes",
+      "notOwned": "(not in library)"
+    },
+    "link": {
+      "title": "{{name}} - change link",
+      "description": "Search TMDB and link a title to this node. The search text you enter is sent to TMDB.",
+      "type_tv": "TV",
+      "type_movie": "Movie",
+      "query": "Search text",
+      "search": "Search",
+      "empty": "No results",
+      "results": "Search results",
+      "note": "{{count}} episodes in this node will be linked to the selected title",
+      "confirm": "Link"
     }
   }
 }

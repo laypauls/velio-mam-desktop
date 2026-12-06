@@ -91,6 +91,12 @@ pub enum ManifestError {
         path: String,
         permission: Permission,
     },
+    /// 권한이 함께 선언해야 하는 비밀 키(`secrets`)가 없다 — 키 이름은 고정 상수라 인용해도 안전하다
+    #[error("permission `{permission}` requires secret `{key}`")]
+    MissingSecretFor {
+        permission: Permission,
+        key: &'static str,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Error, PartialEq, Eq)]

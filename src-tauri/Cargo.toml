@@ -46,6 +46,7 @@ rusqlite = "0.40"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 tracing = "0.1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 

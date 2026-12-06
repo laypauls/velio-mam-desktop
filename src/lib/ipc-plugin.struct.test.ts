@@ -67,7 +67,7 @@ const fx = fixtureJson as unknown as {
 
 /** 컴파일 타임 완전성: 계약에 필드가 생기면 이 리터럴이 깨진다 */
 const KEYS = {
-  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, excludedBy: 1 } satisfies Record<keyof StructTreeInfo, 1>,
+  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, excludedBy: 1, metaSource: 1 } satisfies Record<keyof StructTreeInfo, 1>,
   excludedBy: { providerId: 1, title: 1 } satisfies Record<keyof StructExcludedBy, 1>,
   node: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1 } satisfies Record<keyof StructNodeInfo, 1>,
   match: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1, path: 1 } satisfies Record<keyof StructNodeMatch, 1>,

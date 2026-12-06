@@ -102,9 +102,9 @@ fn t_pimage_19_v36_upgrades_empty_and_v35_data_dbs_keeping_rows_and_rejects_bad_
     // Act
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
-    // Assert: V36·V37 적용, 기존 행 불변, STRICT·WITHOUT ROWID, FK 위반 0
-    assert_eq!(report.applied, vec![36, 37]);
-    assert_eq!(latest_version(), 37);
+    // Assert: V36·V37·V38 적용, 기존 행 불변, STRICT·WITHOUT ROWID, FK 위반 0
+    assert_eq!(report.applied, vec![36, 37, 38]);
+    assert_eq!(latest_version(), 38);
     assert_eq!(dump(&db.conn, "plugin_kv"), kv_before);
     assert_eq!(dump(&db.conn, "plugins"), reg_before);
     let (strict, without_rowid): (bool, bool) = db
@@ -421,9 +421,9 @@ fn t_pimage_24_settings_applied_key_is_one_of_the_removable_prefixes() {
     // Act
     plugin_settings::delete_plugin(c, A).unwrap();
 
-    // Assert: 8개 접두어 중 하나이고, 제거 시 함께 지워진다(다른 플러그인은 유지)
+    // Assert: 9개 접두어 중 하나이고, 제거 시 함께 지워진다(다른 플러그인은 유지)
     assert_eq!(SETTINGS_APPLIED, "plugin_settings_applied");
-    assert_eq!(ALL_PREFIXES.len(), 8);
+    assert_eq!(ALL_PREFIXES.len(), 9);
     assert!(ALL_PREFIXES.contains(&SETTINGS_APPLIED));
     assert_eq!(plugin_settings::get(c, SETTINGS_APPLIED, A).unwrap(), None);
     assert_eq!(

@@ -4,10 +4,11 @@
 //! 호출 1회가 쓰는 DB 접근은 문장 1개 또는 작은 트랜잭션 1개이며 대기는 호출 마감(`scope.deadline`)을 넘지 않는다.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use mam_core::SharedClock;
+use mam_core::tmdb::TmdbService;
 use mam_core::plugin_files::PluginDataLayout;
 use mam_core::userdata::UserData;
 use mam_db::DbPool;
@@ -15,7 +16,7 @@ use mam_plugin_host::{CallCx, HostApi, HostError, LogLevel};
 use mam_plugin_manifest::Permission;
 use serde_json::Value;
 
-use crate::errors::GwError;
+use crate::errors::{GwError, NOT_FOUND_ASSET};
 use crate::grants::GrantRegistry;
 use crate::logs::{Admit, LogLimiter, LogSink, TracingSink, sanitize};
 use crate::quota::Meters;
@@ -77,6 +78,8 @@ pub struct Gateway {
     pub(crate) grants: Arc<GrantRegistry>,
     pub(crate) meters: Meters,
     pub(crate) settings: Arc<PluginSettingsStore>,
+    /// TMDB 메타 서비스 — 없으면(시험·구성 안 됨) `meta.*` 는 `unavailable`
+    pub(crate) meta: OnceLock<Arc<TmdbService>>,
     limiter: LogLimiter,
     sink: Arc<dyn LogSink>,
 }
@@ -96,6 +99,7 @@ impl Gateway {
             grants: Arc::new(GrantRegistry::default()),
             meters: Meters::default(),
             settings,
+            meta: OnceLock::new(),
             limiter,
             sink: Arc::new(TracingSink),
         }
@@ -106,6 +110,23 @@ impl Gateway {
     pub fn with_log_sink(mut self, sink: Arc<dyn LogSink>) -> Self {
         self.sink = sink;
         self
+    }
+
+    /// TMDB 메타 서비스를 연결한다 (`meta.search`·`meta.details` 가 캐시 읽기·미스 기록에 쓴다)
+    #[must_use]
+    pub fn with_meta(self, svc: Arc<TmdbService>) -> Self {
+        let _ = self.meta.set(svc);
+        self
+    }
+
+    /// [`with_meta`](Self::with_meta) 의 `&self` 판 — 런타임이 게이트웨이를 만든 뒤(`Arc<Gateway>`)에 연결한다. 처음 한 번만 받아들이고, 이미 연결돼 있으면 `false`
+    pub fn set_meta(&self, svc: Arc<TmdbService>) -> bool {
+        self.meta.set(svc).is_ok()
+    }
+
+    /// 권한 레지스트리 핸들 — TMDB 서비스의 게이트 판정(활성 ∧ `meta.tmdb` 허용)이 같은 레지스트리를 읽게 한다 (`with_meta` 전에 얻는다)
+    pub fn grants_handle(&self) -> Arc<GrantRegistry> {
+        Arc::clone(&self.grants)
     }
 
     pub fn grants(&self) -> &GrantRegistry {
@@ -143,7 +164,7 @@ impl Gateway {
         if cx.scope.contains(asset_id) {
             Ok(())
         } else {
-            Err(GwError::NotFound)
+            Err(GwError::NotFound(NOT_FOUND_ASSET))
         }
     }
 
@@ -159,6 +180,7 @@ impl Gateway {
             "kv.get" | "kv.list" => Permission::KvRead,
             "kv.set" | "kv.delete" => Permission::KvWrite,
             "tag.add" => Permission::TagWrite,
+            "meta.search" | "meta.details" => Permission::MetaTmdb,
             _ => return Err(GwError::UnknownMethod),
         };
         if !self.grants.allows(cx.plugin.as_str(), perm) {
@@ -172,6 +194,8 @@ impl Gateway {
             "kv.list" => self.kv_list(cx, params),
             "kv.set" => self.kv_set(cx, params),
             "kv.delete" => self.kv_delete(cx, params),
+            "meta.search" => self.meta_search(cx, params),
+            "meta.details" => self.meta_details(cx, params),
             _ => self.tag_add(cx, params),
         }
     }

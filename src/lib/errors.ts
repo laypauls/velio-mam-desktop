@@ -6,7 +6,7 @@ const KNOWN: Record<ErrorCode, true> = {
   auth_required: true, password_incorrect: true, too_many_attempts: true, password_not_set: true,
   password_already_set: true, disk_full: true, io: true, internal: true,
   consent_required: true, provider_error: true, ai_busy: true, index_not_ready: true,
-  backup_invalid: true, backup_too_new: true, backup_failed: true, volume_has_folders: true, busy: true,
+  backup_invalid: true, backup_too_new: true, backup_failed: true, volume_has_folders: true, busy: true, meta_consent_required: true, meta_config: true,
   player_unavailable: true, asset_offline: true, open_failed: true, audio_device_unavailable: true,
   player_timeout: true, player_restarting: true, player_restart_failed: true, player_worker_crashed: true,
   plugin_invalid: true, plugin_incompatible: true, plugin_disabled: true, plugin_permission_denied: true, plugin_timeout: true, plugin_error: true, plugin_consent_required: true,

@@ -14,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
 
 use crate::error::{CommandError, ErrorCode};
+use crate::tmdb_scope::{ScopeNotifier, relocate_folder_notifying, set_folder_hidden_notifying};
 
 impl From<IngestError> for CommandError {
     fn from(e: IngestError) -> Self {
@@ -148,10 +149,15 @@ pub async fn add_folder(
 #[tauri::command]
 pub async fn relocate_folder(
     ingest: Shared<'_>,
+    scope: State<'_, Arc<ScopeNotifier>>,
     folder_id: i64,
     new_path: String,
 ) -> Result<RelocateOutcome, CommandError> {
-    blocking(&ingest, move |i| i.relocate_folder(folder_id, &new_path)).await
+    let scope = Arc::clone(&scope);
+    blocking(&ingest, move |i| {
+        relocate_folder_notifying(i, &scope, folder_id, &new_path)
+    })
+    .await
 }
 
 /// 폴더 제거 확인 Dialog 용 — 제거하면 지워지는 항목 수. 없는 폴더·제거 중인 폴더는 `not_found`.
@@ -180,10 +186,15 @@ pub async fn rescan_folder(ingest: Shared<'_>, folder_id: i64) -> Result<(), Com
 #[tauri::command]
 pub async fn set_folder_hidden(
     ingest: Shared<'_>,
+    scope: State<'_, Arc<ScopeNotifier>>,
     folder_id: i64,
     hidden: bool,
 ) -> Result<(), CommandError> {
-    blocking(&ingest, move |i| i.set_folder_hidden(folder_id, hidden)).await
+    let scope = Arc::clone(&scope);
+    blocking(&ingest, move |i| {
+        set_folder_hidden_notifying(i, &scope, folder_id, hidden)
+    })
+    .await
 }
 
 /// 폴더 별칭 설정/해제 (표시 전용). 빈 값은 해제, 64자 초과는 `InvalidInput`, 없는 폴더는 `NotFound`.

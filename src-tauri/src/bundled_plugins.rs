@@ -60,4 +60,65 @@ mod tests {
                 .contains("\"id\": \"app.velio.series-mapper\"")
         );
     }
+
+    // 분류: Business rule(동봉 리소스 목록·기본 꺼짐 계약) / Validation(manifest 필드) / Boundary(소스 폴더의 모든 설치 대상 파일이 리소스에 있다)
+    #[test]
+    fn t_pbundled_21_tmdb_mapper_is_declared_and_listed_in_the_bundle_resources() {
+        // Arrange
+        let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let src = manifest_dir.join("../bundled-plugins/tmdb-mapper");
+        let read = |p: std::path::PathBuf| {
+            std::fs::read_to_string(p)
+                .unwrap()
+                .replace("\r\n", "\n")
+        };
+        let plugin: serde_json::Value = serde_json::from_str(&read(src.join("plugin.json"))).unwrap();
+        let conf: serde_json::Value =
+            serde_json::from_str(&read(manifest_dir.join("tauri.conf.json"))).unwrap();
+        let resources = conf["bundle"]["resources"].as_object().unwrap();
+
+        // Act
+        let listed: Vec<(&str, &str)> = resources
+            .iter()
+            .filter(|(k, _)| k.contains("bundled-plugins/tmdb-mapper/"))
+            .map(|(k, v)| (k.as_str(), v.as_str().unwrap()))
+            .collect();
+
+        // Assert — manifest: id·권한·비밀·설정 템플릿, 구성은 `series` 하나
+        assert_eq!(plugin["id"], "app.velio.tmdb-mapper");
+        let perms: Vec<&str> = plugin["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        assert!(perms.contains(&"meta.tmdb"));
+        assert_eq!(plugin["secrets"], serde_json::json!(["tmdbApiKey"]));
+        assert_eq!(plugin["settings"], "settings.json");
+        assert_eq!(
+            plugin["contributes"]["providers"]["structure"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        // Assert — 설치에 필요한 파일(plugin.json·main.js·settings.json·plugin-api.d.ts·README.md·l10n/*)이 모두 같은 하위 경로로 리소스에 들어간다
+        for name in ["plugin.json", "main.js", "settings.json", "README.md", "plugin-api.d.ts"] {
+            assert!(src.join(name).is_file(), "missing source file {name}");
+            assert!(
+                listed.contains(&(
+                    format!("../bundled-plugins/tmdb-mapper/{name}").as_str(),
+                    format!("bundled-plugins/tmdb-mapper/{name}").as_str()
+                )),
+                "bundle resources lack {name}"
+            );
+        }
+        assert!(listed.contains(&(
+            "../bundled-plugins/tmdb-mapper/l10n/*.json",
+            "bundled-plugins/tmdb-mapper/l10n/"
+        )));
+        assert!(src.join("l10n/ko.json").is_file() && src.join("l10n/en.json").is_file());
+        // series-mapper 항목은 그대로 남아 있다(회귀 가드)
+        assert!(resources.contains_key("../bundled-plugins/series-mapper/main.js"));
+    }
 }

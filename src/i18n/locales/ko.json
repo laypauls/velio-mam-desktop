@@ -63,7 +63,9 @@
     "plugin_permission_denied": "이 플러그인에 허용되지 않은 기능입니다. 설정 > 플러그인에서 권한을 확인하세요.",
     "plugin_timeout": "플러그인이 제한 시간 안에 끝나지 않아 중단했습니다.",
     "plugin_error": "플러그인을 실행하는 중 오류가 발생했습니다.",
-    "plugin_consent_required": "기본 제공 플러그인을 켜려면 요청한 권한을 모두 허용해야 합니다."
+    "plugin_consent_required": "기본 제공 플러그인을 켜려면 요청한 권한을 모두 허용해야 합니다.",
+    "meta_consent_required": "TMDB 로 정보를 보내는 데 대한 동의가 없습니다. 플러그인 카드에서 동의한 뒤 다시 시도하세요.",
+    "meta_config": "TMDB API 키가 없거나 올바르지 않습니다. 플러그인 설정 파일의 tmdbApiKey 를 확인하세요."
   },
   "startup": {
     "restored": "백업({{date}})으로 복원했습니다. 검색 색인을 다시 만드는 중입니다.",
@@ -1260,7 +1262,8 @@
         "kvWrite": "플러그인 데이터 저장",
         "tagWrite": "태그 추가",
         "exportWrite": "내보내기 파일 쓰기",
-        "assetReadLocation": "위치(관리 폴더 기준 상대 경로)·같은 폴더 파일 목록 읽기"
+        "assetReadLocation": "위치(관리 폴더 기준 상대 경로)·같은 폴더 파일 목록 읽기",
+        "metaTmdb": "TMDB 메타데이터 조회(제목·언어 전송)"
       },
       "consent": {
         "title": {
@@ -1276,6 +1279,7 @@
         "kept": "기존 권한",
         "noPermissions": "이 플러그인은 권한을 요청하지 않습니다.",
         "notProvided": "원본 파일 수정·네트워크·프로그램 실행 권한은 제공되지 않습니다.",
+        "notProvidedTmdb": "원본 파일 수정·프로그램 실행 권한과 임의 네트워크 접속은 제공되지 않습니다. TMDB 조회는 앱이 대신 수행합니다.",
         "overwrite": "같은 ID 의 기존 플러그인을 덮어씁니다 — 다른 작성자의 패키지일 수 있고, 기존 플러그인 데이터에 접근합니다.",
         "install": "설치"
       },
@@ -2477,6 +2481,113 @@
       "matchLabel": "{{name}} 일치 방식",
       "matchAny": "하나라도 포함",
       "matchAll": "모두 포함"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "TMDB 에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
+      "unavailable": "TMDB 서비스에서 오류가 발생했습니다. 잠시 후 다시 시도하세요."
+    },
+    "card": {
+      "section": "TMDB 메타데이터",
+      "sends": "보내는 정보: 파일·폴더 이름에서 뽑은 제목, 언어",
+      "notSends": "보내지 않는 정보: 경로, 파일 이름, 연도, 파일 내용, 썸네일",
+      "scope": "라이브러리 그룹에 넣은 관리 폴더의 항목만 조회합니다"
+    },
+    "consent": {
+      "label": "동의",
+      "given": "{{date}} 동의함",
+      "notGiven": "동의하지 않음 — 켜기 전에 먼저 확인합니다",
+      "withdraw": "동의 철회",
+      "dialog": {
+        "title": "{{name}} — TMDB 로 정보를 보냅니다",
+        "description": "{{name}} 플러그인은 파일·폴더 이름에서 뽑은 제목을 TMDB(themoviedb.org)로 보내 포스터·줄거리·출연 정보를 받아 옵니다. 동의하기 전에는 아무것도 전송하지 않습니다.",
+        "sendsHeading": "보내는 정보",
+        "sends": "파일·폴더 이름에서 뽑은 제목, 언어",
+        "notSendsHeading": "보내지 않는 정보",
+        "notSends": "경로, 파일 이름, 연도, 파일 내용, 썸네일",
+        "scopeNote": "라이브러리 그룹에 표시되는 시리즈·영화 제목(단독 영화 포함) 중 제외 패턴·제외 폴더에 걸리지 않은 것이 전송됩니다. 적용 범위·excludeFolders 로 줄이세요.",
+        "confirm": "동의하고 계속"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} — TMDB 동의를 철회할까요?",
+        "description": "철회하면 TMDB 응답 캐시·포스터·대기 중인 요청·자동 연결이 삭제됩니다. 사용자가 고정한 연결과 시즌·회차 번호는 유지됩니다. 이후 TMDB 로는 어떤 요청도 보내지 않습니다.",
+        "confirm": "동의 철회"
+      }
+    },
+    "key": {
+      "label": "API 키",
+      "set": "설정됨 (설정 파일)",
+      "empty": "API 키가 없습니다 — [설정 열기]에서 tmdbApiKey 를 입력하세요",
+      "invalidFormat": "API 키 형식이 올바르지 않습니다 — 설정 파일의 tmdbApiKey 를 확인하세요",
+      "rejected": "TMDB 가 API 키를 거부했습니다 — 설정 파일의 tmdbApiKey 를 확인하세요"
+    },
+    "keyCheck": {
+      "button": "키 확인",
+      "needsConsent": "동의한 뒤에 확인할 수 있습니다",
+      "ok": "정상",
+      "rejected": "거부됨",
+      "missing": "키가 없습니다",
+      "invalidFormat": "형식 오류",
+      "offline": "오프라인",
+      "unavailable": "TMDB 에 연결할 수 없습니다"
+    },
+    "network": {
+      "label": "네트워크",
+      "ok": "정상",
+      "paused": "일시정지",
+      "offline": "오프라인 — 대기 중",
+      "rateLimited": "요청 제한 ({{until}}까지)",
+      "rateLimitedNoTime": "요청 제한"
+    },
+    "budgetExceeded": "하루 요청 한도에 도달했습니다. 내일 이어서 받습니다.",
+    "counts": {
+      "label": "상태",
+      "summary": "연결 {{linked}} · TMDB 확인 필요 {{review}} · 미연결 {{unlinked}}",
+      "queue": "대기 중 조회 {{waiting}} · 그룹 밖 보류 {{outOfScope}} · 실패 {{failed}}",
+      "retry": "다시 시도"
+    },
+    "cache": {
+      "label": "캐시",
+      "summary": "항목 {{entries}} · 포스터 {{images}} ({{size}})",
+      "clear": "캐시 비우기",
+      "cleared": "캐시를 비웠습니다 (항목 {{entries}}, 포스터 {{images}})"
+    },
+    "dualTreeHint": "series-mapper 도 켜져 있으면 그룹마다 시리즈 트리가 두 벌 보입니다.",
+    "statusLoadError": "TMDB 상태를 불러오지 못했습니다.",
+    "reviewBadge": "TMDB 확인 필요",
+    "header": {
+      "section": "TMDB 정보",
+      "none": "판단 전",
+      "unlinked": "연결 없음",
+      "review": "TMDB 확인 필요 — 후보가 맞는지 확인하세요",
+      "pending": "대기 중 — 곧 조회합니다",
+      "fetching": "정보를 받는 중",
+      "stale": "오래된 정보 — 새로 받는 중",
+      "openPage": "TMDB 에서 보기",
+      "confirm": "이 작품으로 확정",
+      "change": "연결 변경…",
+      "unlink": "연결 해제",
+      "reset": "자동으로 되돌리기",
+      "configTitle": "(구성: {{title}})",
+      "expand": "더 보기",
+      "collapse": "접기",
+      "cast": "출연: {{names}}",
+      "episodes": "회차",
+      "seasonCount": "시즌 {{season}} · {{count}}회",
+      "notOwned": "(보유 안 함)"
+    },
+    "link": {
+      "title": "{{name}} — 연결 변경",
+      "description": "TMDB 에서 작품을 검색해 이 노드에 연결합니다. 입력한 검색어는 TMDB 로 전송됩니다.",
+      "type_tv": "TV",
+      "type_movie": "영화",
+      "query": "검색어",
+      "search": "검색",
+      "empty": "검색 결과가 없습니다",
+      "results": "검색 결과",
+      "note": "이 노드의 회차 {{count}}개가 선택한 작품으로 연결됩니다",
+      "confirm": "연결"
     }
   }
 }

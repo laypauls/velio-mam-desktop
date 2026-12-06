@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 pub const T0: i64 = 1_700_000_000_000;
-pub const ALL_PERMS: [Permission; 7] = Permission::ALL;
+pub const ALL_PERMS: [Permission; 8] = Permission::ALL;
 
 pub struct FixedClock(pub i64);
 
@@ -73,6 +73,14 @@ impl Fx {
     }
 
     pub fn with_cfg(tweak: impl FnOnce(&mut GatewayConfig)) -> Self {
+        Self::build(tweak, |gw, _| gw)
+    }
+
+    /// 게이트웨이를 만든 직후 `wrap` 으로 바꾼다 (TMDB 서비스 연결 등). `wrap` 은 DB 풀을 받는다
+    pub fn build(
+        tweak: impl FnOnce(&mut GatewayConfig),
+        wrap: impl FnOnce(Gateway, &Arc<DbPool>) -> Gateway,
+    ) -> Self {
         let dir = TempDir::new().unwrap();
         let db_path = dir.path().join("mam.sqlite");
         let (lib, cache) = (dir.path().join("SecretLibrary"), dir.path().join("cache"));
@@ -90,10 +98,11 @@ impl Fx {
         let mut cfg = GatewayConfig::new(cache.clone());
         tweak(&mut cfg);
         let sink = Arc::new(Rec::default());
-        let gw = Arc::new(
+        let gw = Arc::new(wrap(
             Gateway::new(Arc::clone(&pool), Arc::new(FixedClock(T0)), cfg)
                 .with_log_sink(sink.clone()),
-        );
+            &pool,
+        ));
         Self {
             dir,
             db_path,

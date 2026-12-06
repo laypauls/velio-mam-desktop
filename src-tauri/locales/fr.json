@@ -64,7 +64,9 @@
     "plugin_permission_denied": "Cette fonction n'est pas autorisée pour ce plugin. Vérifiez ses autorisations dans Paramètres > Plugins.",
     "plugin_timeout": "Le plugin ne s'est pas terminé dans le délai imparti et a été arrêté.",
     "plugin_error": "Une erreur s'est produite pendant l'exécution du plugin.",
-    "plugin_consent_required": "Pour activer un plugin intégré, vous devez autoriser toutes les autorisations demandées."
+    "plugin_consent_required": "Pour activer un plugin intégré, vous devez autoriser toutes les autorisations demandées.",
+    "meta_consent_required": "Vous n'avez pas accepté l'envoi d'informations à TMDB. Acceptez sur la carte du plugin, puis réessayez.",
+    "meta_config": "La clé d'API TMDB est absente ou invalide. Vérifiez tmdbApiKey dans le fichier de paramètres du plugin."
   },
   "startup": {
     "restored": "Restauration effectuée à partir de la sauvegarde ({{date}}). Reconstruction de l'index de recherche en cours.",
@@ -1261,7 +1263,8 @@
         "kvWrite": "Enregistrer les données du plugin",
         "tagWrite": "Ajouter des tags",
         "exportWrite": "Écrire des fichiers d'export",
-        "assetReadLocation": "Lire l'emplacement (chemin relatif au dossier géré) et la liste des fichiers du dossier"
+        "assetReadLocation": "Lire l'emplacement (chemin relatif au dossier géré) et la liste des fichiers du dossier",
+        "metaTmdb": "Consulter les métadonnées TMDB (envoie les titres et la langue)"
       },
       "consent": {
         "title": {
@@ -1277,6 +1280,7 @@
         "kept": "Autorisations existantes",
         "noPermissions": "Ce plugin ne demande aucune autorisation.",
         "notProvided": "Les autorisations de modifier les fichiers originaux, d'accéder au réseau ou d'exécuter des programmes ne sont pas accordées.",
+        "notProvidedTmdb": "Les autorisations de modifier les fichiers originaux ou d'exécuter des programmes, ainsi que tout accès réseau arbitraire, ne sont pas accordées. Les requêtes TMDB sont effectuées par l'application à sa place.",
         "overwrite": "Cela écrase le plugin existant portant le même ID : le paquet peut provenir d'un autre auteur et aura accès aux données existantes du plugin.",
         "install": "Installer"
       },
@@ -2478,6 +2482,113 @@
       "matchLabel": "Mode de correspondance pour {{name}}",
       "matchAny": "Au moins une",
       "matchAll": "Toutes"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "Impossible de joindre TMDB. Vérifiez votre connexion internet.",
+      "unavailable": "Le service TMDB a renvoyé une erreur. Réessayez plus tard."
+    },
+    "card": {
+      "section": "Métadonnées TMDB",
+      "sends": "Envoyé : titres extraits des noms de fichiers et de dossiers, langue",
+      "notSends": "Non envoyé : chemins, noms de fichiers, années, contenu des fichiers, miniatures",
+      "scope": "Seuls les éléments des dossiers gérés ajoutés à un groupe de la bibliothèque sont interrogés."
+    },
+    "consent": {
+      "label": "Consentement",
+      "given": "Accepté le {{date}}",
+      "notGiven": "Non accepté - une confirmation sera demandée avant l'activation",
+      "withdraw": "Retirer le consentement",
+      "dialog": {
+        "title": "{{name}} - envoie des informations à TMDB",
+        "description": "Le plugin {{name}} envoie à TMDB (themoviedb.org) des titres extraits des noms de fichiers et de dossiers pour récupérer affiches, synopsis et distribution. Rien n'est envoyé avant votre accord.",
+        "sendsHeading": "Envoyé",
+        "sends": "Titres extraits des noms de fichiers et de dossiers, langue",
+        "notSendsHeading": "Non envoyé",
+        "notSends": "Chemins, noms de fichiers, années, contenu des fichiers, miniatures",
+        "scopeNote": "Les titres de séries et de films (y compris les films isolés) affichés dans les groupes de la bibliothèque et non exclus par les motifs d'exclusion ou les dossiers exclus seront envoyés. Réduisez-les avec la portée et excludeFolders.",
+        "confirm": "Accepter et continuer"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} - retirer le consentement TMDB ?",
+        "description": "Le retrait supprime le cache des réponses TMDB, les affiches, les requêtes en attente et les liens automatiques. Les liens que vous avez fixés et les numéros de saison et d'épisode sont conservés. Plus aucune requête ne sera envoyée à TMDB.",
+        "confirm": "Retirer le consentement"
+      }
+    },
+    "key": {
+      "label": "Clé d'API",
+      "set": "Définie (fichier de paramètres)",
+      "empty": "Aucune clé d'API - saisissez tmdbApiKey via Ouvrir les paramètres",
+      "invalidFormat": "Le format de la clé d'API est invalide - vérifiez tmdbApiKey dans le fichier de paramètres",
+      "rejected": "TMDB a refusé la clé d'API - vérifiez tmdbApiKey dans le fichier de paramètres"
+    },
+    "keyCheck": {
+      "button": "Vérifier la clé",
+      "needsConsent": "Disponible après votre accord",
+      "ok": "Valide",
+      "rejected": "Refusée",
+      "missing": "Aucune clé",
+      "invalidFormat": "Format invalide",
+      "offline": "Hors ligne",
+      "unavailable": "TMDB est inaccessible"
+    },
+    "network": {
+      "label": "Réseau",
+      "ok": "Normal",
+      "paused": "En pause",
+      "offline": "Hors ligne - en attente",
+      "rateLimited": "Requêtes limitées (jusqu'à {{until}})",
+      "rateLimitedNoTime": "Requêtes limitées"
+    },
+    "budgetExceeded": "La limite quotidienne de requêtes est atteinte. Les recherches reprennent demain.",
+    "counts": {
+      "label": "État",
+      "summary": "Liés {{linked}} · À vérifier sur TMDB {{review}} · Non liés {{unlinked}}",
+      "queue": "Recherches en attente {{waiting}} · Suspendues hors des groupes {{outOfScope}} · Échecs {{failed}}",
+      "retry": "Réessayer"
+    },
+    "cache": {
+      "label": "Cache",
+      "summary": "Entrées {{entries}} · Affiches {{images}} ({{size}})",
+      "clear": "Vider le cache",
+      "cleared": "Cache vidé (entrées {{entries}}, affiches {{images}})"
+    },
+    "dualTreeHint": "Si series-mapper est aussi activé, chaque groupe affiche l'arborescence des séries en double.",
+    "statusLoadError": "Impossible de charger l'état de TMDB.",
+    "reviewBadge": "À vérifier sur TMDB",
+    "header": {
+      "section": "Infos TMDB",
+      "none": "Pas encore décidé",
+      "unlinked": "Non lié",
+      "review": "À vérifier sur TMDB - vérifiez que le candidat est correct",
+      "pending": "En attente - sera recherché bientôt",
+      "fetching": "Récupération des détails",
+      "stale": "Infos périmées - actualisation",
+      "openPage": "Voir sur TMDB",
+      "confirm": "Confirmer ce titre",
+      "change": "Modifier le lien...",
+      "unlink": "Délier",
+      "reset": "Revenir à l'automatique",
+      "configTitle": "(structure : {{title}})",
+      "expand": "Voir plus",
+      "collapse": "Voir moins",
+      "cast": "Distribution : {{names}}",
+      "episodes": "Épisodes",
+      "seasonCount": "Saison {{season}} · {{count}} épisodes",
+      "notOwned": "(absent de la bibliothèque)"
+    },
+    "link": {
+      "title": "{{name}} - modifier le lien",
+      "description": "Recherchez un titre sur TMDB et liez-le à ce nœud. Le texte saisi est envoyé à TMDB.",
+      "type_tv": "Série",
+      "type_movie": "Film",
+      "query": "Texte de recherche",
+      "search": "Rechercher",
+      "empty": "Aucun résultat",
+      "results": "Résultats de la recherche",
+      "note": "{{count}} épisodes de ce nœud seront liés au titre sélectionné",
+      "confirm": "Lier"
     }
   }
 }
