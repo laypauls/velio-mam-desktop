@@ -963,7 +963,8 @@
     },
     "mergeDialog": {
       "title": "Merge '{{name}}'",
-      "description": "Choose the node to merge into. Only nodes at the same depth can be chosen.",
+      "description": "Choose the node to merge into. Only nodes at the same depth can be chosen. It applies to all groups.",
+      "target": "Target: {{target}}",
       "note": "From now on, files with the same name will also go into '{{target}}'.",
       "confirm": "Merge"
     },

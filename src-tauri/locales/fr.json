@@ -963,7 +963,8 @@
     },
     "mergeDialog": {
       "title": "Fusionner « {{name}} »",
-      "description": "Choisissez le nœud cible. Seuls les nœuds du même niveau sont proposés.",
+      "description": "Choisissez le nœud cible. Seuls les nœuds du même niveau sont proposés. S’applique à tous les groupes.",
+      "target": "Cible : {{target}}",
       "note": "Désormais, les fichiers portant le même nom iront aussi dans « {{target}} ».",
       "confirm": "Fusionner"
     },

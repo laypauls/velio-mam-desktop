@@ -963,7 +963,8 @@
     },
     "mergeDialog": {
       "title": "„{{name}}“ zusammenführen",
-      "description": "Wählen Sie den Zielknoten. Es sind nur Knoten derselben Ebene wählbar.",
+      "description": "Wählen Sie den Zielknoten. Es sind nur Knoten derselben Ebene wählbar. Gilt für alle Gruppen.",
+      "target": "Ziel: {{target}}",
       "note": "Künftig werden Dateien mit demselben Namen ebenfalls in „{{target}}“ eingeordnet.",
       "confirm": "Zusammenführen"
     },

@@ -17,6 +17,8 @@ export function StructMergeDialog() {
   const close = useStructUiStore((s) => s.closeMerge)
   const merge = useStructMergeNode()
   const [picked, setPicked] = useState<StructNodeMatch | null>(null)
+  // 드래그로 연 경우 놓은 노드가 미리 선택돼 있다 — 사용자가 고르면 그 선택이 우선
+  const chosen: { nodeId: number; title: string } | null = picked ?? target?.to ?? null
   const done = () => {
     merge.reset()
     setPicked(null)
@@ -34,11 +36,12 @@ export function StructMergeDialog() {
             pluginId={target.pluginId}
             providerId={target.providerId}
             accept={(m) => m.depth === target.depth && m.nodeId !== target.nodeId}
-            selected={picked?.nodeId ?? null}
+            selected={chosen?.nodeId ?? null}
             onSelect={setPicked}
           />
         )}
-        {picked && <p className="text-sm break-keep">{t("struct.mergeDialog.note", { target: picked.title })}</p>}
+        {target?.to && <p className="text-sm font-medium break-keep">{t("struct.mergeDialog.target", { target: chosen?.title ?? "" })}</p>}
+        {chosen && <p className="text-sm break-keep">{t("struct.mergeDialog.note", { target: chosen.title })}</p>}
         {merge.isError && (
           <p role="alert" className="text-sm text-destructive break-keep">
             {t(errorKey(merge.error))}
@@ -50,15 +53,15 @@ export function StructMergeDialog() {
           </Button>
           <Button
             aria-busy={merge.isPending}
-            disabled={picked === null || merge.isPending}
+            disabled={chosen === null || merge.isPending}
             onClick={() =>
               target &&
-              picked &&
+              chosen &&
               merge.mutate(
-                { pluginId: target.pluginId, providerId: target.providerId, fromNodeId: target.nodeId, toNodeId: picked.nodeId },
+                { pluginId: target.pluginId, providerId: target.providerId, fromNodeId: target.nodeId, toNodeId: chosen.nodeId },
                 {
                   onSuccess: () => {
-                    toast.success(t("struct.toast.merged", { name: target.title, target: picked.title }))
+                    toast.success(t("struct.toast.merged", { name: target.title, target: chosen.title }))
                     done()
                   },
                 },

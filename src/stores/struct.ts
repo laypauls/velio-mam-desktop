@@ -14,6 +14,8 @@ export interface StructNodeTarget {
   nodeId: number
   title: string
   depth: number
+  /** 드래그로 연 합치기의 미리 선택된 대상(놓은 노드) — ⋯ 메뉴 경로는 없음 */
+  to?: { nodeId: number; title: string }
 }
 
 interface StructUiState {

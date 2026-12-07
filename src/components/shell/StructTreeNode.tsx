@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, Layers, MoreHorizontal, Merge, Undo2 } from 
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TmdbPoster } from "@/components/struct/TmdbPoster"
+import { useStructNodeDrag } from "@/components/struct/useStructNodeDrag"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useStructChildren } from "@/hooks/useStruct"
@@ -58,10 +59,13 @@ export function StructTreeNode({ struct, node, indent, groupId, meta }: { struct
   const active =
     view.kind === "structNode" && view.pluginId === struct.pluginId && view.providerId === struct.providerId && view.node === node.nodeId && view.groupId === groupId
   const Chevron = expanded ? ChevronDown : ChevronRight
+  // 끌어서 같은 깊이의 다른 노드에 놓으면 합치기(확인 Dialog) — 같은 그룹 트리 안에서만
+  const drag = useStructNodeDrag({ pluginId: struct.pluginId, providerId: struct.providerId, nodeId: node.nodeId, depth: node.depth, title: node.title, groupId })
   return (
     <li>
       <div
-        className={cn("flex items-center gap-1 rounded-md pr-1 text-sm hover:bg-muted", active && "bg-accent text-accent-foreground")}
+        {...drag.dragProps}
+        className={cn("flex items-center gap-1 rounded-md pr-1 text-sm hover:bg-muted", active && "bg-accent text-accent-foreground", drag.dragging && "opacity-50", drag.over && "ring-2 ring-ring")}
         style={{ paddingLeft: indent * 12 }}
       >
         {node.hasChildren ? (

@@ -13,6 +13,7 @@ export interface VirtualEntry {
 }
 
 interface Props {
+  groupId: number
   geo: SeriesGeometry
   offset: number
   /** 실제 시리즈 수 — 이 위치부터 `virtuals` 가상 카드가 이어진다 */
@@ -28,7 +29,7 @@ interface Props {
  * 오프셋 기준 격자 — 보이는 행(+여유)만 그린다. 모든 행이 같은 높이라 위치는 산술로 구한다.
  * 위치·크기는 가상화 계산값이라 동적 style 이 불가피하다(Tailwind 로 표현 불가) — 갤러리 `VirtualGrid` 와 같다.
  */
-export function SeriesGrid({ geo, offset, total, virtuals, itemAt, posters, activePos, onOpen }: Props) {
+export function SeriesGrid({ groupId, geo, offset, total, virtuals, itemAt, posters, activePos, onOpen }: Props) {
   const rows = visibleRows(geo, offset)
   if (geo.cell === 0 || rows === null) return null
   return (
@@ -59,6 +60,7 @@ export function SeriesGrid({ geo, offset, total, virtuals, itemAt, posters, acti
                       meta={item ? posters.get(seriesKey(item.pluginId, item.providerId, item.nodeId)) : undefined}
                       active={pos === activePos}
                       posterH={geo.posterH}
+                      groupId={groupId}
                       onOpen={onOpen}
                     />
                   )}

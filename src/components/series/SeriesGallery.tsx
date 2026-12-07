@@ -18,6 +18,7 @@ import { seriesOptionId, type VirtualKind } from "./SeriesCard"
 import { SeriesGrid, type VirtualEntry } from "./SeriesGrid"
 import { firstRow, offsetToRevealRow, useSeriesGeometry, visibleRows } from "./seriesGeometry"
 import { useSeriesController } from "./useSeriesController"
+import { useStructDragAutoScroll } from "./useStructDragAutoScroll"
 
 /** 그룹 안 구성들의 "분류되지 않음"·"확인 필요" 합계 — 건수가 있는 첫 구성이 클릭 대상이다 */
 export function virtualEntries(trees: readonly StructTreeInfo[] | undefined): VirtualEntry[] {
@@ -59,6 +60,7 @@ export function SeriesGallery({ groupId }: { groupId: number }) {
   const total = blocks.total ?? 0
   const geo = useSeriesGeometry(width, height, total + virtuals.length)
   const scroller = useGalleryScroller({ el: scrollEl, contentH: geo.contentH, viewportH: height })
+  useStructDragAutoScroll(scrollEl, scroller.scrollBy)
   const controller = useSeriesController({ scroller, geo, index: index.data, total })
   const rows = visibleRows(geo, scroller.offset)
   const wantedNow = rows ? blocksOf(rows[0] * geo.cols, (rows[1] + 1) * geo.cols - 1, total) : []
@@ -134,7 +136,7 @@ export function SeriesGallery({ groupId }: { groupId: number }) {
       />
     )
   else
-    content = <SeriesGrid geo={geo} offset={scroller.offset} total={total} virtuals={virtuals} itemAt={blocks.itemAt} posters={posters} activePos={activePos} onOpen={onOpen} />
+    content = <SeriesGrid groupId={groupId} geo={geo} offset={scroller.offset} total={total} virtuals={virtuals} itemAt={blocks.itemAt} posters={posters} activePos={activePos} onOpen={onOpen} />
 
   return (
     <section aria-label={t("series.section")} className="relative flex min-h-0 min-w-0 flex-1 flex-col">

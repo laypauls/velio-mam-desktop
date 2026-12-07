@@ -963,7 +963,8 @@
     },
     "mergeDialog": {
       "title": "Combinar «{{name}}»",
-      "description": "Elija el nodo de destino. Solo se pueden elegir nodos del mismo nivel.",
+      "description": "Elija el nodo de destino. Solo se pueden elegir nodos del mismo nivel. Se aplica a todos los grupos.",
+      "target": "Destino: {{target}}",
       "note": "A partir de ahora, los archivos con el mismo nombre también irán a «{{target}}».",
       "confirm": "Combinar"
     },
