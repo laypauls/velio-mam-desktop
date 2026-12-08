@@ -5,11 +5,11 @@
 //! 이전 앱의 상태(이관 단계 없음)는 `world()` 가 만든다: 켜진 동봉 tmdb-mapper + 표지 없음 + 동봉 목록에는 series-mapper 만.
 
 use crate::common_rt::{EN, Rt, copy_dir, snapshot};
-use crate::sample_series::{ID as INTO, bundle_dir};
+use crate::sample_series::ID as INTO;
 
 use std::fs;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use mam_plugin_manifest::parse_jsonc;
@@ -20,20 +20,29 @@ const FROM: &str = "app.velio.tmdb-mapper";
 const MARKER: &str = "plugin_merged:app.velio.tmdb-mapper";
 const SECRET: &str = "SECRET-KEY-0123456789abcdef";
 
+/// 3.0.0 시대의 series-mapper(매니페스트·설정 템플릿·l10n 을 git 에서 얼린 시험 고정본). 동봉본은 4.0.0 에서 구성 전용이 되어 TMDB 키가 없으므로,
+/// 이관(`merge.rs`, 3.x 시대의 은퇴 단계)은 이 고정본을 도착 쪽으로 삼아 계속 시험한다
+fn sm3_dir() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures")
+        .join("series-mapper-3.0.0")
+}
+
 struct World {
     rt: Rt,
     root: PathBuf,
 }
 
-/// series-mapper(실제 3.0.0 설치 파일) + tmdb-mapper 대역(픽스처의 id 만 바꾼 동봉 플러그인)을 동봉 루트에 두고 reconcile 한다.
+/// series-mapper(3.0.0 고정본 — `sm3_dir`) + tmdb-mapper 대역(픽스처의 id 만 바꾼 동봉 플러그인)을 동봉 루트에 두고 reconcile 한다.
 /// 그 뒤 이전 앱의 상태를 만든다 — 표지 삭제·tmdb-mapper 를 켜고 허용 권한 부여·동봉 목록에서 tmdb-mapper 제거(은퇴)
 fn world() -> World {
     let rt = Rt::with(None, "0.2.0");
     let root = rt.src_root.join("bundled");
     let sm = root.join("series-mapper");
-    copy_dir(&bundle_dir().join("l10n"), &sm.join("l10n"));
+    copy_dir(&sm3_dir().join("l10n"), &sm.join("l10n"));
     for f in ["plugin.json", "main.js", "settings.json"] {
-        fs::copy(bundle_dir().join(f), sm.join(f)).unwrap();
+        fs::copy(sm3_dir().join(f), sm.join(f)).unwrap();
     }
     let t = rt.fixture("other", "bundled/tmdb-mapper");
     rt.patch(&t, "plugin.json", |s| s.replace("com.example.other", FROM));
@@ -282,9 +291,9 @@ fn t_tmerge_04_missing_source_writes_the_marker_only() {
     let rt = Rt::with(None, "0.2.0");
     let root = rt.src_root.join("bundled");
     let sm = root.join("series-mapper");
-    copy_dir(&bundle_dir().join("l10n"), &sm.join("l10n"));
+    copy_dir(&sm3_dir().join("l10n"), &sm.join("l10n"));
     for f in ["plugin.json", "main.js", "settings.json"] {
-        fs::copy(bundle_dir().join(f), sm.join(f)).unwrap();
+        fs::copy(sm3_dir().join(f), sm.join(f)).unwrap();
     }
     let plugins_before = rt.count("SELECT COUNT(*) FROM plugins");
 
@@ -456,9 +465,9 @@ fn t_tmerge_10_retirement_disables_only_the_bundled_origin_install_and_keeps_dat
     let user = Rt::with(None, "0.2.0");
     let root = user.src_root.join("bundled");
     let sm = root.join("series-mapper");
-    copy_dir(&bundle_dir().join("l10n"), &sm.join("l10n"));
+    copy_dir(&sm3_dir().join("l10n"), &sm.join("l10n"));
     for f in ["plugin.json", "main.js", "settings.json"] {
-        fs::copy(bundle_dir().join(f), sm.join(f)).unwrap();
+        fs::copy(sm3_dir().join(f), sm.join(f)).unwrap();
     }
     let dir = user.fixture("other", "mine/tmdb-mapper");
     user.patch(&dir, "plugin.json", |s| {

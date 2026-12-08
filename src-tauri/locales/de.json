@@ -65,6 +65,7 @@
     "plugin_timeout": "Das Plugin wurde nicht innerhalb des Zeitlimits beendet und abgebrochen.",
     "plugin_error": "Beim Ausführen des Plugins ist ein Fehler aufgetreten.",
     "plugin_consent_required": "Um ein mitgeliefertes Plugin einzuschalten, müssen alle angeforderten Berechtigungen erlaubt werden.",
+    "enrichment_conflict": "Für dasselbe Ziel ist bereits eine Erweiterung gleicher Art eingeschaltet. Schalten Sie zuerst die andere aus.",
     "meta_consent_required": "Sie haben dem Senden von Informationen an TMDB nicht zugestimmt. Stimmen Sie auf der Plugin-Karte zu und versuchen Sie es erneut.",
     "meta_config": "Der TMDB-API-Schlüssel fehlt oder ist ungültig. Prüfen Sie tmdbApiKey in der Plugin-Einstellungsdatei."
   },
@@ -1203,6 +1204,13 @@
       "origin": {
         "bundled": "Mitgeliefert",
         "user": "Vom Benutzer installiert"
+      },
+      "role": {
+        "extension": "Erweiterung"
+      },
+      "extensions": {
+        "heading": "Angehängte Erweiterungen",
+        "noTarget": "Das Plugin, das das Ziel erzeugt (Form: {{shape}}), ist ausgeschaltet."
       },
       "merged": {
         "badge": "In {{name}} integriert",

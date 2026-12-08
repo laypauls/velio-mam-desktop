@@ -18,5 +18,5 @@
  "nul-017": {"series":{"path":[{"key":"x","title":"X"}],"sort":10000,"label":"X","confidence":0.5}},
  "nul-018": {"series":{"path":[{"key":"z","title":"Z"}],"sort":11969,"label":"Z (1969)","confidence":0.5}},
  "nul-019": {"series":{"path":[{"key":"harborlights","title":"Harbor Lights"}],"sort":3,"label":"E03","confidence":0.5}},
- "nul-020": {"series":{"path":[{"key":"harborlights","title":"Harbor Lights"},{"key":"s01","title":"시즌 1","sort":1}],"sort":1,"label":"S01E01","confidence":0.4}}
+ "nul-020": {"series":{"path":[{"key":"harborlights","title":"Harbor Lights"},{"key":"s01","title":"시즌 1","sort":1,"attrs":{"season":1}}],"sort":1,"label":"S01E01","confidence":0.4,"attrs":{"season":1,"episode":1}}}
 }

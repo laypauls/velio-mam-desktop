@@ -89,7 +89,7 @@ fn t_scene_01_v15_upgrade_from_v14_adds_table_check_and_partial_index() {
         report.applied,
         vec![
             15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-            37, 38
+            37, 38, 39
         ]
     );
     assert!(report.backup.is_some_and(|b| b.is_file()));
@@ -209,7 +209,7 @@ fn t_scene_02_v16_preserves_every_job_row_column_and_index() {
         report.applied,
         vec![
             15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-            37, 38
+            37, 38, 39
         ]
     );
     assert_eq!(jobs_dump(&db.conn), before_rows);
@@ -316,5 +316,5 @@ fn t_scene_03_deleting_an_asset_cascades_its_scene_row_and_table_count_is_47() {
         .into_iter()
         .filter(|t| t != "refinery_schema_history")
         .count();
-    assert_eq!(tables, 61); // V19 사용자 필드 3개 포함, V20 saved_searches 삭제, V22 watch_pending·V23 원격 접속 2개·V24 이어보기 추가, V26 plugins·plugin_providers·plugin_kv·plugin_tasks 추가, V32 persons·faces·face_rejects·face_task_state 추가, V34 plugin_scopes·plugin_scope_folders 추가, V35 plugin_struct_* 5개 추가, V36 plugin_images 추가, V37 library_groups·library_group_folders 추가, V38 tmdb_* 6개 추가
+    assert_eq!(tables, 63); // V19 사용자 필드 3개 포함, V20 saved_searches 삭제, V22 watch_pending·V23 원격 접속 2개·V24 이어보기 추가, V26 plugins·plugin_providers·plugin_kv·plugin_tasks 추가, V32 persons·faces·face_rejects·face_task_state 추가, V34 plugin_scopes·plugin_scope_folders 추가, V35 plugin_struct_* 5개 추가, V36 plugin_images 추가, V37 library_groups·library_group_folders 추가, V38 tmdb_* 6개 추가, V39 plugin_enrich_tasks·tmdb_node_waiters 추가
 }

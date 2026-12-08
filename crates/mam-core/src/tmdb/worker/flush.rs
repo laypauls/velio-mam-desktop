@@ -1,4 +1,5 @@
 //! ① flush — `MissBuffer` 를 한 `Low` 트랜잭션(마감 3초)으로 요청·대기 자산에 기록한다.
+//! 대기자는 자산(`tmdb_waiters`)과 보강 노드 작업(`tmdb_node_waiters`) 두 종류다.
 //! 새 요청은 `deferred`(reason `settle`, 20초 뒤)로 들어가 승격 패스가 게이트·그룹 판정을 거쳐 `queued` 로 올린다.
 
 use std::collections::HashMap;
@@ -8,6 +9,7 @@ use mam_db::plugin_registry;
 use mam_db::tmdb::requests::{
     DeferReason, NewRequest, ReqKind, ReqState, request_counts, request_insert,
 };
+use mam_db::tmdb::node_waiters::node_waiter_add;
 use mam_db::tmdb::waiters::waiter_insert;
 
 use super::WorkerCore;
@@ -22,6 +24,8 @@ pub struct FlushReport {
     pub requests: usize,
     /// 기록한 대기 자산(새 행)
     pub waiters: usize,
+    /// 기록한 대기 노드 작업(새 행)
+    pub node_waiters: usize,
     /// deferred 상한 때문에 버린 새 요청
     pub dropped_cap: usize,
 }
@@ -125,6 +129,10 @@ fn record(
     for a in &e.assets {
         // 자산이 그 사이 지워졌다면(FK) 그 한 행만 건너뛴다 — 문장 단위로 되돌려지므로 트랜잭션은 계속된다
         report.waiters += waiter_insert(tx, pr, &e.key, *a, now).unwrap_or(0);
+    }
+    for t in &e.tasks {
+        // 노드 작업이 그 사이 지워졌다면(FK) 마찬가지로 그 한 행만 건너뛴다
+        report.node_waiters += node_waiter_add(tx, pr, &e.key, *t, now).unwrap_or(0);
     }
     Ok(())
 }

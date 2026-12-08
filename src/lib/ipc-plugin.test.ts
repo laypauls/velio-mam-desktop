@@ -157,8 +157,8 @@ describe("plugin ipc fixture contract", () => {
     expect(fixture.pluginContributions.exportProviders.length).toBeGreaterThan(0)
     expect(fixture.taskCounts.length).toBeGreaterThan(0)
     for (const p of [...fixture.pluginInfo.providers, ...fixture.pluginPreview.providers]) {
-      expect(keysOf(p)).toEqual(["assetKinds", "fileExtension", "id", "kind", "structure", "title"])
-      expect(["metadata", "analysis", "export", "structure"]).toContain(p.kind)
+      expect(keysOf(p)).toEqual(["assetKinds", "enrichment", "fileExtension", "id", "kind", "structure", "title"])
+      expect(["metadata", "analysis", "export", "structure", "enrichment"]).toContain(p.kind)
     }
     expect(keysOf(fixture.pluginContributions.menuItems[0])).toEqual(["commandId", "pluginId", "title", "when"])
     expect(keysOf(fixture.pluginContributions.exportProviders[0])).toEqual(["assetKinds", "fileExtension", "pluginId", "providerId", "title"])
@@ -184,8 +184,9 @@ describe("plugin ipc fixture contract", () => {
 
   it("T-ui-ipc-plugin-03 [Validation] every fixture error code is a known CommandError code that round-trips to errors.<code>", () => {
     // Arrange
-    expect(fixture.errorCodes.length).toBe(7)
+    expect(fixture.errorCodes.length).toBe(8)
     expect(fixture.errorCodes).toContain("plugin_consent_required")
+    expect(fixture.errorCodes).toContain("enrichment_conflict")
     for (const code of fixture.errorCodes) {
       const err: CommandError = { code, message: "m" }
       // Act + Assert

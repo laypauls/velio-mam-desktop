@@ -23,11 +23,39 @@ pub const PRIO_REFRESH: i64 = 90;
 /// 새 요청의 정착 지연 — 같은 키의 미스가 모이도록 기다린다
 pub const SETTLE_MS: i64 = 20_000;
 
-/// 노드 기원 — 구성 provider 이름과 1단 노드 key_path
+/// 노드 기원 — 구성 provider 이름과 1단 노드 key_path.
+/// `g` = 노드 소유자(구성 플러그인) id — 요청을 가진 플러그인(메타 소유자 = 보강 플러그인)과 다를 때만 쓴다.
+/// 없으면(기존 행·레거시) 요청 소유자가 곧 노드 소유자다
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NodeRef {
     pub p: String,
     pub k: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub g: Option<String>,
+}
+
+impl NodeRef {
+    /// 요청 소유자 = 노드 소유자 (레거시)
+    pub fn owned(provider: &str, key: &str) -> Self {
+        Self {
+            p: provider.to_owned(),
+            k: key.to_owned(),
+            g: None,
+        }
+    }
+
+    /// 노드 소유자 `node_plugin` 의 노드를 메타 소유자 `meta_plugin` 이 요청한다 — 둘이 다를 때만 `g` 를 기록한다
+    pub fn of_owner(provider: &str, key: &str, node_plugin: &str, meta_plugin: &str) -> Self {
+        Self {
+            g: (node_plugin != meta_plugin).then(|| node_plugin.to_owned()),
+            ..Self::owned(provider, key)
+        }
+    }
+
+    /// 그룹 범위 판정에 쓸 노드 소유자 id — `g` 가 없으면 요청 소유자
+    pub fn owner_or<'a>(&'a self, request_owner: &'a str) -> &'a str {
+        self.g.as_deref().unwrap_or(request_owner)
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

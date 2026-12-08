@@ -15,7 +15,10 @@ import type { TmdbSearchItem } from "@/lib/ipc-tmdb"
 interface Props {
   open: boolean
   onClose: () => void
+  /** 노드 소유자 — 연결 저장(`tmdb_set_link`) */
   pluginId: string
+  /** 보강 플러그인 — 검색(`tmdb_search`)의 동의·키 주체 */
+  tmdbPluginId: string
   providerId: string
   nodeId: number
   /** 검색어 기본값 — 구성 노드 제목 */
@@ -38,11 +41,11 @@ function itemLabel(i: TmdbSearchItem): string {
  * 입력 중에는 자동 검색하지 않는다(요청 수 절약). 오류는 Dialog 안 인라인(동의·키·오프라인·서비스 오류 번역).
  * 파괴적 작업이 아니므로 비밀번호·AlertDialog 가 필요 없다(원본과 무관).
  */
-export function TmdbLinkDialog({ open, onClose, pluginId, providerId, nodeId, nodeTitle, count }: Props) {
+export function TmdbLinkDialog({ open, onClose, pluginId, tmdbPluginId, providerId, nodeId, nodeTitle, count }: Props) {
   const { t } = useTranslation()
   const [query, setQuery] = useState(nodeTitle)
   const [picked, setPicked] = useState<string | null>(null)
-  const search = useTmdbSearch(pluginId)
+  const search = useTmdbSearch(tmdbPluginId)
   const link = useTmdbSetLink(pluginId, providerId)
   const items = search.data?.items ?? []
   const busy = search.isPending || link.isPending

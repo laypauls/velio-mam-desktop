@@ -1,6 +1,6 @@
 {
   "permissions": ["asset.read.metadata", "asset.read.derived", "kv.read", "kv.write", "tag.write", "export.write", "asset.read.location", "meta.tmdb"],
-  "errorCodes": ["plugin_invalid", "plugin_incompatible", "plugin_disabled", "plugin_permission_denied", "plugin_timeout", "plugin_error", "plugin_consent_required"],
+  "errorCodes": ["plugin_invalid", "plugin_incompatible", "plugin_disabled", "plugin_permission_denied", "plugin_timeout", "plugin_error", "plugin_consent_required", "enrichment_conflict"],
   "pluginInfo": {
     "id": "com.example.exif-summary",
     "version": "1.2.0",
@@ -13,13 +13,35 @@
     "granted": ["asset.read.metadata", "kv.write"],
     "commands": [{ "id": "summarize", "title": "Summarize" }],
     "providers": [
-      { "id": "exif", "title": "EXIF", "kind": "metadata", "assetKinds": ["image"], "fileExtension": null, "structure": null },
-      { "id": "csv", "title": "CSV export", "kind": "export", "assetKinds": [], "fileExtension": "csv", "structure": null },
-      { "id": "tv", "title": "TV series", "kind": "structure", "assetKinds": ["video"], "fileExtension": null, "structure": { "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "usesSiblings": true } }
+      { "id": "exif", "title": "EXIF", "kind": "metadata", "assetKinds": ["image"], "fileExtension": null, "structure": null, "enrichment": null },
+      { "id": "csv", "title": "CSV export", "kind": "export", "assetKinds": [], "fileExtension": "csv", "structure": null, "enrichment": null },
+      { "id": "tv", "title": "TV series", "kind": "structure", "assetKinds": ["video"], "fileExtension": null, "structure": { "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "usesSiblings": true, "shape": "series" }, "enrichment": null }
     ],
     "installedAt": 1700000000000,
     "workerAvailable": true,
     "scope": { "mode": "folders", "folderIds": [1, 2] },
+    "origin": "bundled",
+    "bundledAvailable": true,
+    "retiredInto": null,
+    "mergeNotice": null
+  },
+  "pluginInfoExtension": {
+    "id": "app.velio.tmdb",
+    "version": "1.0.0",
+    "displayName": "TMDB metadata",
+    "description": null,
+    "status": "ok",
+    "enabled": true,
+    "unsigned": true,
+    "permissions": ["meta.tmdb"],
+    "granted": ["meta.tmdb"],
+    "commands": [],
+    "providers": [
+      { "id": "tmdb", "title": "TMDB", "kind": "enrichment", "assetKinds": [], "fileExtension": null, "structure": null, "enrichment": { "targetShape": "series", "source": "tmdb" } }
+    ],
+    "installedAt": 1700000000000,
+    "workerAvailable": true,
+    "scope": { "mode": "all" },
     "origin": "bundled",
     "bundledAvailable": true,
     "retiredInto": null,
@@ -55,7 +77,7 @@
     "description": null,
     "permissions": ["asset.read.metadata", "kv.write", "tag.write"],
     "commands": [{ "id": "summarize", "title": "Summarize" }],
-    "providers": [{ "id": "exif", "title": "EXIF", "kind": "analysis", "assetKinds": ["image", "video", "audio"], "fileExtension": null, "structure": null }],
+    "providers": [{ "id": "exif", "title": "EXIF", "kind": "analysis", "assetKinds": ["image", "video", "audio"], "fileExtension": null, "structure": null, "enrichment": null }],
     "unsigned": true,
     "installed": { "version": "1.2.0", "granted": ["asset.read.metadata", "kv.write"] },
     "change": "upgrade",
@@ -83,13 +105,13 @@
     "pluginId": "app.velio.series-mapper", "providerId": "tv", "title": "TV series", "pluginName": "Series mapper",
     "maxDepth": 2, "classified": 120, "unclassified": 4, "review": 3, "unprocessed": 0, "rootCount": 18,
     "excludedBy": [{ "providerId": "movies", "title": "Movie series" }],
-    "metaSource": null
+    "enrichments": []
   },
   "structTreeInfoTmdb": {
-    "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "title": "Series (TMDB)", "pluginName": "TMDB metadata",
+    "pluginId": "app.velio.series-mapper", "providerId": "series", "title": "Series", "pluginName": "Series mapper",
     "maxDepth": 2, "classified": 80, "unclassified": 0, "review": 5, "unprocessed": 0, "rootCount": 9,
     "excludedBy": [],
-    "metaSource": "tmdb"
+    "enrichments": [{ "pluginId": "app.velio.tmdb", "source": "tmdb" }]
   },
   "structNodeInfo": { "nodeId": 11, "title": "Breaking Bad", "depth": 1, "count": 62, "hasChildren": true, "merged": false },
   "structChildrenPage": {
@@ -105,16 +127,16 @@
     "count": 7
   },
   "structSeriesItem": {
-    "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "nodeId": 11, "title": "Breaking Bad", "count": 62,
-    "coverAssetId": 501, "metaSource": "tmdb"
+    "pluginId": "app.velio.series-mapper", "providerId": "series", "nodeId": 11, "title": "Breaking Bad", "count": 62,
+    "coverAssetId": 501, "enrichments": [{ "pluginId": "app.velio.tmdb", "source": "tmdb" }]
   },
   "structSeriesItemPlain": {
     "pluginId": "app.velio.series-mapper", "providerId": "tv", "nodeId": 14, "title": "나의 아저씨", "count": 16,
-    "coverAssetId": null, "metaSource": null
+    "coverAssetId": null, "enrichments": []
   },
   "structSeriesPage": {
     "items": [
-      { "pluginId": "app.velio.tmdb-mapper", "providerId": "series", "nodeId": 11, "title": "Breaking Bad", "count": 62, "coverAssetId": 501, "metaSource": "tmdb" }
+      { "pluginId": "app.velio.series-mapper", "providerId": "series", "nodeId": 11, "title": "Breaking Bad", "count": 62, "coverAssetId": 501, "enrichments": [{ "pluginId": "app.velio.tmdb", "source": "tmdb" }] }
     ],
     "nextCursor": "sr1:1",
     "total": 48

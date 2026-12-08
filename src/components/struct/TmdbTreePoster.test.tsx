@@ -16,7 +16,9 @@ vi.mock("@/lib/ipc-plugin", async (importOriginal) => ({
 }))
 vi.mock("@/lib/ipc-tmdb", () => ({ tmdbNodeMeta: vi.fn(), onTmdbChanged: vi.fn(() => Promise.resolve(() => undefined)) }))
 
-const P = "app.velio.tmdb-mapper"
+/** 보강 플러그인(이미지·동의의 주인)과 노드 소유자(노드 조회)는 서로 다른 플러그인이다 */
+const P = "app.velio.tmdb"
+const OWNER = "app.velio.series-mapper"
 const IMG = "0123456789abcdef0123456789abcdef"
 const node = (nodeId: number, title: string, hasChildren = false): StructNodeInfo => ({ nodeId, title, depth: 1, count: nodeId * 10, hasChildren, merged: false })
 
@@ -28,7 +30,7 @@ const findRow = async (title: string) => {
   return rowOf(title)
 }
 
-function setup(opts: { metaSource: "tmdb" | null; page?: StructChildrenPage }) {
+function setup(opts: { tmdbPluginId: string | null; page?: StructChildrenPage }) {
   const api = createMockApi({ count: 10 })
   const page: StructChildrenPage = opts.page ?? { items: [node(1, "비밀의 숲"), node(2, "오징어 게임"), node(3, "새 시리즈"), node(4, "영화 노드")], nextCursor: null }
   vi.spyOn(api, "structChildren").mockResolvedValue(page)
@@ -36,7 +38,7 @@ function setup(opts: { metaSource: "tmdb" | null; page?: StructChildrenPage }) {
   render(
     <QueryClientProvider client={client}>
       <ApiProvider api={api}>
-        <StructNodeList struct={{ pluginId: P, providerId: "tv", metaSource: opts.metaSource }} parentId={null} indent={0} />
+        <StructNodeList struct={{ pluginId: OWNER, providerId: "tv", tmdbPluginId: opts.tmdbPluginId }} parentId={null} indent={0} />
       </ApiProvider>
     </QueryClientProvider>,
   )
@@ -61,13 +63,14 @@ afterEach(() => vi.clearAllMocks())
 describe("struct tree — TMDB posters", () => {
   it("T-ui-tmdb-10 [Happy] a linked node shows a lazy poster, others an icon; review adds a ⚠ badge with an accessible name; the node name stays the structure title", async () => {
     // Arrange + Act
-    setup({ metaSource: "tmdb" })
+    setup({ tmdbPluginId: P })
     const forest = await findRow("비밀의 숲")
     // Assert: 포스터 (지연 로딩, mamplugin URL)
     const poster = await within(forest).findByTestId("tmdb-poster")
     expect(poster).toHaveAttribute("loading", "lazy")
     expect(poster.getAttribute("src")).toMatch(new RegExp(`/${P}/${IMG}$`))
     expect(poster.getAttribute("src")).toContain("mamplugin")
+    expect(poster.getAttribute("src")).not.toContain(OWNER)
     // 노드 이름은 구성 제목 그대로, 툴팁에 TMDB 제목·연도
     expect(forest).toHaveAccessibleName(/^비밀의 숲s?10$/)
     expect(forest).toHaveAttribute("title", "비밀의 숲 — The Forest (2017)")
@@ -82,16 +85,16 @@ describe("struct tree — TMDB posters", () => {
 
   it("T-ui-tmdb-10b [Boundary] the visible page is requested once (≤500 ids, in order); nothing is requested for a non-TMDB tree", async () => {
     // Arrange + Act
-    setup({ metaSource: "tmdb" })
+    setup({ tmdbPluginId: P })
     await findRow("비밀의 숲")
     // Assert
     await waitFor(() => expect(tmdb.tmdbNodeMeta).toHaveBeenCalledTimes(1))
-    expect(tmdb.tmdbNodeMeta).toHaveBeenCalledWith(P, "tv", [1, 2, 3, 4])
+    expect(tmdb.tmdbNodeMeta).toHaveBeenCalledWith(OWNER, "tv", [1, 2, 3, 4])
   })
 
   it("T-ui-tmdb-10c [Boundary] a tree whose plugin has no meta source never calls tmdb_node_meta and keeps the plain rows", async () => {
     // Arrange + Act
-    setup({ metaSource: null })
+    setup({ tmdbPluginId: null })
     const row = await findRow("비밀의 숲")
     // Assert
     expect(tmdb.tmdbNodeMeta).not.toHaveBeenCalled()
@@ -103,7 +106,7 @@ describe("struct tree — TMDB posters", () => {
     // Arrange
     vi.mocked(tmdb.tmdbNodeMeta).mockRejectedValue({ code: "plugin_disabled", message: "off" })
     // Act
-    setup({ metaSource: "tmdb" })
+    setup({ tmdbPluginId: P })
     const row = await findRow("비밀의 숲")
     await waitFor(() => expect(tmdb.tmdbNodeMeta).toHaveBeenCalled())
     // Assert
@@ -115,7 +118,7 @@ describe("struct tree — TMDB posters", () => {
     // Arrange
     vi.mocked(tmdb.tmdbNodeMeta).mockResolvedValue([nodeMeta({ nodeId: 1, state: "linked", mediaType: "movie", tmdbId: 1, title: "x", posterImageId: "../../etc" })])
     // Act
-    setup({ metaSource: "tmdb", page: { items: [node(1, "비밀의 숲")], nextCursor: null } })
+    setup({ tmdbPluginId: P, page: { items: [node(1, "비밀의 숲")], nextCursor: null } })
     const row = await findRow("비밀의 숲")
     await waitFor(() => expect(tmdb.tmdbNodeMeta).toHaveBeenCalled())
     // Assert

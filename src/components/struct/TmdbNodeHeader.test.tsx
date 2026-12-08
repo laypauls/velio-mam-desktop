@@ -26,15 +26,17 @@ vi.mock("@/lib/ipc-tmdb", () => ({
   onTmdbChanged: vi.fn(() => Promise.resolve(() => undefined)),
 }))
 
-const P = "app.velio.tmdb-mapper"
+/** P = 노드 소유자(상세·연결 command), E = 보강 플러그인(포스터 이미지·검색) */
+const P = "app.velio.series-mapper"
+const E = "app.velio.tmdb"
 const IMG = "0123456789abcdef0123456789abcdef"
 let detail: TmdbNodeDetail
 let path: StructNodePath
 
-function setup(opts: { metaSource?: "tmdb" | null; view?: { node: number | "review" | "unclassified"; groupId?: number } } = {}) {
+function setup(opts: { enrichment?: string | null; view?: { node: number | "review" | "unclassified"; groupId?: number } } = {}) {
   const api = createMockApi({ count: 10 })
   const real = api.structTrees.bind(api)
-  vi.spyOn(api, "structTrees").mockImplementation(async () => (await real()).map((t) => ({ ...t, pluginId: P, providerId: "tv", metaSource: opts.metaSource === undefined ? "tmdb" : opts.metaSource })).slice(0, 1))
+  vi.spyOn(api, "structTrees").mockImplementation(async () => (await real()).map((t) => ({ ...t, pluginId: P, providerId: "tv", enrichments: opts.enrichment === null ? [] : [{ pluginId: opts.enrichment ?? E, source: "tmdb" as const }] })).slice(0, 1))
   vi.spyOn(api, "structNodePath").mockImplementation(() => Promise.resolve(path))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   act(() => useSearchStore.getState().setView({ kind: "structNode", pluginId: P, providerId: "tv", node: opts.view?.node ?? 5, ...(opts.view?.groupId !== undefined ? { groupId: opts.view.groupId } : {}) }))
@@ -165,9 +167,31 @@ describe("tmdb node header — states", () => {
     expect(items[1]).toHaveTextContent("E03 셋째 (보유 안 함)")
   })
 
+  it("T-ui-enrich-05 [Business rule] the header poster uses the enrichment plugin id, the link dialog searches with it, and the link/detail commands keep the node owner id", async () => {
+    // Arrange
+    vi.mocked(tmdb.tmdbSearch).mockResolvedValue({ items: [{ tmdbId: 7, mediaType: "tv", title: "Forest", originalTitle: "Forest", year: 2017, originCountry: [] }] })
+    vi.mocked(tmdb.tmdbSetLink).mockResolvedValue(linked())
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    const { user } = setup()
+    const h = await header()
+    // Assert: 포스터 이미지는 보강 플러그인 폴더
+    expect(within(h).getByTestId("tmdb-poster").getAttribute("src")).toContain(`/${E}/${IMG}`)
+    // Act: 연결 변경 → 검색 → 선택 → 연결
+    await user.click(within(h).getByRole("button", { name: "연결 변경…" }))
+    const dialog = await screen.findByRole("dialog", { name: "비밀의 숲 — 연결 변경" })
+    await user.click(within(dialog).getByRole("button", { name: "검색" }))
+    await user.click(await within(dialog).findByRole("radio", { name: /Forest/ }))
+    await user.click(within(dialog).getByRole("button", { name: "연결" }))
+    // Assert
+    expect(tmdb.tmdbSearch).toHaveBeenCalledWith(E, "비밀의 숲")
+    await waitFor(() => expect(tmdb.tmdbSetLink).toHaveBeenCalledWith(P, "tv", 5, { mediaType: "tv", tmdbId: 7 }))
+    expect(tmdb.tmdbNodeDetail).toHaveBeenCalledWith(P, "tv", 5)
+    vi.unstubAllGlobals()
+  })
+
   it("T-ui-tmdb-11g [Boundary] a non-TMDB tree renders no header and never queries detail", async () => {
     // Arrange + Act
-    setup({ metaSource: null })
+    setup({ enrichment: null })
     await waitFor(() => expect(screen.queryByRole("region", { name: "TMDB 정보" })).not.toBeInTheDocument())
     expect(tmdb.tmdbNodeDetail).not.toHaveBeenCalled()
   })

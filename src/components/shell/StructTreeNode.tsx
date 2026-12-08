@@ -16,8 +16,8 @@ import { useSearchStore, useStructUiStore } from "@/stores"
 interface Ref {
   pluginId: string
   providerId: string
-  /** "tmdb" 이면 1단 노드에 TMDB 포스터를 붙인다(`StructTreeInfo.metaSource`) */
-  metaSource?: "tmdb" | null
+  /** TMDB 보강 플러그인 id(`tmdbEnrichment(StructTreeInfo.enrichments)`) — 있으면 1단 노드에 포스터를 붙이고 이미지는 이 id 로 받는다. 노드 command 는 `pluginId`(노드 소유자) */
+  tmdbPluginId?: string | null
 }
 
 /** 노드 ⋯ 메뉴 — 다른 노드에 합치기, 합쳐진 이름 보기·분리(합쳐진 노드일 때만). */
@@ -84,11 +84,11 @@ export function StructTreeNode({ struct, node, indent, groupId, meta }: { struct
         <button
           type="button"
           aria-current={active ? "true" : undefined}
-          onClick={() => setView({ kind: "structNode", ...struct, node: node.nodeId, ...(groupId !== undefined ? { groupId } : {}) })}
+          onClick={() => setView({ kind: "structNode", pluginId: struct.pluginId, providerId: struct.providerId, node: node.nodeId, ...(groupId !== undefined ? { groupId } : {}) })}
           title={meta?.title ? `${node.title} — ${meta.title}${meta.year === null ? "" : ` (${meta.year})`}` : node.title}
           className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
         >
-          {meta ? <TmdbPoster pluginId={struct.pluginId} meta={meta} size="tree" /> : <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
+          {meta ? <TmdbPoster pluginId={struct.tmdbPluginId ?? struct.pluginId} meta={meta} size="tree" /> : <Layers aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
           <span className="truncate">{node.title}</span>
           <span className="ml-auto text-xs text-muted-foreground tabular-nums">{formatNumber(node.count)}</span>
         </button>
@@ -104,7 +104,7 @@ export function StructNodeList({ struct, parentId, indent, groupId }: { struct: 
   const { t } = useTranslation()
   const q = useStructChildren(struct.pluginId, struct.providerId, parentId, true, groupId)
   // 1단 노드만 TMDB 메타를 받는다 — 받아 온 페이지(≤100개)마다 1회 배치
-  const tmdb = struct.metaSource === "tmdb" && parentId === null
+  const tmdb = (struct.tmdbPluginId ?? null) !== null && parentId === null
   const metas = useTmdbNodeMetaPages(struct.pluginId, struct.providerId, q.data?.pages.map((p) => p.items.map((n) => n.nodeId)) ?? [], tmdb)
   if (q.isPending) return <p className="px-3 py-1 text-xs text-muted-foreground">{t("common.loading")}</p>
   if (q.isError) {

@@ -61,6 +61,17 @@ pub(crate) struct RawProviders {
     pub analysis: Option<Vec<RawProvider>>,
     pub export: Option<Vec<RawExportProvider>>,
     pub structure: Option<Vec<RawStructureProvider>>,
+    pub enrichment: Option<Vec<RawEnrichmentProvider>>,
+}
+
+/// 보강 provider — `assetKinds` 는 없다(노드 단위 호출이라 자산 종류가 없음)
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct RawEnrichmentProvider {
+    pub id: Option<String>,
+    pub title: Option<String>,
+    pub target_shape: Option<String>,
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -91,4 +102,5 @@ pub(crate) struct RawStructureProvider {
     pub min_confidence: Option<f64>,
     pub uses_siblings: Option<bool>,
     pub exclude_classified_by: Option<Vec<String>>,
+    pub shape: Option<String>,
 }

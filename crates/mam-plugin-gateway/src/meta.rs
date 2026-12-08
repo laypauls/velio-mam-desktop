@@ -1,5 +1,7 @@
 //! `meta.search`·`meta.details`(권한 `meta.tmdb`) — **캐시만 읽는다**. 미스는 메모리 `MissBuffer` 에 쌓을 뿐 호출 중 DB 를 쓰지 않으며
 //! (워커가 뒤에서 받아 둔 뒤 이 자산을 다시 처리한다), TMDB 로는 정규화한 `query`·언어·작품 id 만 간다 — 경로·자산 id·연도는 가지 않는다.
+//! **호출 맥락 2가지** — 자산 범위(구성·메뉴 호출, `assetId` 필수)와 노드 범위(보강 호출, `InvokeScope.node`, `assetId` 금지).
+//! 노드 호출의 미스 대기자는 호스트가 정한 작업(`InvokeScope.node.task_id`)이며 params 의 값이 아니다 (명세 §2.3).
 //! 검색은 `/3/search/multi` 하나(키 `s1:multi:{lang}:{norm}`)라 params 에 `type` 이 없다(명세 §17.3). `meta.details` 의 `type` 은
 //! TMDB id 이름공간(`tv/1399` ≠ `movie/1399`)이고 후보의 `type` 을 그대로 넘긴다 — 일치 검증은 없다(틀리면 404 → `not_found`).
 //! 오류 메시지에 쿼리 원문·키·URL 을 싣지 않는다(정적 표만).
@@ -21,7 +23,7 @@ use crate::params::{asset_id, parse};
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct SearchParams {
-    asset_id: Value,
+    asset_id: Option<Value>,
     query: String,
     language: Option<String>,
 }
@@ -36,11 +38,34 @@ enum Kind {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct DetailsParams {
-    asset_id: Value,
+    asset_id: Option<Value>,
     #[serde(rename = "type")]
     kind: Kind,
     id: i64,
     language: Option<String>,
+}
+
+/// 이 호출이 미스·갱신의 대기자로 쓰는 것 — 자산 호출은 자산 id, 보강 호출은 노드 작업 id
+#[derive(Clone, Copy)]
+enum Waiter {
+    Asset(i64),
+    Task(i64),
+}
+
+/// 호출 맥락에 맞게 대기자를 정한다 (DB 접근 전). 노드 호출(`InvokeScope.node`)은 `assetId` 가 있으면 `bad_request`,
+/// 자산 호출은 `assetId` 가 없으면 `bad_request`·범위 밖이면 `not_found`. 명시적 `null` 은 생략과 같다
+fn waiter_of(cx: &CallCx<'_>, asset: &Option<Value>) -> Result<Waiter, GwError> {
+    let given = asset.as_ref().filter(|v| !v.is_null());
+    match (&cx.scope.node, given) {
+        (Some(node), None) => Ok(Waiter::Task(node.task_id)),
+        (Some(_), Some(_)) => Err(GwError::BadRequest("invalid params")),
+        (None, None) => Err(GwError::BadRequest("invalid params")),
+        (None, Some(v)) => {
+            let id = asset_id(v)?;
+            Gateway::in_scope(cx, id)?;
+            Ok(Waiter::Asset(id))
+        }
+    }
 }
 
 /// TMDB id 범위 (`tmdb_links` CHECK 와 같다)
@@ -69,16 +94,35 @@ impl Gateway {
         svc: &TmdbService,
         cx: &CallCx<'_>,
         spec: &reqspec::ReqSpec,
-        asset: i64,
+        waiter: Waiter,
     ) -> GwError {
         let plugin = cx.plugin.as_str();
-        svc.miss()
-            .push_miss(plugin, spec, asset, self.clock.now_ms());
+        let now = self.clock.now_ms();
+        match waiter {
+            Waiter::Asset(asset) => svc.miss().push_miss(plugin, spec, asset, now),
+            Waiter::Task(task) => svc.miss().push_task_miss(plugin, spec, task, now),
+        };
         GwError::Unavailable(if svc.gate_open(plugin) {
             META_NOT_CACHED
         } else {
             META_DISABLED
         })
+    }
+
+    /// stale 갱신 요청 — 자산 호출은 호출한 자산(그룹 판정 근거), 노드 호출은 노드 작업(도착하면 한 번 더 호출돼 새 값을 읽는다)
+    fn meta_refresh(
+        &self,
+        svc: &TmdbService,
+        plugin: &str,
+        spec: &reqspec::ReqSpec,
+        waiter: Waiter,
+        now: i64,
+    ) {
+        let spec = spec.clone().refreshed();
+        match waiter {
+            Waiter::Asset(asset) => svc.miss().push_refresh(plugin, &spec, asset, now),
+            Waiter::Task(task) => svc.miss().push_task_miss(plugin, &spec, task, now),
+        };
     }
 
     /// `meta.status` — 권한 없이 쓰는 호스트 메서드(활성 플러그인만). 호출자에게 `meta.tmdb` 가 지금 허용돼 있는가만 알려 준다.
@@ -99,8 +143,7 @@ impl Gateway {
     pub(crate) fn meta_search(&self, cx: &CallCx<'_>, params: Value) -> Result<Value, GwError> {
         let svc = self.meta_service()?;
         let p = parse::<SearchParams>(params)?;
-        let asset = asset_id(&p.asset_id)?;
-        Self::in_scope(cx, asset)?;
+        let waiter = waiter_of(cx, &p.asset_id)?;
         let clean =
             query::validate_query(&p.query).map_err(|_| GwError::BadRequest("invalid query"))?;
         let lang = Self::meta_language(svc, p.language.as_deref())?;
@@ -120,8 +163,7 @@ impl Gateway {
             && let Ok(found) = serde_json::from_str::<SearchBody>(&body)
         {
             if stale {
-                svc.miss()
-                    .push_refresh(plugin, &spec.clone().refreshed(), asset, now);
+                self.meta_refresh(svc, plugin, &spec, waiter, now);
             }
             return Ok(json!({
                 "status": "hit",
@@ -130,14 +172,13 @@ impl Gateway {
                 "results": found.results,
             }));
         }
-        Err(self.meta_miss(svc, cx, &spec, asset))
+        Err(self.meta_miss(svc, cx, &spec, waiter))
     }
 
     pub(crate) fn meta_details(&self, cx: &CallCx<'_>, params: Value) -> Result<Value, GwError> {
         let svc = self.meta_service()?;
         let p = parse::<DetailsParams>(params)?;
-        let asset = asset_id(&p.asset_id)?;
-        Self::in_scope(cx, asset)?;
+        let waiter = waiter_of(cx, &p.asset_id)?;
         if !valid_tmdb_id(p.id) {
             return Err(GwError::BadRequest("invalid params"));
         }
@@ -159,18 +200,17 @@ impl Gateway {
             stale,
         } = read
         else {
-            return Err(self.meta_miss(svc, cx, &spec, asset));
+            return Err(self.meta_miss(svc, cx, &spec, waiter));
         };
         if stale {
-            svc.miss()
-                .push_refresh(plugin, &spec.clone().refreshed(), asset, now);
+            self.meta_refresh(svc, plugin, &spec, waiter, now);
         }
         if status == "not_found" {
             return Err(GwError::NotFound(META_NOT_FOUND));
         }
         let detail = body.and_then(|b| serde_json::from_str::<Detail>(&b).ok());
         let Some(d) = detail else {
-            return Err(self.meta_miss(svc, cx, &spec, asset));
+            return Err(self.meta_miss(svc, cx, &spec, waiter));
         };
         Ok(json!({ "status": "hit", "stale": stale, "item": item_json(&d) }))
     }

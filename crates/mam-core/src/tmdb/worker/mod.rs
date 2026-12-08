@@ -10,6 +10,7 @@ mod consume;
 mod execute;
 mod fetch;
 mod flush;
+mod node_requeue;
 mod promote;
 mod repair;
 mod threads;
@@ -25,15 +26,16 @@ use mam_db::{DbError, Priority};
 pub use cleanup::CleanupReport;
 pub use fetch::FetchOutcome;
 pub use flush::FlushReport;
+pub use node_requeue::{DbNodeRequeue, NoNodeRequeue, NodeRequeue};
 pub use promote::PromoteReport;
 pub use repair::RepairReport;
 pub use threads::TmdbWorker;
 pub use tuning::WorkerTuning;
 
 use super::client::TmdbClient;
-use super::{GroupScopeProbe, TmdbShared};
+use super::{GroupScopeProbe, MetaTargets, TmdbShared};
 
-/// 재대기 거부 이유
+/// 재대기 거부 이유 (자산·노드 공통)
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RequeueError {
     /// 대기 작업이 상한 이상 — 나중에 다시
@@ -50,6 +52,10 @@ pub struct TmdbWorkerDeps {
     pub shared: TmdbShared,
     pub scope: Arc<dyn GroupScopeProbe>,
     pub requeue: Arc<dyn AssetRequeue>,
+    /// 캐시 도착 시 노드 대기 작업 재대기 (`NoNodeRequeue` = 배선 없음)
+    pub node_requeue: Arc<dyn NodeRequeue>,
+    /// 메타 소유자 → 대상 구성 트리 (보수 패스가 훑는다. `SelfTargets` = 레거시)
+    pub targets: Arc<dyn MetaTargets>,
     /// 작업 일시정지 (`JobQueue::is_paused(JobKind::Plugin) || paused_all()` 주입)
     pub paused: Arc<dyn Fn() -> bool + Send + Sync>,
     /// 결과를 저장한 뒤 플러그인 id 로 알린다 (UI 이벤트)
@@ -64,9 +70,9 @@ pub(crate) struct CoreState {
     pub offline_until: i64,
     /// 결과가 들어와 대기 자산을 소비할 키 → 소비 시각(ms)
     pub consume: BTreeMap<(i64, String), i64>,
-    /// 보수 패스 커서 (plugin_ref → 마지막 linked 키 / 시즌 키)
-    pub repair_linked: HashMap<i64, (i64, String)>,
-    pub repair_season: HashMap<i64, (i64, String)>,
+    /// 보수 패스 커서 ((메타 소유자 plugin_ref, 노드 소유자 plugin_ref) → 마지막 linked 키 / 시즌 키)
+    pub repair_linked: HashMap<(i64, i64), (i64, String)>,
+    pub repair_season: HashMap<(i64, i64), (i64, String)>,
     pub last_flush: i64,
     pub last_promote: i64,
     pub last_cleanup: i64,
@@ -78,6 +84,8 @@ pub struct WorkerCore {
     pub(crate) s: TmdbShared,
     pub(crate) scope: Arc<dyn GroupScopeProbe>,
     pub(crate) requeue: Arc<dyn AssetRequeue>,
+    pub(crate) node_requeue: Arc<dyn NodeRequeue>,
+    pub(crate) targets: Arc<dyn MetaTargets>,
     pub(crate) paused: Arc<dyn Fn() -> bool + Send + Sync>,
     pub(crate) on_change: Arc<dyn Fn(&str) + Send + Sync>,
     pub(crate) t: WorkerTuning,
@@ -98,6 +106,8 @@ impl WorkerCore {
             s: deps.shared,
             scope: deps.scope,
             requeue: deps.requeue,
+            node_requeue: deps.node_requeue,
+            targets: deps.targets,
             paused: deps.paused,
             on_change: deps.on_change,
             t: deps.tuning,

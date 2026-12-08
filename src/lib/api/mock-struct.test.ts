@@ -228,7 +228,7 @@ describe("mock structure api", () => {
       expect(all.items.map((i) => fold(i.title))).toEqual(all.items.map((i) => fold(i.title)).sort())
       expect(new Set(all.items.map((i) => i.providerId))).toEqual(new Set(["tv", "movies"]))
       expect(walked).toEqual(all.items.map((i) => `${i.providerId}:${i.nodeId}`))
-      expect(all.items.every((i) => i.metaSource === null && i.count > 0 && i.coverAssetId !== null)).toBe(true)
+      expect(all.items.every((i) => i.enrichments.length === 0 && i.count > 0 && i.coverAssetId !== null)).toBe(true)
       expect(all.items.map((i) => i.title)).not.toContain("Squid Game") // 합쳐져 사라진 노드
       expect(keysOf(all.items[0])).toEqual(fxKeys("structSeriesItem"))
       expect(keysOf(all)).toEqual(fxKeys("structSeriesPage"))

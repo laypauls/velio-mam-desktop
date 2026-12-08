@@ -8,6 +8,7 @@ use crate::error::{ManifestError, required};
 use crate::ids::ProviderId;
 use crate::limits::MAX_EXCLUDE_CLASSIFIED_BY;
 use crate::raw::RawStructureProvider;
+use crate::shapes::shape_def;
 
 const DEFAULT_MIN_MEMBERS: u32 = 1;
 const MAX_MIN_MEMBERS: u32 = 1000;
@@ -47,6 +48,8 @@ pub(crate) fn build_structure(
             return Err(out_of_range(format!("{base}.minConfidence"), 0.0, 1.0));
         }
 
+        let shape = parse_shape(p.shape, max_depth, &base)?;
+
         let refs = parse_exclude_refs(p.exclude_classified_by, &base)?;
 
         out.push(StructureProvider {
@@ -58,10 +61,34 @@ pub(crate) fn build_structure(
             min_confidence,
             uses_siblings: p.uses_siblings.unwrap_or(false),
             exclude_classified_by: refs,
+            shape,
         });
     }
     check_exclude_targets(&out)?;
     Ok(out)
+}
+
+/// `shape`: 생략 가능, 값은 `SHAPES` 안, `maxDepth` 는 그 형태의 상한 이하.
+fn parse_shape(
+    raw: Option<String>,
+    max_depth: u8,
+    base: &str,
+) -> Result<Option<&'static str>, ManifestError> {
+    let Some(value) = raw else {
+        return Ok(None);
+    };
+    let Some(def) = shape_def(&value) else {
+        return Err(ManifestError::InvalidShape {
+            path: format!("{base}.shape"),
+            value,
+        });
+    };
+    if max_depth > def.max_depth {
+        return Err(ManifestError::ShapeConstraint {
+            path: format!("{base}.maxDepth"),
+        });
+    }
+    Ok(Some(def.name))
 }
 
 /// 1단계: 개수·문법 (대상 존재 여부는 모든 구성 provider 가 만들어진 뒤 2단계에서 본다).

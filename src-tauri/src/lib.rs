@@ -59,6 +59,9 @@ mod storage_open;
 mod struct_api;
 mod struct_commands;
 mod struct_dto;
+mod struct_enrich;
+#[cfg(test)]
+mod struct_enrich_tests;
 mod struct_series;
 #[cfg(test)]
 mod struct_test_env;
@@ -440,6 +443,7 @@ pub fn run() {
         fatal(native::STARTUP_FAILED, &paths.logs())
     }
     plugin_jobs.start_feed();
+    plugin_jobs.start_enrich();
     #[cfg(debug_assertions)]
     dev_seed::spawn_from_env(&ingest);
     // 8. 사용자 데이터(P2-7)·재활용(P2-8). 내보내기 대상으로는 관리 폴더, MAMData, 백업 폴더를 금지한다

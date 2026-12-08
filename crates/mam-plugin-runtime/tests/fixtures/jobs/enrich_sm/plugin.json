@@ -1,0 +1,16 @@
+{
+  "apiVersion": 1,
+  "id": "com.example.enrichsm",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.1.0" },
+  "main": "main.js",
+  "displayName": "enrichsm.name",
+  "permissions": ["asset.read.metadata"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "series", "title": "enrichsm.series", "assetKinds": ["image"], "maxDepth": 2, "shape": "series" }
+      ]
+    }
+  }
+}

@@ -16,6 +16,7 @@ use mam_db::tmdb::{MediaType, cache_counts};
 use rusqlite::{Connection, params};
 
 use super::service::{ServiceError, TmdbService};
+use super::targets::resolve as resolve_targets;
 use super::trim::{Detail, Season};
 use super::view::{
     CacheStatus, EpisodeInfo, MetaState, Network, NodeDetail, NodeMeta, SeasonInfo, Status,
@@ -47,9 +48,12 @@ struct NodeRow {
     depth: i64,
 }
 
+/// 읽기 맥락 — `pr`·`vr` = 노드 소유자(연결·시즌/회차 번호), `mr` = 메타 소유자(캐시·요청·이미지, 레지스트리에 없으면 `None`).
+/// 레거시는 `mr == Some(pr)`
 struct Cx {
     pr: i64,
     vr: i64,
+    mr: Option<i64>,
     now: i64,
     lang: &'static str,
 }
@@ -70,8 +74,9 @@ fn state_of(s: LinkState) -> MetaState {
     }
 }
 
-fn live_request(conn: &Connection, pr: i64, key: &str) -> rusqlite::Result<bool> {
-    Ok(request_get(conn, pr, key)?.is_some_and(|r| r.state != ReqState::Failed))
+fn live_request(conn: &Connection, cx: &Cx, key: &str) -> rusqlite::Result<bool> {
+    let Some(mr) = cx.mr else { return Ok(false) };
+    Ok(request_get(conn, mr, key)?.is_some_and(|r| r.state != ReqState::Failed))
 }
 
 /// 상세 캐시 — 앱 언어 키 우선, 없으면 같은 작품의 다른 언어 (만료 전만). `(키, 행, 새로 받을 때가 지남)`
@@ -81,11 +86,12 @@ fn read_detail(
     media: MediaType,
     id: i64,
 ) -> rusqlite::Result<Option<(String, CacheRow, bool)>> {
+    let Some(mr) = cx.mr else { return Ok(None) };
     let key = query::detail_key(media, id, cx.lang);
-    if let Some(h) = store::read(conn, cx.pr, &key, cx.now)? {
+    if let Some(h) = store::read(conn, mr, &key, cx.now)? {
         return Ok(Some((key, h.row, h.stale)));
     }
-    let any = store::any_language(conn, cx.pr, &query::detail_key_range(media, id), cx.now)?;
+    let any = store::any_language(conn, mr, &query::detail_key_range(media, id), cx.now)?;
     Ok(any.map(|(k, row)| {
         let stale = row.refresh_after <= cx.now;
         (k, row, stale)
@@ -136,11 +142,11 @@ fn resolve(conn: &Connection, cx: &Cx, n: &NodeRow) -> rusqlite::Result<Resolved
     if let (Some((_, row, _)), Some(d)) = (&hit, &detail)
         && let Some(file) = &d.poster_path
     {
-        let has_image = match row.poster_image_id.as_deref() {
-            Some(img) => conn
+        let has_image = match (cx.mr, row.poster_image_id.as_deref()) {
+            (Some(mr), Some(img)) => conn
                 .prepare_cached(IMAGE_ROW_SQL)?
-                .exists(params![cx.pr, img])?,
-            None => false,
+                .exists(params![mr, img])?,
+            _ => false,
         };
         if linked && has_image {
             meta.poster_image_id = row.poster_image_id.clone();
@@ -150,15 +156,14 @@ fn resolve(conn: &Connection, cx: &Cx, n: &NodeRow) -> rusqlite::Result<Resolved
             && !has_image
             && live_request(
                 conn,
-                cx.pr,
+                cx,
                 &query::poster_key(&image_source::poster_ref(file)),
             )?
         {
             meta.pending = true;
         }
     }
-    if linked && hit.is_none() && live_request(conn, cx.pr, &query::detail_key(media, id, cx.lang))?
-    {
+    if linked && hit.is_none() && live_request(conn, cx, &query::detail_key(media, id, cx.lang))? {
         meta.pending = true;
     }
     Ok(Resolved {
@@ -201,15 +206,16 @@ fn episodes_of(
     tv_id: i64,
     season: i64,
 ) -> rusqlite::Result<Option<Vec<EpisodeInfo>>> {
+    let Some(mr) = cx.mr else { return Ok(None) };
     let key = query::season_key(tv_id, season, cx.lang);
-    let row = match store::read(conn, cx.pr, &key, cx.now)? {
+    let row = match store::read(conn, mr, &key, cx.now)? {
         Some(h) => Some(h.row),
         None => {
             let range = (
                 format!("n1:{tv_id}:{season}:"),
                 format!("n1:{tv_id}:{season};"),
             );
-            store::any_language(conn, cx.pr, &range, cx.now)?.map(|(_, row)| row)
+            store::any_language(conn, mr, &range, cx.now)?.map(|(_, row)| row)
         }
     };
     let Some(body) = row.and_then(|r| r.body) else {
@@ -245,9 +251,11 @@ impl TmdbService {
         &self,
         plugin_id: &str,
         provider_id: &str,
+        meta_plugin: &str,
         node_ids: &[i64],
     ) -> Result<Vec<NodeMeta>, ServiceError> {
         let (plugin, provider) = (plugin_id.to_owned(), provider_id.to_owned());
+        let meta = meta_plugin.to_owned();
         let ids = node_ids.to_vec();
         let (clock_now, lang) = (self.s.clock.now_ms(), self.app_language());
         Ok(self.s.pool.read(|conn| {
@@ -257,6 +265,7 @@ impl TmdbService {
             let cx = Cx {
                 pr,
                 vr,
+                mr: plugin_registry::lookup(conn, &meta)?,
                 now: clock_now,
                 lang,
             };
@@ -277,9 +286,11 @@ impl TmdbService {
         &self,
         plugin_id: &str,
         provider_id: &str,
+        meta_plugin: &str,
         node_id: i64,
     ) -> Result<NodeDetail, ServiceError> {
         let (plugin, provider) = (plugin_id.to_owned(), provider_id.to_owned());
+        let meta = meta_plugin.to_owned();
         let empty = |meta| NodeDetail {
             meta,
             overview: None,
@@ -299,6 +310,7 @@ impl TmdbService {
             let cx = Cx {
                 pr,
                 vr,
+                mr: plugin_registry::lookup(conn, &meta)?,
                 now: svc_now.0,
                 lang: svc_now.1,
             };
@@ -344,9 +356,10 @@ impl TmdbService {
         &self,
         plugin_id: &str,
         provider_id: &str,
+        meta_plugin: &str,
         node_id: i64,
     ) -> Result<Option<(MediaType, i64)>, ServiceError> {
-        let meta = self.node_meta(plugin_id, provider_id, &[node_id])?;
+        let meta = self.node_meta(plugin_id, provider_id, meta_plugin, &[node_id])?;
         Ok(meta.first().and_then(|m| {
             let media = m.media_type.and_then(MediaType::parse)?;
             Some((media, m.tmdb_id?))
@@ -367,21 +380,29 @@ impl TmdbService {
             Network::Ok
         };
         let plugin = plugin_id.to_owned();
+        let trees = self.targets_of(plugin_id);
         let (counts, cache) = self.s.pool.read(|conn| {
-            let Some(pr) = plugin_registry::lookup(conn, &plugin)? else {
-                return Ok((StatusCounts::default(), CacheStatus::default()));
-            };
             let mut counts = StatusCounts::default();
-            for (vr, _) in plugin_registry::providers(conn, pr)? {
-                for node in depth1_links(conn, pr, vr)? {
-                    match node.link.state {
-                        Some(LinkState::Linked) => counts.linked += 1,
-                        Some(LinkState::Review) => counts.review += 1,
-                        Some(LinkState::Unlinked) => counts.unlinked += 1,
-                        None => {}
+            // 연결 수 = 메타 소유자의 대상 구성 트리 합계 (레거시는 자기 자신의 모든 구성)
+            for target in resolve_targets(conn, &trees)? {
+                for (vr, _) in plugin_registry::providers(conn, target.plugin_ref)? {
+                    if !target.has_provider(vr) {
+                        continue;
+                    }
+                    for node in depth1_links(conn, target.plugin_ref, vr)? {
+                        match node.link.state {
+                            Some(LinkState::Linked) => counts.linked += 1,
+                            Some(LinkState::Review) => counts.review += 1,
+                            Some(LinkState::Unlinked) => counts.unlinked += 1,
+                            None => {}
+                        }
                     }
                 }
             }
+            // 메타 소유자가 레지스트리에 아직 없으면(캐시·요청을 쓴 적 없음) 연결 수만 있다
+            let Some(pr) = plugin_registry::lookup(conn, &plugin)? else {
+                return Ok((counts, CacheStatus::default()));
+            };
             let req = request_counts(conn, pr)?;
             let scope = request_scope_count(conn, pr)?;
             counts.queued = req.queued;

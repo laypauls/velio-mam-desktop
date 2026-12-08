@@ -56,6 +56,10 @@ impl PluginRuntime {
             {
                 return Err(InstallError::ConsentRequired);
             }
+            // Q6 — 같은 `(targetShape, source)` 의 보강 provider 를 가진 다른 플러그인이 켜져 있으면 켜지 않는다 (먼저 그것을 끈다)
+            if enabled && self.enrichment_conflict(&entry) {
+                return Err(InstallError::EnrichmentConflict);
+            }
             if let (true, Some(host)) = (enabled, entry.host.as_ref()) {
                 host.reenable(); // 차단기 이력을 지운다
             }

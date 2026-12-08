@@ -514,6 +514,8 @@ fn t_tmdb_worker_09_product_threads_process_a_queued_request_and_stop_cleanly() 
         shared: env.shared.clone(),
         scope,
         requeue: env.requeue.clone(),
+        node_requeue: env.node_requeue.clone(),
+        targets: env.targets.clone(),
         paused: Arc::new(|| false),
         on_change: Arc::new(move |id| {
             let _ = tx.lock().unwrap().send(id.to_owned());

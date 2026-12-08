@@ -10,11 +10,11 @@ use std::time::Duration;
 
 use mam_core::plugin_files::PluginDataLayout;
 use mam_core::plugin_files::images::{ImageLimits, PluginImageStore};
-use mam_core::tmdb::worker::{AssetRequeue, RequeueError, WorkerCore, WorkerTuning};
+use mam_core::tmdb::worker::{AssetRequeue, NodeRequeue, RequeueError, WorkerCore, WorkerTuning};
 use mam_core::tmdb::{
-    ApiKey, GroupScopeProbe, Limiter, MissBuffer, TmdbGate, TmdbHttp, TmdbImageSource,
-    TmdbKeySource, TmdbRequest, TmdbResponse, TmdbService, TmdbShared, TmdbWorkerDeps,
-    TransportError,
+    ApiKey, GroupScopeProbe, Limiter, MetaTargets, MissBuffer, TargetTree, TmdbGate, TmdbHttp,
+    TmdbImageSource, TmdbKeySource, TmdbRequest, TmdbResponse, TmdbService, TmdbShared,
+    TmdbWorkerDeps, TransportError,
 };
 use mam_db::tmdb::requests::{RequestRow, request_get};
 use mam_db::{DbPool, Priority, migrate, open, plugin_registry, plugin_settings};
@@ -237,6 +237,44 @@ impl AssetRequeue for FakeRequeue {
     }
 }
 
+/// 노드 재대기 기록 + 응답 전환
+#[derive(Default)]
+pub struct FakeNodeRequeue {
+    pub calls: Mutex<Vec<Vec<i64>>>,
+    pub fail: AtomicBool,
+}
+
+impl NodeRequeue for FakeNodeRequeue {
+    fn requeue_tasks(&self, task_ids: &[i64]) -> Result<usize, RequeueError> {
+        if self.fail.load(Ordering::SeqCst) {
+            return Err(RequeueError::Failed);
+        }
+        self.calls.lock().unwrap().push(task_ids.to_vec());
+        Ok(task_ids.len())
+    }
+}
+
+/// 메타 소유자 → 대상 구성 트리 표 (없으면 레거시 — 자기 자신)
+#[derive(Default)]
+pub struct TestTargets(Mutex<HashMap<String, Vec<TargetTree>>>);
+
+impl TestTargets {
+    pub fn set(&self, meta_plugin: &str, trees: Vec<TargetTree>) {
+        self.0.lock().unwrap().insert(meta_plugin.to_owned(), trees);
+    }
+}
+
+impl MetaTargets for TestTargets {
+    fn targets_of(&self, meta_plugin_id: &str) -> Vec<TargetTree> {
+        self.0
+            .lock()
+            .unwrap()
+            .get(meta_plugin_id)
+            .cloned()
+            .unwrap_or_else(|| vec![TargetTree::plugin(meta_plugin_id)])
+    }
+}
+
 /// 켜고 끄는 판정 (그룹 판정 자체는 `tmdb_scope` 시험이 실제 구현으로 확인한다)
 pub struct ToggleScope {
     pub eligible: AtomicBool,
@@ -279,6 +317,8 @@ pub struct TmdbEnv {
     pub limiter: Arc<Limiter>,
     pub grants: Arc<Mutex<HashSet<String>>>,
     pub requeue: Arc<FakeRequeue>,
+    pub node_requeue: Arc<FakeNodeRequeue>,
+    pub targets: Arc<TestTargets>,
     pub paused: Arc<AtomicBool>,
     pub changed: Arc<Mutex<Vec<String>>>,
     pub core: Arc<WorkerCore>,
@@ -334,6 +374,8 @@ impl TmdbEnv {
         let grants = Arc::new(Mutex::new(HashSet::from([P.to_owned()])));
         let g2 = Arc::clone(&grants);
         let requeue = Arc::new(FakeRequeue::default());
+        let node_requeue = Arc::new(FakeNodeRequeue::default());
+        let targets = Arc::new(TestTargets::default());
         let paused = Arc::new(AtomicBool::new(false));
         let changed = Arc::new(Mutex::new(Vec::new()));
         let shared = TmdbShared {
@@ -352,11 +394,14 @@ impl TmdbEnv {
             shared: shared.clone(),
             scope,
             requeue: requeue.clone(),
+            node_requeue: node_requeue.clone(),
+            targets: targets.clone(),
             paused: Arc::new(move || p2.load(Ordering::SeqCst)),
             on_change: Arc::new(move |id| c2.lock().unwrap().push(id.to_owned())),
             tuning,
         });
         let service = Arc::new(TmdbService::new(shared.clone()));
+        service.set_meta_targets(targets.clone());
         let env = Self {
             _tmp: tmp,
             root,
@@ -371,6 +416,8 @@ impl TmdbEnv {
             limiter,
             grants,
             requeue,
+            node_requeue,
+            targets,
             paused,
             changed,
             core,

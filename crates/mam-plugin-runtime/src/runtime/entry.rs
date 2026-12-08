@@ -8,7 +8,7 @@ use mam_plugin_manifest::{LocaleBundle, Manifest};
 
 use super::l10n;
 use crate::api::{
-    AssetKind, Origin, Permission, PluginId, PluginInfo, PluginScope, PluginStatus, ProviderKind,
+    AssetKind, EnrichSpec, Origin, Permission, PluginId, PluginInfo, PluginScope, PluginStatus, ProviderKind,
     ProviderSpec,
 };
 
@@ -86,12 +86,25 @@ impl Entry {
                         .iter()
                         .find(|x| x.id.as_str() == provider)
                         .map(|x| (ProviderKind::Structure, x.asset_kinds.clone(), None))
+                })
+                .or_else(|| {
+                    // 보강은 노드 단위 — 자산 종류가 없다
+                    p.enrichment
+                        .iter()
+                        .find(|x| x.id.as_str() == provider)
+                        .map(|_| (ProviderKind::Enrichment, Vec::new(), None))
                 })?;
-        let structure = p
-            .structure
+        let structure_decl = p.structure.iter().find(|x| x.id.as_str() == provider);
+        let structure = structure_decl.map(l10n::struct_opts);
+        let shape = structure_decl.and_then(|x| x.shape);
+        let enrichment = p
+            .enrichment
             .iter()
             .find(|x| x.id.as_str() == provider)
-            .map(l10n::struct_opts);
+            .map(|x| EnrichSpec {
+                target_shape: x.target_shape,
+                source: x.source,
+            });
         Some(ProviderSpec {
             plugin: pkg.manifest.id.clone(),
             provider: provider.to_owned(),
@@ -99,6 +112,8 @@ impl Entry {
             asset_kinds,
             file_extension,
             structure,
+            shape,
+            enrichment,
         })
     }
 

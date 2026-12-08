@@ -29,7 +29,8 @@ export const TARGETS = {
 }
 export const MIN_CASES = 150
 const PROVIDER = "series" // 구성 1개 — TV·영화를 구분하지 않는다
-const MAX_HOST_CALLS = 4 // settings.get + asset.get + asset.siblings + meta.status
+const MAX_HOST_CALLS = 3 // settings.get + asset.get + asset.siblings (4.0.0~: no meta.status — TMDB moved to app.velio.tmdb)
+const ALLOWED_METHODS = new Set(["settings.get", "asset.get", "asset.siblings"])
 
 /** @param {string} p */
 const readJson = (p) => JSON.parse(readFileSync(p, "utf8").replace(/\r\n/g, "\n"))
@@ -41,11 +42,14 @@ function loadManifest() {
   return { min, structure: m.contributes.providers.structure }
 }
 
-/** main.js 를 stub `mam` 과 함께 로드해 provider 핸들러 맵을 돌려준다 */
-/** @param {"none" | "denied" | string} status `meta.status` 응답: "none"=unknown_method(구 호스트) · "denied"={granted:false} · "error:<code>" — 어느 쪽이든 2.0.1 과 같은 출력이어야 한다 */
-function loadPlugin(status = "none") {
+/**
+ * main.js 를 stub `mam` 과 함께 로드해 provider 핸들러 맵을 돌려준다. `scriptPath` 를 주면 그 파일을 로드한다(3.0.0 원본과의 비교용).
+ * 허용 목록 밖 호스트 메서드(`meta.*` 포함)는 `unknown_method` 로 던지고 `state.methods` 에 기록한다.
+ * @param {string} [scriptPath]
+ */
+export function loadPlugin(scriptPath = join(PLUGIN_DIR, "main.js")) {
   const handlers = {}
-  const state = { current: null, calls: 0 }
+  const state = { current: null, calls: 0, methods: new Set() }
   const mam = {
     providers: { register: (id, fn) => void (handlers[id] = fn) },
     commands: { register() {} },
@@ -53,6 +57,7 @@ function loadPlugin(status = "none") {
     host: {
       call(method, params) {
         state.calls++
+        state.methods.add(method)
         const inp = state.current
         if (method === "settings.get") {
           // 기본(빈) 설정 — 실제 호스트처럼 ifRevision 이 같으면 값을 싣지 않는다
@@ -68,14 +73,27 @@ function loadPlugin(status = "none") {
           if (inp.siblingsError) throw Object.assign(new Error("denied"), { code: inp.siblingsError })
           return { items: (inp.siblings ?? []).map((s, i) => ({ assetId: 1000 + i, fileName: s.fileName, sizeBytes: s.sizeBytes ?? null, mediaType: s.mediaType ?? "video" })), truncated: !!inp.truncated }
         }
-        if (method === "meta.status" && status === "denied") return { granted: false }
-        if (method === "meta.status" && status.startsWith("error:")) throw Object.assign(new Error(status), { code: status.slice(6) })
         throw Object.assign(new Error("unknown_method"), { code: "unknown_method" })
       },
     },
   }
-  vm.runInNewContext(readFileSync(join(PLUGIN_DIR, "main.js"), "utf8"), { mam }, { filename: "main.js" })
+  vm.runInNewContext(readFileSync(scriptPath, "utf8"), { mam }, { filename: "main.js" })
   return { handlers, state }
+}
+
+/** 시즌 노드·자산 `attrs` 가 호스트 검증(shape `series`)을 통과할 모양인가 — 어긋나면 사유 */
+function attrsViolation(out) {
+  const int = (v, max) => Number.isInteger(v) && v >= 0 && v <= max
+  for (const [i, n] of out.path.entries()) {
+    if (n.ref !== undefined) return "ref"
+    if (n.attrs === undefined) continue
+    if (i !== 1) return "node attrs position"
+    if (n.attrs === null || Object.keys(n.attrs).join(",") !== "season" || !int(n.attrs.season, 1000)) return "node attrs shape"
+  }
+  const a = out.attrs
+  if (a === undefined) return null
+  if (a === null || Object.keys(a).some((k) => k !== "season" && k !== "episode") || !int(a.season, 1000) || (a.episode !== undefined && !int(a.episode, 10000))) return "asset attrs shape"
+  return null
 }
 
 /** 호스트가 거부할 출력(구성 계약 위반) 검사 — 어긋나면 사유 문자열 */
@@ -88,11 +106,15 @@ export function contractViolation(out, maxDepth) {
     if (typeof n.key !== "string" || n.key.trim() !== n.key || [...n.key].length < 1 || [...n.key].length > 128 || bad.test(n.key)) return "key"
     if (typeof n.title !== "string" || [...n.title].length < 1 || [...n.title].length > 200 || bad.test(n.title)) return "title"
     if (!isSort(n.sort)) return "node sort"
+    if (n.ref !== undefined) return "ref"
+    if (Object.keys(n).some((k) => !["key", "title", "sort", "attrs"].includes(k))) return "unknown node field"
   }
+  const av = attrsViolation(out)
+  if (av) return av
   if (!isSort(out.sort)) return "sort"
   if (out.label !== undefined && (typeof out.label !== "string" || [...out.label].length > 200 || bad.test(out.label))) return "label"
   if (out.confidence !== undefined && !(out.confidence >= 0 && out.confidence <= 1)) return "confidence"
-  const allowed = new Set(["path", "sort", "label", "confidence"])
+  const allowed = new Set(["path", "sort", "label", "confidence", "attrs"])
   if (Object.keys(out).some((k) => !allowed.has(k))) return "unknown field"
   return null
 }
@@ -118,10 +140,10 @@ const seasonOf = (r) => (r && r.path[1] ? r.path[1].key : null)
  * 코퍼스 전체 실행. `update` 면 스냅샷을 새로 쓴다.
  * @returns {{ fields: Record<string, {ok:number,total:number}>, failures: string[], problems: string[], cases: number, byCategory: Record<string, number>, snapshotDiffs: string[] }}
  */
-export function runAccuracy({ update = false, verbose = false, status = "none" } = {}) {
+export function runAccuracy({ update = false, verbose = false } = {}) {
   const { min, structure } = loadManifest()
   const depth = Object.fromEntries(structure.map((s) => [s.id, s.maxDepth]))
-  const { handlers, state } = loadPlugin(status)
+  const { handlers, state } = loadPlugin()
   const corpus = loadCorpus()
   const f = { tvSeriesKey: counter(), tvEpisode: counter(), tvSeason: counter(), tvTitle: counter(), movieKey: counter(), movieSort: counter(), decision: counter(), review: counter() }
   const failures = []
@@ -150,7 +172,8 @@ export function runAccuracy({ update = false, verbose = false, status = "none" }
           out = null
         }
         if (state.calls > MAX_HOST_CALLS) problems.push(`${c.id} [${p}] ${state.calls} host calls (> ${MAX_HOST_CALLS})`)
-        if (out !== null && JSON.stringify(out).includes("\"ref\"")) problems.push(`${c.id} [${p}] ref key emitted while TMDB is not granted`)
+        if (out !== null && JSON.stringify(out).includes("\"ref\"")) problems.push(`${c.id} [${p}] deprecated ref key emitted (4.0.0~ emits attrs only)`)
+        for (const m of state.methods) if (!ALLOWED_METHODS.has(m)) problems.push(`${c.id} [${p}] unexpected host method ${m}`)
         const v = contractViolation(out, depth[p])
         if (v) problems.push(`${c.id} [${p}] output contract: ${v}`)
         got[p] = out
@@ -209,6 +232,46 @@ export function runAccuracy({ update = false, verbose = false, status = "none" }
   return { fields: f, failures, problems, cases, byCategory, snapshotDiffs }
 }
 
+/** `attrs` 만 뺀 출력 — 3.0.0 의 TMDB 권한 없는 출력과 비교하기 위해 */
+export function stripAttrs(out) {
+  if (out === null) return null
+  const { attrs, ...rest } = out
+  return { ...rest, path: out.path.map(({ attrs: a, ...n }) => n) }
+}
+
+/**
+ * 3.0.0 게이트(T-sm-08): 코퍼스 전체에서 현재 출력에서 `attrs` 만 뺀 값이 `test/baseline-3.0.0/`(3.0.0 의 TMDB 권한 없는 출력을 그대로 얼린 것)과 같은지,
+ * `attrs` 가 시즌이 있는 경로에만 붙고 노드 key(`sNN`)와 같은 시즌 번호를 갖는지 본다. 스냅샷(`test/snapshots/`)과 달리 `--update` 로 다시 쓰지 않는다.
+ * @param {string} [scriptPath] 비교 대상 main.js (기본: 현재 플러그인)
+ */
+export function runBaseline(scriptPath) {
+  const dir = join(PLUGIN_DIR, "test", "baseline-3.0.0")
+  const { handlers, state } = loadPlugin(scriptPath)
+  const res = { cases: 0, files: 0, diffs: [], attrsCases: 0, attrsProblems: [] }
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+    res.files++
+    const base = readJson(join(dir, file))
+    const corpus = readJson(join(PLUGIN_DIR, "test", "corpus", file))
+    for (const c of corpus.cases) {
+      res.cases++
+      state.current = c.input
+      const out = handlers[PROVIDER]({ assetId: 1, kind: "structure", revision: 1 }) ?? null
+      const expected = base[c.id]?.[PROVIDER]
+      if (expected === undefined || JSON.stringify(stripAttrs(out)) !== JSON.stringify(expected)) res.diffs.push(`${file}:${c.id}`)
+      if (out === null) continue
+      const season = out.path[1]
+      if (season === undefined) {
+        if (out.attrs !== undefined || out.path[0].attrs !== undefined) res.attrsProblems.push(`${file}:${c.id} attrs without a season node`)
+        continue
+      }
+      res.attrsCases++
+      const n = Number(season.key.slice(1))
+      if (!/^s\d{2,4}$/.test(season.key) || season.attrs?.season !== n || out.attrs?.season !== n || out.path[0].attrs !== undefined) res.attrsProblems.push(`${file}:${c.id} attrs season mismatch with node key ${season.key}`)
+    }
+  }
+  return res
+}
+
 function main() {
   const update = process.argv.includes("--update")
   const verbose = process.argv.includes("--verbose")
@@ -238,6 +301,10 @@ function main() {
     console.log(`\nMismatches (${r.failures.filter((x) => !x.startsWith("(ok)")).length}):`)
     for (const x of r.failures) console.log(`  ${x}`)
   }
+  const b = runBaseline()
+  console.log(`\n3.0.0 baseline (attrs stripped): ${b.cases - b.diffs.length}/${b.cases} identical · attrs on ${b.attrsCases} season cases · attrs problems ${b.attrsProblems.length}`)
+  for (const x of [...b.diffs, ...b.attrsProblems].slice(0, 50)) console.log(`  ${x}`)
+  if (b.diffs.length || b.attrsProblems.length) fail = true
   if (r.problems.length) {
     fail = true
     console.log(`\nProblems (${r.problems.length}):`)

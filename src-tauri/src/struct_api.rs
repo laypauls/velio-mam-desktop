@@ -14,11 +14,12 @@ use mam_core::plugin_struct::{
 };
 use mam_core::scan::IngestError;
 use mam_plugin_runtime::{
-    Permission, PluginRuntime, PluginStatus, ProviderInvoker, ProviderKind, RunError, STRUCT_CHANGED_EVENT,
+    PluginRuntime, PluginStatus, ProviderInvoker, ProviderKind, RunError, STRUCT_CHANGED_EVENT,
     StructChanged,
 };
 
 use crate::ai::EventSink;
+use crate::struct_enrich::enrichments_of;
 pub(crate) use crate::struct_dto::{
     StructExcludedBy, StructFail, StructMergeInfo, StructTreeInfo, StructUpdated,
 };
@@ -152,10 +153,8 @@ impl StructApi {
                             title: x.title.clone(),
                         })
                         .collect(),
-                    // 선언 ∧ 허용 — 동의 전에는 빈 TMDB 헤더·링크 버튼을 노출하지 않는다
-                    meta_source: (info.permissions.contains(&Permission::MetaTmdb)
-                        && info.granted.contains(&Permission::MetaTmdb))
-                    .then_some("tmdb"),
+                    // 켜짐 ∧ Ok ∧ shape 일치 ∧ 원천 허용인 보강 + 레거시 자기 보강 — 동의 전에는 빈 TMDB 헤더·링크 버튼을 노출하지 않는다
+                    enrichments: enrichments_of(&self.runtime, &info.id, &p.id),
                 });
             }
         }

@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use mam_db::tmdb::cache::{cache_delete, cache_expired, poster_refcount};
+use mam_db::tmdb::node_waiters::node_waiters_delete_older;
 use rusqlite::params;
 
 use super::WorkerCore;
@@ -20,6 +21,8 @@ pub struct CleanupReport {
     pub cache_rows: usize,
     /// 지운 이미지(행) 수
     pub images: usize,
+    /// 지운 오래된 대기 노드 작업 수
+    pub node_waiters: usize,
 }
 
 impl WorkerCore {
@@ -91,6 +94,14 @@ impl WorkerCore {
                 .entry(pr)
                 .or_default()
                 .extend(old.iter().filter_map(|i| ImageId::parse(i)));
+        }
+
+        // ③ 오래 남은 대기 노드 작업 — 요청이 끝나지 못한 채 deferred 상한(30일)을 넘긴 것 (대기 자산은 요청 만료 때 함께 지운다)
+        let before = now - self.t.deferred_max_age_ms;
+        if let Ok(n) = self.write_low(WRITE_WAIT, move |conn| {
+            Ok(node_waiters_delete_older(conn, before, batch)?)
+        }) {
+            report.node_waiters = n;
         }
 
         for (pr, ids) in remove {

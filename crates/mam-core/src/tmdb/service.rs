@@ -12,6 +12,7 @@ use super::client::TmdbClient;
 use super::error::{ConfigKind, TmdbError};
 use super::gate::{GateBlock, GateState};
 use super::query::{self, QueryReject};
+use super::targets::{MetaTargets, SelfTargets, TargetTree};
 use super::trim::{Candidate, SearchBody};
 use super::{TmdbGate, TmdbShared, language, store};
 
@@ -51,6 +52,7 @@ pub struct TmdbService {
     pub(super) s: TmdbShared,
     pub(super) client: TmdbClient,
     waker: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
+    targets: Mutex<Option<Arc<dyn MetaTargets>>>,
 }
 
 impl TmdbService {
@@ -60,6 +62,25 @@ impl TmdbService {
             s: shared,
             client,
             waker: Mutex::new(None),
+            targets: Mutex::new(None),
+        }
+    }
+
+    /// 메타 소유자 → 대상 구성 트리 연결 (상태 집계의 연결 수가 쓴다). 연결하지 않으면 [`SelfTargets`] — 레거시(자기 자신이 대상)
+    pub fn set_meta_targets(&self, targets: Arc<dyn MetaTargets>) {
+        *self.targets.lock().unwrap_or_else(|p| p.into_inner()) = Some(targets);
+    }
+
+    /// 메타 소유자 `meta_plugin_id` 의 대상 구성 트리
+    pub(super) fn targets_of(&self, meta_plugin_id: &str) -> Vec<TargetTree> {
+        let t = self
+            .targets
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
+        match t {
+            Some(t) => t.targets_of(meta_plugin_id),
+            None => SelfTargets.targets_of(meta_plugin_id),
         }
     }
 

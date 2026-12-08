@@ -1,0 +1,20 @@
+{
+  "apiVersion": 1,
+  "id": "app.velio.tmdb",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.2.0" },
+  "main": "main.js",
+  "settings": "settings.json",
+  "secrets": ["tmdbApiKey"],
+  "displayName": "plugin.name",
+  "description": "plugin.description",
+  "permissions": ["meta.tmdb"],
+  "activationEvents": ["onProvider:tmdb"],
+  "contributes": {
+    "providers": {
+      "enrichment": [
+        { "id": "tmdb", "title": "provider.tmdb", "targetShape": "series", "source": "tmdb" }
+      ]
+    }
+  }
+}

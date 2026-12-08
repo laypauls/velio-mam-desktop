@@ -177,7 +177,7 @@ fn t_pref_11_empty_db_is_at_v26_with_the_failed_partial_index() {
     let mut db = migrated_db();
 
     // Assert
-    assert_eq!(latest_version(), 38);
+    assert_eq!(latest_version(), 39);
     let sql: String = db
         .conn
         .query_row(
@@ -232,7 +232,7 @@ fn t_pref_11_v25_db_upgrades_to_v26_with_a_backup_and_empty_plugin_tables() {
     // Assert
     assert_eq!(
         report.applied,
-        vec![26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38]
+        vec![26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     );
     assert!(report.backup.is_some_and(|b| b.is_file()));
     assert_eq!(

@@ -24,10 +24,7 @@ const IMG: &str = "https://image.tmdb.org/t/p/w342";
 fn seed_node(env: &TmdbEnv, key: &str, state: LinkState, media: MediaType, id: i64) -> NodeRef {
     let (key2, node) = (
         key.to_owned(),
-        NodeRef {
-            p: "series".into(),
-            k: key.to_owned(),
-        },
+        NodeRef::owned("series", key),
     );
     let spec = reqspec::detail(media, id, "ko-KR", Some(&node), false).unwrap();
     let now = mam_db::Clock::now_ms(&*env.clock);

@@ -27,11 +27,30 @@ export type PluginAssetKind = "image" | "video" | "audio"
 export interface PluginProviderInfo {
   id: string
   title: string
-  kind: "metadata" | "analysis" | "export" | "structure"
+  kind: "metadata" | "analysis" | "export" | "structure" | "enrichment"
   assetKinds: PluginAssetKind[]
   fileExtension: string | null
   /** kind = structure 일 때만 값이 있다(아니면 null) */
   structure: PluginStructureInfo | null
+  /** kind = enrichment 일 때만 값이 있다(아니면 null) — 붙일 대상 노드 형태와 원천 */
+  enrichment: PluginEnrichmentInfo | null
+}
+
+/** 구성 노드의 형태 — 호스트가 정한 닫힌 집합(1차 `series`) */
+export type PluginShape = "series"
+/** 보강 원천 — 호스트가 정한 닫힌 집합(1차 `tmdb`) */
+export type PluginEnrichSource = "tmdb"
+
+/** 보강(enrichment) provider 선언 — 같은 `shape` 의 구성 노드에 `source` 의 메타를 붙인다 */
+export interface PluginEnrichmentInfo {
+  targetShape: PluginShape
+  source: PluginEnrichSource
+}
+
+/** 구성 트리·시리즈 카드에 붙는 보강 — pluginId = 동의·키·캐시·포스터 이미지를 가진 보강 플러그인(구성 플러그인과 같을 수 있다: 레거시) */
+export interface EnrichmentRef {
+  pluginId: string
+  source: PluginEnrichSource
 }
 
 export interface PluginStructureInfo {
@@ -39,6 +58,8 @@ export interface PluginStructureInfo {
   minMembers: number
   minConfidence: number
   usesSiblings: boolean
+  /** 노드 형태 선언 — 보강 provider 의 `targetShape` 와 맞으면 그 보강을 붙일 수 있다. 선언이 없으면 null */
+  shape: PluginShape | null
 }
 
 export interface PluginCommandInfo {
@@ -184,6 +205,8 @@ export type PluginErrorCode =
   | "plugin_error"
   /** 기본 제공 플러그인을 켜려는데 선언한 권한이 모두 허용되지 않았다 — 동의 Dialog 로 전부 허용한 뒤 다시 켠다. AI 외부 전송용 `consent_required` 와 다르다 */
   | "plugin_consent_required"
+  /** 같은 (대상 형태, 원천) 의 보강 provider 를 가진 다른 플러그인이 이미 켜져 있어 켤 수 없다 — 다른 쪽을 먼저 끈다 */
+  | "enrichment_conflict"
 
 
 // ─── 구성 보기 (structure provider) — 명세 §7 ────────────────────────────────
@@ -214,8 +237,8 @@ export interface StructTreeInfo {
   rootCount: number
   /** 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순). 비면 제외 없음 */
   excludedBy: StructExcludedBy[]
-  /** 플러그인이 `meta.tmdb` 를 선언했으면 "tmdb" — 트리 포스터·노드 상세 헤더를 쓴다 */
-  metaSource: "tmdb" | null
+  /** 이 구성에 붙은(켜짐·정상·원천 권한 허용) 보강 — 비면 보강 없음(동의 전 포함). tmdb 항목이 있으면 트리 포스터·노드 상세 헤더를 쓴다 */
+  enrichments: EnrichmentRef[]
 }
 
 export interface StructExcludedBy {
@@ -290,8 +313,8 @@ export interface StructSeriesItem {
   count: number
   /** 노드 소속 중 구성 정렬 첫 자산 — 표시 대상이 없으면 null */
   coverAssetId: number | null
-  /** "tmdb" 면 linked 노드의 포스터를 `tmdbNodeMeta` 로 조회한다 */
-  metaSource: "tmdb" | null
+  /** tmdb 항목이 있으면 linked 노드의 포스터를 `tmdbNodeMeta` 로 조회하고, 이미지는 그 항목의 pluginId 로 받는다 */
+  enrichments: EnrichmentRef[]
 }
 
 export interface StructSeriesPage {

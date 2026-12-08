@@ -8,6 +8,7 @@ import type { StructSeriesItem, StructTreeInfo } from "@/lib/ipc-contract-plugin
 import type { TmdbNodeMeta } from "@/lib/ipc-tmdb"
 import { useSearchStore } from "@/stores"
 import { groupsRegion, setupGroups } from "@/test/libraryGroups"
+import { tmdbRef, TMDB_PLUGIN } from "@/test/tmdb"
 
 vi.mock("@/lib/ipc-plugin", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/ipc-plugin")>()),
@@ -35,7 +36,7 @@ const seriesBox = () => screen.findByRole("listbox", { name: "시리즈 목록" 
 const openGroup = async (user: { click: (e: Element) => Promise<void> }, name: string) => user.click(await within(groupsRegion()).findByRole("button", { name: new RegExp(`^${name}[0-9,]*$`) }))
 
 function item(i: number, over: Partial<StructSeriesItem> = {}): StructSeriesItem {
-  return { pluginId: P, providerId: "tv", nodeId: 100 + i, title: `시리즈 ${String(i).padStart(3, "0")}`, count: i + 1, coverAssetId: null, metaSource: null, ...over }
+  return { pluginId: P, providerId: "tv", nodeId: 100 + i, title: `시리즈 ${String(i).padStart(3, "0")}`, count: i + 1, coverAssetId: null, enrichments: [], ...over }
 }
 
 /** 시리즈 목록을 직접 정한다 — 블록(커서)·구간을 갖춘 가짜 응답 */
@@ -169,8 +170,8 @@ describe("group series grid", () => {
 
   it("T-ui-series-07 [Business rule] a linked TMDB node shows its poster, others the cover thumbnail, and a null cover falls back to an icon", async () => {
     // Arrange: 3장 — linked(포스터), tmdb 지만 미연결 → 대표 썸네일, 표지 없음 → 아이콘
-    const linked = item(1, { metaSource: "tmdb", coverAssetId: 11 })
-    const unlinked = item(2, { metaSource: "tmdb", coverAssetId: 12 })
+    const linked = item(1, { enrichments: [tmdbRef()], coverAssetId: 11 })
+    const unlinked = item(2, { enrichments: [tmdbRef()], coverAssetId: 12 })
     const bare = item(3, { coverAssetId: null })
     const meta = (nodeId: number, state: TmdbNodeMeta["state"], poster: string | null): TmdbNodeMeta =>
       ({ nodeId, state, origin: "auto", mediaType: "tv", tmdbId: nodeId, title: null, originalTitle: null, year: null, posterImageId: poster, pending: false, season: null })
@@ -189,6 +190,33 @@ describe("group series grid", () => {
     expect(within(bareCard).queryByTestId("tmdb-poster")).not.toBeInTheDocument()
     expect(vi.mocked(tmdb.tmdbNodeMeta)).toHaveBeenCalledTimes(1)
     expect(vi.mocked(tmdb.tmdbNodeMeta)).toHaveBeenCalledWith(P, "tv", [linked.nodeId, unlinked.nodeId])
+  })
+
+  it("T-ui-enrich-03c [Business rule] the card poster URL uses the enrichment plugin id, not the node owner", async () => {
+    // Arrange: 노드 소유자 = P(series-mapper), 보강 = app.velio.tmdb
+    const linked = item(1, { enrichments: [tmdbRef()], coverAssetId: 11 })
+    vi.mocked(tmdb.tmdbNodeMeta).mockResolvedValue([{ nodeId: linked.nodeId, state: "linked", origin: "auto", mediaType: "tv", tmdbId: 1, title: null, originalTitle: null, year: null, posterImageId: "a".repeat(32), pending: false, season: null }])
+    const { user } = await setupGroups({ groups: [["TV", [1, 2, 3]]], prepare: (a) => void stubSeries(a, [linked]) })
+    await openGroup(user, "TV")
+    const box = await seriesBox()
+    // Act
+    const poster = await within(await within(box).findByRole("option", { name: /^시리즈 001, 파일/ })).findByTestId("tmdb-poster")
+    // Assert
+    expect(poster.getAttribute("src")).toContain(`/${TMDB_PLUGIN}/${"a".repeat(32)}`)
+    expect(poster.getAttribute("src")).not.toContain(P)
+  })
+
+  it("T-ui-enrich-04c [Boundary] cards without enrichments (extension off) render once with thumbnails and ask TMDB nothing", async () => {
+    // Arrange
+    const a = item(1, { coverAssetId: 11 })
+    const b = item(2, { coverAssetId: 12 })
+    const { user } = await setupGroups({ groups: [["TV", [1, 2, 3]]], prepare: (api) => void stubSeries(api, [a, b]) })
+    await openGroup(user, "TV")
+    const box = await seriesBox()
+    // Assert: 카드 1벌 + 썸네일, 조회 0
+    expect(await within(await within(box).findByRole("option", { name: /^시리즈 001, 파일/ })).findByTestId("series-cover")).toBeInTheDocument()
+    expect(within(box).getAllByRole("option", { name: /^시리즈 00[12], 파일/ })).toHaveLength(2)
+    expect(tmdb.tmdbNodeMeta).not.toHaveBeenCalled()
   })
 
   it("T-ui-series-08 [Boundary] scrolling to the end requests the later list blocks by position, never the whole list", async () => {

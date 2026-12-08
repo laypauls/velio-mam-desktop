@@ -8,6 +8,7 @@
 mod contrib_types;
 mod contributions;
 mod engine;
+mod enrichment;
 mod error;
 mod ids;
 mod jsonc;
@@ -17,14 +18,16 @@ mod manifest;
 mod permission;
 mod raw;
 mod settings_template;
+mod shapes;
 mod structure;
 mod text;
 pub mod when;
 
 pub use contrib_types::{
-    ActivationEvent, AssetKind, Command, Contributes, ExportProvider, MenuItem, Menus, Provider,
-    Providers, StructureProvider,
+    ActivationEvent, AssetKind, Command, Contributes, EnrichmentProvider, ExportProvider,
+    MenuItem, Menus, Provider, Providers, StructureProvider,
 };
+pub use shapes::{SHAPES, SOURCES, ShapeDef, SourceDef, shape_def, source_def};
 pub use contributions::{EXPORT_EXTENSIONS, export_extension_allowed};
 pub use engine::check_engine;
 pub use error::{EngineError, LocaleError, MainPathError, ManifestError};
@@ -59,6 +62,8 @@ pub mod limits {
     pub const MAX_PROVIDERS_TOTAL: usize = 32;
     pub const MAX_STRUCTURE_PROVIDERS: usize = 8;
     /// 자기 자신은 참조할 수 없으므로 구성 provider 최대 수 - 1.
+    /// 보강 provider 최대 수 — `MAX_PROVIDERS_TOTAL` 에 합산한다
+    pub const MAX_ENRICHMENT_PROVIDERS: usize = 4;
     pub const MAX_EXCLUDE_CLASSIFIED_BY: usize = MAX_STRUCTURE_PROVIDERS - 1;
     pub const MAX_ACTIVATION_EVENTS: usize = 64;
     pub const MAX_WHEN_LEN: usize = 256;

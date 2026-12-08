@@ -78,6 +78,15 @@ pub enum ManifestError {
     InvalidAssetKind { path: String, value: String },
     #[error("invalid file extension at `{path}`: {}", trunc(.value))]
     InvalidFileExtension { path: String, value: String },
+    /// `shape`·`targetShape` 가 호스트의 닫힌 집합(`SHAPES`)에 없다
+    #[error("invalid shape at `{path}`: {}", trunc(.value))]
+    InvalidShape { path: String, value: String },
+    /// `source` 가 호스트의 닫힌 집합(`SOURCES`)에 없거나 `targetShape` 를 지원하지 않는다
+    #[error("invalid source at `{path}`: {}", trunc(.value))]
+    InvalidSource { path: String, value: String },
+    /// 선언한 `shape` 가 요구하는 제약(예: `series` 는 `maxDepth` 1..=2)을 어겼다
+    #[error("`{path}` violates the constraint of its declared shape")]
+    ShapeConstraint { path: String },
     #[error("value at `{path}` is too long (max {max})")]
     TooLong { path: String, max: usize },
     #[error("value at `{path}` is out of range ({min}..={max})")]

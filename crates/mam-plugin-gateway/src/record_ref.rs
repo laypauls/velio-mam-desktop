@@ -4,14 +4,13 @@
 //! `path[2..]` 불가, 최상위 `ref` = 없음·`null`·`{source:"tmdb", season, episode?}`. 생략 = 이전 값 유지, `null` = 연결 없음(자동 연결은 `state='unlinked'`·`tmdb_id` NULL 행으로 기록 — 행 없음은
 //! "판단 전" 이다. 시즌 번호는 삭제. 사용자 고정 연결은 불변). `path[0].ref.type` 은 노드 분류가 아니라 플러그인이 고른 결과의 종류이고, 유효 연결이 `movie` 이면
 //! 저장된 시즌·회차 번호는 남기되 시즌 요청은 만들지 않는다(`tv` 로 바뀌면 다음 기록·보수 패스가 다시 요청한다).
-//! 이 파일에 SQL 문자열은 없다(`mam_db::tmdb`).
+//! 이 파일에 SQL 문자열은 없다(`mam_db::tmdb`). 연결 쓰기는 레거시 우선순위를 따른다 — 사용자 고정·보강 플러그인이 쓴 연결은 덮지 않는다
+//! (`link_upsert_auto`). 시즌/회차 번호는 `record_attrs` 가 쓴다(구성 `attrs` 와 같은 표).
 
 use mam_db::plugin_struct::KEY_SEP;
 use mam_db::tmdb::MediaType;
 use mam_db::tmdb::links::{LinkState, link_get, link_upsert_auto};
-use mam_db::tmdb::refs::{
-    episode_ref_delete, episode_ref_upsert, season_ref_delete, season_ref_get, season_ref_upsert,
-};
+use mam_db::tmdb::refs::season_ref_get;
 use mam_db::tmdb::requests::ReqState;
 use mam_core::tmdb::reqspec::{self, NodeRef, SETTLE_MS};
 use mam_core::tmdb::{query, store};
@@ -180,7 +179,6 @@ pub(crate) struct RefWrite<'a> {
     pub plugin_ref: i64,
     pub provider_ref: i64,
     pub provider: &'a str,
-    pub asset_id: i64,
     pub keys: &'a [&'a str],
     pub lang: Option<&'static str>,
     pub now: i64,
@@ -190,17 +188,10 @@ fn join(parent: &str, key: &str) -> String {
     format!("{parent}{KEY_SEP}{key}")
 }
 
-/// 연결·시즌/회차 번호를 쓰고 필요한 상세·시즌 요청을 `deferred(settle)` 로 넣는다. `refs` 없이도(`Refs::default`) 회차 행은 정리한다
+/// 연결을 쓰고 필요한 상세·시즌 요청을 `deferred(settle)` 로 넣는다. 시즌/회차 번호 쓰기는 호출자가 먼저 한다
+/// (`record_attrs::apply_numbers` — 요청 단계가 방금 쓴 시즌 번호를 읽는다)
 pub(crate) fn apply_refs(tx: &Transaction<'_>, w: &RefWrite<'_>, refs: &Refs) -> Result<(), RecordError> {
     let (pr, vr, now) = (w.plugin_ref, w.provider_ref, w.now);
-    match refs.episode {
-        Some((s, e)) => {
-            episode_ref_upsert(tx, pr, vr, w.asset_id, s, e, now)?;
-        }
-        None => {
-            episode_ref_delete(tx, pr, vr, w.asset_id)?;
-        }
-    }
     let Some(k1) = w.keys.first().copied() else {
         return Ok(());
     };
@@ -220,15 +211,6 @@ pub(crate) fn apply_refs(tx: &Transaction<'_>, w: &RefWrite<'_>, refs: &Refs) ->
             link_upsert_auto(tx, pr, vr, k1, state, Some((t.media, t.id)), now)?;
         }
     }
-    match (refs.season, &k2) {
-        (Tri::Set(s), Some(k2)) => {
-            season_ref_upsert(tx, pr, vr, k2, s, now)?;
-        }
-        (Tri::Clear, Some(k2)) => {
-            season_ref_delete(tx, pr, vr, k2)?;
-        }
-        _ => {}
-    }
     if refs.work == Tri::Keep && refs.season == Tri::Keep {
         return Ok(());
     }
@@ -242,10 +224,7 @@ pub(crate) fn apply_refs(tx: &Transaction<'_>, w: &RefWrite<'_>, refs: &Refs) ->
     let Some((media, id)) = target else {
         return Ok(());
     };
-    let node = NodeRef {
-        p: w.provider.to_owned(),
-        k: k1.to_owned(),
-    };
+    let node = NodeRef::owned(w.provider, k1);
     let settle = now + SETTLE_MS;
     if matches!(refs.work, Tri::Set(_))
         && store::read(tx, pr, &query::detail_key(media, id, lang), now)?.is_none()

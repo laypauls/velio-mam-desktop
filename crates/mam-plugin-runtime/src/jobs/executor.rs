@@ -163,6 +163,8 @@ impl PluginExecutor {
                 done,
                 StructOpts {
                     max_depth: opts.max_depth,
+                    // manifest 가 선언한 shape — 있어야 결과의 `attrs` 를 기록한다 (`meta.tmdb` 권한과 무관)
+                    shape: spec.shape,
                 },
                 self.core.deadline(),
             ),
@@ -266,6 +268,8 @@ impl PluginExecutor {
             ProviderKind::Analysis => "analysis",
             ProviderKind::Structure => "structure",
             ProviderKind::Export => return self.delete(task), // 내보내기는 자동 실행하지 않는다
+            // 보강은 노드 단위 디스패처(후속 단계)가 실행한다 — 자산 작업이 있으면 잘못된 행이므로 지운다
+            ProviderKind::Enrichment => return self.delete(task),
         };
         if let Some(step) = self.close_if_out_of_scope(asset, task) {
             return step;

@@ -48,7 +48,9 @@ pub struct ClearReport {
 
 impl TmdbService {
     /// 동의 저장·철회 (§6.3). 철회 — 게이트를 먼저 닫고, 한 트랜잭션에서 동의 행 + 첫 배치를 지운 뒤 나머지 배치를 반복하고,
-    /// 커밋 뒤 이미지 파일을 confined 삭제한다. 사용자 고정 연결·시즌/회차 번호는 유지한다. 키 비움은 삭제가 아니라 게이트 닫기다(Q4)
+    /// 커밋 뒤 이미지 파일을 confined 삭제한다. `plugin_id` 는 메타 소유자(E) — E 의 캐시·요청·대기(자산·노드)와 **작성자가 E 인** 자동 연결(`REVOKE_WRITER_LINKS_SQL`, 어느 구성 플러그인의 노드든)만 지우고
+    /// 사용자 고정 연결·다른 구성 플러그인의 레거시(작성자 없는) 연결·시즌/회차 번호는 유지한다
+    /// (E 자신이 구성 플러그인인 레거시는 예전대로 자기 노드의 자동 연결도 지운다). 키 비움은 삭제가 아니라 게이트 닫기다(Q4)
     pub fn set_consent(&self, plugin_id: &str, given: bool) -> Result<ConsentChange, ServiceError> {
         let id = plugin_id.to_owned();
         if given {
@@ -150,11 +152,13 @@ impl TmdbService {
         Ok(report)
     }
 
-    /// 사용자 고정 연결 — `target = None` 은 "연결 없음" 고정. 대상이 있으면 상세 요청을 priority 0 으로 바로 대기시킨다(판정 없음)
+    /// 사용자 고정 연결 — `target = None` 은 "연결 없음" 고정. 대상이 있으면 상세 요청을 priority 0 으로 바로 대기시킨다(판정 없음).
+    /// 연결은 노드 소유자 `(plugin_id, provider_id)` 에, 상세 요청·캐시 확인은 메타 소유자 `meta_plugin`(보강 플러그인 E, 레거시는 `plugin_id` 와 같다)에 둔다
     pub fn set_link(
         &self,
         plugin_id: &str,
         provider_id: &str,
+        meta_plugin: &str,
         node_id: i64,
         target: Option<(MediaType, i64)>,
     ) -> Result<(), ServiceError> {
@@ -165,6 +169,7 @@ impl TmdbService {
         }
         let lang = language::from_app(&(self.s.app_language)());
         let (pid, prov) = (plugin_id.to_owned(), provider_id.to_owned());
+        let meta = meta_plugin.to_owned();
         let now = self.s.clock.now_ms();
         let ok = self.s.pool.write(Priority::High, move |conn| {
             let tx = conn.transaction()?;
@@ -173,11 +178,17 @@ impl TmdbService {
             };
             link_set_user(&tx, pr, vr, &key, target, now)?;
             if let Some((media, id)) = target {
-                let fresh = store::read(&tx, pr, &super::query::detail_key(media, id, lang), now)?
+                // 요청·캐시는 메타 소유자의 것 — 쓰기 경로라 레지스트리에 없으면 만든다 (같은 플러그인이면 이미 있다)
+                let mr = if meta == pid {
+                    pr
+                } else {
+                    plugin_registry::ensure(&tx, &meta).map_err(db_err)?
+                };
+                let fresh = store::read(&tx, mr, &super::query::detail_key(media, id, lang), now)?
                     .is_some_and(|h| !h.stale);
-                let node = reqspec::NodeRef { p: prov, k: key };
+                let node = reqspec::NodeRef::of_owner(&prov, &key, &pid, &meta);
                 if !fresh && let Some(spec) = reqspec::detail(media, id, lang, Some(&node), true) {
-                    spec.insert(&tx, pr, ReqState::Queued, now, now)?;
+                    spec.insert(&tx, mr, ReqState::Queued, now, now)?;
                 }
             }
             tx.commit()?;

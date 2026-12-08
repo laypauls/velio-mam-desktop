@@ -39,7 +39,7 @@ const base: PluginInfo = {
   granted: [],
   commands: [],
   providers: [
-    { id: "tv", title: "TV 시리즈", kind: "structure", assetKinds: ["video"], fileExtension: null, structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true } },
+    { id: "tv", title: "TV 시리즈", kind: "structure", assetKinds: ["video"], fileExtension: null, structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true, shape: "series" }, enrichment: null },
   ],
   installedAt: 1,
   workerAvailable: true,

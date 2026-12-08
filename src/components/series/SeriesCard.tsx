@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TmdbPoster } from "@/components/struct/TmdbPoster"
 import { useStructNodeDrag, type StructDragNode } from "@/components/struct/useStructNodeDrag"
+import { tmdbEnrichment } from "@/lib/enrichment"
 import { useApi } from "@/lib/api"
 import { formatNumber } from "@/lib/format"
 import type { StructSeriesItem } from "@/lib/ipc-contract-plugin"
@@ -122,7 +123,7 @@ export const SeriesCard = memo(function SeriesCard({ pos, item, meta, active, po
       dragNode={{ pluginId: item.pluginId, providerId: item.providerId, nodeId: item.nodeId, depth: 1, title: item.title, groupId }}
     >
       {showPoster ? (
-        <TmdbPoster pluginId={item.pluginId} meta={meta} size="card" />
+        <TmdbPoster pluginId={tmdbEnrichment(item.enrichments) ?? item.pluginId} meta={meta} size="card" />
       ) : item.coverAssetId !== null ? (
         <CoverThumb assetId={item.coverAssetId} />
       ) : (

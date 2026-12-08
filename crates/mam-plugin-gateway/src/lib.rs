@@ -5,6 +5,7 @@
 //! `grants().register`/`refresh` 를 부른다. 락 순서: 감독자 락 -> 레지스트리·계량기 락(말단, DB·호스트 호출 중 보유 금지).
 
 mod asset;
+mod enrich_targets;
 mod errors;
 mod gateway;
 mod grants;
@@ -14,19 +15,25 @@ mod meta;
 mod params;
 mod quota;
 mod record;
+mod record_attrs;
+mod record_enrich;
 mod record_ref;
 mod record_struct;
+mod record_struct_write;
 mod settings_file;
 mod settings_get;
 mod siblings;
 mod tag;
 
+pub use enrich_targets::{EnrichTargets, EnricherDecl, NodeId, TreeDecl};
 pub use errors::ALLOWED_MESSAGES;
 pub use gateway::{Gateway, GatewayConfig};
 pub use grants::{Grant, GrantRegistry, compute_grant};
 pub use logs::{Admit, LogLimiter, LogSink, MAX_LOG_BYTES, TracingSink, sanitize};
+pub use record_enrich::{EnrichRecord, EnrichRecorded};
 pub use record::{Completion, MAX_OUTPUT_KV, RecordError, Recorded};
 pub use record_struct::StructOpts;
+pub use record_struct_write::StructChanges;
 pub use settings_file::{
     FileIssue, FileIssueKind, PluginSettingsStore, PublicSettings, STAT_INTERVAL, SecretError,
     SecretState, SecretValue, SettingsFileError, SettingsReport,

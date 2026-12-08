@@ -8,19 +8,19 @@ use mam_db::Priority;
 use mam_db::plugin_settings::{INSTALLED, put};
 use mam_db::tmdb::MediaType;
 use mam_db::tmdb::links::link_set_user;
-use mam_plugin_gateway::{Completion, RecordError, Recorded, StructOpts};
+use mam_plugin_gateway::{Completion, RecordError, Recorded, StructChanges, StructOpts};
 use mam_plugin_manifest::Permission as Perm;
 use serde_json::{Value, json};
 
-const PROVIDER: &str = "series";
-const OPTS: StructOpts = StructOpts { max_depth: 3 };
+pub const PROVIDER: &str = "series";
+pub const OPTS: StructOpts = StructOpts { max_depth: 3, shape: None };
 const SEP: char = '\u{1f}';
 
-struct R {
-    m: MetaFx,
+pub struct R {
+    pub m: MetaFx,
 }
 
-fn tmdb(extra: Value) -> Value {
+pub fn tmdb(extra: Value) -> Value {
     let mut v = json!({"source": "tmdb"});
     for (k, x) in extra.as_object().unwrap() {
         v[k] = x.clone();
@@ -28,7 +28,7 @@ fn tmdb(extra: Value) -> Value {
     v
 }
 
-fn step(key: &str, title: &str, r: Option<Value>) -> Value {
+pub fn step(key: &str, title: &str, r: Option<Value>) -> Value {
     let mut s = json!({"key": key, "title": title});
     if let Some(r) = r {
         s["ref"] = r;
@@ -36,13 +36,13 @@ fn step(key: &str, title: &str, r: Option<Value>) -> Value {
     s
 }
 
-fn out(path: Vec<Value>) -> Value {
+pub fn out(path: Vec<Value>) -> Value {
     json!({"path": path})
 }
 
 impl R {
     /// 활성 플러그인 `P`(`meta.tmdb` 허용 여부 선택) + 설치 + 구성 폴더
-    fn new(allow_meta: bool) -> Self {
+    pub fn new(allow_meta: bool) -> Self {
         let m = MetaFx::new();
         if allow_meta {
             m.plugin();
@@ -64,7 +64,7 @@ impl R {
     }
 
     /// 자산 + 대기 작업(provider `series`)
-    fn asset(&self, rel: &str) -> i64 {
+    pub fn asset(&self, rel: &str) -> i64 {
         let a = self.m.fx.add_asset("video", rel);
         self.m.fx.exec(&format!("INSERT OR IGNORE INTO plugins (plugin_id) VALUES ('{P}')"));
         self.m.fx.exec(&format!("INSERT OR IGNORE INTO plugin_providers (plugin_ref, name) SELECT plugin_ref, '{PROVIDER}' FROM plugins WHERE plugin_id = '{P}'"));
@@ -72,7 +72,17 @@ impl R {
         a
     }
 
-    fn record(&self, asset: i64, o: Value) -> Result<Recorded, RecordError> {
+    pub fn record(&self, asset: i64, o: Value) -> Result<Recorded, RecordError> {
+        self.record_with(asset, o, OPTS).map(|(r, _)| r)
+    }
+
+    /// `record` + 옵션(shape)·노드/시즌 변화 보고
+    pub fn record_with(
+        &self,
+        asset: i64,
+        o: Value,
+        opts: StructOpts,
+    ) -> Result<(Recorded, StructChanges), RecordError> {
         // 같은 자산을 여러 번 기록하는 시험 — 작업을 다시 대기로 되돌린다
         self.m.fx.exec(&format!(
             "UPDATE plugin_tasks SET status = 'pending', done_revision = 0 WHERE asset_id = {asset}"
@@ -80,7 +90,7 @@ impl R {
         let task = self.m.fx.count(&format!(
             "SELECT task_id FROM plugin_tasks WHERE asset_id = {asset}"
         ));
-        self.m.fx.gw.record_structure_output(
+        self.m.fx.gw.record_structure_output_with_changes(
             P,
             PROVIDER,
             asset,
@@ -89,17 +99,17 @@ impl R {
                 task_id: task,
                 processed_rev: 1,
             },
-            OPTS,
+            opts,
             soon(),
         )
     }
 
-    fn n(&self, table: &str) -> i64 {
+    pub fn n(&self, table: &str) -> i64 {
         self.m.fx.count(&format!("SELECT COUNT(*) FROM {table}"))
     }
 
     /// 아무 TMDB 행·구성 행도 없다
-    fn assert_nothing_written(&self, asset: i64, why: &str) {
+    pub fn assert_nothing_written(&self, asset: i64, why: &str) {
         for t in [
             "tmdb_links",
             "tmdb_season_refs",
@@ -121,7 +131,7 @@ impl R {
         assert_eq!(status, "pending", "{why}");
     }
 
-    fn link(&self, key: &str) -> Option<(String, String, Option<String>, Option<i64>)> {
+    pub fn link(&self, key: &str) -> Option<(String, String, Option<String>, Option<i64>)> {
         self.m.fx.read(|c| {
             c.query_row(
                 "SELECT origin, state, media_type, tmdb_id FROM tmdb_links WHERE key_path = ?1",
@@ -133,7 +143,7 @@ impl R {
     }
 
     /// `(request_key, kind, state, reason, next_at, params)` 전부
-    fn requests(&self) -> Vec<(String, String, String, Option<String>, i64, String)> {
+    pub fn requests(&self) -> Vec<(String, String, String, Option<String>, i64, String)> {
         self.m.fx.read(|c| {
             let mut st = c
                 .prepare("SELECT request_key, kind, state, reason, next_at, params FROM tmdb_requests ORDER BY request_key")
@@ -147,12 +157,12 @@ impl R {
         })
     }
 
-    fn keys(&self) -> Vec<String> {
+    pub fn keys(&self) -> Vec<String> {
         self.requests().into_iter().map(|r| r.0).collect()
     }
 }
 
-fn tv(id: i64) -> Value {
+pub fn tv(id: i64) -> Value {
     tmdb(json!({"type": "tv", "id": id}))
 }
 

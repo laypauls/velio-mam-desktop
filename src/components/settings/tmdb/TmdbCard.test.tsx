@@ -91,7 +91,7 @@ describe("tmdb card — enable and TMDB consent are separate", () => {
     // Act
     await user.click(toggle())
     // Assert
-    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb", true))
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
   })
@@ -115,7 +115,7 @@ describe("tmdb card — enable and TMDB consent are separate", () => {
     // Act
     await user.click(within(dialog).getByRole("button", { name: "동의" }))
     // Assert
-    await waitFor(() => expect(tmdb.tmdbSetConsent).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    await waitFor(() => expect(tmdb.tmdbSetConsent).toHaveBeenCalledWith("app.velio.tmdb", true))
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument())
     expect(plugin.pluginSetEnabled).not.toHaveBeenCalled()
   })
@@ -172,7 +172,7 @@ describe("tmdb card — enable and TMDB consent are separate", () => {
     // Assert
     expect(screen.queryByRole("region", { name: "TMDB 메타데이터" })).not.toBeInTheDocument()
     expect(tmdb.tmdbStatus).not.toHaveBeenCalled()
-    expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true)
+    expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb", true)
   })
 
   it("T-ui-tmdb-02c [Business rule] a bundled plugin whose only ungranted permission is meta.tmdb enables directly (no permission dialog)", async () => {
@@ -184,7 +184,7 @@ describe("tmdb card — enable and TMDB consent are separate", () => {
     // Act
     await user.click(toggle())
     // Assert
-    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
+    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb", true))
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(plugin.pluginGrantPermissions).not.toHaveBeenCalled()
     expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
@@ -206,8 +206,8 @@ describe("tmdb card — enable and TMDB consent are separate", () => {
     // Act
     await user.click(within(dialog).getByRole("button", { name: "허용하고 켜기" }))
     // Assert: meta.tmdb 제외 후 허용 → 켜기 순서
-    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb-mapper", true))
-    expect(plugin.pluginGrantPermissions).toHaveBeenCalledWith("app.velio.tmdb-mapper", ["asset.read.metadata"])
+    await waitFor(() => expect(plugin.pluginSetEnabled).toHaveBeenCalledWith("app.velio.tmdb", true))
+    expect(plugin.pluginGrantPermissions).toHaveBeenCalledWith("app.velio.tmdb", ["asset.read.metadata"])
     expect(vi.mocked(plugin.pluginGrantPermissions).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(plugin.pluginSetEnabled).mock.invocationCallOrder[0])
     expect(tmdb.tmdbSetConsent).not.toHaveBeenCalled()
   })
@@ -352,7 +352,7 @@ describe("tmdb card — status, consent, cache", () => {
     expect(within(s).queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument()
     // Act: 이벤트 → 상태 갱신
     status = { ...tmdbStatus, network: "offline", counts: { ...tmdbStatus.counts, failed: 4 } }
-    act(() => changed?.({ pluginId: "app.velio.tmdb-mapper" }))
+    act(() => changed?.({ pluginId: "app.velio.tmdb" }))
     // Assert
     expect(await within(s).findByText("오프라인 — 대기 중")).toBeInTheDocument()
     expect(within(s).getByText("대기 중 조회 5 · 그룹 밖 보류 7 · 실패 4")).toBeInTheDocument()
@@ -368,7 +368,7 @@ describe("tmdb card — status, consent, cache", () => {
     // Act + Assert
     expect(await within(s).findByText(/^요청 제한 \(.+까지\)$/)).toBeInTheDocument()
     await user.click(within(s).getByRole("button", { name: "다시 시도" }))
-    await waitFor(() => expect(tmdb.tmdbRetryFailed).toHaveBeenCalledWith("app.velio.tmdb-mapper"))
+    await waitFor(() => expect(tmdb.tmdbRetryFailed).toHaveBeenCalledWith("app.velio.tmdb"))
   })
 
   it("T-ui-tmdb-05 [Business rule] withdrawing consent asks first (AlertDialog explaining what is deleted); cancel changes nothing, confirm saves given=false", async () => {
@@ -389,7 +389,7 @@ describe("tmdb card — status, consent, cache", () => {
     dialog = await screen.findByRole("alertdialog")
     await user.click(within(dialog).getByRole("button", { name: "동의 철회" }))
     // Assert
-    await waitFor(() => expect(tmdb.tmdbSetConsent).toHaveBeenCalledWith("app.velio.tmdb-mapper", false))
+    await waitFor(() => expect(tmdb.tmdbSetConsent).toHaveBeenCalledWith("app.velio.tmdb", false))
   })
 
   it("T-ui-tmdb-06 [Happy] clear cache calls tmdb_clear_cache and reports the counts; a failure is an inline alert", async () => {
@@ -401,7 +401,7 @@ describe("tmdb card — status, consent, cache", () => {
     await user.click(await within(s).findByRole("button", { name: "캐시 비우기" }))
     // Assert
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("캐시를 비웠습니다 (항목 2,410, 포스터 1,180)"))
-    expect(tmdb.tmdbClearCache).toHaveBeenCalledWith("app.velio.tmdb-mapper")
+    expect(tmdb.tmdbClearCache).toHaveBeenCalledWith("app.velio.tmdb")
     // Act: 실패
     vi.mocked(tmdb.tmdbClearCache).mockRejectedValueOnce({ code: "io", message: "x" })
     await user.click(within(s).getByRole("button", { name: "캐시 비우기" }))

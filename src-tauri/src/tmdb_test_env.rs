@@ -16,7 +16,7 @@ use mam_core::tmdb::worker::WorkerTuning;
 use mam_core::tmdb::{TmdbHttp, TmdbRequest, TmdbResponse, TransportError};
 use mam_plugin_runtime::{PluginJobs, PluginJobsDeps};
 
-use crate::struct_test_env::{PLUGIN, RecSink, SEnv};
+use crate::struct_test_env::{ENRICHER, PLUGIN, RecSink, SEnv};
 use crate::tmdb_wiring::{CachedKeys, TmdbDeps, TmdbStack, build};
 
 /// 32자 hex = V3 키 (시험 전용 값)
@@ -181,6 +181,17 @@ impl TEnv {
     pub fn with_prepare(prepare: impl FnOnce(&SEnv)) -> Self {
         let s = SEnv::new_tmdb();
         prepare(&s);
+        Self::from_env(s)
+    }
+
+    /// 노드 소유자(`PLUGIN`, `tv` 구성이 shape `series`)와 메타 소유자(`ENRICHER`, 켜짐·동의 없음)가 다른 플러그인인 환경 — 분리 경로
+    pub fn split() -> Self {
+        let s = SEnv::new_with(crate::struct_test_env::MANIFEST_SHAPED);
+        s.install_enricher(ENRICHER);
+        Self::from_env(s)
+    }
+
+    fn from_env(s: SEnv) -> Self {
         let clock = Arc::new(TestClock(AtomicI64::new(T0)));
         let (http, fetcher, opener) = (
             Arc::new(StubHttp::default()),
@@ -233,13 +244,18 @@ impl TEnv {
 
     /// 플러그인 설정 파일의 `tmdbApiKey` 를 쓴다 (사용자가 파일을 편집한 것과 같다)
     pub fn set_key(&self, key: &str) {
+        self.set_key_of(PLUGIN, key);
+    }
+
+    /// [`Self::set_key`] 의 지정 플러그인 판 — 키는 메타 소유자(보강 플러그인)의 설정 파일에 있다
+    pub fn set_key_of(&self, plugin: &str, key: &str) {
         let dir = self
             .s
             .dir
             .path()
             .join("MAMData")
             .join("plugin-data")
-            .join(PLUGIN);
+            .join(plugin);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
             dir.join("settings.json"),
@@ -250,8 +266,13 @@ impl TEnv {
 
     /// 키 + 동의 — 게이트 ON
     pub fn open_gate(&self) {
-        self.set_key(KEY);
-        self.stack.api.set_consent(PLUGIN, true).unwrap();
+        self.open_gate_of(PLUGIN);
+    }
+
+    /// [`Self::open_gate`] 의 지정 플러그인 판 (분리 환경에서는 보강 플러그인)
+    pub fn open_gate_of(&self, plugin: &str) {
+        self.set_key_of(plugin, KEY);
+        self.stack.api.set_consent(plugin, true).unwrap();
     }
 
     pub fn advance(&self, ms: i64) {

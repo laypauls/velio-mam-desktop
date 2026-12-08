@@ -3,7 +3,10 @@ use serde_json::json;
 
 use super::*;
 
-const OPTS: StructOpts = StructOpts { max_depth: 2 };
+const OPTS: StructOpts = StructOpts {
+    max_depth: 2,
+    shape: None,
+};
 
 fn ok(v: Value) -> Output {
     parse_output(v, OPTS, true).unwrap_or_else(|e| panic!("{e}"))

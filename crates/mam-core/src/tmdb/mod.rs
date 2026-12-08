@@ -20,7 +20,9 @@ pub mod scope;
 pub mod service;
 pub mod service_edit;
 pub mod service_view;
+pub mod node_link;
 pub mod store;
+pub mod targets;
 pub mod trim;
 pub mod view;
 pub mod worker;
@@ -43,12 +45,14 @@ pub use miss::{MissBuffer, MissOutcome};
 pub use scope::{DbGroupScope, GroupScopeProbe, StructParamsSource};
 pub use service::{CacheRead, ServiceError, TmdbService};
 pub use service_edit::{ClearReport, ConsentChange, META_TMDB};
+pub use targets::{MetaTargets, ResolvedTarget, SelfTargets, TargetTree};
 pub use view::{
     CacheStatus, EpisodeInfo, MetaState, Network, NodeDetail, NodeMeta, SeasonInfo, Status,
     StatusCounts, StatusEnv,
 };
 pub use worker::{
-    AssetRequeue, RequeueError, TmdbWorker, TmdbWorkerDeps, WorkerCore, WorkerTuning,
+    AssetRequeue, DbNodeRequeue, NoNodeRequeue, NodeRequeue, RequeueError, TmdbWorker,
+    TmdbWorkerDeps, WorkerCore, WorkerTuning,
 };
 
 /// 설치됨·활성·`meta.tmdb` 허용 판정 (주입 — 게이트웨이의 권한 레지스트리가 제품 구현)

@@ -11,6 +11,7 @@ mod test_registration;
 mod export_ext;
 mod l10n;
 mod manifest_boundary;
+mod manifest_enrichment;
 mod manifest_happy;
 mod manifest_settings;
 mod manifest_structure;

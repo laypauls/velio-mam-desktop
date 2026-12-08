@@ -27,8 +27,8 @@ use serde_json::{Value, json};
 pub const ID: &str = "app.velio.series-mapper";
 /// 구성은 하나 — TV·영화를 구분하지 않는다(2.0.0). 코퍼스 사례의 `kind`(tv|movie)는 지표 구분용일 뿐이다.
 pub const PROVIDERS: [&str; 1] = ["series"];
-/// 제공자 호출 1회당 호스트 호출 상한 — `settings.get` + `meta.status`(3.0.0: TMDB 허용 여부, 구 호스트면 unknown_method) + `asset.get` + `asset.siblings`
-pub const HOST_CALL_BUDGET: usize = 4;
+/// 제공자 호출 1회당 호스트 호출 상한 — `settings.get` + `asset.get` + `asset.siblings` (4.0.0 에서 `meta.status` 가 없어졌다)
+pub const HOST_CALL_BUDGET: usize = 3;
 
 pub fn bundle_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -318,15 +318,15 @@ fn t_pseries_01_installs_the_real_bundle_through_the_real_path_and_copies_only_t
         .install(&dir, &preview.id, &preview.version, perms(), EN)
         .expect("install the bundle");
 
-    // Assert — 권한 3개 요청(TMDB 는 동의로만 허용되므로 아래 설치는 2개만 허용), 구성 provider 2개(값은 manifest 그대로), 서명 없음, 새 설치
+    // Assert — 권한 2개만(4.0.0 은 구성 전용: `meta.tmdb`·비밀 없음 — TMDB 는 app.velio.tmdb), 구성 provider 1개(값은 manifest 그대로), 서명 없음, 새 설치
     assert_eq!(preview.id, ID);
     assert_eq!(
         preview.permissions,
-        vec![
-            Permission::AssetReadMetadata,
-            Permission::AssetReadLocation,
-            Permission::MetaTmdb
-        ]
+        vec![Permission::AssetReadMetadata, Permission::AssetReadLocation]
+    );
+    assert!(
+        !preview.permissions.iter().any(|p| p.is_consent_granted()),
+        "구성 전용 플러그인은 동의 전용 권한을 선언하지 않는다"
     );
     assert!(preview.unsigned && preview.change == InstallChange::Install);
     let by_id: BTreeMap<_, _> = preview
@@ -427,7 +427,7 @@ fn t_pseries_02_real_quickjs_matches_every_snapshot_and_meets_the_accuracy_targe
     );
     assert!(
         too_many_calls.is_empty(),
-        "host calls per provider call > {HOST_CALL_BUDGET} (settings.get + meta.status + asset.get + asset.siblings): {too_many_calls:?}"
+        "host calls per provider call > {HOST_CALL_BUDGET} (settings.get + asset.get + asset.siblings): {too_many_calls:?}"
     );
     assert!(tv_key.rate() >= 0.95 && tv_ep.rate() >= 0.95 && tv_season.rate() >= 0.95);
     assert!(movie_key.rate() >= 0.90);

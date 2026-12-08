@@ -7,7 +7,7 @@ use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_plugin_runtime::jobs::JobsTuning;
-use mam_plugin_runtime::{AssetKind, JobHooks, ProviderKind};
+use mam_plugin_runtime::{AssetKind, JobHooks, ProviderInvoker, ProviderKind};
 
 const P: &str = "com.example.feed";
 
@@ -219,4 +219,47 @@ fn t_pjob_09_fresh_install_hook_puts_the_cursor_at_the_end_and_a_missing_cursor_
     // Assert 3
     assert_eq!(initialized, (Some(env.max_event() - 1), 0));
     assert_eq!(env.task_rows(lazy), 1, "events after the lazy init are fed");
+}
+
+#[test]
+fn t_penrich_13_enrichment_providers_never_get_per_asset_tasks() {
+    // 분류: Business rule(보강은 노드 단위 — 자산 plugin_tasks 금지) / Validation(auto 목록에 섞여도 제외)
+    // Arrange: 보강 provider 만 가진 플러그인 + (대조) metadata 와 보강을 함께 가진 플러그인. 둘 다 auto 목록에 보강이 들어 있다
+    let only = "com.example.enrich-only";
+    let env = Env::new();
+    env.install(Plugin::new(only, "scripted").provider(
+        "enrich.tmdb",
+        ProviderKind::Enrichment,
+        &[],
+    ));
+    env.install(
+        Plugin::new(P, "scripted")
+            .provider("meta.run", ProviderKind::Metadata, &[AssetKind::Image])
+            .provider("enrich.tmdb", ProviderKind::Enrichment, &[]),
+    );
+    assert!(
+        env.invoker
+            .auto_providers()
+            .iter()
+            .any(|s| s.kind == ProviderKind::Enrichment),
+        "precondition: the invoker lists the enrichment provider as auto"
+    );
+    let image = env.add_asset("image", "a.jpg");
+    let video = env.add_asset("video", "b.mp4");
+    for a in [image, video] {
+        env.edit(a);
+    }
+
+    // Act
+    env.jobs.feed_tick();
+
+    // Assert: 보강 전용 플러그인은 행 0, 혼합 플러그인은 metadata 행만(이미지 1건) — 보강 행 0
+    assert_eq!(env.task_rows(only), 0);
+    assert_eq!(env.task_rows(P), 1);
+    assert!(env.task(P, "meta.run", image).is_some());
+    assert_eq!(
+        env.count("SELECT COUNT(*) FROM plugin_tasks JOIN plugin_providers USING (provider_ref) WHERE name = 'enrich.tmdb'"),
+        0
+    );
+    assert_eq!(env.jobs_rows().len(), 1, "jobs only for the asset that has a task");
 }

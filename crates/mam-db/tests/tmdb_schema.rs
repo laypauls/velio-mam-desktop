@@ -51,8 +51,8 @@ fn t_tmdb_db_01_v38_upgrades_v37_data_db_keeping_rows_and_empty_db_matches() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert: V38 만 적용, 기존 행 불변, 여섯 표는 STRICT·WITHOUT ROWID·빈 표, FK 위반 0
-    assert_eq!(report.applied, vec![38]);
-    assert_eq!(latest_version(), 38);
+    assert_eq!(report.applied, vec![38, 39]);
+    assert_eq!(latest_version(), 39);
     let after: Vec<_> = [
         "plugin_kv",
         "plugins",
@@ -315,7 +315,7 @@ fn t_tmdb_db_05_asset_delete_cascades_episode_refs_and_waiters_only() {
         .unwrap();
     }
     c.execute(
-        "INSERT INTO tmdb_links VALUES (?1, ?2, 'k', 'auto', 'linked', 'tv', 5, 0)",
+        "INSERT INTO tmdb_links (plugin_ref, provider_ref, key_path, origin, state, media_type, tmdb_id, updated_at) VALUES (?1, ?2, 'k', 'auto', 'linked', 'tv', 5, 0)",
         (pr, vr),
     )
     .unwrap();

@@ -41,6 +41,16 @@ pub struct PluginProviderInfo {
     pub file_extension: Option<String>,
     /// `kind == structure` 일 때만, 아니면 `null`
     pub structure: Option<StructOpts>,
+    /// `kind == enrichment` 일 때만, 아니면 `null`
+    pub enrichment: Option<PluginEnrichmentInfo>,
+}
+
+/// 보강 provider 의 대상 형태·원천 (`manifest` 의 `targetShape`·`source`)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginEnrichmentInfo {
+    pub target_shape: &'static str,
+    pub source: &'static str,
 }
 
 /// 자동 처리 범위 - `{"mode":"all"}` 또는 `{"mode":"folders","folderIds":[1,2]}`. 수동 실행(메뉴 명령·내보내기)에는 적용하지 않는다.

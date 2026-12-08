@@ -2,6 +2,7 @@ import { useQuery, useQueries, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 import { useApi } from "@/lib/api"
 import type { SearchIndex } from "@/lib/ipc-contract"
+import { tmdbEnrichment } from "@/lib/enrichment"
 import { STRUCT_SERIES_MAX_LIMIT, type StructSeriesItem } from "@/lib/ipc-contract-plugin"
 import { onTmdbChanged, tmdbNodeMeta, type TmdbNodeMeta } from "@/lib/ipc-tmdb"
 import { qk } from "./keys"
@@ -61,7 +62,8 @@ export function useSeriesBlocks(groupId: number, wanted: readonly number[]) {
 }
 
 /**
- * TMDB 연결 노드(`metaSource === "tmdb"`)의 포스터 메타 — 받아 둔 블록마다·구성마다 `tmdb_node_meta` 1회.
+ * TMDB 보강이 붙은 구성(`enrichments` 에 tmdb 항목)의 포스터 메타 — 받아 둔 블록마다·구성마다 `tmdb_node_meta` 1회(노드 소유자 id).
+ * 이미지 URL 은 보강 플러그인 id 로 만든다(`SeriesCard`). 보강이 없으면 조회하지 않는다.
  * 블록이 화면 근처일 때만 불러온 것이라 화면 밖 노드는 조회하지 않는다. `tmdb://changed` 로 무효화한다.
  */
 export function useSeriesPosters(blocks: readonly (readonly StructSeriesItem[])[]): Map<string, TmdbNodeMeta> {
@@ -84,7 +86,7 @@ export function useSeriesPosters(blocks: readonly (readonly StructSeriesItem[])[
   for (const items of blocks) {
     const per = new Map<string, { pluginId: string; providerId: string; ids: number[] }>()
     for (const it of items) {
-      if (it.metaSource !== "tmdb") continue
+      if (tmdbEnrichment(it.enrichments) === null) continue
       const k = `${it.pluginId}/${it.providerId}`
       const g = per.get(k) ?? { pluginId: it.pluginId, providerId: it.providerId, ids: [] }
       g.ids.push(it.nodeId)

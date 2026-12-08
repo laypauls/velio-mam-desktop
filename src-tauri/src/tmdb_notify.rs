@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use mam_core::tmdb::MetaTargets;
 use serde::Serialize;
 
 use crate::ai::EventSink;
@@ -35,6 +36,8 @@ pub struct TmdbNotifier {
     emit: Emit,
     gap: Duration,
     slots: Arc<Mutex<HashMap<String, Slot>>>,
+    /// 메타 소유자(E) → 대상 구성 플러그인 — 있으면 E 알림을 대상 플러그인에도 보낸다 (화면 무효화는 노드 소유자 id 로 건다)
+    targets: Option<Arc<dyn MetaTargets>>,
 }
 
 impl TmdbNotifier {
@@ -59,11 +62,32 @@ impl TmdbNotifier {
             emit,
             gap,
             slots: Arc::new(Mutex::new(HashMap::new())),
+            targets: None,
         }
     }
 
-    /// 캐시·포스터·연결이 바뀌었다 — 즉시 또는 간격 뒤에 알린다
+    /// E 의 변경을 E 의 대상 구성 플러그인에도 알리게 한다 (제품 배선 — 스로틀은 플러그인별로 따로 적용된다)
+    pub fn with_targets(mut self, targets: Arc<dyn MetaTargets>) -> Self {
+        self.targets = Some(targets);
+        self
+    }
+
+    /// 캐시·포스터·연결이 바뀌었다 — 즉시 또는 간격 뒤에 알린다. 대상 구성 플러그인이 있으면 그 각각에도 같은 페이로드 모양으로 알린다
     pub fn notify(&self, plugin: &str) {
+        self.notify_one(plugin);
+        let Some(targets) = &self.targets else {
+            return;
+        };
+        let mut seen: Vec<String> = vec![plugin.to_owned()];
+        for tree in targets.targets_of(plugin) {
+            if !seen.contains(&tree.plugin_id) {
+                self.notify_one(&tree.plugin_id);
+                seen.push(tree.plugin_id);
+            }
+        }
+    }
+
+    fn notify_one(&self, plugin: &str) {
         let now = Instant::now();
         let wait = {
             let mut slots = self.slots.lock().unwrap_or_else(|p| p.into_inner());

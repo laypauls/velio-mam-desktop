@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { useStructNodePath, useStructTrees } from "@/hooks/useStruct"
 import { useTmdbNodeDetail, useTmdbOpenPage, useTmdbResetLink, useTmdbSetLink } from "@/hooks/useTmdb"
 import { tmdbErrorKey } from "@/lib/errors-tmdb"
+import { tmdbEnrichment } from "@/lib/enrichment"
 import type { TmdbNodeDetail } from "@/lib/ipc-tmdb"
 import { useSearchStore } from "@/stores"
 import { TmdbEpisodes } from "./TmdbEpisodes"
@@ -52,7 +53,8 @@ function Summary({ d, configTitle }: { d: TmdbNodeDetail; configTitle: string | 
 }
 
 /** 헤더 본문 — 연결 상태(none·unlinked·review·linked)별 표시와 동작. 오류는 인라인(`role="alert"`) */
-function HeaderBody({ struct, detail, nodeTitle, count }: { struct: Ref; detail: TmdbNodeDetail; nodeTitle: string; count: number }) {
+/** `tmdbPluginId` = 보강 플러그인(포스터 이미지·검색의 주인), `struct.pluginId` = 노드 소유자(연결·상세 command) */
+function HeaderBody({ struct, tmdbPluginId, detail, nodeTitle, count }: { struct: Ref; tmdbPluginId: string; detail: TmdbNodeDetail; nodeTitle: string; count: number }) {
   const { t } = useTranslation()
   const { pluginId, providerId, nodeId } = struct
   const [linkOpen, setLinkOpen] = useState(false)
@@ -67,7 +69,7 @@ function HeaderBody({ struct, detail, nodeTitle, count }: { struct: Ref; detail:
   return (
     <section aria-label={t("tmdb.header.section")} className="flex flex-col gap-2 border-b border-border px-4 py-3">
       <div className="flex gap-3">
-        {hasWork && <TmdbPoster pluginId={pluginId} meta={d} size="header" />}
+        {hasWork && <TmdbPoster pluginId={tmdbPluginId} meta={d} size="header" />}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           {hasWork ? <Summary d={d} configTitle={nodeTitle} /> : <p className="text-sm break-keep">{t(d.state === "none" ? "tmdb.header.none" : "tmdb.header.unlinked")}</p>}
           {d.state === "review" && <Notice icon="warn">{t("tmdb.header.review")}</Notice>}
@@ -119,6 +121,7 @@ function HeaderBody({ struct, detail, nodeTitle, count }: { struct: Ref; detail:
         open={linkOpen}
         onClose={() => setLinkOpen(false)}
         pluginId={pluginId}
+        tmdbPluginId={tmdbPluginId}
         providerId={providerId}
         nodeId={nodeId}
         nodeTitle={nodeTitle}
@@ -129,7 +132,7 @@ function HeaderBody({ struct, detail, nodeTitle, count }: { struct: Ref; detail:
 }
 
 /** 상세 조회 + 로딩·오류 상태. 구성 노드 1·2단일 때만 마운트된다 */
-function HeaderLoader({ struct, nodeTitle, count }: { struct: Ref; nodeTitle: string; count: number }) {
+function HeaderLoader({ struct, tmdbPluginId, nodeTitle, count }: { struct: Ref; tmdbPluginId: string; nodeTitle: string; count: number }) {
   const { t } = useTranslation()
   const detail = useTmdbNodeDetail(struct.pluginId, struct.providerId, struct.nodeId, true)
   if (detail.isPending) {
@@ -146,19 +149,19 @@ function HeaderLoader({ struct, nodeTitle, count }: { struct: Ref; nodeTitle: st
       </p>
     )
   }
-  return <HeaderBody struct={struct} detail={detail.data} nodeTitle={nodeTitle} count={count} />
+  return <HeaderBody struct={struct} tmdbPluginId={tmdbPluginId} detail={detail.data} nodeTitle={nodeTitle} count={count} />
 }
 
-function WithPath({ struct }: { struct: Ref }) {
+function WithPath({ struct, tmdbPluginId }: { struct: Ref; tmdbPluginId: string }) {
   const path = useStructNodePath(struct.pluginId, struct.providerId, struct.nodeId)
   // 깊이를 알 때만(1·2단) — TMDB 연결은 작품(1단)·시즌(2단) 노드에만 있다
   if (!path.data || path.data.path.length > 2) return null
   const last = path.data.path[path.data.path.length - 1]
-  return <HeaderLoader struct={struct} nodeTitle={last?.title ?? ""} count={path.data.count} />
+  return <HeaderLoader struct={struct} tmdbPluginId={tmdbPluginId} nodeTitle={last?.title ?? ""} count={path.data.count} />
 }
 
 /**
- * 구성 노드 상세 헤더(갤러리 위) — 노드가 TMDB 연결 트리(`metaSource = "tmdb"`)의 1·2단 노드일 때만 그린다.
+ * 구성 노드 상세 헤더(갤러리 위) — 노드가 TMDB 보강이 붙은 트리(`enrichments` 에 tmdb)의 1·2단 노드일 때만 그린다.
  * 연결 상태별 표시·[TMDB 에서 보기]·[연결 변경…]·[연결 해제]·[자동으로 되돌리기](고정일 때만). 구성 노드 제목은 바꾸지 않는다.
  */
 export function TmdbNodeHeader() {
@@ -166,6 +169,7 @@ export function TmdbNodeHeader() {
   const trees = useStructTrees()
   if (view.kind !== "structNode" || typeof view.node !== "number") return null
   const tree = trees.data?.find((x) => x.pluginId === view.pluginId && x.providerId === view.providerId)
-  if (tree?.metaSource !== "tmdb") return null
-  return <WithPath key={`${view.pluginId}/${view.providerId}/${view.node}`} struct={{ pluginId: view.pluginId, providerId: view.providerId, nodeId: view.node }} />
+  const tmdbPluginId = tmdbEnrichment(tree?.enrichments)
+  if (tmdbPluginId === null) return null
+  return <WithPath key={`${view.pluginId}/${view.providerId}/${view.node}`} struct={{ pluginId: view.pluginId, providerId: view.providerId, nodeId: view.node }} tmdbPluginId={tmdbPluginId} />
 }

@@ -11,8 +11,10 @@ use rusqlite::{Connection, params};
 pub mod cache;
 pub mod links;
 pub mod merge;
+pub mod node_waiters;
 pub mod refs;
 pub mod requests;
+pub mod split;
 pub mod waiters;
 
 /// 한 번에 지우는 최대 행 수 (정리·철회·제거 배치)
@@ -44,14 +46,17 @@ str_enum!(
     MediaType { Tv = "tv", Movie = "movie" }
 );
 
-/// TMDB 표 여섯 개 — 삭제 배치 질의 (`?1` = plugin_ref, `?2` = 배치 크기). 서로 FK 가 없어 순서는 자유다.
-pub const DELETE_SQLS: [&str; 6] = [
+/// TMDB 표 일곱 개 — 삭제 배치 질의 (`?1` = plugin_ref, `?2` = 배치 크기). 서로 FK 가 없어 순서는 자유다
+/// (`tmdb_node_waiters` 의 `task_id` FK 는 작업 표를 부모로 둘 뿐이다). 앞 네 개(캐시·요청·대기자 둘)가 철회 대상이다 ([`revoke_batch`]).
+pub const DELETE_SQLS: [&str; 7] = [
     "DELETE FROM tmdb_cache WHERE (plugin_ref, cache_key) IN
        (SELECT plugin_ref, cache_key FROM tmdb_cache WHERE plugin_ref = ?1 LIMIT ?2)",
     "DELETE FROM tmdb_requests WHERE (plugin_ref, request_key) IN
        (SELECT plugin_ref, request_key FROM tmdb_requests WHERE plugin_ref = ?1 LIMIT ?2)",
     "DELETE FROM tmdb_waiters WHERE (plugin_ref, request_key, asset_id) IN
        (SELECT plugin_ref, request_key, asset_id FROM tmdb_waiters WHERE plugin_ref = ?1 LIMIT ?2)",
+    "DELETE FROM tmdb_node_waiters WHERE (plugin_ref, request_key, task_id) IN
+       (SELECT plugin_ref, request_key, task_id FROM tmdb_node_waiters WHERE plugin_ref = ?1 LIMIT ?2)",
     "DELETE FROM tmdb_links WHERE (plugin_ref, provider_ref, key_path) IN
        (SELECT plugin_ref, provider_ref, key_path FROM tmdb_links WHERE plugin_ref = ?1 LIMIT ?2)",
     "DELETE FROM tmdb_season_refs WHERE (plugin_ref, provider_ref, key_path) IN
@@ -61,32 +66,42 @@ pub const DELETE_SQLS: [&str; 6] = [
 ];
 
 /// 데이터 존재 확인 질의 (플러그인당 표마다 — 각각 첫 행에서 멈춘다)
-pub const HAS_SQLS: [&str; 6] = [
+pub const HAS_SQLS: [&str; 7] = [
     "SELECT 1 FROM tmdb_cache WHERE plugin_ref = ?1 LIMIT 1",
     "SELECT 1 FROM tmdb_requests WHERE plugin_ref = ?1 LIMIT 1",
     "SELECT 1 FROM tmdb_waiters WHERE plugin_ref = ?1 LIMIT 1",
+    "SELECT 1 FROM tmdb_node_waiters WHERE plugin_ref = ?1 LIMIT 1",
     "SELECT 1 FROM tmdb_links WHERE plugin_ref = ?1 LIMIT 1",
     "SELECT 1 FROM tmdb_season_refs WHERE plugin_ref = ?1 LIMIT 1",
     "SELECT 1 FROM tmdb_episode_refs WHERE plugin_ref = ?1 LIMIT 1",
 ];
 
-/// 철회 삭제 질의 (§6.3) — 자동 연결만 지운다(사용자 고정·시즌/회차 번호는 유지). `?1` plugin_ref, `?2` 배치 크기
-pub const REVOKE_LINKS_SQL: &str = "DELETE FROM tmdb_links WHERE (plugin_ref, provider_ref, key_path) IN
-       (SELECT plugin_ref, provider_ref, key_path FROM tmdb_links WHERE plugin_ref = ?1 AND origin = 'auto' LIMIT ?2)";
+/// 철회 삭제 질의 (§6.3) — 자동 연결만 지운다(사용자 고정·시즌/회차 번호는 유지). `?1` plugin_ref, `?2` 배치 크기.
+/// 이 문장은 **레거시**(구성 `ref` 가 쓴, 작성자 NULL) 연결만 지운다 — 보강 플러그인이 쓴 연결은 작성자 기준 [`REVOKE_WRITER_LINKS_SQL`] 이 지운다
+pub const REVOKE_LINKS_SQL: &str =
+    "DELETE FROM tmdb_links WHERE (plugin_ref, provider_ref, key_path) IN
+       (SELECT plugin_ref, provider_ref, key_path FROM tmdb_links
+          WHERE plugin_ref = ?1 AND origin = 'auto' AND enrich_plugin_ref IS NULL LIMIT ?2)";
+/// 보강 플러그인(E) 철회·제거 삭제 질의 — **작성자가 E 인** 자동 연결만 (어느 구성 플러그인의 노드든). 사용자 고정·레거시·다른 보강자의 연결은 유지.
+/// `?1` = E 의 plugin_ref, `?2` 배치 크기
+pub const REVOKE_WRITER_LINKS_SQL: &str = "DELETE FROM tmdb_links WHERE (plugin_ref, provider_ref, key_path) IN
+       (SELECT plugin_ref, provider_ref, key_path FROM tmdb_links WHERE enrich_plugin_ref = ?1 AND origin = 'auto' LIMIT ?2)";
 /// TMDB 원천 이미지 행 삭제 — 지운 `image_id` 를 돌려받아 호출자가 커밋 뒤 파일을 지운다
 pub const DELETE_TMDB_IMAGES_SQL: &str = "DELETE FROM plugin_images WHERE (plugin_ref, image_id) IN
        (SELECT plugin_ref, image_id FROM plugin_images WHERE plugin_ref = ?1 AND source = 'tmdb' LIMIT ?2)
      RETURNING image_id";
 
-/// V38 표 여섯 개가 모두 있는가 — V37 이하 스키마의 복원 DB(마이그레이션 전)에는 없다
+/// V38 표 여섯 개와 V39 `tmdb_node_waiters` 가 모두 있는가 — V38 이하 스키마의 복원 DB(마이그레이션 전)에는 없다
+/// (삭제·존재 확인 질의가 일곱 표를 한꺼번에 다루므로 하나라도 없으면 건너뛴다)
 pub fn tables_exist(conn: &Connection) -> rusqlite::Result<bool> {
     let n: i64 = conn.query_row(
         "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN
-           ('tmdb_cache', 'tmdb_links', 'tmdb_season_refs', 'tmdb_episode_refs', 'tmdb_requests', 'tmdb_waiters')",
+           ('tmdb_cache', 'tmdb_links', 'tmdb_season_refs', 'tmdb_episode_refs', 'tmdb_requests', 'tmdb_waiters',
+            'tmdb_node_waiters')",
         [],
         |r| r.get(0),
     )?;
-    Ok(n == 6)
+    Ok(n == 7)
 }
 
 /// 열 값이 알려진 집합 밖일 때의 변환 오류 (CHECK 가 막아 정상 DB 에서는 나오지 않는다)
@@ -132,8 +147,9 @@ fn delete_tmdb_images(
     Ok(())
 }
 
-/// 동의 철회 삭제 한 배치 (§6.3): 캐시·요청·대기·**자동** 연결·`plugin_images WHERE source='tmdb'` 를 표마다 최대 `limit` 개.
-/// `rows == 0` 이 될 때까지 같은 트랜잭션 또는 배치별 트랜잭션으로 반복한다. 사용자 고정 연결·시즌/회차 번호는 지우지 않는다.
+/// 동의 철회 삭제 한 배치 (§6.3): 캐시·요청·대기(자산·노드)·**자동** 연결(레거시 + 작성자가 이 플러그인인 것)·
+/// `plugin_images WHERE source='tmdb'` 를 표마다 최대 `limit` 개.
+/// `rows == 0` 이 될 때까지 같은 트랜잭션 또는 배치별 트랜잭션으로 반복한다. 사용자 고정 연결·시즌/회차 번호·작업 행은 지우지 않는다.
 pub fn revoke_batch(
     conn: &Connection,
     plugin_ref: i64,
@@ -141,14 +157,16 @@ pub fn revoke_batch(
 ) -> rusqlite::Result<DeleteBatch> {
     let limit = to_limit(limit);
     let mut out = DeleteBatch::default();
-    for sql in &DELETE_SQLS[..3] {
+    for sql in &DELETE_SQLS[..4] {
         out.rows += conn
             .prepare_cached(sql)?
             .execute(params![plugin_ref, limit])?;
     }
-    out.rows += conn
-        .prepare_cached(REVOKE_LINKS_SQL)?
-        .execute(params![plugin_ref, limit])?;
+    for sql in [REVOKE_LINKS_SQL, REVOKE_WRITER_LINKS_SQL] {
+        out.rows += conn
+            .prepare_cached(sql)?
+            .execute(params![plugin_ref, limit])?;
+    }
     delete_tmdb_images(conn, plugin_ref, limit, &mut out)?;
     Ok(out)
 }
@@ -169,7 +187,8 @@ pub fn clear_cache_batch(
     Ok(out)
 }
 
-/// 제거(`keep_data=false`) 삭제 한 배치 — V38 표 여섯 개 (이미지 행은 `plugin_data` 의 이미지 경로가 지운다).
+/// 제거(`keep_data=false`) 삭제 한 배치 — TMDB 표 일곱 개 + 작성자가 이 플러그인인 자동 연결(다른 구성 플러그인의 노드 포함)
+/// (이미지 행은 `plugin_data` 의 이미지 경로가, 보강 작업 행은 `enrich_tasks` 삭제가 지운다).
 pub fn delete_all_batch(
     conn: &Connection,
     plugin_ref: i64,
@@ -177,7 +196,7 @@ pub fn delete_all_batch(
 ) -> rusqlite::Result<usize> {
     let limit = to_limit(limit);
     let mut total = 0;
-    for sql in DELETE_SQLS {
+    for sql in DELETE_SQLS.iter().chain([&REVOKE_WRITER_LINKS_SQL]) {
         total += conn
             .prepare_cached(sql)?
             .execute(params![plugin_ref, limit])?;
@@ -210,9 +229,14 @@ pub fn cache_counts(conn: &Connection, plugin_ref: i64) -> rusqlite::Result<Cach
 }
 
 /// 백업 사본에서 지우는 표 (Q5 — TMDB 약관 6개월 한도: 백업은 캐시보다 오래 남을 수 있다). 연결·시즌/회차 번호는 원천이라 유지한다
-const SCRUB_TABLES: [&str; 3] = ["tmdb_cache", "tmdb_requests", "tmdb_waiters"];
+const SCRUB_TABLES: [&str; 4] = [
+    "tmdb_cache",
+    "tmdb_requests",
+    "tmdb_waiters",
+    "tmdb_node_waiters",
+];
 
-/// **백업 사본(`.partial`)** 에서 TMDB 파생 데이터를 지운다: `tmdb_cache`·`tmdb_requests`·`tmdb_waiters`·
+/// **백업 사본(`.partial`)** 에서 TMDB 파생 데이터를 지운다: `tmdb_cache`·`tmdb_requests`·`tmdb_waiters`·`tmdb_node_waiters`·
 /// `plugin_images WHERE source='tmdb'`. `secure_delete` 로 지운 내용을 페이지에서 0 으로 덮고, 저널을 `DELETE` 로 바꿔
 /// 파일 하나만 남긴다(`-wal` 이 남은 채 rename 하면 지운 내용이 되살아나거나 유실된다). 표가 없는 구 스키마 사본은 건너뛴다.
 /// **라이브 DB 에 호출하지 말 것.** 지운 행 수를 돌려준다.

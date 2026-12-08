@@ -4,6 +4,9 @@
 //! `jobs` 행 하나 = 자산 하나 — 실행기가 그 자산의 모든 플러그인 대기 작업을 순서대로 처리한다.
 
 mod core;
+mod enrich;
+mod enrich_task;
+mod enrich_touch;
 mod executor;
 mod export;
 pub mod export_fs;
@@ -66,6 +69,10 @@ pub enum PluginJobsError {
 pub struct PluginJobs {
     core: Arc<Core>,
     feed: Mutex<Option<JoinHandle<()>>>,
+    /// 보강 디스패처 스레드 (`mam-plugin-enrich`)
+    enrich: Mutex<Option<JoinHandle<()>>>,
+    /// 보강 디스패처의 틱 사이 상태 — 스레드와 `enrich_tick`(시험)이 같이 쓴다
+    enrich_state: Arc<Mutex<enrich::State>>,
     run_all: Arc<run_all::Registry>,
 }
 
@@ -83,6 +90,8 @@ impl PluginJobs {
         Arc::new(Self {
             core,
             feed: Mutex::new(None),
+            enrich: Mutex::new(None),
+            enrich_state: Arc::new(Mutex::new(enrich::State::default())),
             run_all: Arc::new(run_all::Registry::default()),
         })
     }
@@ -103,11 +112,29 @@ impl PluginJobs {
         }
     }
 
-    /// 피드·전체 실행 스레드를 멈추고 기다린다 (종료 시, 런타임 `shutdown_all` 보다 먼저). 여러 번 불러도 된다
+    /// 보강 디스패처 스레드(`mam-plugin-enrich`, 동시 호출 1)를 시작한다 — `start_feed` 와 같은 자리에서 부른다.
+    /// 이미 시작했거나 정지했으면 아무 일도 하지 않는다
+    pub fn start_enrich(&self) {
+        let mut slot = self.enrich.lock().unwrap_or_else(|p| p.into_inner());
+        if slot.is_some() || self.core.stopper.is_stopped() {
+            return;
+        }
+        match enrich::spawn(Arc::clone(&self.core), Arc::clone(&self.enrich_state)) {
+            Ok(h) => *slot = Some(h),
+            Err(e) => tracing::warn!(error = %e, "cannot start the plugin enrichment thread"),
+        }
+    }
+
+    /// 피드·보강 디스패처·전체 실행 스레드를 멈추고 기다린다 (종료 시, 런타임 `shutdown_all` 보다 먼저). 여러 번 불러도 된다
     pub fn stop(&self) {
         self.core.stopper.stop();
+        self.core.gateway.enrich_targets().wake(); // 잠든 디스패처를 깨운다
         let feed = self.feed.lock().unwrap_or_else(|p| p.into_inner()).take();
         if let Some(h) = feed {
+            let _ = h.join();
+        }
+        let enrich = self.enrich.lock().unwrap_or_else(|p| p.into_inner()).take();
+        if let Some(h) = enrich {
             let _ = h.join();
         }
         self.run_all.join_all();
@@ -173,6 +200,30 @@ impl PluginJobs {
     #[doc(hidden)]
     pub fn set_tuning(&self, t: JobsTuning) {
         self.core.set_tuning(t);
+    }
+
+    /// 사용자가 노드의 사용자 고정을 풀었다 — 그 1단 노드를 맡는 켜진 보강자의 작업을 우선순위 `RESET_LINK` 로 touch 한다.
+    /// touch 한 작업 수 — `0` 이면 보강자가 없다(레거시: 구성이 `meta.tmdb` 를 직접 가진 경우), 호출자가 자산 재대기를 쓴다
+    pub fn touch_enrichment_node(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node_id: i64,
+    ) -> Result<usize, PoolError> {
+        enrich_touch::touch_enrichment_node(
+            &self.core,
+            plugin,
+            provider,
+            node_id,
+            mam_db::enrich_tasks::priority::RESET_LINK,
+        )
+    }
+
+    /// 시험 전용 — 보강 디스패처를 한 틱 돈다 (스레드 없이 결정적으로). 이어 돌 일이 있으면 `true`(= 한 배치를 가득 채웠다)
+    #[doc(hidden)]
+    pub fn enrich_tick(&self) -> bool {
+        let mut st = self.enrich_state.lock().unwrap_or_else(|p| p.into_inner());
+        enrich::tick(&self.core, &mut st) == enrich::Tick::More
     }
 
     /// 시험 전용 — 피드를 한 번 돈다 (스레드 없이 결정적으로). 배치가 더 남았으면 `true`

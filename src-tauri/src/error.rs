@@ -80,6 +80,8 @@ pub enum ErrorCode {
     MetaConsentRequired,
     /// 외부 메타 원천(TMDB) API 키가 없거나 형식이 틀리거나 거부됐다
     MetaConfig,
+    /// 같은 `(targetShape, source)` 의 보강 provider 를 가진 다른 플러그인이 이미 켜져 있어 켤 수 없다 (먼저 그 플러그인을 끈다)
+    EnrichmentConflict,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -248,6 +250,7 @@ mod tests {
             ),
             (ErrorCode::PluginTimeout, "plugin_timeout"),
             (ErrorCode::PluginError, "plugin_error"),
+            (ErrorCode::EnrichmentConflict, "enrichment_conflict"),
         ];
         for (code, text) in all {
             assert_eq!(serde_json::to_value(code).unwrap(), text);

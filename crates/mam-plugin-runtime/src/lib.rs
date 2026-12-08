@@ -10,7 +10,9 @@ pub mod runtime;
 
 pub use api::*;
 pub use jobs::{PluginJobs, PluginJobsDeps, RequeueError};
-pub use mam_plugin_gateway::{FileIssue, FileIssueKind, GatewayConfig, SecretState};
+pub use mam_plugin_gateway::{
+    EnrichTargets, EnricherDecl, FileIssue, FileIssueKind, GatewayConfig, SecretState, TreeDecl,
+};
 pub use mam_plugin_host::SystemClock as HostSystemClock;
 pub use mam_plugin_manifest::{TMDB_API_KEY_SECRET, clean_text};
 

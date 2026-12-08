@@ -1,4 +1,4 @@
-//! 플러그인 데이터(`plugin_kv`·`plugin_tasks`·`plugin_scopes`·`plugin_scope_folders`) 정리 — 설치되지 않은 플러그인의 행을 배치로 지운다.
+//! 플러그인 데이터(`plugin_kv`·`plugin_tasks`·`plugin_scopes`·`plugin_scope_folders`·`plugin_enrich_tasks`) 정리 — 설치되지 않은 플러그인의 행을 배치로 지운다.
 //!
 //! 데이터 소유자는 레지스트리(`plugins`)에서 찾는다 — 모든 데이터 행은 FK 로 레지스트리에 닿는다. 레지스트리 행은 지우지 않는다.
 //! 질의 형태가 계약이다(`crates/mam-db/tests/plugins_eqp.rs` 가 인덱스 사용을 확인): 부분 인덱스는 질의 조건에
@@ -9,6 +9,7 @@ use std::collections::BTreeSet;
 
 use rusqlite::{Connection, params};
 
+use crate::enrich_tasks::{self, HAS_BY_NODE_PLUGIN_SQL, HAS_BY_PLUGIN_SQL};
 use crate::plugin_images::{DELETE_IMAGES_SQL, HAS_IMAGES_SQL, images_table_exists};
 use crate::plugin_registry;
 use crate::tmdb;
@@ -92,6 +93,7 @@ pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> 
     let structs = struct_tables_exist(conn)?;
     let images = images_table_exists(conn)?;
     let tmdb = tmdb::tables_exist(conn)?;
+    let enrich = enrich_tasks::tables_exist(conn)?;
     for (plugin_ref, plugin_id) in plugin_registry::all(conn)? {
         let mut probes: Vec<&str> = vec![HAS_KV_GLOBAL_SQL, HAS_KV_ASSET_SQL, HAS_TASKS_SQL];
         if scopes {
@@ -110,6 +112,9 @@ pub fn data_plugin_ids(conn: &Connection) -> rusqlite::Result<BTreeSet<String>> 
         }
         if tmdb {
             probes.extend(tmdb::HAS_SQLS);
+        }
+        if enrich {
+            probes.extend([HAS_BY_PLUGIN_SQL, HAS_BY_NODE_PLUGIN_SQL]);
         }
         for sql in probes {
             if conn.prepare_cached(sql)?.exists([plugin_ref])? {
@@ -156,6 +161,12 @@ pub fn delete_plugin_batch(
             plugin_ref,
             usize::try_from(limit).unwrap_or(usize::MAX),
         )?;
+    }
+    if enrich_tasks::tables_exist(conn)? {
+        // 보강 작업 — 이 플러그인이 보강자(E)인 행과 이 플러그인이 대상 구성인 행 양쪽 (노드 대기자는 CASCADE)
+        let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        total += enrich_tasks::delete_by_plugin(conn, plugin_ref, limit)?;
+        total += enrich_tasks::delete_by_node_plugin(conn, plugin_ref, limit)?;
     }
     if scope_tables_exist(conn)? {
         for sql in DELETE_SCOPE_SQLS {

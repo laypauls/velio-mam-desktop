@@ -83,6 +83,10 @@ impl PluginRuntime {
         if m.id.as_str() != expected_id || m.version.to_string() != expected_version {
             return Err(InstallError::PreviewMismatch);
         }
+        // Q6 — 사용자 설치는 항상 켠 채 설치한다: 같은 `(targetShape, source)` 보강을 이미 켜 둔 다른 플러그인이 있으면 거부한다 (먼저 그것을 끈다)
+        if self.conflicts_with_enabled(expected_id, m) {
+            return Err(InstallError::EnrichmentConflict);
+        }
         let mut granted = parse_granted_perms(granted, &m.permissions)?;
         // 이미 동의로 얻은 `meta.tmdb` 허용은 덮어 설치해도 유지한다 (동의 행이 남아 있는데 허용만 사라지는 불일치 방지)
         let key = expected_id.to_owned();

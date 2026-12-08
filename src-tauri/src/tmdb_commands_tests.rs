@@ -14,7 +14,7 @@ use mam_core::tmdb::{
 use mam_db::tmdb::MediaType;
 
 use crate::error::{CommandError, ErrorCode};
-use crate::struct_test_env::{PLUGIN, TV};
+use crate::struct_test_env::{ENRICHER, PLUGIN, TV};
 use crate::tmdb_api::tmdb_error;
 use crate::tmdb_dto::*;
 use crate::tmdb_notify::{TMDB_CHANGED_EVENT, TmdbChanged};
@@ -215,9 +215,13 @@ fn t_ipc_tmdb_01_dtos_serialize_to_the_shared_fixture() {
         ]),
         fx["tmdbErrorCodes"]
     );
-    // 구성 트리 머리의 metaSource (meta.tmdb 선언 플러그인)
-    assert_eq!(fx["structTreeInfoTmdb"]["metaSource"], "tmdb");
-    assert!(fx["structTreeInfo"]["metaSource"].is_null());
+    // 구성 트리 머리의 enrichments (보강 원천 목록 — metaSource 는 사라졌다)
+    assert_eq!(
+        fx["structTreeInfoTmdb"]["enrichments"],
+        json!([{"pluginId": "app.velio.tmdb", "source": "tmdb"}])
+    );
+    assert_eq!(fx["structTreeInfo"]["enrichments"], json!([]));
+    assert!(fx["structTreeInfoTmdb"].get("metaSource").is_none());
     // 요청 인자: 알 수 없는 키는 거부, 종류는 문자열
     let target: TmdbLinkTarget =
         serde_json::from_value(json!({"mediaType": "movie", "tmdbId": 603})).unwrap();
@@ -766,6 +770,41 @@ fn t_ipc_tmdb_06c_set_link_and_reset_link_pin_requeue_and_notify() {
 }
 
 #[test]
+fn t_ipc_tmdb_06e_reset_link_touches_the_enrichment_task_instead_of_requeueing_assets_when_the_tree_has_an_enricher() {
+    // Arrange: 노드 하나(소속 자산 1개, 끝난 구성 작업 1개) + 이 구성을 맡는 실제 보강 플러그인 E(켜짐·동의 후) — 노드 소유자와 E 는 다른 플러그인
+    let t = TEnv::split();
+    t.open_gate_of(ENRICHER);
+    let (node, asset) = t.member("k1", "A/1.mkv");
+    t.seed_done_task(asset);
+    let api = &t.stack.api;
+    api.set_link(
+        PLUGIN,
+        TV,
+        node,
+        Some(TmdbLinkTarget {
+            media_type: "movie".into(),
+            tmdb_id: 603,
+        }),
+    )
+    .unwrap();
+
+    // Act
+    let reset = api.reset_link(PLUGIN, TV, node).unwrap();
+
+    // Assert: 해제됐고, 자산 재대기는 없고, 그 노드의 보강 작업이 우선순위 10(RESET_LINK)으로 대기한다
+    assert_eq!(reset.state, MetaState::None);
+    assert_eq!(t.pending_tasks(), 0, "no asset requeue for an enriched tree");
+    let row: (String, i64, i64) = t.s.pool.read(|c| {
+        Ok(c.query_row(
+            "SELECT status, priority, target_revision FROM plugin_enrich_tasks WHERE key_path = 'k1'",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )?)
+    }).unwrap();
+    assert_eq!(row, ("pending".to_owned(), 10, 1));
+}
+
+#[test]
 fn t_ipc_tmdb_06d_clear_cache_retry_failed_status_counts_and_consent_revoke_keep_pinned_links() {
     // Arrange: 고정 연결 + 상세 캐시 + 포스터, 실패한 요청 1건
     let t = TEnv::new();
@@ -837,16 +876,21 @@ fn t_ipc_tmdb_06d_clear_cache_retry_failed_status_counts_and_consent_revoke_keep
         ),
         (1, 0, 0)
     );
+    // 사용자 고정 연결은 DB 에 남는다. 철회 뒤에는 트리의 `enrichments` 가 비어 노드 command 는 not_found (화면도 부르지 않는다)
     assert_eq!(
-        api.node_meta(PLUGIN, TV, vec![node]).unwrap()[0].origin,
-        Some("user")
+        t.s.count("SELECT COUNT(*) FROM tmdb_links WHERE origin = 'user'"),
+        1
+    );
+    assert_eq!(
+        fail(api.node_meta(PLUGIN, TV, vec![node])).0,
+        ErrorCode::NotFound
     );
 }
 
 // ---------------------------------------------------------------- T-ipc-tmdb-07
 
 #[test]
-fn t_ipc_tmdb_07_struct_trees_report_meta_source_tmdb_only_for_plugins_declaring_meta_tmdb() {
+fn t_ipc_tmdb_07_struct_trees_report_the_legacy_self_enrichment_only_for_plugins_declaring_meta_tmdb() {
     // Arrange: 같은 구성 manifest 에 `meta.tmdb` 선언이 있는 환경 / 없는 환경
     let with = crate::struct_test_env::SEnv::new_tmdb();
     let without = crate::struct_test_env::SEnv::new();
@@ -855,34 +899,42 @@ fn t_ipc_tmdb_07_struct_trees_report_meta_source_tmdb_only_for_plugins_declaring
     let declared = with.api.trees("en").unwrap();
     let plain = without.api.trees("en").unwrap();
 
-    // Assert: 두 구성(tv·movies) 모두 선언 플러그인의 것이라 "tmdb", 선언 없는 플러그인은 null — JSON 키는 metaSource
+    // Assert: 두 구성(tv·movies) 모두 선언 플러그인 자신이 보강자(레거시 자기 보강), 선언 없는 플러그인은 빈 배열 — JSON 키는 enrichments
+    let own = vec![crate::struct_dto::EnrichmentRef {
+        plugin_id: PLUGIN.to_owned(),
+        source: "tmdb",
+    }];
     assert_eq!(declared.len(), 2);
-    assert!(declared.iter().all(|t| t.meta_source == Some("tmdb")));
-    assert!(plain.iter().all(|t| t.meta_source.is_none()));
-    assert_eq!(ser(&declared[0])["metaSource"], "tmdb");
-    assert!(ser(&plain[0])["metaSource"].is_null());
+    assert!(declared.iter().all(|t| t.enrichments == own));
+    assert!(plain.iter().all(|t| t.enrichments.is_empty()));
+    assert_eq!(
+        ser(&declared[0])["enrichments"],
+        json!([{"pluginId": PLUGIN, "source": "tmdb"}])
+    );
+    assert_eq!(ser(&plain[0])["enrichments"], json!([]));
+    assert!(ser(&plain[0]).get("metaSource").is_none());
 }
 
-// ---------------------------------------------------------------- T-ipc-tmdb-07b (ADR-1: metaSource = 선언 ∧ 허용)
+// ---------------------------------------------------------------- T-ipc-tmdb-07b (ADR-1: 레거시 자기 보강 = 선언 ∧ 허용)
 
 // 분류: Business rule / Boundary(동의 전·후·철회)
 #[test]
-fn t_ipc_tmdb_07b_meta_source_requires_declared_and_granted_and_follows_consent() {
+fn t_ipc_tmdb_07b_enrichments_require_declared_and_granted_and_follow_consent() {
     // Arrange: `meta.tmdb` 를 선언했지만 허용하지 않은(동의 전) 플러그인 — 설치 요청에 meta.tmdb 를 넣어도 걸러진다
     let s =crate::struct_test_env::SEnv::new_tmdb_ungranted();
 
     // Act / Assert: 선언만 — null (헤더·링크 버튼 없음)
     let before = s.api.trees("en").unwrap();
     assert_eq!(before.len(), 2);
-    assert!(before.iter().all(|t| t.meta_source.is_none()));
-    assert!(ser(&before[0])["metaSource"].is_null());
+    assert!(before.iter().all(|t| t.enrichments.is_empty()));
+    assert_eq!(ser(&before[0])["enrichments"], json!([]));
 
     // 동의 → 허용 추가 → "tmdb", 철회 → 다시 null
     let t = TEnv::new();
     t.stack.api.set_consent(PLUGIN, false).unwrap();
-    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.meta_source.is_none()));
+    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.enrichments.is_empty()));
     t.stack.api.set_consent(PLUGIN, true).unwrap();
-    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.meta_source == Some("tmdb")));
+    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.enrichments.len() == 1 && x.enrichments[0].plugin_id == PLUGIN));
 }
 
 // ---------------------------------------------------------------- T-ipc-tmdb-07c (ADR-1: 동의 ↔ meta.tmdb 허용 + 재처리 표지)

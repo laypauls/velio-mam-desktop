@@ -16,6 +16,7 @@ use mam_plugin_host::{CallCx, HostApi, HostError, LogLevel};
 use mam_plugin_manifest::Permission;
 use serde_json::Value;
 
+use crate::enrich_targets::EnrichTargets;
 use crate::errors::{GwError, NOT_FOUND_ASSET};
 use crate::grants::GrantRegistry;
 use crate::logs::{Admit, LogLimiter, LogSink, TracingSink, sanitize};
@@ -76,6 +77,8 @@ pub struct Gateway {
     pub(crate) userdata: UserData,
     pub(crate) cfg: GatewayConfig,
     pub(crate) grants: Arc<GrantRegistry>,
+    /// 보강자 ↔ 대상 구성 레지스트리 — 런타임이 채우고, 구성 기록(touch)·TMDB 대상 목록·보강 디스패처가 읽는다
+    pub(crate) enrich: Arc<EnrichTargets>,
     pub(crate) meters: Meters,
     pub(crate) settings: Arc<PluginSettingsStore>,
     /// TMDB 메타 서비스 — 없으면(시험·구성 안 됨) `meta.*` 는 `unavailable`
@@ -97,6 +100,7 @@ impl Gateway {
             userdata,
             cfg,
             grants: Arc::new(GrantRegistry::default()),
+            enrich: Arc::new(EnrichTargets::default()),
             meters: Meters::default(),
             settings,
             meta: OnceLock::new(),
@@ -124,9 +128,29 @@ impl Gateway {
         self.meta.set(svc).is_ok()
     }
 
+    /// TMDB 동의 캐시를 DB 에서 다시 읽는다 — 호스트 단계(`split_enrichment`)가 DB 의 동의 행을 직접 옮긴 뒤 부른다
+    /// (게이트는 부팅 때 한 번만 읽는다). 서비스가 연결돼 있지 않으면 `false`, 읽기에 실패하면 경고만 남기고 `false`
+    pub fn reload_meta_consent(&self) -> bool {
+        let Some(svc) = self.meta.get() else {
+            return false;
+        };
+        match svc.gate().load(&self.pool) {
+            Ok(_) => true,
+            Err(e) => {
+                tracing::warn!(error = %e, "cannot reload tmdb consent; it applies after the next start");
+                false
+            }
+        }
+    }
+
     /// 권한 레지스트리 핸들 — TMDB 서비스의 게이트 판정(활성 ∧ `meta.tmdb` 허용)이 같은 레지스트리를 읽게 한다 (`with_meta` 전에 얻는다)
     pub fn grants_handle(&self) -> Arc<GrantRegistry> {
         Arc::clone(&self.grants)
+    }
+
+    /// 보강 대상 레지스트리 핸들 — 런타임이 `replace` 로 채우고, `MetaTargets` 로 TMDB 서비스에 주입한다
+    pub fn enrich_targets(&self) -> Arc<EnrichTargets> {
+        Arc::clone(&self.enrich)
     }
 
     pub fn grants(&self) -> &GrantRegistry {

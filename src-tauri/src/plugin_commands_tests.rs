@@ -6,7 +6,7 @@ use mam_plugin_runtime::{
     AssetKind, BundledCopyResult, BundledPluginInfo, ChangeReason, CommandInfo, EngineError,
     ExportProviderInfo, ExportResult, InstallChange, InstallError, InstalledSummary, InvokeError,
     LocaleError, ManifestError, MenuItemInfo, Origin, PLUGIN_CHANGED_EVENT, Permission,
-    PluginChanged, PluginCommandResult, PluginContributions, PluginInfo, PluginPreview,
+    PluginChanged, PluginCommandResult, PluginContributions, PluginEnrichmentInfo, PluginInfo, PluginPreview,
     PluginProviderInfo, PluginScope, PluginStatus, PluginTaskCount, ProviderKind, RunAllResult,
     RunError, STRUCT_CHANGED_EVENT, ScopeTooLarge, StructChanged, StructOpts,
 };
@@ -22,6 +22,13 @@ fn fixture() -> Value {
 
 fn ser<T: serde::Serialize>(v: &T) -> Value {
     serde_json::to_value(v).unwrap()
+}
+
+fn tmdb_ref() -> crate::struct_dto::EnrichmentRef {
+    crate::struct_dto::EnrichmentRef {
+        plugin_id: "app.velio.tmdb".into(),
+        source: "tmdb",
+    }
 }
 
 fn p(perms: &[Permission]) -> Vec<Permission> {
@@ -56,6 +63,7 @@ fn info(id: &str) -> PluginInfo {
                 asset_kinds: vec![AssetKind::Image],
                 file_extension: None,
                 structure: None,
+                enrichment: None,
             },
             PluginProviderInfo {
                 id: "csv".into(),
@@ -64,6 +72,7 @@ fn info(id: &str) -> PluginInfo {
                 asset_kinds: vec![],
                 file_extension: Some("csv".into()),
                 structure: None,
+                enrichment: None,
             },
             PluginProviderInfo {
                 id: "tv".into(),
@@ -76,7 +85,9 @@ fn info(id: &str) -> PluginInfo {
                     min_members: 1,
                     min_confidence: 0.6,
                     uses_siblings: true,
+                    shape: Some("series"),
                 }),
+                enrichment: None,
             },
         ],
         installed_at: 1_700_000_000_000,
@@ -135,6 +146,7 @@ fn t_ipc_plugin_01_every_dto_serializes_to_the_shared_fixture() {
             asset_kinds: vec![AssetKind::Image, AssetKind::Video, AssetKind::Audio],
             file_extension: None,
             structure: None,
+            enrichment: None,
         }],
         unsigned: true,
         installed: Some(InstalledSummary {
@@ -245,6 +257,7 @@ fn t_ipc_plugin_02_permission_list_change_reasons_and_error_codes_match_the_fixt
         ErrorCode::PluginTimeout,
         ErrorCode::PluginError,
         ErrorCode::PluginConsentRequired,
+        ErrorCode::EnrichmentConflict,
     ];
 
     // Act / Assert
@@ -484,6 +497,17 @@ fn t_ipc_struct_02_bundled_dtos_serialize_to_the_shared_fixture() {
 }
 
 #[test]
+fn t_ipc_enrich_conflict_maps_to_the_enrichment_conflict_code() {
+    // Arrange / Act
+    let (code, message) = code_of(InstallError::EnrichmentConflict);
+
+    // Assert — 전용 코드 (프론트가 문자열로 전용 문구를 고른다), 다른 플러그인 id·경로를 싣지 않는다
+    assert_eq!(ser(&code), "enrichment_conflict");
+    assert_ne!(ser(&code), ser(&ErrorCode::PluginConsentRequired));
+    assert!(!message.contains('\\') && !message.contains('/'));
+}
+
+#[test]
 fn t_ipc_struct_03_consent_required_has_its_own_code_distinct_from_the_ai_consent_code() {
     // Arrange / Act
     let (code, message) = code_of(InstallError::ConsentRequired);
@@ -553,7 +577,7 @@ fn t_ipc_struct_04_tree_node_children_and_path_dtos_serialize_to_the_shared_fixt
             provider_id: "movies".into(),
             title: "Movie series".into(),
         }],
-        meta_source: None,
+        enrichments: vec![],
     };
     let page = mam_core::plugin_struct::ChildrenPage {
         items: vec![
@@ -590,13 +614,13 @@ fn t_ipc_struct_04b_group_series_dtos_serialize_to_the_shared_fixture() {
     use mam_core::query::{IndexKind, IndexSection, SearchIndex};
     let fx = fixture();
     let item = StructSeriesItem {
-        plugin_id: "app.velio.tmdb-mapper".into(),
+        plugin_id: "app.velio.series-mapper".into(),
         provider_id: "series".into(),
         node_id: 11,
         title: "Breaking Bad".into(),
         count: 62,
         cover_asset_id: Some(501),
-        meta_source: Some("tmdb"),
+        enrichments: vec![tmdb_ref()],
     };
     let plain = StructSeriesItem {
         plugin_id: "app.velio.series-mapper".into(),
@@ -605,7 +629,7 @@ fn t_ipc_struct_04b_group_series_dtos_serialize_to_the_shared_fixture() {
         title: "나의 아저씨".into(),
         count: 16,
         cover_asset_id: None,
-        meta_source: None,
+        enrichments: vec![],
     };
     let page = StructSeriesPage {
         items: vec![item.clone()],
@@ -635,6 +659,62 @@ fn t_ipc_struct_04b_group_series_dtos_serialize_to_the_shared_fixture() {
     assert_eq!(ser(&page), fx["structSeriesPage"]);
     assert_eq!(ser(&last), fx["structSeriesPageLast"]);
     assert_eq!(ser(&index), fx["structSeriesIndex"]);
+}
+
+#[test]
+fn t_ipc_enrich_01_enrichment_provider_shape_and_enrichments_serialize_to_the_shared_fixture() {
+    // 분류: Validation(계약) — 보강 provider·구성 shape·트리/카드의 enrichments 가 공유 fixture 와 같다 (TS 쪽은 T-ui-ipc-enrich-01)
+    // Arrange
+    let fx = fixture();
+    let ext = PluginInfo {
+        id: "app.velio.tmdb".into(),
+        version: "1.0.0".into(),
+        display_name: "TMDB metadata".into(),
+        description: None,
+        permissions: p(&[Permission::MetaTmdb]),
+        granted: p(&[Permission::MetaTmdb]),
+        commands: vec![],
+        scope: PluginScope::All,
+        providers: vec![PluginProviderInfo {
+            id: "tmdb".into(),
+            title: "TMDB".into(),
+            kind: ProviderKind::Enrichment,
+            asset_kinds: vec![],
+            file_extension: None,
+            structure: None,
+            enrichment: Some(PluginEnrichmentInfo {
+                target_shape: "series",
+                source: "tmdb",
+            }),
+        }],
+        ..info("app.velio.tmdb")
+    };
+    let tree = crate::struct_api::StructTreeInfo {
+        plugin_id: "app.velio.series-mapper".into(),
+        provider_id: "series".into(),
+        title: "Series".into(),
+        plugin_name: "Series mapper".into(),
+        max_depth: 2,
+        classified: 80,
+        unclassified: 0,
+        review: 5,
+        unprocessed: 0,
+        root_count: 9,
+        excluded_by: vec![],
+        enrichments: vec![tmdb_ref()],
+    };
+
+    // Act / Assert
+    assert_eq!(ser(&ext), fx["pluginInfoExtension"]);
+    assert_eq!(ser(&tree), fx["structTreeInfoTmdb"]);
+    assert!(
+        ser(&tree).get("metaSource").is_none(),
+        "metaSource 는 계약에서 사라졌다"
+    );
+    assert_eq!(
+        ser(&info("x"))["providers"][2]["structure"]["shape"],
+        "series"
+    );
 }
 
 #[test]

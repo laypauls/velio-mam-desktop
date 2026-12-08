@@ -27,6 +27,9 @@ pub const BUNDLED_REMOVED: &str = "plugin_bundled_removed";
 /// `{"into":"<plugin id>","at":<ms>,"links":<n>,"settings":<bool>}` — 은퇴한 동봉 플러그인(키의 id)의 데이터를 다른 플러그인으로 한 번 이관했다는 표지.
 /// 이관 단계의 멱등성 근거라 플러그인 제거 **뒤에도 남아야** 하므로 [`ALL_PREFIXES`] 에 넣지 않는다 (`BUNDLED_REMOVED` 와 같은 이유).
 pub const MERGED: &str = "plugin_merged";
+/// `{"v":1,"into":"<plugin id>","consent":<bool>,"settings":<bool>,"cache":<n>,"adopted":<n>,"enabled":<bool>,"at":<ms>}` — 동봉 플러그인(키의 id)에서 분리된 보강 플러그인으로
+/// 동의·설정 키·캐시·자동 연결을 한 번 옮겼다는 표지 (`split_enrichment`). [`MERGED`] 와 같은 이유로 [`ALL_PREFIXES`] 에 넣지 않는다 — 플러그인을 제거해도 남는다.
+pub const SPLIT_MARKER: &str = "plugin_split";
 /// `"true"` — 사용자가 이관 안내를 닫았다. 키의 id 는 [`MERGED`] 와 같은 은퇴한 플러그인 id. [`ALL_PREFIXES`] 밖 (다시 뜨지 않게)
 pub const MERGE_NOTICE_DISMISSED: &str = "plugin_merge_notice_dismissed";
 

@@ -26,7 +26,7 @@ vi.mock("@/lib/ipc-plugin", () => ({
 const ID = "app.velio.series-mapper"
 const SECRET_VALUE = "sk-live-0123456789abcdef"
 const provider = (id: string, title: string): PluginInfo["providers"][number] => ({
-  id, title, kind: "structure", assetKinds: ["video"], fileExtension: null, structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true },
+  id, title, kind: "structure", assetKinds: ["video"], fileExtension: null, structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true, shape: null }, enrichment: null,
 })
 const base: PluginInfo = {
   id: ID, version: "1.0.2", displayName: "시리즈 맵핑", description: null, status: "ok", enabled: true, unsigned: true,

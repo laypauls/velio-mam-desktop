@@ -315,10 +315,7 @@ fn t_tmdb_scope_07_node_origin_requests_check_the_nodes_members_including_child_
     let now = mam_db::Clock::now_ms(&*w.t.clock);
     let pr = w.s.pr;
     let add = |key: &str| {
-        let node = NodeRef {
-            p: PROVIDER.into(),
-            k: key.into(),
-        };
+        let node = NodeRef::owned(PROVIDER, key);
         let spec = reqspec::detail(
             mam_db::tmdb::MediaType::Tv,
             if key == "k1" { 1399 } else { 7 },

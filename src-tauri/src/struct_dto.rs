@@ -141,8 +141,17 @@ pub struct StructTreeInfo {
     pub root_count: i64,
     /// 이 구성의 unclassified 에서 뺀 같은 플러그인의 다른 구성 (선언 순)
     pub excluded_by: Vec<StructExcludedBy>,
-    /// 플러그인 manifest 가 `meta.tmdb` 를 선언했고 허용(TMDB 동의)돼 있으면 `"tmdb"` — 화면이 이 트리에만 포스터·TMDB 헤더를 붙인다
-    pub meta_source: Option<&'static str>,
+    /// 이 트리를 보강하는 원천 — 켜짐 ∧ 상태 Ok ∧ shape 일치 ∧ 원천 권한(동의) 허용인 보강 provider + 레거시 자기 보강. 동의 전에는 빈 배열
+    pub enrichments: Vec<EnrichmentRef>,
+}
+
+/// 트리를 보강하는 플러그인 하나 — `plugin_id` 는 동의·키·캐시·포스터 이미지의 주체(노드 소유자와 다를 수 있다)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnrichmentRef {
+    pub plugin_id: String,
+    /// 원천 이름 (1차 `"tmdb"`)
+    pub source: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -171,8 +180,8 @@ pub struct StructSeriesItem {
     pub count: i64,
     /// 노드 소속 중 구성 정렬 첫 자산 (표시 대상이 없으면 `null`)
     pub cover_asset_id: Option<i64>,
-    /// 이 트리가 TMDB 메타를 쓰면 `"tmdb"` — 화면이 linked 노드만 포스터를 조회한다
-    pub meta_source: Option<&'static str>,
+    /// 이 트리의 보강 원천 — 비어 있지 않으면 화면이 linked 노드만 포스터를 조회한다 (`StructTreeInfo.enrichments` 와 같은 계산)
+    pub enrichments: Vec<EnrichmentRef>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

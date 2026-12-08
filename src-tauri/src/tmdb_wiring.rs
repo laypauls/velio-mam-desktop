@@ -14,12 +14,12 @@ use mam_core::plugin_files::PluginDataLayout;
 use mam_core::plugin_files::images::{ImageFetcher, ImageLimits, PluginImageStore};
 use mam_core::plugin_struct::{StructParams, StructService};
 use mam_core::tmdb::{
-    ApiKey, AssetRequeue, DbGroupScope, Limiter, MissBuffer, RequeueError, StructParamsSource,
-    TmdbGate, TmdbHttp, TmdbImageSource, TmdbKeySource, TmdbService, TmdbShared, TmdbWorker,
-    TmdbWorkerDeps, WorkerCore, WorkerTuning,
+    ApiKey, AssetRequeue, DbGroupScope, DbNodeRequeue, Limiter, MetaTargets, MissBuffer,
+    NodeRequeue, RequeueError, StructParamsSource, TmdbGate, TmdbHttp, TmdbImageSource,
+    TmdbKeySource, TmdbService, TmdbShared, TmdbWorker, TmdbWorkerDeps, WorkerCore, WorkerTuning,
 };
 use mam_db::DbPool;
-use mam_plugin_runtime::{Permission, PluginJobs, PluginRuntime, TMDB_API_KEY_SECRET};
+use mam_plugin_runtime::{EnrichTargets, Permission, PluginJobs, PluginRuntime, TMDB_API_KEY_SECRET};
 
 use crate::ai::EventSink;
 use crate::struct_dto::resolve_params;
@@ -145,6 +145,22 @@ impl AssetRequeue for JobsRequeue {
     }
 }
 
+/// 노드 대기 작업 재대기(`CACHE_ARRIVED` touch) + 보강 디스패처 깨움 — 캐시가 도착하면 5초 점검을 기다리지 않고 바로 다시 호출한다
+pub struct WakingNodeRequeue {
+    inner: DbNodeRequeue,
+    targets: Arc<EnrichTargets>,
+}
+
+impl NodeRequeue for WakingNodeRequeue {
+    fn requeue_tasks(&self, task_ids: &[i64]) -> Result<usize, RequeueError> {
+        let r = self.inner.requeue_tasks(task_ids);
+        if r.as_ref().is_ok_and(|n| *n > 0) {
+            self.targets.wake();
+        }
+        r
+    }
+}
+
 /// 표시 언어 코드 읽기 (`ko`·`en` …) — 설정을 읽지 못하면 `en`. DB 읽기를 [`LANGUAGE_TTL`] 동안 기억한다
 pub fn cached_language(
     read: impl Fn() -> String + Send + Sync + 'static,
@@ -219,10 +235,14 @@ pub fn build(d: TmdbDeps, spawn_threads: bool) -> TmdbStack {
     if !gateway.set_meta(Arc::clone(&service)) {
         tracing::warn!("tmdb service was already connected to the plugin gateway");
     }
-    let notifier = Arc::new(TmdbNotifier::for_sink_with_gap(
-        Arc::clone(&d.sink),
-        d.notify_gap,
-    ));
+    // 메타 소유자(보강 플러그인) → 대상 구성 트리. 보강 provider 를 선언하지 않은 플러그인(레거시: 구성이 `meta.tmdb` 를 직접 가진 경우)은 자기 자신이 대상이다
+    let enrich_targets = gateway.enrich_targets();
+    service.set_meta_targets(Arc::clone(&enrich_targets) as Arc<dyn MetaTargets>);
+    // `tmdb://changed` 는 E 와 E 의 대상 구성 플러그인 각각에 나간다 (화면 무효화는 노드 소유자 id 로 건다)
+    let notifier = Arc::new(
+        TmdbNotifier::for_sink_with_gap(Arc::clone(&d.sink), d.notify_gap)
+            .with_targets(Arc::clone(&enrich_targets) as Arc<dyn MetaTargets>),
+    );
     let scope_probe = Arc::new(DbGroupScope::new(
         Arc::clone(&d.pool),
         Arc::new(ManifestParams::new(Arc::clone(&d.runtime))),
@@ -234,6 +254,13 @@ pub fn build(d: TmdbDeps, spawn_threads: bool) -> TmdbStack {
             shared: shared.clone(),
             scope: scope_probe.clone(),
             requeue: Arc::new(JobsRequeue(Arc::clone(&d.jobs))),
+            // 노드 대기 작업 재대기 — 작업 id 로 touch 한 뒤 보강 디스패처를 깨운다
+            node_requeue: Arc::new(WakingNodeRequeue {
+                inner: DbNodeRequeue::new(Arc::clone(&d.pool), Arc::clone(&d.clock)),
+                targets: Arc::clone(&enrich_targets),
+            }),
+            // 보강 대상 트리 — 런타임 레지스트리 (보강 provider 가 없는 플러그인은 레거시 "자기 자신")
+            targets: Arc::clone(&enrich_targets) as Arc<dyn MetaTargets>,
             paused: Arc::clone(&d.paused),
             on_change: Arc::new(move |plugin: &str| n.notify(plugin)),
             tuning: d.tuning.clone(),

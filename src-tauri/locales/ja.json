@@ -65,6 +65,7 @@
     "plugin_timeout": "プラグインが制限時間内に終了しなかったため中断しました。",
     "plugin_error": "プラグインの実行中にエラーが発生しました。",
     "plugin_consent_required": "標準搭載プラグインをオンにするには、要求されたすべての権限を許可する必要があります。",
+    "enrichment_conflict": "同じ対象に同じ種類の拡張がすでにオンになっています。先に、もう一方をオフにしてください。",
     "meta_consent_required": "TMDB への情報送信に同意していません。プラグインのカードで同意してから、もう一度お試しください。",
     "meta_config": "TMDB の API キーがないか、正しくありません。プラグインの設定ファイルの tmdbApiKey を確認してください。"
   },
@@ -1203,6 +1204,13 @@
       "origin": {
         "bundled": "標準搭載",
         "user": "ユーザーがインストール"
+      },
+      "role": {
+        "extension": "拡張"
+      },
+      "extensions": {
+        "heading": "追加されている拡張",
+        "noTarget": "追加先（形式: {{shape}}）を作るプラグインがオフになっています。"
       },
       "merged": {
         "badge": "{{name}}に統合済み",

@@ -87,7 +87,7 @@ fn t_scoff_01_v30_backfills_only_pending_rows_as_auto_and_rejects_unknown_origin
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![30, 31, 32, 33, 34, 35, 36, 37, 38]);
+    assert_eq!(report.applied, vec![30, 31, 32, 33, 34, 35, 36, 37, 38, 39]);
     assert_eq!(origin(&db, 1).as_deref(), Some("auto"));
     for id in 2..=4 {
         assert_eq!(origin(&db, id), None, "{id}");

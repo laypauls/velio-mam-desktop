@@ -277,7 +277,8 @@ impl WorkerCore {
     }
 }
 
-/// 연결이 아직 이 대상(`linked`)인가 — review·고정 해제·다른 대상이면 포스터를 받지 않는다
+/// 연결이 아직 이 대상(`linked`)인가 — review·고정 해제·다른 대상이면 포스터를 받지 않는다.
+/// 연결은 노드 소유자(`n.g`, 없으면 `plugin_ref` = 요청 소유자)의 것이다
 fn linked_to(
     conn: &rusqlite::Connection,
     plugin_ref: i64,
@@ -285,9 +286,17 @@ fn linked_to(
     media: MediaType,
     id: i64,
 ) -> rusqlite::Result<bool> {
-    let Some(vr) = plugin_registry::lookup_provider(conn, plugin_ref, &n.p)? else {
+    // 노드 소유자 — `g` 가 있으면 그 플러그인(보강 분리), 없으면 요청 소유자(레거시)
+    let node_ref = match &n.g {
+        Some(g) => match plugin_registry::lookup(conn, g)? {
+            Some(r) => r,
+            None => return Ok(false),
+        },
+        None => plugin_ref,
+    };
+    let Some(vr) = plugin_registry::lookup_provider(conn, node_ref, &n.p)? else {
         return Ok(false);
     };
-    Ok(link_get(conn, plugin_ref, vr, &n.k)?
+    Ok(link_get(conn, node_ref, vr, &n.k)?
         .is_some_and(|l| l.state == LinkState::Linked && l.target == Some((media, id))))
 }

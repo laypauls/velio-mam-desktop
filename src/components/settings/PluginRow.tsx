@@ -1,5 +1,5 @@
 import { Play, RotateCcw, Trash2, TriangleAlert } from "lucide-react"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -8,12 +8,13 @@ import { usePluginSettingsStatus } from "@/hooks/usePluginSettings"
 import { usePluginEnable, useRetryPluginFailed, useRunAllPlugin } from "@/hooks/usePlugins"
 import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
-import type { PluginInfo, PluginTaskCount } from "@/lib/ipc-plugin"
+import type { PluginInfo, PluginShape, PluginTaskCount } from "@/lib/ipc-plugin"
 import { TMDB_PERMISSION } from "@/lib/ipc-contract-tmdb"
 import { usePermissionLabel } from "./pluginPermissions"
 import { PluginCopySourceDialog } from "./PluginCopySourceDialog"
 import { PluginEnableConsentDialog } from "./PluginEnableConsentDialog"
 import { PluginMergeNotice } from "./PluginMergeNotice"
+import { enrichmentOf } from "./pluginGroups"
 import { PluginRevertDialog } from "./PluginRevertDialog"
 import { PluginRowMenu } from "./PluginRowMenu"
 import { PluginScopeField } from "./PluginScopeField"
@@ -27,18 +28,28 @@ const runnableProviders = (plugin: PluginInfo) => plugin.providers.filter((p) =>
 /**
  * 설치된 플러그인 한 카드 — 제목·버전·출처(기본 제공/사용자 설치)·미서명·ID·권한·활성 스위치 / 작업 수·재시도·전체 실행·⋯ 메뉴·제거. 작업 실패는 카드 안 인라인.
  * 기본 제공 플러그인은 켜기 전에 권한 동의 Dialog 를 거친다(O3). 기본 제공본은 미서명 경고 대신 "기본 제공" 배지를 보인다.
+ * 확장(보강) 플러그인은 "확장" 배지를 달고, 구성 플러그인 카드 안에 묶이면(`nested`) 작은 카드로 보인다. 붙일 대상이 없으면(`orphanShape`) 경고를 보인다.
  */
 export function PluginRow({
   plugin,
   counts,
   onUninstall,
   retiredIntoName,
+  extensions,
+  nested = false,
+  orphanShape = null,
 }: {
   plugin: PluginInfo
   counts: PluginTaskCount | undefined
   onUninstall: () => void
   /** 은퇴한 플러그인이 통합된 대상의 표시 이름 — 목록에 없으면 생략(id 로 대체) */
   retiredIntoName?: string
+  /** 이 카드 안에 묶어 보일 확장 블록(`PluginExtensions`) — 있으면 이관 안내도 그 블록 안에서 보인다 */
+  extensions?: ReactNode
+  /** 구성 플러그인 카드 안에 중첩된 확장 카드 */
+  nested?: boolean
+  /** 붙일 대상(이 형태를 만드는 켜진 플러그인)이 없는 확장 카드 — 경고 안내를 보인다 */
+  orphanShape?: PluginShape | null
 }) {
   const { t } = useTranslation()
   const permissionLabel = usePermissionLabel()
@@ -57,6 +68,7 @@ export function PluginRow({
   const settings = usePluginSettingsStatus(plugin)
   // `meta.tmdb` 는 켜기와 무관 — TMDB 동의는 카드의 TMDB 영역에서만 받는다
   const metaTmdb = plugin.permissions.includes(TMDB_PERMISSION)
+  const extension = enrichmentOf(plugin) !== null
   // 은퇴한 동봉 플러그인 — 통합 대상이 같은 일을 하므로 다시 켜 트리를 중복시키지 못하게 한다(이미 켜져 있으면 끌 수는 있다)
   const retired = plugin.retiredInto !== null
   const mergedName = retiredIntoName ?? plugin.retiredInto ?? ""
@@ -71,7 +83,7 @@ export function PluginRow({
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-border p-4">
+    <li className={nested ? "flex flex-col gap-2 rounded-lg border border-border bg-muted/30 p-3" : "flex flex-col gap-2 rounded-xl border border-border p-4"}>
       <div className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="min-w-0 text-sm font-semibold break-all">{plugin.displayName}</h3>
@@ -91,6 +103,11 @@ export function PluginRow({
           {plugin.origin === "user" && plugin.bundledAvailable && (
             <Badge variant="outline" className="rounded-sm">
               {t("settings.plugins.origin.user")}
+            </Badge>
+          )}
+          {extension && (
+            <Badge variant="outline" className="rounded-sm">
+              {t("settings.plugins.role.extension")}
             </Badge>
           )}
           {plugin.status !== "ok" && (
@@ -121,7 +138,13 @@ export function PluginRow({
         {t("settings.plugins.permissions", { list: granted.length > 0 ? granted.map(permissionLabel).join(" · ") : t("settings.plugins.permissionsNone") })}
       </p>
       <PluginScopeField plugin={plugin} onStart={() => setError(null)} onError={setError} />
-      <PluginMergeNotice plugin={plugin} />
+      {orphanShape !== null && (
+        <p role="note" className="flex items-start gap-1.5 text-xs break-keep text-muted-foreground">
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {t("settings.plugins.extensions.noTarget", { shape: orphanShape })}
+        </p>
+      )}
+      {extensions === undefined && <PluginMergeNotice plugin={plugin} />}
       {metaTmdb && !retired && <TmdbCardSection plugin={plugin} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs">
@@ -171,6 +194,7 @@ export function PluginRow({
           {t(errorKey(error))}
         </p>
       )}
+      {extensions}
       <PluginEnableConsentDialog
         plugin={plugin}
         open={enable.consentOpen}

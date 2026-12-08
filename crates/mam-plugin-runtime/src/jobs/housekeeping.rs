@@ -4,7 +4,9 @@
 
 use std::time::Instant;
 
+use mam_db::enrich_tasks::{HOUSEKEEPING_BATCH, housekeeping_batch};
 use mam_db::plugin_registry;
+use mam_db::Priority;
 use mam_db::plugin_struct::nodes::prune_empty;
 
 use super::core::{Core, JobsTuning, PRUNE_LIMIT};
@@ -43,6 +45,51 @@ pub(super) fn run(core: &Core, t: &JobsTuning, plugin: &str, specs: &[ProviderSp
             Err(e) => {
                 tracing::warn!(plugin, provider = spec.provider.as_str(), error = %e, "struct housekeeping failed");
             }
+        }
+    }
+    total
+}
+
+/// 보강 작업 하우스키핑 — 대상 1단 노드가 사라진 `done` 행을 `prune_interval`(기본 10분)에 한 번 `task_id` 키셋 배치(500)로 지운다.
+/// 한 번에 표 전체를 훑지 않고 배치마다 쓰기 스레드를 양보한다. 보강 디스패처가 할 일이 없을 때 부른다. 지운 행 수
+pub(super) fn run_enrich(core: &Core, t: &JobsTuning) -> usize {
+    {
+        let mut last = core.pruned.lock().unwrap_or_else(|p| p.into_inner());
+        let key = ("*enrichment*".to_owned(), String::new());
+        if last
+            .get(&key)
+            .is_some_and(|at| at.elapsed() < t.prune_interval)
+        {
+            return 0;
+        }
+        last.insert(key, Instant::now());
+    }
+    let (mut after, mut total) = (0i64, 0usize);
+    loop {
+        if core.halted() {
+            break;
+        }
+        let from = after;
+        let page = core
+            .pool
+            .write_until(Priority::Low, core.deadline(), move |c| {
+                Ok(housekeeping_batch(c, from, HOUSEKEEPING_BATCH)?)
+            });
+        match page {
+            Ok(p) => {
+                total += p.deleted;
+                match p.last {
+                    Some(l) => after = l,
+                    None => break,
+                }
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "enrichment housekeeping failed");
+                break;
+            }
+        }
+        if core.stopper.sleep(t.feed_busy_pause) {
+            break;
         }
     }
     total

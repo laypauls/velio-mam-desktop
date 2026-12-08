@@ -593,7 +593,7 @@ fn t_struct_series_16_group_caches_do_not_mix() {
 }
 
 #[test]
-fn t_struct_series_17_meta_source_follows_the_tmdb_grant() {
+fn t_struct_series_17_enrichments_follow_the_tmdb_grant() {
     // Arrange
     let granted = SEnv::new_tmdb();
     let ungranted = SEnv::new_tmdb_ungranted();
@@ -608,9 +608,15 @@ fn t_struct_series_17_meta_source_follows_the_tmdb_grant() {
     let on = all(&granted, gids[0]);
     let off = all(&ungranted, gids[1]);
 
-    // Assert: 선언 ∧ 허용일 때만 "tmdb" (동의 전에는 포스터 조회를 유도하지 않는다)
-    assert_eq!(on.items[0].meta_source, Some("tmdb"));
-    assert_eq!(off.items[0].meta_source, None);
+    // Assert: 선언 ∧ 허용일 때만 레거시 자기 보강 항목 (동의 전에는 포스터 조회를 유도하지 않는다)
+    assert_eq!(
+        on.items[0].enrichments,
+        vec![crate::struct_dto::EnrichmentRef {
+            plugin_id: PLUGIN.to_owned(),
+            source: "tmdb"
+        }]
+    );
+    assert!(off.items[0].enrichments.is_empty());
 }
 
 #[test]

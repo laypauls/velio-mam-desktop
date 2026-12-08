@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
 use mam_core::jobs::JobKind;
+use mam_db::enrich_tasks::{SEED_BATCH, priority, touch_all_batch};
+use mam_db::plugin_registry;
 use mam_db::plugin_settings::{SETTINGS_APPLIED, put};
 use mam_db::plugin_tasks::{enqueue_jobs_tx, run_all_batch_with};
 
@@ -86,6 +88,7 @@ pub(super) fn start(
     if spec.kind == ProviderKind::Export {
         return Err(RunAllError::ExportProvider);
     }
+    let enrichment = spec.kind == ProviderKind::Enrichment;
     let key = (plugin.to_owned(), provider.to_owned());
     if core.halted() || !reg.begin(&key) {
         return Ok(RunAllResult { started: false });
@@ -102,7 +105,11 @@ pub(super) fn start(
                 reg: &r,
                 key: k.clone(),
             };
-            worker(&c, &k.0, &k.1, &kinds);
+            if enrichment {
+                enrich_worker(&c, &k.0, &k.1);
+            } else {
+                worker(&c, &k.0, &k.1, &kinds);
+            }
         }) {
         Ok(h) => {
             reg.keep(h);
@@ -115,6 +122,43 @@ pub(super) fn start(
             Err(RunAllError::Spawn(e))
         }
     }
+}
+
+/// 보강 provider 의 전체 실행 — 노드 단위 작업이라 자산을 훑지 않고, 그 보강 플러그인(E)의 모든 작업을 `touch_all_batch(force=true)` 로
+/// 다시 대기시킨다(`failed` 도 되살림). `task_id` 키셋 배치마다 트랜잭션을 나누고, 끝나면 디스패처를 깨운다.
+/// 작업 표는 보강 플러그인 단위라 같은 플러그인의 다른 보강 provider 작업도 함께 touch 된다(보강 provider 는 최대 4개)
+fn enrich_worker(core: &Core, plugin: &str, provider: &str) {
+    let epr = match core.read(|c| Ok(plugin_registry::lookup(c, plugin)?)) {
+        Ok(Some(r)) => r,
+        Ok(None) => return, // 작업이 한 번도 없었다
+        Err(e) => {
+            return tracing::warn!(plugin, provider, error = %e, "enrichment run-all lookup failed; stopped");
+        }
+    };
+    let mut after = 0i64;
+    loop {
+        if core.halted() {
+            return;
+        }
+        let limit = SEED_BATCH;
+        let done = core.write_installed(plugin, move |tx, now| {
+            Ok(touch_all_batch(tx, epr, after, limit, priority::BULK, now, true)?)
+        });
+        match done {
+            Ok(Some(page)) => match page.last {
+                Some(l) => after = l,
+                None => break,
+            },
+            Ok(None) => return, // 제거됨 — 멈춘다
+            Err(e) => {
+                return tracing::warn!(plugin, provider, error = %e, "enrichment run-all batch failed; stopped");
+            }
+        }
+        if core.stopper.sleep(core.tuning().feed_busy_pause) {
+            return;
+        }
+    }
+    core.gateway.enrich_targets().wake();
 }
 
 /// `plugin_settings_applied` 에 실행 시작 시점의 유효 설정(비밀 제외) 해시를 쓴다. 템플릿을 선언하지 않았으면(`None`) 건너뛴다

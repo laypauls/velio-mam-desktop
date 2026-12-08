@@ -6,6 +6,7 @@
 mod autodisable;
 mod contrib;
 mod declared;
+mod enrich_sync;
 mod entry;
 mod invoke;
 pub(crate) mod l10n;
@@ -73,6 +74,8 @@ pub struct PluginRuntime {
     /// 동봉 플러그인 목록 — `set_bundled_root` 가 채운다 (비어 있으면 동봉본 없음)
     pub(crate) bundled: RwLock<crate::install::bundled::BundledCatalog>,
     pub(crate) worker_available: bool,
+    /// 같은 `(shape, source)` 보강을 두고 밀려난 플러그인(`id/provider`) — 같은 상태에서 경고를 되풀이하지 않으려고 마지막 목록을 기억한다
+    pub(crate) enrich_losers: Mutex<Vec<String>>,
 }
 
 impl PluginRuntime {
@@ -96,6 +99,7 @@ impl PluginRuntime {
             knobs: RwLock::new(TestKnobs::default()),
             bundled: RwLock::new(Default::default()),
             worker_available,
+            enrich_losers: Mutex::new(Vec::new()),
         });
         crate::install::boot::load_all(&rt);
         rt
@@ -146,17 +150,23 @@ impl PluginRuntime {
     }
 
     pub(crate) fn put_entry(&self, entry: Entry) -> Option<Arc<Entry>> {
-        self.registry
+        let old = self
+            .registry
             .write()
             .unwrap_or_else(|p| p.into_inner())
-            .insert(entry.id.clone(), Arc::new(entry))
+            .insert(entry.id.clone(), Arc::new(entry));
+        self.sync_enrich_targets(); // 보강 대상 레지스트리 — 설치·활성·권한·업그레이드가 모두 이 경로다
+        old
     }
 
     pub(crate) fn take_entry(&self, id: &str) -> Option<Arc<Entry>> {
-        self.registry
+        let old = self
+            .registry
             .write()
             .unwrap_or_else(|p| p.into_inner())
-            .remove(id)
+            .remove(id);
+        self.sync_enrich_targets();
+        old
     }
 
     pub(crate) fn emit(&self, id: &str, reason: ChangeReason) {

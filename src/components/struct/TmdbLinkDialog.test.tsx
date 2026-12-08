@@ -10,7 +10,9 @@ import { TmdbLinkDialog } from "./TmdbLinkDialog"
 
 vi.mock("@/lib/ipc-tmdb", () => ({ tmdbSearch: vi.fn(), tmdbSetLink: vi.fn() }))
 
-const P = "app.velio.tmdb-mapper"
+/** P = 노드 소유자(연결 저장), E = 보강 플러그인(검색의 동의·키 주체) — T-ui-enrich-05 */
+const P = "app.velio.series-mapper"
+const E = "app.velio.tmdb"
 const items = [
   { tmdbId: 70523, mediaType: "tv" as const, title: "비밀의 숲", originalTitle: "Stranger", year: 2017, originCountry: ["KR"] },
   { tmdbId: 99, mediaType: "movie" as const, title: "Forest", originalTitle: "Forest", year: null, originCountry: [] },
@@ -20,7 +22,7 @@ function setup(onClose = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <TmdbLinkDialog open onClose={onClose} pluginId={P} providerId="tv" nodeId={5} nodeTitle="비밀의 숲" count={16} />
+      <TmdbLinkDialog open onClose={onClose} pluginId={P} tmdbPluginId={E} providerId="tv" nodeId={5} nodeTitle="비밀의 숲" count={16} />
     </QueryClientProvider>,
   )
   return { user: userEvent.setup(), onClose }
@@ -39,7 +41,7 @@ afterEach(() => {
 })
 
 describe("tmdb link dialog", () => {
-  it("T-ui-tmdb-12 [Happy] search shows text-only candidates; picking one shows the episode count note and saves a user link, then closes", async () => {
+  it("T-ui-tmdb-12 [Happy] search (enrichment plugin id) shows text-only candidates; picking one shows the episode count note and saves a user link (node owner id), then closes — T-ui-enrich-05", async () => {
     // Arrange
     const { user, onClose } = setup()
     const dialog = await screen.findByRole("dialog", { name: "비밀의 숲 — 연결 변경" })
@@ -53,7 +55,7 @@ describe("tmdb link dialog", () => {
     expect(within(list).getAllByText("TV")).toHaveLength(1)
     expect(within(list).getAllByText("영화")).toHaveLength(1)
     expect(dialog.querySelector("img")).toBeNull()
-    expect(tmdb.tmdbSearch).toHaveBeenCalledWith(P, "비밀의 숲")
+    expect(tmdb.tmdbSearch).toHaveBeenCalledWith(E, "비밀의 숲")
     // 선택 전에는 저장 불가
     expect(within(dialog).getByRole("button", { name: "연결" })).toBeDisabled()
     // Act: 선택
@@ -92,7 +94,7 @@ describe("tmdb link dialog", () => {
     // Act: Enter
     await user.type(input, "숲{Enter}")
     // Assert
-    await waitFor(() => expect(tmdb.tmdbSearch).toHaveBeenCalledWith(P, "숲"))
+    await waitFor(() => expect(tmdb.tmdbSearch).toHaveBeenCalledWith(E, "숲"))
   })
 
   it("T-ui-tmdb-12c [Boundary] an empty result says so and offers nothing to pick", async () => {

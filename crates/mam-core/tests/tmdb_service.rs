@@ -173,30 +173,30 @@ fn t_tmdb_svc_03_set_link_pins_and_fetches_detail_and_poster_without_a_scope_che
     // Act: 검증 실패
     assert_eq!(
         t.service
-            .set_link(PLUGIN, PROVIDER, child, Some((MediaType::Tv, 1))),
+            .set_link(PLUGIN, PROVIDER, PLUGIN, child, Some((MediaType::Tv, 1))),
         Err(ServiceError::InvalidInput),
         "2단 노드"
     );
     assert_eq!(
         t.service
-            .set_link(PLUGIN, PROVIDER, node, Some((MediaType::Tv, 0))),
+            .set_link(PLUGIN, PROVIDER, PLUGIN, node, Some((MediaType::Tv, 0))),
         Err(ServiceError::InvalidInput),
         "id 범위"
     );
     assert_eq!(
-        t.service.set_link(PLUGIN, "nope", node, None),
+        t.service.set_link(PLUGIN, "nope", PLUGIN, node, None),
         Err(ServiceError::InvalidInput),
         "알 수 없는 구성"
     );
     assert_eq!(
         t.service
-            .set_link("com.example.unknown", PROVIDER, node, None),
+            .set_link("com.example.unknown", PROVIDER, "com.example.unknown", node, None),
         Err(ServiceError::InvalidInput)
     );
 
     // Act: 고정
     t.service
-        .set_link(PLUGIN, PROVIDER, node, Some((MediaType::Tv, 1399)))
+        .set_link(PLUGIN, PROVIDER, PLUGIN, node, Some((MediaType::Tv, 1399)))
         .unwrap();
     let link = |t: &TmdbEnv| t.pool.read(|c| Ok(link_get(c, s.pr, s.vr, "k1")?)).unwrap();
     let l = link(&t).unwrap();
@@ -237,7 +237,7 @@ fn t_tmdb_svc_03_set_link_pins_and_fetches_detail_and_poster_without_a_scope_che
     );
 
     // "연결 없음" 고정
-    t.service.set_link(PLUGIN, PROVIDER, node, None).unwrap();
+    t.service.set_link(PLUGIN, PROVIDER, PLUGIN, node, None).unwrap();
     let l = link(&t).unwrap();
     assert_eq!(
         (l.origin, l.state, l.target),

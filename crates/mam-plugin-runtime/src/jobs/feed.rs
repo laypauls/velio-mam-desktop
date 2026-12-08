@@ -45,7 +45,7 @@ fn run(core: &Core) {
 pub(super) const SCAN_FAMILY: [JobKind; 4] =
     [JobKind::Scan, JobKind::Meta, JobKind::Thumb, JobKind::Hash];
 
-fn scan_family_busy(core: &Core) -> bool {
+pub(super) fn scan_family_busy(core: &Core) -> bool {
     SCAN_FAMILY.iter().any(|k| {
         !core.queue.is_paused(*k)
             && core
@@ -74,7 +74,8 @@ pub(super) fn tick(core: &Core, t: &JobsTuning) -> bool {
     }
     let mut by_plugin: BTreeMap<String, Vec<ProviderSpec>> = BTreeMap::new();
     for spec in core.invoker.auto_providers() {
-        if spec.kind != ProviderKind::Export {
+        // 내보내기·보강은 자산 단위 작업 대상이 아니다(보강은 노드 단위 대기열 — 자산마다 plugin_tasks 가 생기면 안 된다)
+        if !matches!(spec.kind, ProviderKind::Export | ProviderKind::Enrichment) {
             by_plugin
                 .entry(spec.plugin.as_str().to_owned())
                 .or_default()

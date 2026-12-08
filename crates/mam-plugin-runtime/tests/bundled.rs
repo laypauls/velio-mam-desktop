@@ -727,12 +727,13 @@ fn t_pbundled_15_a_healthy_same_version_install_is_left_alone_even_if_it_was_cus
     assert!(info(&rt, OTHER).enabled);
 }
 
-// 저장소의 실제 동봉 폴더 — series-mapper(3.0.0)가 실제 설치 점검(manifest·설정 템플릿·secrets·l10n)을 통과하고 꺼진 채 권한 없이 설치된다.
-// 동봉 목록은 series-mapper 하나뿐이다(tmdb-mapper 는 은퇴 — 호스트가 이미 설치된 사본만 끈다)
+// 저장소의 실제 동봉 폴더 — series-mapper(4.0.0)·tmdb(1.0.0)가 실제 설치 점검(manifest·설정 템플릿·secrets·l10n·`engines.mam >=0.2.0`)을 통과한다.
+// 동봉 목록은 둘뿐이다(tmdb-mapper 는 은퇴 — 호스트가 이미 설치된 사본만 끈다). 켬/끔·허용은 T-pbundled-22 계열(`bundled_first_install.rs`)
 #[test]
-fn t_pbundled_21b_the_repo_bundled_folder_installs_series_mapper_disabled_without_grants_and_lists_no_tmdb_mapper() {
+fn t_pbundled_21b_the_repo_bundled_folder_installs_series_mapper_and_tmdb_and_lists_no_tmdb_mapper() {
     // Arrange
     const SERIES: &str = "app.velio.series-mapper";
+    const TMDB_PLUGIN: &str = "app.velio.tmdb";
     const TMDB: &str = "app.velio.tmdb-mapper";
     let rt = Rt::with(None, "0.2.0");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -740,27 +741,35 @@ fn t_pbundled_21b_the_repo_bundled_folder_installs_series_mapper_disabled_withou
         .join("..")
         .join("bundled-plugins");
     let before = snapshot(&root.join("series-mapper"));
+    let before_tmdb = snapshot(&root.join("tmdb"));
 
     // Act
     let changed = rt.rt.reconcile_bundled(&root);
 
     // Assert
-    assert_eq!(changed, 1, "series-mapper is the only bundled plugin");
-    let p = info(&rt, SERIES);
-    assert_eq!(
-        (p.status, p.enabled, p.origin, p.bundled_available),
-        (PluginStatus::Ok, false, Origin::Bundled, true)
-    );
-    assert!(p.granted.is_empty());
-    assert!(p.permissions.contains(&Permission::MetaTmdb));
-    assert_eq!(row(&rt, "plugin_enabled", SERIES).as_deref(), Some("false"));
-    assert_eq!(row(&rt, "plugin_granted", SERIES).as_deref(), Some("[]"));
+    assert_eq!(changed, 2, "series-mapper and tmdb are the bundled plugins");
+    for id in [SERIES, TMDB_PLUGIN] {
+        let p = info(&rt, id);
+        assert_eq!(
+            (p.status, p.origin, p.bundled_available),
+            (PluginStatus::Ok, Origin::Bundled, true),
+            "{id}"
+        );
+    }
+    // 구성 전용 4.0.0 — TMDB 권한·비밀이 없다. 보강 플러그인은 동의 전용 권한 하나를 선언한다
+    assert!(!info(&rt, SERIES).permissions.contains(&Permission::MetaTmdb));
+    assert_eq!(info(&rt, TMDB_PLUGIN).permissions, vec![Permission::MetaTmdb]);
     let listed: Vec<String> = rt.rt.list_bundled(EN).into_iter().map(|b| b.id).collect();
-    assert_eq!(listed, vec![SERIES.to_owned()]);
+    assert_eq!(listed, vec![SERIES.to_owned(), TMDB_PLUGIN.to_owned()]);
     assert!(rt.rt.list(EN).iter().all(|p| p.id != TMDB), "tmdb-mapper is not installed from the bundle");
     assert_eq!(
         snapshot(&root.join("series-mapper")),
         before,
+        "the bundled source is only read"
+    );
+    assert_eq!(
+        snapshot(&root.join("tmdb")),
+        before_tmdb,
         "the bundled source is only read"
     );
 }

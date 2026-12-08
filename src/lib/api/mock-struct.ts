@@ -249,7 +249,7 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
       review: c.byNode.get("review")?.length ?? 0,
       unprocessed,
       rootCount: visibleNodes(d, tree, scope).filter((x) => x.parent === null).length,
-      metaSource: null,
+      enrichments: [], // mock 에는 보강 플러그인이 없다 — 보강이 붙은 모양은 `src/test/tmdb.ts` 표본으로 시험한다
       excludedBy: tree.excludeClassifiedBy.flatMap((id) => {
         const other = TREES.find((t) => t.providerId === id)
         return other ? [{ providerId: id, title: other.title }] : []
@@ -268,7 +268,7 @@ export function createMockStruct({ db, wait, rec }: MockCtx): StructApi {
         .map((x) => {
           const under = tree.nodes.filter((m) => isUnder(tree, m.id, x.id)).flatMap((m) => c.byNode.get(m.id) ?? [])
           const cover = under.filter((r) => r.avail !== "missing").reduce<number | null>((min, r) => (min === null || r.id < min ? r.id : min), null)
-          const item: StructSeriesItem = { pluginId: MOCK_STRUCT_PLUGIN, providerId: tree.providerId, nodeId: x.id, title: x.title, count: c.counts.get(x.id) ?? 0, coverAssetId: cover, metaSource: null }
+          const item: StructSeriesItem = { pluginId: MOCK_STRUCT_PLUGIN, providerId: tree.providerId, nodeId: x.id, title: x.title, count: c.counts.get(x.id) ?? 0, coverAssetId: cover, enrichments: [] }
           return item
         })
     })

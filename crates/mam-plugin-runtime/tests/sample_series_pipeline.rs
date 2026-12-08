@@ -269,6 +269,72 @@ fn t_pseries_10_corpus_through_the_real_gateway_and_recorder_matches_the_snapsho
         diffs.len(),
         diffs.join("\n")
     );
+    // Assert — 4.0.0: TMDB 동의가 없어도(0건) 구조 `attrs` 가 기록된다 — 회차 행은 스냅샷의 `attrs`(자산), 시즌 행은 `path[1].attrs`(노드)와 같다
+    assert_eq!(
+        it.count("SELECT COUNT(*) FROM settings WHERE key LIKE 'plugin_meta_consent:%'"),
+        0,
+        "precondition: no TMDB consent anywhere"
+    );
+    let mut want_eps: BTreeMap<i64, (i64, Option<i64>)> = BTreeMap::new();
+    let mut want_seasons: BTreeMap<String, i64> = BTreeMap::new();
+    for (asset, case) in &asset_case {
+        let out = &snaps[case]["series"];
+        if out["attrs"].is_object() {
+            want_eps.insert(
+                *asset,
+                (
+                    out["attrs"]["season"].as_i64().unwrap(),
+                    out["attrs"]["episode"].as_i64(),
+                ),
+            );
+        }
+        if let Some(season) = out["path"].get(1).and_then(|n| n["attrs"]["season"].as_i64()) {
+            let kp = format!(
+                "{}\u{1f}{}",
+                out["path"][0]["key"].as_str().unwrap(),
+                out["path"][1]["key"].as_str().unwrap()
+            );
+            want_seasons.insert(kp, season);
+        }
+    }
+    assert!(
+        !want_eps.is_empty() && !want_seasons.is_empty(),
+        "the corpus subset must contain season/episode attrs"
+    );
+    let (got_eps, got_seasons) = it
+        .rt
+        .pool
+        .read(|c| {
+            let mut eps = BTreeMap::new();
+            let mut st = c.prepare("SELECT asset_id, season, episode FROM tmdb_episode_refs")?;
+            for r in st.query_map([], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<i64>>(2)?))
+            })? {
+                let (a, s, e) = r?;
+                eps.insert(a, (s, e));
+            }
+            let mut seasons = BTreeMap::new();
+            let mut st = c.prepare("SELECT key_path, season FROM tmdb_season_refs")?;
+            for r in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+                let (k, s) = r?;
+                seasons.insert(k, s);
+            }
+            Ok((eps, seasons))
+        })
+        .unwrap();
+    // 형제 파일(사례 밖 자산)도 구성에 들어가 attrs 를 남기므로, 스냅샷이 있는 사례 자산·노드만 비교한다
+    let got_eps: BTreeMap<_, _> = got_eps
+        .into_iter()
+        .filter(|(a, _)| asset_case.contains_key(a))
+        .collect();
+    assert_eq!(got_eps, want_eps, "episode attrs recorded with consent OFF");
+    for (kp, season) in &want_seasons {
+        assert_eq!(
+            got_seasons.get(kp),
+            Some(season),
+            "season attrs recorded with consent OFF: {kp}"
+        );
+    }
     assert_eq!(snapshot(&bundle_dir()), before);
 }
 

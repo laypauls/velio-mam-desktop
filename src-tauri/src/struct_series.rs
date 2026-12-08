@@ -11,12 +11,15 @@ use std::sync::{Arc, Mutex};
 use mam_core::plugin_struct::{StructParams, StructScope};
 use mam_core::query::{IndexKind, IndexSection, SearchIndex};
 use mam_core::scan::IngestError;
-use mam_plugin_runtime::{Permission, PluginStatus, ProviderKind};
+use mam_plugin_runtime::{PluginStatus, ProviderKind};
 use mam_search::coordinator::{name_initial_bounds, name_initial_slot};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::struct_api::StructApi;
-use crate::struct_dto::{StructFail, StructSeriesItem, StructSeriesPage, params_from};
+use crate::struct_dto::{
+    EnrichmentRef, StructFail, StructSeriesItem, StructSeriesPage, params_from,
+};
+use crate::struct_enrich::enrichments_of;
 
 /// 한 페이지 최대 카드 수
 pub(crate) const MAX_SERIES_LIMIT: i64 = 200;
@@ -28,9 +31,14 @@ const MAX_CACHED_GROUPS: usize = 16;
 struct TreeRef {
     plugin_id: String,
     provider_id: String,
-    meta_source: Option<&'static str>,
+    /// manifest 의 구성 `shape` — 시리즈 그리드는 `series` 트리만 모은다
+    shape: Option<&'static str>,
+    enrichments: Vec<EnrichmentRef>,
     params: StructParams,
 }
+
+/// 시리즈 그리드가 모으는 구성 shape (`mam_plugin_manifest::SHAPES` 의 `series`)
+const SERIES_SHAPE: &str = "series";
 
 struct Entry {
     tree: usize,
@@ -41,8 +49,9 @@ struct Entry {
     key: String,
 }
 
-/// 캐시 키 한 칸 — `(plugin_id, provider_id, 그룹 집계 지문, meta_source)`
-type Stamp = (String, String, u64, Option<&'static str>);
+/// 캐시 키 한 칸 — `(plugin_id, provider_id, 그룹 집계 지문, enrichments 지문)`.
+/// 보강 provider 를 켜고 끄거나 동의가 바뀌면 `enrichments` 가 달라져 캐시된 목록(카드의 `enrichments` 포함)이 무효화된다
+type Stamp = (String, String, u64, Vec<EnrichmentRef>);
 
 /// 그룹 하나의 합친 시리즈 목록 (정렬 완료) + 첫 글자 구간
 pub(crate) struct SeriesList {
@@ -88,11 +97,14 @@ fn generation_of(group: i64, stamps: &[Stamp]) -> i64 {
         h = h.wrapping_mul(0x0100_0000_01b3);
     };
     eat(&group.to_le_bytes());
-    for (p, v, fp, meta) in stamps {
+    for (p, v, fp, enrichments) in stamps {
         eat(p.as_bytes());
         eat(v.as_bytes());
         eat(&fp.to_le_bytes());
-        eat(meta.unwrap_or("").as_bytes());
+        for e in enrichments {
+            eat(e.plugin_id.as_bytes());
+            eat(e.source.as_bytes());
+        }
     }
     i64::try_from(h & ((1u64 << 53) - 1)).unwrap_or(0)
 }
@@ -140,17 +152,23 @@ impl StructApi {
                     Err(IngestError::NotFound) => continue,
                     Err(e) => return Err(e.into()),
                 };
-                let meta_source = (info.permissions.contains(&Permission::MetaTmdb)
-                    && info.granted.contains(&Permission::MetaTmdb))
-                .then_some("tmdb");
                 trees.push(TreeRef {
                     plugin_id: info.id.clone(),
                     provider_id: p.id.clone(),
-                    meta_source,
+                    shape: opts.shape,
+                    enrichments: enrichments_of(&self.runtime, &info.id, &p.id),
                     params,
                 });
                 censuses.push(census);
             }
+        }
+        // `shape == series` 트리만 합친다 — 그런 트리가 하나도 없으면(shape 를 선언하지 않은 사용자 구성뿐) 지금처럼 전부 합친다 (명세 Q11)
+        if trees.iter().any(|t| t.shape == Some(SERIES_SHAPE)) {
+            (trees, censuses) = trees
+                .into_iter()
+                .zip(censuses)
+                .filter(|(t, _)| t.shape == Some(SERIES_SHAPE))
+                .unzip();
         }
         let mut order: Vec<usize> = (0..trees.len()).collect();
         order.sort_by(|a, b| {
@@ -164,7 +182,7 @@ impl StructApi {
                     trees[*i].plugin_id.clone(),
                     trees[*i].provider_id.clone(),
                     censuses[*i].fingerprint,
-                    trees[*i].meta_source,
+                    trees[*i].enrichments.clone(),
                 )
             })
             .collect();
@@ -272,7 +290,7 @@ impl StructApi {
                     title: e.title.clone(),
                     count: e.count,
                     cover_asset_id: cover,
-                    meta_source: tree.meta_source,
+                    enrichments: tree.enrichments.clone(),
                 }
             })
             .collect();

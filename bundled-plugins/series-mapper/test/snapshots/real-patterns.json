@@ -21,11 +21,11 @@
  "rp-p3-006": {"series":{"path":[{"key":"ironvalley","title":"Iron Valley"}],"sort":22002,"label":"Iron Valley 2 (2002)","confidence":0.9}},
  "rp-p3-007": {"series":{"path":[{"key":"quietharbor","title":"Quiet Harbor"}],"sort":10,"label":"E10","confidence":0.7}},
  "rp-p3-008": {"series":{"path":[{"key":"nightowls","title":"night owls"}],"sort":3,"label":"E03","confidence":0.7}},
- "rp-p4-001": {"series":{"path":[{"key":"여행친구들","title":"여행 친구들"},{"key":"s04","title":"시즌 4","sort":4}],"sort":20220814,"label":"2022-08-14 — 웃긴 장면 게스트가 폭소","confidence":0.8}},
- "rp-p4-002": {"series":{"path":[{"key":"여행친구들","title":"여행 친구들"},{"key":"s04","title":"시즌 4","sort":4}],"sort":20220821,"label":"2022-08-21 — 비하인드 촬영장 풍경","confidence":0.8}},
+ "rp-p4-001": {"series":{"path":[{"key":"여행친구들","title":"여행 친구들"},{"key":"s04","title":"시즌 4","sort":4,"attrs":{"season":4}}],"sort":20220814,"label":"2022-08-14 — 웃긴 장면 게스트가 폭소","confidence":0.8,"attrs":{"season":4}}},
+ "rp-p4-002": {"series":{"path":[{"key":"여행친구들","title":"여행 친구들"},{"key":"s04","title":"시즌 4","sort":4,"attrs":{"season":4}}],"sort":20220821,"label":"2022-08-21 — 비하인드 촬영장 풍경","confidence":0.8,"attrs":{"season":4}}},
  "rp-p4-003": {"series":{"path":[{"key":"아침식탁","title":"아침 식탁"}],"sort":20230105,"label":"2023-01-05 — 클립 노래 대결","confidence":0.8}},
  "rp-p4-004": {"series":{"path":[{"key":"맛집탐험대","title":"맛집 탐험대"}],"sort":20221103,"label":"2022-11-03 — 핫클립 먹방 대결","confidence":0.8}},
- "rp-p4-005": {"series":{"path":[{"key":"quiznight","title":"Quiz Night"},{"key":"s02","title":"시즌 2","sort":2}],"sort":20230510,"label":"2023-05-10 — Clip Big Reveal","confidence":0.8}},
+ "rp-p4-005": {"series":{"path":[{"key":"quiznight","title":"Quiz Night"},{"key":"s02","title":"시즌 2","sort":2,"attrs":{"season":2}}],"sort":20230510,"label":"2023-05-10 — Clip Big Reveal","confidence":0.8,"attrs":{"season":2}}},
  "rp-p4-006": {"series":{"path":[{"key":"탐정클럽","title":"탐정 클럽"}],"sort":20220101,"label":"2022-01-01 — 핵심 단독 비밀 공개","confidence":0.8}},
  "rp-p4-007": {"series":{"path":[{"key":"아침식탁","title":"아침 식탁"}],"sort":20230105,"label":"2023-01-05 — 이슈 논란의 장면","confidence":0.8}},
  "rp-p4-008": {"series":{"path":[{"key":"밤샘토론","title":"밤샘 토론"}],"sort":20240301,"label":"2024-03-01 — 하이라이트 마지막 승부","confidence":0.8}},
@@ -55,9 +55,9 @@
  "rp-p6-016": {"series":{"path":[{"key":"ironvalley","title":"Iron Valley"}],"sort":32005,"label":"Iron Valley 3 (2005)","confidence":0.9}},
  "rp-p6-017": {"series":{"path":[{"key":"starfall","title":"Starfall"}],"sort":22015,"label":"Starfall 2 (2015)","confidence":0.9}},
  "rp-p6-018": {"series":{"path":[{"key":"oldmill","title":"Old Mill"}],"sort":11999,"label":"Old Mill (1999)","confidence":0.9}},
- "rp-x-001": {"series":{"path":[{"key":"겨울항구","title":"겨울 항구"},{"key":"s00","title":"스페셜","sort":0}],"sort":2,"label":"S00E02","confidence":0.9}},
- "rp-x-002": {"series":{"path":[{"key":"winterport","title":"Winter Port"},{"key":"s00","title":"스페셜","sort":0}],"sort":1,"label":"S00E01","confidence":0.9}},
+ "rp-x-001": {"series":{"path":[{"key":"겨울항구","title":"겨울 항구"},{"key":"s00","title":"스페셜","sort":0,"attrs":{"season":0}}],"sort":2,"label":"S00E02","confidence":0.9,"attrs":{"season":0,"episode":2}}},
+ "rp-x-002": {"series":{"path":[{"key":"winterport","title":"Winter Port"},{"key":"s00","title":"스페셜","sort":0,"attrs":{"season":0}}],"sort":1,"label":"S00E01","confidence":0.9,"attrs":{"season":0,"episode":1}}},
  "rp-x-003": {"series":{"path":[{"key":"열혈사제2","title":"열혈 사제2"}],"sort":12,"label":"E12 · 2024-12-27","confidence":0.9}},
- "rp-x-004": {"series":{"path":[{"key":"불꽃","title":"불꽃"},{"key":"s02","title":"시즌 2","sort":2}],"sort":19,"label":"S02E19 · 2018-05-27","confidence":0.9}},
- "rp-x-005": {"series":{"path":[{"key":"fireshow","title":"Fire Show"},{"key":"s03","title":"시즌 3","sort":3}],"sort":4,"label":"S03E04","confidence":0.9}}
+ "rp-x-004": {"series":{"path":[{"key":"불꽃","title":"불꽃"},{"key":"s02","title":"시즌 2","sort":2,"attrs":{"season":2}}],"sort":19,"label":"S02E19 · 2018-05-27","confidence":0.9,"attrs":{"season":2,"episode":19}}},
+ "rp-x-005": {"series":{"path":[{"key":"fireshow","title":"Fire Show"},{"key":"s03","title":"시즌 3","sort":3,"attrs":{"season":3}}],"sort":4,"label":"S03E04","confidence":0.9,"attrs":{"season":3,"episode":4}}}
 }

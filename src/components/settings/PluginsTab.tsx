@@ -6,10 +6,12 @@ import { usePluginCounts, usePluginInstall, usePluginList } from "@/hooks/usePlu
 import type { PluginInfo } from "@/lib/ipc-plugin"
 import { BundledReinstallBanner } from "./BundledReinstallBanner"
 import { PluginConsentDialog } from "./PluginConsentDialog"
+import { PluginExtensions } from "./PluginExtensions"
+import { groupPlugins } from "./pluginGroups"
 import { PluginRow } from "./PluginRow"
 import { PluginUninstallDialog } from "./PluginUninstallDialog"
 
-/** 설정 > 플러그인 — 설치 목록(활성·작업 수·전체 실행·제거)과 폴더에서 설치. 설치·업그레이드는 권한 동의 Dialog 를 거친다. */
+/** 설정 > 플러그인 — 설치 목록(활성·작업 수·전체 실행·제거)과 폴더에서 설치. 확장(보강) 플러그인은 대상 구성 플러그인 카드 안에 묶인다. 설치·업그레이드는 권한 동의 Dialog 를 거친다. */
 export function PluginsTab() {
   const { t } = useTranslation()
   const list = usePluginList()
@@ -17,6 +19,13 @@ export function PluginsTab() {
   const install = usePluginInstall()
   const [removing, setRemoving] = useState<PluginInfo | null>(null)
   const plugins = list.data ?? []
+  const groups = groupPlugins(plugins)
+  const rowProps = (plugin: PluginInfo) => ({
+    plugin,
+    retiredIntoName: plugins.find((p) => p.id === plugin.retiredInto)?.displayName,
+    counts: counts.data?.find((c) => c.pluginId === plugin.id),
+    onUninstall: () => setRemoving(plugin),
+  })
 
   const installButton = (
     <Button size="sm" variant="outline" aria-busy={install.picking} disabled={install.picking} onClick={() => void install.start()}>
@@ -46,13 +55,20 @@ export function PluginsTab() {
         <>
           <div className="flex justify-end">{installButton}</div>
           <ul aria-label={t("settings.plugins.listLabel")} className="flex flex-col gap-3">
-            {plugins.map((plugin) => (
+            {groups.map(({ plugin, extensions, orphanShape }) => (
               <PluginRow
                 key={plugin.id}
-                plugin={plugin}
-                retiredIntoName={plugins.find((p) => p.id === plugin.retiredInto)?.displayName}
-                counts={counts.data?.find((c) => c.pluginId === plugin.id)}
-                onUninstall={() => setRemoving(plugin)}
+                {...rowProps(plugin)}
+                orphanShape={orphanShape}
+                extensions={
+                  extensions.length > 0 ? (
+                    <PluginExtensions base={plugin}>
+                      {extensions.map((ext) => (
+                        <PluginRow key={ext.id} {...rowProps(ext)} nested />
+                      ))}
+                    </PluginExtensions>
+                  ) : undefined
+                }
               />
             ))}
           </ul>

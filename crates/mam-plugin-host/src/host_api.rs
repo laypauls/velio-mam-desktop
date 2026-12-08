@@ -49,12 +49,28 @@ impl HostError {
 #[error("invoke scope exceeds {MAX_SCOPE_ASSETS} assets")]
 pub struct ScopeTooLarge;
 
+/// 보강(enrichment) 호출의 노드 맥락 — 보강 작업 1건(`plugin_enrich_tasks`)이 가리키는 대상 구성의 1단 노드.
+/// 호출자(보강 디스패처)가 만든다 — 플러그인이 보낸 params 의 값이 아니다. 캐시 미스의 대기자는 항상 이 작업이다.
+/// 호출 플러그인(= 보강 플러그인 E)은 `CallCx.plugin` 이고 여기에는 대상 노드의 소유자(구성 플러그인)를 둔다.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NodeScope {
+    /// `plugin_enrich_tasks.task_id`
+    pub task_id: i64,
+    /// 노드 소유자(구성 플러그인) id 와 구성 provider id
+    pub owner_plugin: String,
+    pub owner_provider: String,
+    /// 1단 노드 key
+    pub key: String,
+}
+
 /// 호출 1회의 범위·마감·예산. **호출자(메뉴·작업 실행기)가 만든다 — 플러그인이 아니다.**
 /// `deadline` 은 감독자가 호출 타임아웃으로 다시 찍는다(`PluginHost::invoke*`).
 #[derive(Debug)]
 pub struct InvokeScope {
-    /// 이 호출에서 읽을 수 있는 자산 id — 정렬·중복 없음
+    /// 이 호출에서 읽을 수 있는 자산 id — 정렬·중복 없음 (보강 호출은 자산 0개)
     pub assets: Arc<[i64]>,
+    /// 보강 호출이면 대상 노드. 있으면 자산 범위는 비어 있다
+    pub node: Option<NodeScope>,
     pub deadline: Instant,
     /// 이 호출에서 돌려준 파생 데이터 누적 바이트
     pub derived_bytes: AtomicU64,
@@ -72,6 +88,7 @@ impl InvokeScope {
         }
         Ok(Self {
             assets: assets.into(),
+            node: None,
             deadline: Instant::now(),
             derived_bytes: AtomicU64::new(0),
             new_tags: AtomicU32::new(0),
@@ -81,9 +98,18 @@ impl InvokeScope {
     pub fn empty() -> Self {
         Self {
             assets: Arc::from(Vec::new()),
+            node: None,
             deadline: Instant::now(),
             derived_bytes: AtomicU64::new(0),
             new_tags: AtomicU32::new(0),
+        }
+    }
+
+    /// 보강 호출 범위 — 자산 0개, 대상 노드 1개
+    pub fn for_node(node: NodeScope) -> Self {
+        Self {
+            node: Some(node),
+            ..Self::empty()
         }
     }
 

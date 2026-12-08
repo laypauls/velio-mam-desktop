@@ -30,6 +30,13 @@ pub const PRUNE_INTERVAL: Duration = Duration::from_secs(600);
 /// 한 번에 지우는 빈 노드 수 상한
 pub const PRUNE_LIMIT: usize = 1_000;
 
+/// 보강 디스패처가 한 번에 가져오는 대기 작업 수 (명세 §3.4)
+pub const ENRICH_BATCH: i64 = 20;
+/// 보강 디스패처 점검 간격 — touch 가 깨우지 못해도 이 간격마다 한 번 돈다. 비켜 줄 때(일시정지·스캔·구성 작업)도 이만큼 쉰다
+pub const ENRICH_IDLE: Duration = Duration::from_secs(5);
+/// 일시 오류 재시도 백오프 시작값 — 시도마다 두 배, 5분 상한
+pub const ENRICH_RETRY_BASE: Duration = Duration::from_secs(5);
+
 /// 시험 전용 조절 값 — 제품은 기본값만 쓴다 (`PluginJobs::set_tuning`)
 #[derive(Debug, Clone)]
 pub struct JobsTuning {
@@ -43,6 +50,10 @@ pub struct JobsTuning {
     pub prune_interval: Duration,
     /// 패키지 변경 뒤 재처리 한 배치가 훑는 작업 행 수
     pub reprocess_batch: i64,
+    /// 보강 디스패처: 한 번에 가져오는 작업 수·점검 간격·재시도 백오프 시작값
+    pub enrich_batch: i64,
+    pub enrich_idle: Duration,
+    pub enrich_retry_base: Duration,
 }
 
 impl Default for JobsTuning {
@@ -56,6 +67,9 @@ impl Default for JobsTuning {
             write_wait: WRITE_WAIT,
             prune_interval: PRUNE_INTERVAL,
             reprocess_batch: REPROCESS_BATCH,
+            enrich_batch: ENRICH_BATCH,
+            enrich_idle: ENRICH_IDLE,
+            enrich_retry_base: ENRICH_RETRY_BASE,
         }
     }
 }

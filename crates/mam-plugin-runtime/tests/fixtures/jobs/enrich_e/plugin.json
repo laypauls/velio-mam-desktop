@@ -1,0 +1,18 @@
+{
+  "apiVersion": 1,
+  "id": "com.example.enrich1",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.1.0" },
+  "main": "main.js",
+  "settings": "settings.json",
+  "secrets": ["tmdbApiKey"],
+  "displayName": "enrich.name",
+  "permissions": ["meta.tmdb"],
+  "contributes": {
+    "providers": {
+      "enrichment": [
+        { "id": "tmdb", "title": "enrich.tmdb", "targetShape": "series", "source": "tmdb" }
+      ]
+    }
+  }
+}

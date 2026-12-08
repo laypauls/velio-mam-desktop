@@ -1,13 +1,14 @@
 /// <reference path="./plugin-api.d.ts" />
 // @ts-check
-// series-mapper 3.0.0 — 파일명·폴더명만 보고 시리즈 구성(`series` 하나)을 만든다. TV·영화를 구분하지 않는다: 회차가 있으면 시리즈 > (시즌), 없으면 제목 1단. 원본 파일을 읽지 않는다.
-// 선택 기능: TMDB 동의(설정 > 플러그인)와 API 키가 있으면 1단 노드(시리즈·영화 제목)를 TMDB 작품에 연결한다(`ref`). 호스트가 요청·캐시·키·동의를 맡고, 이 플러그인은 `meta.search` 로 **캐시만** 읽는다.
-// 동의 전·구 호스트에서는 `meta.status` 가 허용 안 됨으로 답하므로 `ref` 키를 하나도 내지 않는다 — 출력이 TMDB 없는 2.0.1 과 같다(트리는 항상 만든다). 미스(`unavailable`)는 던지지 않고 `ref` 를 생략해 정상 반환한다.
-// File/folder-name heuristics only: ONE structure provider (`series`), no TV/movie split — episodes become series > (season), everything else a one-level title node. Never opens the file.
-// Optional TMDB linking (`ref`) runs only when `meta.status` says granted; otherwise NO `ref` key is emitted and the output equals 2.0.1. Node keys/titles come from the parser only — never from TMDB text.
+// series-mapper (구성 전용, 4.0.0 대기 — plugin.json 버전은 호스트 이관과 함께 올린다) — 파일명·폴더명만 보고 시리즈 구성(`series` 하나, shape `series`)을 만든다. TV·영화를 구분하지 않는다: 회차가 있으면 시리즈 > (시즌), 없으면 제목 1단. 원본 파일을 읽지 않는다.
+// TMDB 는 이 플러그인이 하지 않는다 — 별도 보강 플러그인 `app.velio.tmdb` 가 노드(key·title·attrs)만 보고 연결한다. 이 플러그인은 구조 속성 `attrs`(시즌 노드의 시즌 번호, 자산의 시즌·회차 번호)만 권한 없이 낸다.
+// 노드 key·title·sort·label·confidence 는 3.0.0(TMDB 권한 없음)과 바이트 단위로 같다 — 사용자 DB 의 연결·수정이 노드 key 로 이어지기 때문이다.
+// File/folder-name heuristics only: ONE structure provider (`series`, shape `series`), no TV/movie split — episodes become series > (season), everything else a one-level title node. Never opens the file.
+// No TMDB here: the separate enrichment plugin `app.velio.tmdb` links nodes from (key, title, attrs). This plugin only emits structural `attrs` (season on the season node, season/episode on the asset), no permission needed.
+// Node key/title/sort/label/confidence are byte-identical to 3.0.0 without the TMDB permission (user links are keyed by node key).
 //
-// 구성: ① RULES (사용자가 고치는 유일한 구역) ② 판단 함수(순수 — 코퍼스가 직접 검증) ③ TMDB 연결 판단 ④ provider 진입점.
-// Layout: (1) RULES — the only block users edit, (2) pure parsing functions, (3) TMDB link decision, (4) provider registration.
+// 구성: ① RULES (사용자가 고치는 유일한 구역) ② 판단 함수(순수 — 코퍼스가 직접 검증) ③ 설정 읽기 ④ provider 진입점.
+// Layout: (1) RULES — the only block users edit, (2) pure parsing functions, (3) settings, (4) provider registration.
 // 모듈·타이머·Node API 가 없는 단일 파일 QuickJS 환경이라 한 파일로 둔다 (import 불가). Single file by necessity (no modules in the sandbox).
 
 // =====================================================================================================
@@ -214,6 +215,8 @@ let aliasMap = null;
 // 사용자 설정(settings.json) — 호스트의 `settings.get` 값. `revision` 이 바뀔 때만 다시 만든다.
 // User settings from `settings.get`; derived tables are rebuilt only when `revision` changes.
 const SETTINGS_LIMITS = { aliases: 1000, aliasChars: 200, items: 200, itemChars: 64 };
+// `attrs` 값 범위(호스트 검증과 같음) / host-validated `attrs` ranges
+const ATTR_LIMITS = { maxSeason: 1000, maxEpisode: 10000 };
 /** @type {string | null} 마지막으로 반영한 revision (null = 아직 없음) */
 let settingsRevision = null;
 /** @type {Map<string, string>} 정규화 key → 표시 제목 (기본 표보다 우선) */
@@ -825,67 +828,8 @@ function titleResult(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ 
 }
 
 // =====================================================================================================
-// ③ TMDB 연결 판단 / TMDB link decision
-//    규칙(E7): `ref` 는 1단 노드 입력(key·title)과 호스트 캐시만의 함수다 — 파일 연도·회차/제목 경로·시즌 유무·폴더 같은 자산별 신호를 쓰지 않는다.
-//    예외는 사용자 설정 `excludeFolders` 뿐이다(자산별, `ref` 를 만들지 않음).
-//    Rule (E7): `ref` depends ONLY on the depth-1 node input (key, title) and the host cache — never on per-asset signals (the sole exception is the user's `excludeFolders`).
+// ③ 설정 읽기 / Settings
 // =====================================================================================================
-
-const TMDB_RULES = {
-  languages: ['ko-KR', 'en-US', 'ja-JP', 'de-DE', 'es-ES', 'fr-FR'],
-  fallbackLanguage: 'en-US',
-  // 점수 구간: ≥ minConfidence(설정, 기본 0.9) 자동 연결 · 0.7 이상은 확인 필요 · 그 아래는 연결 없음. 0.6 미만은 설정과 무관하게 연결하지 않는다.
-  // Score bands: ≥ settings.minConfidence auto-link; ≥ 0.7 review; below → no link. Below 0.6 is never linked whatever the setting says.
-  strongScore: 0.9,
-  reviewScore: 0.7,
-  floorScore: 0.6,
-  defaultMinConfidence: 0.9,
-  // 질의가 후보 제목에 포함될 때(유형 4)의 점수 범위 / score range when the query is contained in a candidate title
-  containedMin: 0.7,
-  containedMax: 0.8,
-  maxId: 2147483647,
-  maxQueryChars: 100,
-  maxSeason: 1000,
-  maxEpisode: 10000,
-  memoMax: 2000,
-  limits: { patterns: 50, patternChars: 200, folders: 200, folderChars: 260 },
-
-  // 코드형·비작품 제목(유형 2·7) — 소문자 제목에 적용. 맞으면 TMDB 로 보내지 않는다(`ref: null`).
-  // Code-like / non-work titles (lowercased) — never sent to TMDB (`ref: null`).
-  codeTitle: [
-    /(?:^|[\s_-])fc2(?:[\s_-]?ppv)?[\s_-]?\d{4,}/,
-    /(?:^|[\s_-])1pon(?:do)?(?:[\s_-]|$)/,
-    /(?:^|[\s_-])(?:carib(?:bean)?(?:com)?(?:pr)?|heyzo|10musume|paco(?:pacomama)?|pacopacomama|tokyo[\s_-]?hot|hey[\s_-]?douga)(?:[\s_-]|$)/,
-    /^[a-z]{2,6}-?\d{3,5}$/, //   품번 ABP-123 / ABP123
-    /^\d{6}[\s_-]\d{2,3}(?:[\s_-][a-z0-9]+)?$/, // 날짜형 품번 010120_001
-  ],
-  // 편성 접두 제거(유형 3) — 제거한 결과가 너무 짧으면 원래 제목을 쓴다 / broadcast-slot prefixes (kept as-is if the rest is too short)
-  prefix: [
-    /^(?:월화|수목|금토|토일|주말|일일|평일|아침|저녁)\s?(?:드라마|연속극)\s+/,
-    /^(?:KBS ?[12]?|MBC|SBS|JTBC|tvN|TV조선|채널 ?A|MBN|EBS ?[12]?|ENA|OCN|Mnet|iHQ)\s+(?:창사\s?)?(?:특집\s+)?/i,
-  ],
-  // 편성 접미 제거 — "일밤 2부", "… 특집" / broadcast-slot suffixes
-  airSuffix: [/\s+\d{1,2}\s?부$/, /\s+(?:신년|추석|설|창사)?\s?특집$/],
-  // 부가 영상 접미(유형 3): 떼고 부모 작품으로 검색하되 결과는 항상 확인 필요 / extra-video suffix: search the parent work, always review
-  extraSuffix: [/\s+(?:비하인드|스페셜|에필로그|특별판|하드털이|메이킹|making cut|SP)$/i],
-  // 제목 속 시즌 번호(유형 4) / season number inside the title
-  seasonTail: [/\s+(?:시즌|season|series)\s?\d{1,2}$/i, /\s+S\d{1,2}$/, /\s+제?\s?\d{1,2}\s?기$/],
-  // 이름 속 TMDB ID 태그 key (파서가 회차 경로에만 만든다) / key produced by the parser from a `[tmdbid-N]` tag
-  tagKey: /^tmdb:(\d{1,10})$/,
-};
-
-/**
- * @typedef {{ language: string | undefined, minConfidence: number, patterns: RegExp[], folders: string[], episodeTitles: boolean }} TmdbSettings
- * @typedef {{ id: number, type: 'tv' | 'movie', title: string, originalTitle: string, voteCount: number, popularity: number }} Cand
- * @typedef {{ kind: 'omit' } | { kind: 'null' } | { kind: 'link', ref: MamTmdbWorkRef }} Decision
- */
-
-/** @type {TmdbSettings} */
-const DEFAULT_SETTINGS = { language: undefined, minConfidence: TMDB_RULES.defaultMinConfidence, patterns: [], folders: [], episodeTitles: true };
-/** @type {TmdbSettings} */
-let settings = DEFAULT_SETTINGS;
-/** 히트만 기억하는 검색 메모(`언어|질의` → 응답). stale 응답·미스는 넣지 않는다. 설정 revision 이 바뀌면 비운다. / hit-only memo, cleared on settings change */
-const memo = new Map();
 
 /** 문자열 목록 설정: 문자열만, 공백 정리 후 비어 있지 않고 `maxChars` 이하인 것만, 최대 `maxItems` 개 / string list setting */
 function cleanStrings(/** @type {unknown} */ v, /** @type {number} */ maxItems, /** @type {number} */ maxChars) {
@@ -901,48 +845,10 @@ function cleanStrings(/** @type {unknown} */ v, /** @type {number} */ maxItems, 
   return out;
 }
 
-/** 사용자 정규식 한 개를 컴파일(잘못된 식은 null) / compile one user regex, null when invalid */
-function compilePattern(/** @type {string} */ src) {
-  for (const flags of ['iu', 'i']) {
-    try {
-      return new RegExp(src, flags);
-    } catch (e) {
-      // 다음 플래그로 / try the next flag set
-    }
-  }
-  return null;
-}
-
-/** 폴더 접두 정규화: `\` → `/`, 앞뒤 `/` 제거, 소문자 / normalise a folder prefix */
-function normFolder(/** @type {string} */ p) {
-  return str(p).replace(/\\/g, '/').split('/').filter((x) => x.trim() !== '').map((x) => x.trim()).join('/').toLowerCase();
-}
-
-/** `settings.get` 값 → 검증된 설정. 잘못된 값은 항목별로 기본값 / validated settings, invalid values fall back per key */
-function buildSettings(/** @type {Record<string, unknown>} */ vals) {
-  const L = TMDB_RULES.limits;
-  const lang = typeof vals.language === 'string' ? vals.language.trim() : '';
-  const mc = vals.minConfidence;
-  /** @type {RegExp[]} */
-  const patterns = [];
-  for (const src of cleanStrings(vals.excludeTitlePatterns, L.patterns, L.patternChars)) {
-    const re = compilePattern(src);
-    if (re) patterns.push(re);
-  }
-  return {
-    language: TMDB_RULES.languages.includes(lang) ? lang : undefined,
-    minConfidence: typeof mc === 'number' && Number.isFinite(mc) ? Math.min(1, Math.max(0, mc)) : TMDB_RULES.defaultMinConfidence,
-    patterns,
-    folders: cleanStrings(vals.excludeFolders, L.folders, L.folderChars).map(normFolder).filter((f) => f !== ''),
-    episodeTitles: typeof vals.episodeTitles === 'boolean' ? vals.episodeTitles : true,
-  };
-}
-
 /**
- * `settings.get` 을 읽어 사용자 표·TMDB 설정을 갱신한다. 어떤 오류든(구 호스트의 `unknown_method` 포함) 빈 설정·기본 설정으로 본다.
+ * `settings.get` 을 읽어 사용자 표를 갱신한다. 어떤 오류든(구 호스트의 `unknown_method` 포함) 빈 설정으로 본다.
  * revision 이 그대로면 아무것도 다시 만들지 않는다. 호스트가 revision 을 주지 않으면(`""`) 설정 없음으로 본다.
- * `tmdbApiKey`(비밀)는 호스트가 `settings.get` 에서 빼므로 여기서 볼 수 없다.
- * Read `settings.get`; any failure means empty/default settings. Rebuilt only when `revision` changes. The secret key never reaches the plugin.
+ * Read `settings.get`; any failure means empty settings. Rebuilt only when `revision` changes.
  */
 function refreshSettings() {
   /** @type {unknown} */
@@ -985,228 +891,14 @@ function refreshSettings() {
   userGenericFolders = new Set(usable ? cleanStrings(vals.extraGenericFolders, SETTINGS_LIMITS.items, SETTINGS_LIMITS.itemChars).map((t) => t.toLowerCase()) : []);
   aliasMap = null;
   noiseSet = null;
-  settings = usable ? buildSettings(vals) : DEFAULT_SETTINGS;
-  memo.clear();
   settingsRevision = revision;
 }
 
-/** 소문자 제목이 코드형·비작품이거나 사용자 제외 패턴에 맞는가 / code-like title or user exclusion pattern */
-function titleExcluded(/** @type {string} */ title) {
-  const t = sanitize(str(title));
-  const lower = t.toLowerCase();
-  return TMDB_RULES.codeTitle.some((re) => re.test(lower)) || settings.patterns.some((re) => re.test(t));
-}
-
-/** 자산이 제외 폴더(관리 폴더 기준 상대 경로 접두) 아래인가 / asset is under an excluded folder */
-function folderExcluded(/** @type {unknown} */ relPath) {
-  if (settings.folders.length === 0) return false;
-  const dir = folderList(relPath).join('/').toLowerCase();
-  return settings.folders.some((f) => dir === f || dir.startsWith(`${f}/`));
-}
-
-/**
- * 노드 제목 → 검색 질의. 편성 접두·접미와 제목 속 시즌 번호를 걷어 낸다. 부가 영상 접미가 있으면 `review` (부모 작품으로 검색, 단독 연결은 확인 필요).
- * Node title → search query; `review` is set for extra-video suffixes.
- * @returns {{ query: string, review: boolean } | null}
- */
-function buildQuery(/** @type {string} */ title) {
-  let s = sanitize(str(title));
-  let review = false;
-  for (const re of TMDB_RULES.prefix) {
-    const n = s.replace(re, '').trim();
-    if (n !== s && !tooShort(n)) s = n;
-  }
-  for (const re of TMDB_RULES.extraSuffix) {
-    const n = s.replace(re, '').replace(SEP_EDGE_RE, '');
-    if (n !== s && !tooShort(n)) {
-      s = n;
-      review = true;
-    }
-  }
-  for (const re of [...TMDB_RULES.airSuffix, ...TMDB_RULES.seasonTail]) {
-    const n = s.replace(re, '').replace(SEP_EDGE_RE, '');
-    if (n !== s && !tooShort(n)) s = n;
-  }
-  // 호스트 질의 가드(경로 모양·드라이브 접두)에 걸리지 않게 / keep clear of the host query guard
-  s = truncate(sanitize(s.replace(/[\\/]+/g, ' ').replace(/^([A-Za-z]):/, '$1 ')), TMDB_RULES.maxQueryChars);
-  return tooShort(s) ? null : { query: s, review };
-}
-
-/** 비교용 정규형: NFKC + 소문자 + 문자·숫자만 / comparison form: NFKC, lowercase, letters and digits only */
-function simNorm(/** @type {unknown} */ v) {
-  return typeof v === 'string' ? v.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '') : '';
-}
-
-/** 문자 bigram Dice 계수 / character-bigram Dice coefficient */
-function dice(/** @type {string} */ a, /** @type {string} */ b) {
-  const ca = Array.from(a);
-  const cb = Array.from(b);
-  if (ca.length < 2 || cb.length < 2) return 0;
-  /** @type {Map<string, number>} */
-  const grams = new Map();
-  for (let i = 0; i < ca.length - 1; i++) {
-    const g = ca[i] + ca[i + 1];
-    grams.set(g, (grams.get(g) || 0) + 1);
-  }
-  let overlap = 0;
-  for (let i = 0; i < cb.length - 1; i++) {
-    const g = cb[i] + cb[i + 1];
-    const n = grams.get(g) || 0;
-    if (n > 0) {
-      overlap++;
-      grams.set(g, n - 1);
-    }
-  }
-  return (2 * overlap) / (ca.length - 1 + cb.length - 1);
-}
-
-/** 질의가 너무 짧아 "포함"이 우연일 수 있는가(라틴 3자 이하, 한자·한글 1자) / query too short for a meaningful containment */
-function tooShortToContain(/** @type {string} */ nq) {
-  const cp = Array.from(nq);
-  return cp.length < 2 || (cp.length < 4 && !cp.some((c) => CJK_RE.test(c)));
-}
-
-/** 질의와 후보 제목의 유사도 0..1: 같으면 1, 질의가 후보에 포함되면 0.7~0.8, 아니면 Dice / similarity of query and candidate title */
-function similarity(/** @type {string} */ query, /** @type {unknown} */ candidate) {
-  const nq = simNorm(query);
-  const nc = simNorm(candidate);
-  if (nq === '' || nc === '') return 0;
-  if (nq === nc) return 1;
-  const d = dice(nq, nc);
-  if (nc.includes(nq) && !tooShortToContain(nq)) return Math.min(TMDB_RULES.containedMax, Math.max(d, TMDB_RULES.containedMin));
-  return d;
-}
-
-/** 후보 한 건 검증(방어): `tv`·`movie` 만, 유효한 id. `person` 등은 호스트가 이미 걸러 주지만 믿지 않는다. / defensive candidate check */
-function asCandidate(/** @type {unknown} */ c) {
-  const o = /** @type {Record<string, unknown> | null} */ (c && typeof c === 'object' ? c : null);
-  if (!o || (o.type !== 'tv' && o.type !== 'movie')) return null;
-  const id = o.id;
-  if (typeof id !== 'number' || !Number.isInteger(id) || id < 1 || id > TMDB_RULES.maxId) return null;
-  return /** @type {Cand} */ ({
-    id,
-    type: o.type,
-    title: typeof o.title === 'string' ? o.title : '',
-    originalTitle: typeof o.originalTitle === 'string' ? o.originalTitle : '',
-    voteCount: typeof o.voteCount === 'number' && Number.isFinite(o.voteCount) ? o.voteCount : 0,
-    popularity: typeof o.popularity === 'number' && Number.isFinite(o.popularity) ? o.popularity : 0,
-  });
-}
-
-/** 동점·동명 정렬: 투표 수 → 인기도 → id → TV 먼저. 같은 입력이면 항상 같은 순서 / deterministic tie-break */
-function byVotes(/** @type {{ c: Cand }} */ a, /** @type {{ c: Cand }} */ b) {
-  return b.c.voteCount - a.c.voteCount || b.c.popularity - a.c.popularity || a.c.id - b.c.id || (a.c.type === b.c.type ? 0 : a.c.type === 'tv' ? -1 : 1);
-}
-
-/**
- * `meta.search` 한 번(캐시만 읽음). 던지는 오류(`unavailable` 등)는 호출한 쪽이 잡는다. params 는 정확히 `{assetId, query, language?}`.
- * One `meta.search` call (cache only). Errors propagate. Params are exactly `{ assetId, query, language? }`.
- * @returns {{ language: string, results: unknown[] }}
- */
-function search(/** @type {number} */ assetId, /** @type {string} */ query, /** @type {string | undefined} */ language) {
-  const memoKey = `${language ?? ''}|${query}`;
-  const known = memo.get(memoKey);
-  if (known) return known;
-  const params = language === undefined ? { assetId, query } : { assetId, query, language };
-  const res = mam.host.call('meta.search', params);
-  const out = { language: typeof res.language === 'string' ? res.language : language ?? '', results: Array.isArray(res.results) ? res.results : [] };
-  if (res.stale !== true) {
-    if (memo.size >= TMDB_RULES.memoMax) memo.delete(/** @type {string} */ (memo.keys().next().value));
-    memo.set(memoKey, out);
-  }
-  return out;
-}
-
-/** 호스트가 던진 오류(코드 있음)인가 / a host-side error carrying a code */
-function isHostError(/** @type {unknown} */ e) {
-  return !!e && typeof e === 'object' && typeof (/** @type {{ code?: unknown }} */ (e).code) === 'string';
-}
-
-/**
- * 검색으로 노드를 연결한다. 미스·거절은 `omit`(ref 생략 — 호스트가 뒤에서 받은 뒤 다시 처리), 후보가 없거나 점수가 낮으면 `null`.
- * Link by search. Miss/rejection → `omit`; no candidate or low score → `null`.
- * @returns {Decision}
- */
-function linkBySearch(/** @type {string} */ title, /** @type {number} */ assetId) {
-  const q = buildQuery(title);
-  if (!q) return { kind: 'null' };
-  /** @type {{ c: Cand, s: number, t: Set<string> }[]} t = `언어|정규화 제목` / `lang|normalized title` */
-  let scored = [];
-  /** 후보를 (종류, id) 로 합친다: 점수는 언어별 최댓값 / merge by (type,id), keeping the best score */
-  const absorb = (/** @type {unknown[]} */ list, /** @type {string} */ lang) => {
-    const seen = new Map(scored.map((x) => [`${x.c.type}:${x.c.id}`, x]));
-    for (const raw of list) {
-      const c = asCandidate(raw);
-      if (!c) continue;
-      const s = Math.max(similarity(q.query, c.title), similarity(q.query, c.originalTitle));
-      const nt = simNorm(c.title);
-      const prev = seen.get(`${c.type}:${c.id}`);
-      if (prev) {
-        prev.s = Math.max(prev.s, s);
-        prev.c.voteCount = Math.max(prev.c.voteCount, c.voteCount);
-        prev.c.popularity = Math.max(prev.c.popularity, c.popularity);
-        if (nt !== '') prev.t.add(`${lang}|${nt}`);
-      } else {
-        const x = { c, s, t: new Set(nt !== '' ? [`${lang}|${nt}`] : []) };
-        seen.set(`${c.type}:${c.id}`, x);
-        scored.push(x);
-      }
-    }
-  };
-  const best = () => scored.reduce((m, x) => Math.max(m, x.s), 0);
-  try {
-    const first = search(assetId, q.query, settings.language);
-    absorb(first.results, first.language);
-    if (best() < TMDB_RULES.strongScore && first.language !== TMDB_RULES.fallbackLanguage) {
-      absorb(search(assetId, q.query, TMDB_RULES.fallbackLanguage).results, TMDB_RULES.fallbackLanguage);
-    }
-  } catch (e) {
-    if (isHostError(e)) return { kind: 'omit' };
-    throw e;
-  }
-  if (scored.length === 0) return { kind: 'null' };
-
-  // 동명(E7): 0.9 이상이 둘 이상이면(TV·영화 합쳐서) 투표 수 최대 + 확인 필요 / same-name: ≥2 strong candidates → most votes + review
-  const strong = scored.filter((x) => x.s >= TMDB_RULES.strongScore).sort(byVotes);
-  scored = scored.sort((a, b) => b.s - a.s || byVotes(a, b));
-  const top = scored[0];
-  // 같은 제목(1.0.1): 최고 후보와 현지화 제목이 정확히 같은 다른 후보가 있으면(원제 불일치로 점수가 낮아도) 동명 — 같은 언어 응답의 제목끼리만 비교
-  // Same localized title (1.0.1): another candidate with exactly the same normalized localized title as the best → same-name, even if its own score is low.
-  const sameTitle = top.s >= TMDB_RULES.strongScore ? scored.filter((x) => x !== top && [...x.t].some((k) => top.t.has(k))) : [];
-  const pool = strong.length >= 2 || sameTitle.length > 0 ? [...new Set([...strong, top, ...sameTitle])].sort(byVotes) : [];
-  const sameName = pool.length >= 2;
-  const pick = sameName ? pool[0] : top;
-  const review = q.review || sameName;
-  // 점수는 동명 묶음 중 최고 후보(top)의 값 — 투표 수로 고른 후보의 점수가 낮아도 연결 자체는 top 이 통과했기 때문 / confidence comes from the best-scoring candidate
-  const score = sameName ? top.s : pick.s;
-  const high = score >= settings.minConfidence && score >= TMDB_RULES.floorScore;
-  if (!high && score < TMDB_RULES.reviewScore) return { kind: 'null' };
-  /** @type {MamTmdbWorkRef} */
-  const ref = { source: 'tmdb', type: pick.c.type, id: pick.c.id };
-  if (!high || review) ref.review = true;
-  return { kind: 'link', ref };
-}
-
-/**
- * 1단 노드의 연결 판단 — 노드 입력(key·title)과 캐시만 쓴다(E7).
- * ① 제목 제외 → `null` ② ID 태그 key → TV 직접 ③ 검색.
- * @returns {Decision}
- */
-function decideNode(/** @type {{ key: string, title: string }} */ node, /** @type {number} */ assetId) {
-  if (titleExcluded(node.title)) return { kind: 'null' };
-  const tag = TMDB_RULES.tagKey.exec(node.key);
-  if (tag) {
-    const id = Number(tag[1]);
-    if (id >= 1 && id <= TMDB_RULES.maxId) return { kind: 'link', ref: { source: 'tmdb', type: 'tv', id } };
-  }
-  return linkBySearch(node.title, assetId);
-}
-
 // =====================================================================================================
-// ④ provider 진입점 / provider entry points (호출당 호스트 호출: settings.get + asset.get + asset.siblings + meta.status + meta.search 최대 2)
+// ④ provider 진입점 / provider entry point (호출당 호스트 호출: settings.get + asset.get + asset.siblings)
 // =====================================================================================================
 
-/** 자산 정보 + 형제 목록. 형제 조회가 거절되면(권한·범위) 형제 없음으로 계속한다. */
+/** 자산 정보 + 형제 목록. 형제 조회가 거절되면(권한·범위) 형제 없이 계속한다. */
 function loadContext(/** @type {number} */ assetId) {
   refreshSettings();
   const file = mam.host.call('asset.get', { assetId });
@@ -1222,8 +914,8 @@ function loadContext(/** @type {number} */ assetId) {
   return { file, siblings };
 }
 
-/** 판단: 회차면 시리즈 > (시즌), 아니면 제목 1단. 같은 제목이면 TV·영화가 한 노드(key = 제목)로 합쳐진다. 시즌·회차 번호는 `ref` 용으로 함께 돌려준다.
- * Judgement: episode → series > (season); otherwise one-level title. Season/episode numbers are returned for the `ref` fields. */
+/** 판단: 회차면 시리즈 > (시즌), 아니면 제목 1단. 같은 제목이면 TV·영화가 한 노드(key = 제목)로 합쳐진다. 시즌·회차 번호는 `attrs` 용으로 함께 돌려준다.
+ * Judgement: episode → series > (season); otherwise one-level title. Season/episode numbers are returned for the `attrs` fields. */
 function parseSeries(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ siblings) {
   const a = analyze(file, siblings);
   if (a.kind === 'episode') return { result: episodeResult(a), season: a.season, episode: a.ep };
@@ -1231,48 +923,20 @@ function parseSeries(/** @type {FileInfo} */ file, /** @type {SiblingsInput} */ 
 }
 
 /**
- * TMDB 허용 여부 — `meta.status`(권한 불필요, 호출당 1회). 허용되지 않았거나(`granted: false`) 호스트가 모르거나(`unknown_method`)
- * 권한이 없으면(`permission_denied`) `false` — 이때는 `ref` 키를 **하나도** 내지 않는다(권한 없이 `ref` 를 내면 기록 전체가 거부된다).
- * 그 밖의 오류는 던진다(일시 오류를 "TMDB 없음" 으로 굳히지 않는다).
- * TMDB permission via `meta.status` (once per invocation). Not granted / unknown_method / permission_denied → no `ref` key at all.
- */
-function tmdbGranted() {
-  try {
-    const res = mam.host.call('meta.status', {});
-    return !!res && typeof res === 'object' && res.granted === true;
-  } catch (e) {
-    const code = /** @type {MamHostError} */ (e).code;
-    if (code === 'unknown_method' || code === 'permission_denied') return false;
-    throw e;
-  }
-}
-
-/**
- * 파서 결과에 TMDB `ref` 를 붙인다.
- *  - 파서 결과 없음 · `excludeFolders` → `ref` 전부 생략(호출 0) · TMDB 허용 안 됨 → `ref` 전부 생략(= 시리즈 2.0.1 과 같은 출력)
- *  - 제목 제외 → `path[0].ref = null`(검색 0) · 미스 → `path[0].ref` 생략
- *  - 시즌·회차 `ref` 는 `episodeTitles` 이고 연결이 `tv`(또는 아직 미판단)일 때만, `movie` 면 `path[1].ref` 도 생략한다.
- * Attach TMDB refs to the parser result. No `ref` key at all when TMDB is not granted. Season/episode refs only for `tv` (or undecided) links.
+ * 구조 속성 `attrs`(shape `series`)를 붙인다 — 권한·동의와 무관한 구조 데이터다. 이름에서 뽑은 시즌 번호가 있을 때만:
+ *  - 시즌 노드 `path[1].attrs = { season }` (0..=1000), 자산 `attrs = { season, episode? }` (episode 0..=10000)
+ * 범위를 벗어나거나 시즌이 없으면 `attrs` 를 내지 않는다. 노드 key·title·sort·label·confidence 는 건드리지 않는다.
+ * Attach structural `attrs` (shape `series`): season node + asset, only when a season number was parsed and is in range. Never touches key/title/sort/label/confidence.
  * @returns {MamStructureResult}
  */
-function withRefs(/** @type {ReturnType<typeof parseSeries>} */ parsed, /** @type {FileInfo} */ file, /** @type {number} */ assetId) {
+function withAttrs(/** @type {ReturnType<typeof parseSeries>} */ parsed) {
   const out = parsed.result;
   if (!out) return null;
-  const root = out.path[0];
-  if (!titleExcluded(root.title) && folderExcluded(file.relPath)) return out;
-  if (!tmdbGranted()) return out;
-  const d = decideNode(root, assetId);
-  if (d.kind === 'null') {
-    root.ref = null;
-    return out;
-  }
-  if (d.kind === 'link') root.ref = d.ref;
-  const tv = d.kind === 'omit' || d.ref.type === 'tv';
   const season = parsed.season;
-  if (settings.episodeTitles && tv && season !== null && season >= 0 && season <= TMDB_RULES.maxSeason && out.path.length > 1) {
-    out.path[1].ref = { source: 'tmdb', season };
+  if (season !== null && season >= 0 && season <= ATTR_LIMITS.maxSeason && out.path.length > 1) {
+    out.path[1].attrs = { season };
     const ep = parsed.episode;
-    out.ref = ep !== null && ep >= 0 && ep <= TMDB_RULES.maxEpisode ? { source: 'tmdb', season, episode: ep } : { source: 'tmdb', season };
+    out.attrs = ep !== null && ep >= 0 && ep <= ATTR_LIMITS.maxEpisode ? { season, episode: ep } : { season };
   }
   return out;
 }
@@ -1280,5 +944,5 @@ function withRefs(/** @type {ReturnType<typeof parseSeries>} */ parsed, /** @typ
 mam.providers.register('series', (p) => {
   if (p.kind !== 'structure') return null;
   const ctx = loadContext(p.assetId);
-  return ctx ? withRefs(parseSeries(ctx.file, ctx.siblings), ctx.file, p.assetId) : null;
+  return ctx ? withAttrs(parseSeries(ctx.file, ctx.siblings)) : null;
 });

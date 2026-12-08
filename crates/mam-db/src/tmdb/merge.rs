@@ -40,7 +40,7 @@ const COPY_SQL: &str = "INSERT INTO tmdb_links
        FROM tmdb_links WHERE plugin_ref = ?3 AND provider_ref = ?4
      ON CONFLICT (plugin_ref, provider_ref, key_path) DO UPDATE SET
         origin = excluded.origin, state = excluded.state, media_type = excluded.media_type,
-        tmdb_id = excluded.tmdb_id, updated_at = excluded.updated_at
+        tmdb_id = excluded.tmdb_id, updated_at = excluded.updated_at, enrich_plugin_ref = NULL
       WHERE tmdb_links.origin = 'auto' AND excluded.origin = 'user'";
 
 const LINKED_SQL: &str = "SELECT COUNT(*) FROM tmdb_links d

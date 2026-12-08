@@ -128,8 +128,18 @@ impl Quota {
     }
 }
 
+/// 노드 하나의 변화 — 보강 작업을 다시 걸어야 하는 사건만 담는다 (제목이 같으면 변화 없음)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeChange {
+    /// 새로 만들었다
+    Created,
+    /// 이미 있던 노드의 **제목**이 바뀌었다 (마지막 기록이 이긴다). 정렬 키만 바뀐 것은 변화가 아니다
+    Retitled,
+}
+
 /// 한 노드를 ensure 한다 — 있으면 제목·정렬 키를 갱신하고(마지막 기록이 이긴다, 명세 O9), 없으면 만든다.
 /// 새로 만들었고 부모가 재매핑돼 있으면(`propagate`) 합친 대상 아래에도 같은 key 노드를 만들어 재매핑을 잇는다(V17 학습).
+/// 돌려주는 `Option<NodeChange>` 는 이 노드 자신의 변화다 (재매핑 전파로 생긴 쌍둥이 노드는 포함하지 않는다).
 #[allow(clippy::too_many_arguments)]
 fn ensure_node(
     tx: &Transaction<'_>,
@@ -142,7 +152,7 @@ fn ensure_node(
     now: i64,
     quota: &mut Quota,
     propagate: bool,
-) -> Result<NodeRow, StructError> {
+) -> Result<(NodeRow, Option<NodeChange>), StructError> {
     let key_path = match parent {
         Some(p) => format!("{}{KEY_SEP}{key}", p.key_path),
         None => key.to_owned(),
@@ -156,7 +166,8 @@ fn ensure_node(
         .query_row(params![pr, vr, key_path], row)
         .optional()?;
     if let Some(mut node) = existing {
-        if node.title != title || node.sort_key.as_deref() != sort_key {
+        let retitled = node.title != title;
+        if retitled || node.sort_key.as_deref() != sort_key {
             tx.prepare_cached(
                 "UPDATE plugin_struct_nodes SET title = ?2, sort_key = ?3, updated_at = ?4 WHERE node_id = ?1",
             )?
@@ -164,7 +175,7 @@ fn ensure_node(
             node.title = title.to_owned();
             node.sort_key = sort_key.map(str::to_owned);
         }
-        return Ok(node);
+        return Ok((node, retitled.then_some(NodeChange::Retitled)));
     }
     quota.take(tx, pr, vr)?;
     tx.prepare_cached(
@@ -194,7 +205,7 @@ fn ensure_node(
     if propagate && let Some(p) = parent {
         propagate_remap(tx, pr, vr, p, &node, now, quota)?;
     }
-    Ok(node)
+    Ok((node, Some(NodeChange::Created)))
 }
 
 /// 새 노드 `child` 의 부모 `parent` 에 재매핑 `parent -> T`(origin F)가 있으면 T 아래 같은 key 노드 T' 를 만들고
@@ -225,7 +236,7 @@ fn propagate_remap(
         .rsplit(KEY_SEP)
         .next()
         .unwrap_or(&child.key_path);
-    let twin = ensure_node(
+    let (twin, _) = ensure_node(
         tx,
         pr,
         vr,
@@ -258,6 +269,17 @@ fn propagate_remap(
     Ok(())
 }
 
+/// [`ensure_path_report`] 결과 — 잎 노드 id 와 1단(루트) 노드의 변화
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathOutcome {
+    /// 잎 노드 id
+    pub node_id: i64,
+    /// 1단 노드의 `key_path` (= 첫 단계의 key) — 보강 작업의 키
+    pub root_key_path: String,
+    /// 1단 노드의 변화 (`None` = 이미 있었고 제목도 같다)
+    pub root_change: Option<NodeChange>,
+}
+
 /// 경로(깊이 1..d)의 노드를 모두 ensure 하고 잎 노드 id 를 돌려준다. 단계 수는 1..=4, key 는 비어 있지 않고 제어 문자가 없어야 하며
 /// 제목은 비어 있지 않아야 한다 (`Invalid`). 새 노드가 구성당 상한을 넘기면 `QuotaExceeded` — 호출자가 트랜잭션을 롤백한다.
 pub fn ensure_path(
@@ -267,6 +289,17 @@ pub fn ensure_path(
     steps: &[PathStep<'_>],
     now: i64,
 ) -> Result<i64, StructError> {
+    ensure_path_report(tx, plugin_ref, provider_ref, steps, now).map(|o| o.node_id)
+}
+
+/// [`ensure_path`] 와 같되 1단 노드의 변화(생성·제목 변경)도 돌려준다 — 호출자가 같은 트랜잭션에서 보강 작업을 touch 한다.
+pub fn ensure_path_report(
+    tx: &Transaction<'_>,
+    plugin_ref: i64,
+    provider_ref: i64,
+    steps: &[PathStep<'_>],
+    now: i64,
+) -> Result<PathOutcome, StructError> {
     if steps.is_empty() || steps.len() as i64 > MAX_DEPTH {
         return Err(StructError::Invalid("path depth"));
     }
@@ -278,8 +311,9 @@ pub fn ensure_path(
     }
     let mut quota = Quota { count: None };
     let mut parent: Option<NodeRow> = None;
+    let mut root_change = None;
     for step in steps {
-        let node = ensure_node(
+        let (node, change) = ensure_node(
             tx,
             plugin_ref,
             provider_ref,
@@ -291,11 +325,16 @@ pub fn ensure_path(
             &mut quota,
             true,
         )?;
+        if parent.is_none() {
+            root_change = change;
+        }
         parent = Some(node);
     }
-    parent
-        .map(|n| n.node_id)
-        .ok_or(StructError::Invalid("path depth"))
+    Ok(PathOutcome {
+        node_id: parent.ok_or(StructError::Invalid("path depth"))?.node_id,
+        root_key_path: steps[0].key.to_owned(),
+        root_change,
+    })
 }
 
 /// 합치기 하위 쌍용 — `parent` 아래 `key` 노드를 ensure 한다 (재매핑 전파 포함, 상한 검사 포함).
@@ -320,6 +359,7 @@ pub(super) fn ensure_child(
         &mut quota,
         true,
     )
+    .map(|(node, _)| node)
 }
 
 /// 노드를 참조하는 것이 있는가 — 소속·수정·재매핑(from·to·origin_from·orig_to)·자식. 열마다 따로 확인해 각각 인덱스를 쓴다

@@ -76,14 +76,14 @@ const fx = fixtureJson as unknown as {
 
 /** 컴파일 타임 완전성: 계약에 필드가 생기면 이 리터럴이 깨진다 */
 const KEYS = {
-  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, rootCount: 1, excludedBy: 1, metaSource: 1 } satisfies Record<keyof StructTreeInfo, 1>,
+  tree: { pluginId: 1, providerId: 1, title: 1, pluginName: 1, maxDepth: 1, classified: 1, unclassified: 1, review: 1, unprocessed: 1, rootCount: 1, excludedBy: 1, enrichments: 1 } satisfies Record<keyof StructTreeInfo, 1>,
   excludedBy: { providerId: 1, title: 1 } satisfies Record<keyof StructExcludedBy, 1>,
   node: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1 } satisfies Record<keyof StructNodeInfo, 1>,
   match: { nodeId: 1, title: 1, depth: 1, count: 1, hasChildren: 1, merged: 1, path: 1 } satisfies Record<keyof StructNodeMatch, 1>,
   page: { items: 1, nextCursor: 1 } satisfies Record<keyof StructChildrenPage, 1>,
   path: { path: 1, count: 1 } satisfies Record<keyof StructNodePath, 1>,
   asset: { assetId: 1, label: 1, overridden: 1, suggestion: 1 } satisfies Record<keyof StructAssetInfo, 1>,
-  series: { pluginId: 1, providerId: 1, nodeId: 1, title: 1, count: 1, coverAssetId: 1, metaSource: 1 } satisfies Record<keyof StructSeriesItem, 1>,
+  series: { pluginId: 1, providerId: 1, nodeId: 1, title: 1, count: 1, coverAssetId: 1, enrichments: 1 } satisfies Record<keyof StructSeriesItem, 1>,
   seriesPage: { items: 1, nextCursor: 1, total: 1 } satisfies Record<keyof StructSeriesPage, 1>,
   index: { total: 1, generation: 1, kind: 1, sections: 1 } satisfies Record<keyof SearchIndex, 1>,
   indexSection: { key: 1, label: 1, count: 1 } satisfies Record<keyof SearchIndexSection, 1>,
@@ -210,9 +210,9 @@ describe("struct ipc wrappers", () => {
     // Arrange: 컴파일 타임 — structure provider 는 structure 필드를 가진다
     const provider: PluginProviderInfo = {
       id: V, title: "TV", kind: "structure", assetKinds: ["video"], fileExtension: null,
-      structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true },
+      structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true, shape: "series" }, enrichment: null,
     }
-    const other: PluginProviderInfo = { id: "m", title: "M", kind: "metadata", assetKinds: ["image"], fileExtension: null, structure: null }
+    const other: PluginProviderInfo = { id: "m", title: "M", kind: "metadata", assetKinds: ["image"], fileExtension: null, structure: null, enrichment: null }
     // Assert
     expect(PLUGIN_PERMISSIONS).toContain("asset.read.location")
     expect(provider.structure?.maxDepth).toBe(2)
@@ -287,8 +287,8 @@ describe("struct fixture contract", () => {
   it("T-ui-ipc-struct-11 [Happy] series fixture semantics: cover may be null, tmdb only as the literal, the index is an initial index with positive counts summing under total", () => {
     // Assert
     expect(fx.structSeriesItem.coverAssetId).toEqual(expect.any(Number))
-    expect(fx.structSeriesItem.metaSource).toBe("tmdb")
-    expect(fx.structSeriesItemPlain).toMatchObject({ coverAssetId: null, metaSource: null })
+    expect(fx.structSeriesItem.enrichments).toEqual([{ pluginId: "app.velio.tmdb", source: "tmdb" }])
+    expect(fx.structSeriesItemPlain).toMatchObject({ coverAssetId: null, enrichments: [] })
     expect(fx.structSeriesPage.nextCursor).toMatch(/^sr1:\d+$/)
     expect(fx.structSeriesPageLast).toEqual({ items: [], nextCursor: null, total: 0 })
     expect(fx.structSeriesIndex.kind).toBe("initial")

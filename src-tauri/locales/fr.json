@@ -65,6 +65,7 @@
     "plugin_timeout": "Le plugin ne s'est pas terminé dans le délai imparti et a été arrêté.",
     "plugin_error": "Une erreur s'est produite pendant l'exécution du plugin.",
     "plugin_consent_required": "Pour activer un plugin intégré, vous devez autoriser toutes les autorisations demandées.",
+    "enrichment_conflict": "Une autre extension du même type est déjà activée pour cette cible. Désactivez d’abord l’autre.",
     "meta_consent_required": "Vous n'avez pas accepté l'envoi d'informations à TMDB. Acceptez sur la carte du plugin, puis réessayez.",
     "meta_config": "La clé d'API TMDB est absente ou invalide. Vérifiez tmdbApiKey dans le fichier de paramètres du plugin."
   },
@@ -1203,6 +1204,13 @@
       "origin": {
         "bundled": "Intégré",
         "user": "Installé par l'utilisateur"
+      },
+      "role": {
+        "extension": "Extension"
+      },
+      "extensions": {
+        "heading": "Extensions associées",
+        "noTarget": "Le plugin qui crée la cible (forme : {{shape}}) est désactivé."
       },
       "merged": {
         "badge": "Intégré à {{name}}",

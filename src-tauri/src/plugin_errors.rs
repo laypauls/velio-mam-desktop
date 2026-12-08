@@ -63,6 +63,10 @@ impl From<InstallError> for CommandError {
                 ErrorCode::PluginConsentRequired,
                 "all declared permissions must be granted to enable a bundled plugin",
             ),
+            InstallError::EnrichmentConflict => Self::new(
+                ErrorCode::EnrichmentConflict,
+                "another enabled plugin already provides the same enrichment",
+            ),
             InstallError::InvalidDest(m) => Self::new(InvalidInput, m),
             InstallError::Io(io) if is_disk_full(&io) => {
                 Self::logged(DiskFull, "not enough disk space", &io)

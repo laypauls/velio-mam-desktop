@@ -65,6 +65,7 @@
     "plugin_timeout": "The plugin didn't finish within the time limit and was stopped.",
     "plugin_error": "An error occurred while running the plugin.",
     "plugin_consent_required": "To turn on a built-in plugin, allow all of the permissions it requests.",
+    "enrichment_conflict": "Another extension of the same kind is already turned on for this target. Turn that one off first.",
     "meta_consent_required": "You have not agreed to send information to TMDB. Agree on the plugin card, then try again.",
     "meta_config": "The TMDB API key is missing or invalid. Check tmdbApiKey in the plugin settings file."
   },
@@ -1203,6 +1204,13 @@
       "origin": {
         "bundled": "Built-in",
         "user": "User-installed"
+      },
+      "role": {
+        "extension": "Extension"
+      },
+      "extensions": {
+        "heading": "Attached extensions",
+        "noTarget": "The plugin that builds the target (shape: {{shape}}) is turned off."
       },
       "merged": {
         "badge": "Merged into {{name}}",

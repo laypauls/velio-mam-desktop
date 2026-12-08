@@ -210,7 +210,7 @@ fn t_tmdb_ai_03_tmdb_writes_never_touch_search_outbox_or_asset_revisions() {
     t.advance(21_000);
     t.core.tick();
     t.service
-        .set_link(PLUGIN, PROVIDER, node, Some((MediaType::Tv, 1399)))
+        .set_link(PLUGIN, PROVIDER, PLUGIN, node, Some((MediaType::Tv, 1399)))
         .unwrap();
     t.core.tick();
     assert!(

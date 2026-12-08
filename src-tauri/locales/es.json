@@ -65,6 +65,7 @@
     "plugin_timeout": "El plugin no terminó dentro del tiempo límite y se detuvo.",
     "plugin_error": "Se produjo un error al ejecutar el plugin.",
     "plugin_consent_required": "Para activar un plugin incluido, debe permitir todos los permisos que solicita.",
+    "enrichment_conflict": "Ya hay otra extensión del mismo tipo activada para este destino. Desactive primero la otra.",
     "meta_consent_required": "No has aceptado enviar información a TMDB. Acepta en la tarjeta del plugin y vuelve a intentarlo.",
     "meta_config": "La clave de API de TMDB falta o no es válida. Revisa tmdbApiKey en el archivo de ajustes del plugin."
   },
@@ -1203,6 +1204,13 @@
       "origin": {
         "bundled": "Incluido",
         "user": "Instalado por el usuario"
+      },
+      "role": {
+        "extension": "Extensión"
+      },
+      "extensions": {
+        "heading": "Extensiones asociadas",
+        "noTarget": "El plugin que crea el destino (forma: {{shape}}) está desactivado."
       },
       "merged": {
         "badge": "Integrado en {{name}}",

@@ -5,6 +5,7 @@
 mod backup;
 mod backup_set;
 mod connection;
+pub mod enrich_tasks;
 mod error;
 pub mod gallery_display;
 pub mod ignored_volumes;

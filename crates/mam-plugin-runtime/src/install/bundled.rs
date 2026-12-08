@@ -1,7 +1,8 @@
 //! 동봉(기본 제공) 플러그인 (B1~B7) — 목록·시작 시 reconcile·다시 설치. 소스 폴더는 읽기만 한다.
 //!
 //! 동봉 목록은 `bundled_root` 의 하위 폴더 중 `plugin.json` 이 있고 점검(`read_source`)을 통과한 것이다.
-//! reconcile 은 앱 시작 뒤 별도 스레드에서 돈다(설계 §6.3): 설치된 적 없으면 **꺼진 채·권한 0** 으로 설치하고,
+//! reconcile 은 앱 시작 뒤 별도 스레드에서 돈다(설계 §6.3): 설치된 적 없으면 **꺼진 채·권한 0** 으로 설치하고
+//! (예외: [`ENABLED_ON_FIRST_INSTALL`] — 동의 전용이 아닌 선언 권한을 허용한 채 켠다),
 //! 사용자가 제거했으면 건너뛰고, 사용자 설치본(출처 `user`)은 건드리지 않는다.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,6 +23,11 @@ use crate::api::{
     BundledPluginInfo, ChangeReason, InstallError, Origin, Permission, PluginInfo, PluginStatus,
 };
 use crate::runtime::{Pkg, PluginRuntime, l10n};
+
+/// 처음 설치(B1)할 때 **켜진 채·선언 권한 허용**으로 설치하는 동봉 플러그인 — 구성(트리) 플러그인은 로컬 권한뿐이라 켜 두어도 외부로 나가는 것이 없다.
+/// 선언에 동의 전용 권한(`meta.tmdb`)이 있으면 이 예외를 쓰지 않는다(기존 B1: 꺼짐·권한 0). 다시 설치(`reinstall_bundled`)는 해당 없음.
+/// 기존 설치 행이 있는 사용자는 B1 에 오지 않으므로 켬/끔 상태가 그대로다
+pub const ENABLED_ON_FIRST_INSTALL: &[&str] = &["app.velio.series-mapper"];
 
 /// lifecycle 락이 잡혀 있을 때(사용자 작업 중) 재시도 간격·횟수 — 최대 약 5초
 const LOCK_RETRY_GAP: Duration = Duration::from_millis(200);
@@ -180,6 +186,7 @@ impl PluginRuntime {
             }
         }
         self.merge_retired(retry);
+        self.split_enrichment(retry);
         changed
     }
 
@@ -240,8 +247,14 @@ impl PluginRuntime {
             clear_removed: false,
         };
         let Some(raw) = installed_row else {
-            // B1 — 처음: 꺼진 채, 허용 권한 0
-            let done = self.install_pkg(pkg, bundled_mode(false, BTreeSet::new()))?;
+            // B1 — 처음: 꺼진 채, 허용 권한 0. 예외(`ENABLED_ON_FIRST_INSTALL`): 동의 전용 권한이 없는 선언이면 켠 채, 선언 권한 전부 허용
+            let local_only = declared.iter().all(|p| !p.is_consent_granted());
+            let (on, granted) = if ENABLED_ON_FIRST_INSTALL.contains(&id) && local_only {
+                (true, declared.clone())
+            } else {
+                (false, BTreeSet::new())
+            };
+            let done = self.install_pkg(pkg, bundled_mode(on, granted))?;
             return Ok(Some((done, false)));
         };
         let was_enabled = enabled.as_deref().is_some_and(parse_enabled);

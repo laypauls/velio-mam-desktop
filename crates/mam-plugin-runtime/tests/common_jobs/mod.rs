@@ -4,6 +4,7 @@
 //! 대기: `Probe` 채널과 큐의 condvar(`JobQueue::wait`)만 쓴다 — sleep 폴링 없음.
 #![allow(dead_code)]
 
+mod enrich;
 mod export;
 mod invoker;
 mod plugins;
@@ -26,7 +27,9 @@ use tempfile::TempDir;
 #[allow(unused_imports)]
 pub use export::*;
 #[allow(unused_imports)]
-pub use invoker::{Call, TestApi, TestInvoker};
+pub use invoker::{Call, EnrichCall, TestApi, TestInvoker};
+#[allow(unused_imports)]
+pub use enrich::*;
 #[allow(unused_imports)]
 pub use plugins::*;
 #[allow(unused_imports)]

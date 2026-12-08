@@ -84,6 +84,48 @@ pub const MANIFEST_TMDB: &str = r#"{
   }
 }"#;
 
+/// [`MANIFEST`] + `tv` 구성만 `shape: "series"` (보강 provider 의 대상) — `movies` 는 shape 없음
+pub const MANIFEST_SHAPED: &str = r#"{
+  "apiVersion": 1,
+  "id": "com.example.structfix",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.1.0" },
+  "main": "main.js",
+  "displayName": "plugin.name",
+  "permissions": ["asset.read.metadata"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "tv", "title": "provider.tv", "assetKinds": ["image", "video"], "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "shape": "series" },
+        { "id": "movies", "title": "provider.movies", "assetKinds": ["video"], "maxDepth": 1, "minMembers": 2, "minConfidence": 0.6 }
+      ]
+    }
+  }
+}"#;
+
+/// 시험용 보강 플러그인 (`targetShape: series`, 원천 `tmdb`) — id 는 시험이 정한다
+pub const ENRICHER: &str = "app.test.enricher";
+
+fn enricher_manifest(id: &str) -> String {
+    format!(
+        r#"{{
+  "apiVersion": 1,
+  "id": "{id}",
+  "version": "1.0.0",
+  "engines": {{ "mam": ">=0.1.0" }},
+  "main": "main.js",
+  "displayName": "plugin.name",
+  "permissions": ["meta.tmdb"],
+  "settings": "settings.json",
+  "secrets": ["tmdbApiKey"],
+  "activationEvents": ["onProvider:tmdb"],
+  "contributes": {{ "providers": {{ "enrichment": [
+    {{ "id": "tmdb", "title": "provider.tmdb", "targetShape": "series", "source": "tmdb" }}
+  ] }} }}
+}}"#
+    )
+}
+
 /// 방출된 이벤트를 모은다
 #[derive(Default)]
 pub struct RecSink(pub Mutex<Vec<(String, serde_json::Value)>>);
@@ -155,7 +197,7 @@ impl SEnv {
         Self::build(MANIFEST_TMDB, &["asset.read.metadata"], true)
     }
 
-    fn build(manifest: &str, granted: &[&str], settings_file: bool) -> Self {
+    pub fn build(manifest: &str, granted: &[&str], settings_file: bool) -> Self {
         let dir = TempDir::new().unwrap();
         let data_root = dir.path().join("MAMData");
         fs::create_dir_all(&data_root).unwrap();
@@ -463,5 +505,41 @@ impl SEnv {
 
     pub fn set_enabled(&self, enabled: bool) {
         self.rt.set_enabled(PLUGIN, enabled, "en").unwrap();
+    }
+
+    /// 보강 플러그인을 설치한다 (사용자 설치 — 켜짐, 동의 없음 = `meta.tmdb` 허용 없음). 임시 폴더에 패키지를 만든다
+    pub fn install_enricher(&self, id: &str) {
+        let src = self.dir.path().join("src").join(id);
+        fs::create_dir_all(src.join("l10n")).unwrap();
+        fs::write(src.join("plugin.json"), enricher_manifest(id)).unwrap();
+        fs::write(src.join("main.js"), "mam.providers.register('tmdb', () => null);
+").unwrap();
+        fs::write(src.join("settings.json"), "{
+  \"tmdbApiKey\": \"\"
+}
+").unwrap();
+        fs::write(
+            src.join("l10n").join("en.json"),
+            r#"{"plugin.name":"Enricher","provider.tmdb":"TMDB"}"#,
+        )
+        .unwrap();
+        self.rt.install(&src, id, "1.0.0", vec![], "en").unwrap();
+    }
+
+    /// 동의한 상태(`meta.tmdb` 허용 행)를 DB 로 만들고 런타임에 반영한다 (`TmdbApi::set_consent` 를 거치지 않는 구성 시험용)
+    pub fn grant_meta_tmdb(&self, id: &str) {
+        let id_owned = id.to_owned();
+        self.pool
+            .write(Priority::High, move |c| {
+                mam_db::plugin_settings::put(
+                    c,
+                    mam_db::plugin_settings::GRANTED,
+                    &id_owned,
+                    r#"["meta.tmdb"]"#,
+                )
+                .map_err(|e| mam_db::DbError::Io(std::io::Error::other(e.to_string())))
+            })
+            .unwrap();
+        self.rt.reload_granted(id).unwrap();
     }
 }

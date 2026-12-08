@@ -1,7 +1,10 @@
 //! TMDB command 의 본문 (명세 §8.1·§17.3) — Tauri 상태·`spawn_blocking` 과 분리해 시험할 수 있게 한 서비스. 모든 입력은 악의적으로 본다:
 //! 프론트는 URL·경로·키를 줄 수 없고(인자는 id·번호·검색어뿐), 검색어는 코어의 쿼리 가드가 다시 검사한다.
 //!
-//! 게이트 순서: id 문법(`invalid_input`) → manifest 가 `meta.tmdb` 를 선언했는가(`not_found`) → (노드 command 는) 활성·구성 provider(`plugin_disabled`/`not_found`).
+//! 게이트 순서: id 문법(`invalid_input`) → manifest 가 `meta.tmdb` 를 선언했는가(`not_found`). 노드 command 는 id 문법 → 활성·구성 provider(`plugin_disabled`/`not_found`) →
+//! 그 트리의 `enrichments` 에 tmdb 원천이 있는가(`not_found`).
+//! `pluginId` 의 의미(명세 §6.2): 플러그인 단위 command(status·consent·key·search·clear·retry)는 **보강 플러그인 E 의 id**, 노드 command 는 **노드 소유자(구성 플러그인)** —
+//! 노드 command 는 트리의 `enrichments` 에서 E 를 골라 `(노드 소유자, E)` 를 서비스에 넘긴다(레거시 자기 보강은 E == 노드 소유자).
 //! 동의·키 상태(`meta_consent_required`/`meta_config`)는 코어 게이트가 정한다. 오류 변환은 [`tmdb_error`] 한 곳이다 — 메시지에 쿼리·키·URL·경로를 넣지 않는다.
 
 use std::sync::Arc;
@@ -18,6 +21,7 @@ use mam_plugin_runtime::{
 
 use crate::error::{CommandError, ErrorCode};
 use crate::struct_dto::{StructFail, check_id, check_node, struct_error};
+use crate::struct_enrich::{enrichments_of, tmdb_enricher};
 use crate::tmdb_dto::{
     NodeDetail, NodeMeta, TmdbClearResult, TmdbKeyCheck, TmdbLinkTarget, TmdbRetryResult,
     TmdbSearchResult, TmdbStatus,
@@ -102,15 +106,19 @@ impl TmdbApi {
         }
     }
 
-    /// 노드 command 의 게이트 — 선언 + 활성·상태 Ok 인 구성 provider
-    fn structure(&self, plugin: &str, provider: &str) -> Result<(), CommandError> {
-        self.declared(plugin)?;
+    /// 노드 command 의 게이트 — 활성·상태 Ok 인 구성 provider + 그 트리를 보강하는 TMDB 원천. 돌려주는 값은 메타 소유자(E)의 id.
+    /// 보강이 없으면(동의 전·보강 꺼짐·원천 없음) `not_found` — 화면은 `enrichments` 가 비면 노드 command 를 부르지 않는다
+    fn structure(&self, plugin: &str, provider: &str) -> Result<String, CommandError> {
+        check_id(plugin).map_err(struct_error)?;
         check_id(provider).map_err(struct_error)?;
         let spec = self.d.runtime.provider(plugin, provider)?;
         if spec.kind != ProviderKind::Structure {
             return Err(RunError::UnknownTarget.into());
         }
-        Ok(())
+        let enrichments = enrichments_of(&self.d.runtime, plugin, provider);
+        tmdb_enricher(&enrichments)
+            .map(str::to_owned)
+            .ok_or_else(|| CommandError::new(ErrorCode::NotFound, "no metadata enrichment for this tree"))
     }
 
     fn kick(&self) {
@@ -198,11 +206,11 @@ impl TmdbApi {
         provider: &str,
         node_ids: Vec<i64>,
     ) -> Result<Vec<NodeMeta>, CommandError> {
-        self.structure(plugin, provider)?;
+        let meta = self.structure(plugin, provider)?;
         let ids = Self::node_ids(node_ids)?;
         self.d
             .service
-            .node_meta(plugin, provider, &ids)
+            .node_meta(plugin, provider, &meta, &ids)
             .map_err(tmdb_error)
     }
 
@@ -212,11 +220,11 @@ impl TmdbApi {
         provider: &str,
         node_id: i64,
     ) -> Result<NodeDetail, CommandError> {
-        self.structure(plugin, provider)?;
+        let meta = self.structure(plugin, provider)?;
         let id = check_node(node_id).map_err(struct_error)?;
         self.d
             .service
-            .node_detail(plugin, provider, id)
+            .node_detail(plugin, provider, &meta, id)
             .map_err(tmdb_error)
     }
 
@@ -232,10 +240,16 @@ impl TmdbApi {
         Ok(found.into())
     }
 
-    fn one_meta(&self, plugin: &str, provider: &str, node: i64) -> Result<NodeMeta, CommandError> {
+    fn one_meta(
+        &self,
+        plugin: &str,
+        provider: &str,
+        meta: &str,
+        node: i64,
+    ) -> Result<NodeMeta, CommandError> {
         self.d
             .service
-            .node_meta(plugin, provider, &[node])
+            .node_meta(plugin, provider, meta, &[node])
             .map_err(tmdb_error)?
             .into_iter()
             .next()
@@ -250,7 +264,7 @@ impl TmdbApi {
         node_id: i64,
         target: Option<TmdbLinkTarget>,
     ) -> Result<NodeMeta, CommandError> {
-        self.structure(plugin, provider)?;
+        let meta = self.structure(plugin, provider)?;
         let node = check_node(node_id).map_err(struct_error)?;
         let target = match target {
             None => None,
@@ -262,35 +276,46 @@ impl TmdbApi {
         };
         self.d
             .service
-            .set_link(plugin, provider, node, target)
+            .set_link(plugin, provider, &meta, node, target)
             .map_err(tmdb_error)?;
-        self.d.notifier.notify(plugin);
-        self.one_meta(plugin, provider, node)
+        // E 알림이 대상 구성 플러그인(노드 소유자)에도 나간다 — 레거시(E == 노드 소유자)는 한 번
+        self.d.notifier.notify(&meta);
+        self.one_meta(plugin, provider, &meta, node)
     }
 
-    /// 고정을 지우고 소속 자산을 다시 대기시킨다 — 대기 작업이 많아 거부되면 해제는 유지하고 경고만 남긴다(다음 "전체 다시 실행"이 되돌린다)
+    /// 고정을 지우고 다시 판단하게 한다 — 그 노드를 맡는 보강 provider 가 있으면 그 노드 작업을 `RESET_LINK` 로 touch 한다(자산 재대기 없음).
+    /// 보강자가 없으면(레거시: 구성이 `meta.tmdb` 를 직접 가짐) 소속 자산을 다시 대기시킨다 — 대기 작업이 많아 거부되면 해제는 유지하고 경고만 남긴다(다음 "전체 다시 실행"이 되돌린다)
     pub fn reset_link(
         &self,
         plugin: &str,
         provider: &str,
         node_id: i64,
     ) -> Result<NodeMeta, CommandError> {
-        self.structure(plugin, provider)?;
+        let meta = self.structure(plugin, provider)?;
         let node = check_node(node_id).map_err(struct_error)?;
         let assets = self
             .d
             .service
             .reset_link(plugin, provider, node)
             .map_err(tmdb_error)?;
-        if let Err(e) = self
+        let touched = self
             .d
             .jobs
-            .requeue_assets(plugin, &assets, REQUEUE_PRIORITY)
+            .touch_enrichment_node(plugin, provider, node)
+            .unwrap_or_else(|e| {
+                tracing::warn!(plugin, error = %e, "cannot touch the enrichment task after a link reset");
+                0
+            });
+        if touched == 0
+            && let Err(e) = self
+                .d
+                .jobs
+                .requeue_assets(plugin, &assets, REQUEUE_PRIORITY)
         {
             tracing::warn!(plugin, error = %e, "cannot requeue assets after a link reset");
         }
-        self.d.notifier.notify(plugin);
-        self.one_meta(plugin, provider, node)
+        self.d.notifier.notify(&meta);
+        self.one_meta(plugin, provider, &meta, node)
     }
 
     pub fn clear_cache(&self, plugin: &str) -> Result<TmdbClearResult, CommandError> {
@@ -316,12 +341,12 @@ impl TmdbApi {
         provider: &str,
         node_id: i64,
     ) -> Result<(), CommandError> {
-        self.structure(plugin, provider)?;
+        let meta = self.structure(plugin, provider)?;
         let node = check_node(node_id).map_err(struct_error)?;
         let (media, id) = self
             .d
             .service
-            .node_target(plugin, provider, node)
+            .node_target(plugin, provider, &meta, node)
             .map_err(tmdb_error)?
             .ok_or_else(|| CommandError::new(ErrorCode::NotFound, "no linked work"))?;
         let url = format!("https://www.themoviedb.org/{}/{id}", media.as_str());

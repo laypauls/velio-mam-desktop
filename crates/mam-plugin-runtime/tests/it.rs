@@ -7,12 +7,18 @@
 mod common_integ;
 mod common_jobs;
 mod common_rt;
+mod common_split;
 #[path = "../../test_registration.rs"]
 mod test_registration;
 
 // 테스트 모듈 — 파일 위치는 그대로(tests/<이름>.rs)
 mod bundled;
+mod bundled_first_install;
 mod consent_perm;
+mod enrich_dispatch;
+mod enrich_ops;
+mod enrich_q6;
+mod enrich_runtime;
 mod export_sec;
 mod install_boot;
 mod install_flow;
@@ -44,7 +50,10 @@ mod runtime_scope;
 mod sample_exif;
 mod sample_series;
 mod sample_series_pipeline;
+mod split_enrichment;
+mod split_enrichment_rules;
 mod struct_jobs;
 mod struct_provider_cleanup;
 mod tmdb_merge;
+mod tmdb_plugin_real;
 mod worker_isolation;
