@@ -44,7 +44,7 @@ export function NavItem({ icon: Icon, label, count, active, playing = false, onC
 export function Group({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border pr-2 pl-4">
+      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{title}</h2>
         {action}
       </div>
