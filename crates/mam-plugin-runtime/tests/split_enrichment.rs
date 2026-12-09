@@ -203,3 +203,33 @@ fn t_psplit_12_a_fresh_install_with_nothing_to_move_writes_the_marker_and_instal
     assert_eq!(w.row("plugin_meta_consent", E), None);
     assert!(!settings_path(&w.rt, E).exists(), "옮길 값이 없으면 파일을 만들지 않는다");
 }
+
+#[test]
+fn t_psplit_13_the_split_notifies_the_enrichment_listener_and_the_last_notice_sees_the_moved_grant() {
+    // 분류: Business rule(분리가 상태를 바꾸면 TMDB 보수 패스를 앞당길 수 있게 알린다) / Concurrency(알림 순서 — 마지막 알림은 권한 갱신 뒤) /
+    //       Validation(2회째는 무변경이라 알림 없음)
+    // Arrange — 이관 직전 상태. 호스트가 워커 `kick_repair` 를 연결하는 자리에 기록 리스너를 건다
+    let w = upgraded();
+    let targets = w.rt.rt.gateway().enrich_targets();
+    let grants = w.rt.rt.gateway().grants_handle();
+    let seen: std::sync::Arc<std::sync::Mutex<Vec<bool>>> = Default::default();
+    let rec = std::sync::Arc::clone(&seen);
+    targets.set_change_listener(std::sync::Arc::new(move || {
+        rec.lock().unwrap().push(grants.allows(E, Permission::MetaTmdb));
+    }));
+
+    // Act
+    w.reconcile();
+
+    // Assert — 알림이 있었고, 마지막 알림 시점에 E 의 `meta.tmdb` 허용이 이미 반영돼 있다 (이 순서가 깨지면 워커가 닫힌 게이트를 보고 알림을 소비한다)
+    let after_split = seen.lock().unwrap().clone();
+    assert!(!after_split.is_empty(), "split must notify the listener");
+    assert_eq!(after_split.last(), Some(&true), "last notice comes after the grant refresh: {after_split:?}");
+
+    // Act 2 — 앱을 다시 시작한 것과 같다 (무변경)
+    seen.lock().unwrap().clear();
+    w.reconcile();
+
+    // Assert 2 — 표지가 있어 이관은 건너뛰고 상태가 같으므로 알림이 없다
+    assert!(seen.lock().unwrap().is_empty(), "an unchanged second run must not notify: {:?}", seen.lock().unwrap());
+}

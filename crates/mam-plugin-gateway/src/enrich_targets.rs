@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::sync::{Condvar, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, RwLock};
 use std::time::Duration;
 
 use mam_core::tmdb::{MetaTargets, TargetTree};
@@ -66,11 +66,15 @@ struct WakeFlag {
     cv: Condvar,
 }
 
+/// 보강·허용 상태가 바뀐 뒤 부르는 알림 (호스트가 TMDB 워커의 보수 패스를 앞당기는 데 쓴다)
+pub type ChangeListener = Arc<dyn Fn() + Send + Sync>;
+
 #[derive(Default)]
 pub struct EnrichTargets {
     state: RwLock<State>,
     wake: WakeFlag,
     processed: Mutex<HashMap<NodeId, u64>>,
+    listener: RwLock<Option<ChangeListener>>,
 }
 
 fn title_hash(title: &str) -> u64 {
@@ -100,6 +104,22 @@ impl EnrichTargets {
             st.generation += 1;
         }
         self.wake();
+        self.notify_changed();
+    }
+
+    /// 상태 변경 알림을 받을 곳을 정한다 (하나만 — 다시 부르면 바꾼다). 부팅 때 워커를 만든 뒤 한 번 연결한다
+    pub fn set_change_listener(&self, listener: ChangeListener) {
+        *self.listener.write().unwrap_or_else(|p| p.into_inner()) = Some(listener);
+    }
+
+    /// 보강 선언(`replace` 가 바뀐 때)이나 허용 권한(런타임 `refresh_grants`)이 바뀐 뒤 부른다 — 연결된 곳이 없으면 아무 일도 없다.
+    /// 두 갱신의 순서가 경로마다 달라(항목 교체 → 권한 / 권한 → 항목 교체) 양쪽에서 부른다: 마지막 알림은 항상 두 갱신 뒤에 온다.
+    /// 락 밖에서 부르며 알림은 논블로킹이어야 한다
+    pub fn notify_changed(&self) {
+        let l = self.listener.read().unwrap_or_else(|p| p.into_inner()).clone();
+        if let Some(f) = l {
+            f();
+        }
     }
 
     /// 교체 횟수 — 디스패처가 시드를 다시 돌릴지 판단한다
@@ -297,6 +317,40 @@ mod tests {
         r.wake();
         assert!(r.wait(Duration::from_millis(5)));
         assert!(!r.wait(Duration::from_millis(5)), "the signal is consumed");
+    }
+
+    // 분류: Happy(바뀌면 알림) / Boundary(같은 내용·리스너 없음) / Business rule(리스너 교체)
+    #[test]
+    fn t_psplit_13a_change_listener_fires_on_a_real_change_only_and_absence_is_harmless() {
+        // Arrange — 리스너 없이도 `replace`·`notify_changed` 는 안전하다
+        let r = EnrichTargets::default();
+        r.notify_changed();
+        r.replace(vec![e("app.e", true)], vec![t("app.sm", true)]);
+        let n = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let c = Arc::clone(&n);
+        r.set_change_listener(Arc::new(move || {
+            c.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }));
+
+        // Act / Assert — 같은 내용은 알리지 않고, 바뀌면 한 번, 직접 알림은 매번
+        r.replace(vec![e("app.e", true)], vec![t("app.sm", true)]);
+        assert_eq!(n.load(std::sync::atomic::Ordering::SeqCst), 0);
+        r.replace(vec![e("app.e", false)], vec![t("app.sm", true)]);
+        assert_eq!(n.load(std::sync::atomic::Ordering::SeqCst), 1);
+        r.notify_changed();
+        assert_eq!(n.load(std::sync::atomic::Ordering::SeqCst), 2);
+
+        // Act / Assert — 리스너를 바꾸면 이전 것은 더 이상 불리지 않는다
+        let other = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let o = Arc::clone(&other);
+        r.set_change_listener(Arc::new(move || {
+            o.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }));
+        r.notify_changed();
+        assert_eq!(
+            (n.load(std::sync::atomic::Ordering::SeqCst), other.load(std::sync::atomic::Ordering::SeqCst)),
+            (2, 1)
+        );
     }
 
     #[test]

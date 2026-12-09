@@ -214,5 +214,7 @@ impl PluginRuntime {
         {
             tracing::warn!(plugin = id.as_str(), error = %e, "grant refresh failed; plugin stays closed");
         }
+        // 허용은 TMDB 보수 패스의 게이트 입력 — 항목 교체(`put_entry`)가 먼저 알린 경우를 위해 갱신 뒤에 한 번 더 알린다
+        self.gateway.enrich_targets().notify_changed();
     }
 }

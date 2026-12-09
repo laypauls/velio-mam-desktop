@@ -280,6 +280,15 @@ pub fn build(d: TmdbDeps, spawn_threads: bool) -> TmdbStack {
     if let Some(core) = &core {
         let c = Arc::clone(core);
         service.set_waker(Arc::new(move || c.wake()));
+        // 보강·허용 상태가 IPC 밖에서 바뀌는 경로(동봉 분리·병합·켜기·설치·Q6 재선택)도 보수 패스를 앞당긴다 —
+        // 없으면 분리 직후 포스터·상세 요청이 첫 부팅 패스(게이트 닫힘)를 놓치고 `repair_every_ms`(10분)까지 만들어지지 않는다
+        // 약한 참조 — 워커 코어가 대상 레지스트리를, 레지스트리가 코어를 서로 붙들지 않게 한다
+        let weak = Arc::downgrade(core);
+        enrich_targets.set_change_listener(Arc::new(move || {
+            if let Some(c) = weak.upgrade() {
+                c.kick_repair();
+            }
+        }));
     }
     let api = Arc::new(TmdbApi::new(TmdbApiDeps {
         runtime: Arc::clone(&d.runtime),
