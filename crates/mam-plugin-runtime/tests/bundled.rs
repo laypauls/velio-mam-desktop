@@ -728,7 +728,7 @@ fn t_pbundled_15_a_healthy_same_version_install_is_left_alone_even_if_it_was_cus
 }
 
 // 저장소의 실제 동봉 폴더 — series-mapper(4.0.0)·tmdb(1.0.0)가 실제 설치 점검(manifest·설정 템플릿·secrets·l10n·`engines.mam >=0.2.0`)을 통과한다.
-// 동봉 목록은 둘뿐이다(tmdb-mapper 는 은퇴 — 호스트가 이미 설치된 사본만 끈다). 켬/끔·허용은 T-pbundled-22 계열(`bundled_first_install.rs`)
+// 동봉 목록은 둘뿐이다(tmdb-mapper 는 은퇴 — 호스트가 이미 설치된 사본만 끄고, 분리 이관까지 끝나면 제거한다 — `retired_remove.rs`). 켬/끔·허용은 T-pbundled-22 계열(`bundled_first_install.rs`)
 #[test]
 fn t_pbundled_21b_the_repo_bundled_folder_installs_series_mapper_and_tmdb_and_lists_no_tmdb_mapper() {
     // Arrange

@@ -187,6 +187,7 @@ impl PluginRuntime {
         }
         self.merge_retired(retry);
         self.split_enrichment(retry);
+        self.remove_retired(retry);
         changed
     }
 

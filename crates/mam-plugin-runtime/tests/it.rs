@@ -45,6 +45,7 @@ mod jobs_stop;
 mod plugin_settings_lifecycle;
 mod reprocess;
 mod reprocess_install;
+mod retired_remove;
 mod runtime_run;
 mod runtime_scope;
 mod sample_exif;

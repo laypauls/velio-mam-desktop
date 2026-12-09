@@ -132,7 +132,7 @@ mod tests {
             .collect();
         folders.sort();
         assert_eq!(folders, ["series-mapper", "tmdb"]);
-        // Assert — tmdb-mapper 은퇴: 소스 폴더도 번들 리소스도 없다 (설치본은 호스트가 끄기만 한다)
+        // Assert — tmdb-mapper 은퇴: 소스 폴더도 번들 리소스도 없다 (이미 설치된 사본은 호스트가 이관 뒤 끄고, 분리 이관까지 끝나면 시작 시 제거한다)
         assert!(!bundled.join("tmdb-mapper").exists(), "tmdb-mapper must not be bundled");
         assert!(!conf_text.contains("tmdb-mapper"), "tauri.conf.json still lists tmdb-mapper");
         assert!(

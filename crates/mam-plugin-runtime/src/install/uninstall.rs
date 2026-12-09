@@ -24,7 +24,8 @@ impl PluginRuntime {
         Ok(())
     }
 
-    fn uninstall_locked(&self, id: &str, keep_data: bool) -> Result<(), InstallError> {
+    /// lifecycle 락을 쥐고 부른다 — `uninstall` 과 시작 시 은퇴 플러그인 제거(`retired.rs`)가 쓴다
+    pub(super) fn uninstall_locked(&self, id: &str, keep_data: bool) -> Result<(), InstallError> {
         // 2. 새 호출은 NotInstalled
         let entry = self.take_entry(id);
         if entry.is_none() {

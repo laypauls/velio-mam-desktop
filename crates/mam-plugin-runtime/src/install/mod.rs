@@ -6,6 +6,7 @@ pub mod bundled;
 pub mod bundled_copy;
 mod merge;
 pub use merge::RETIRED_BUNDLED;
+mod retired;
 mod split;
 pub use split::SPLIT_ENRICHMENT;
 mod fsx;
