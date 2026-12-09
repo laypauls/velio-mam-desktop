@@ -32,11 +32,11 @@ function setup(fixtures: Fx = fx({}), mode = "fixture") {
 const tv = (id: number, extra: Record<string, unknown> = {}) => ({ link: { source: "tmdb", type: "tv", id, ...extra } })
 
 describe("tmdb 번들 플러그인 — 패키지", () => {
-  it("T-tmdbp-01 [Business rule] manifest: 보강 provider 하나(series·tmdb), meta.tmdb·settings·secrets 선언, 구성 권한 없음, 버전 1.0.0", () => {
+  it("T-tmdbp-01 [Business rule] manifest: 보강 provider 하나(series·tmdb), meta.tmdb·settings·secrets 선언, 구성 권한 없음, 버전 1.0.1", () => {
     const m = readJson(join(PLUGIN, "plugin.json"))
     expect(m.apiVersion).toBe(1)
     expect(m.id).toBe("app.velio.tmdb")
-    expect(m.version).toBe("1.0.0")
+    expect(m.version).toBe("1.0.1")
     expect(m.engines).toEqual({ mam: ">=0.2.0" }) // 앱 0.2.0 과 같은 변경
     expect(m.permissions).toEqual(["meta.tmdb"])
     expect(m.settings).toBe("settings.json")

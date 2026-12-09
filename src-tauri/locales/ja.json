@@ -1205,11 +1205,9 @@
         "bundled": "標準搭載",
         "user": "ユーザーがインストール"
       },
-      "role": {
-        "extension": "拡張"
-      },
+      "order": "順序 {{order}}",
       "extensions": {
-        "heading": "追加されている拡張",
+        "target": "追加先: {{name}}",
         "noTarget": "追加先（形式: {{shape}}）を作るプラグインがオフになっています。"
       },
       "merged": {

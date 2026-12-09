@@ -153,6 +153,7 @@ impl Entry {
                 bundled_available: false,
                 retired_into: None,
                 merge_notice: None,
+                order: mam_plugin_gateway::DEFAULT_ORDER,
             };
         };
         let (m, b) = (&pkg.manifest, &pkg.locales);
@@ -175,6 +176,7 @@ impl Entry {
             bundled_available: false,
             retired_into: None,
             merge_notice: None,
+            order: mam_plugin_gateway::DEFAULT_ORDER,
         }
     }
 }

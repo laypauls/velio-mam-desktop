@@ -34,6 +34,7 @@ impl PluginRuntime {
         info.retired_into = retired_into;
         info.merge_notice = merge_notice;
         if info.status != PluginStatus::Broken {
+            info.order = self.gateway.settings().order(&entry.id);
             let id = entry.id.clone();
             match self.db_read(|c| Ok(get_scope(c, &id)?)) {
                 Ok(scope) => info.scope = scope.into(),

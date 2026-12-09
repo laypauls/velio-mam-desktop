@@ -27,6 +27,7 @@ mod record_enrich;
 mod record_struct_attrs;
 mod record_struct_ref;
 mod settings_gw;
+mod settings_order;
 mod settings_secret_keys;
 mod struct_gw;
 mod tags;

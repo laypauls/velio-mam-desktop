@@ -73,6 +73,7 @@ export function basePlugin(patch: Partial<PluginInfo> = {}): PluginInfo {
     granted: [],
     providers: [{ id: "series", title: "시리즈", kind: "structure", assetKinds: ["video"], fileExtension: null, structure: { maxDepth: 2, minMembers: 1, minConfidence: 0.6, usesSiblings: true, shape: "series" }, enrichment: null }],
     origin: "bundled",
+    order: 100,
     ...patch,
   })
 }
@@ -98,6 +99,7 @@ export function tmdbPlugin(patch: Partial<PluginInfo> = {}): PluginInfo {
     bundledAvailable: false,
     retiredInto: null,
     mergeNotice: null,
+    order: 200,
     ...patch,
   }
 }

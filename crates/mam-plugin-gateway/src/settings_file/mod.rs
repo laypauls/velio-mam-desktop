@@ -10,6 +10,7 @@
 mod edit;
 mod hash;
 mod merge;
+mod order;
 mod secret;
 mod secret_keys;
 
@@ -27,6 +28,7 @@ use mam_plugin_manifest::{PluginId, SettingsTemplate};
 use serde_json::Value;
 
 pub use merge::{FileIssue, FileIssueKind, SecretState};
+pub use order::DEFAULT_ORDER;
 pub use secret::{SecretError, SecretValue};
 
 use merge::{Effective, FileRead, all_secrets, defaults_hash, evaluate};

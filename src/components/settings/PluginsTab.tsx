@@ -6,12 +6,11 @@ import { usePluginCounts, usePluginInstall, usePluginList } from "@/hooks/usePlu
 import type { PluginInfo } from "@/lib/ipc-plugin"
 import { BundledReinstallBanner } from "./BundledReinstallBanner"
 import { PluginConsentDialog } from "./PluginConsentDialog"
-import { PluginExtensions } from "./PluginExtensions"
-import { groupPlugins } from "./pluginGroups"
+import { toPluginRows } from "./pluginGroups"
 import { PluginRow } from "./PluginRow"
 import { PluginUninstallDialog } from "./PluginUninstallDialog"
 
-/** 설정 > 플러그인 — 설치 목록(활성·작업 수·전체 실행·제거)과 폴더에서 설치. 확장(보강) 플러그인은 대상 구성 플러그인 카드 안에 묶인다. 설치·업그레이드는 권한 동의 Dialog 를 거친다. */
+/** 설정 > 플러그인 — 설치 목록(활성·작업 수·전체 실행·제거)과 폴더에서 설치. 모든 플러그인은 같은 카드로 `order` 순으로 나열한다. 설치·업그레이드는 권한 동의 Dialog 를 거친다. */
 export function PluginsTab() {
   const { t } = useTranslation()
   const list = usePluginList()
@@ -19,7 +18,7 @@ export function PluginsTab() {
   const install = usePluginInstall()
   const [removing, setRemoving] = useState<PluginInfo | null>(null)
   const plugins = list.data ?? []
-  const groups = groupPlugins(plugins)
+  const rows = toPluginRows(plugins)
   const rowProps = (plugin: PluginInfo) => ({
     plugin,
     retiredIntoName: plugins.find((p) => p.id === plugin.retiredInto)?.displayName,
@@ -55,21 +54,8 @@ export function PluginsTab() {
         <>
           <div className="flex justify-end">{installButton}</div>
           <ul aria-label={t("settings.plugins.listLabel")} className="flex flex-col gap-3">
-            {groups.map(({ plugin, extensions, orphanShape }) => (
-              <PluginRow
-                key={plugin.id}
-                {...rowProps(plugin)}
-                orphanShape={orphanShape}
-                extensions={
-                  extensions.length > 0 ? (
-                    <PluginExtensions base={plugin}>
-                      {extensions.map((ext) => (
-                        <PluginRow key={ext.id} {...rowProps(ext)} nested />
-                      ))}
-                    </PluginExtensions>
-                  ) : undefined
-                }
-              />
+            {rows.map(({ plugin, targetName, orphanShape }) => (
+              <PluginRow key={plugin.id} {...rowProps(plugin)} targetName={targetName} orphanShape={orphanShape} />
             ))}
           </ul>
         </>

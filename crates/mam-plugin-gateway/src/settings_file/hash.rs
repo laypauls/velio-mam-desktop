@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 
 use serde_json::{Map, Value};
 
+use super::order::ORDER_KEY;
+
 const HASH_HEX: usize = 32;
 
 fn write(v: &Value, out: &mut String) {
@@ -36,11 +38,11 @@ fn write(v: &Value, out: &mut String) {
     }
 }
 
-/// 비밀 키를 뺀 최상위 객체의 정규 해시(hex 앞 32자)
+/// 비밀 키와 호스트 예약 키 `order` 를 뺀 최상위 객체의 정규 해시(hex 앞 32자)
 pub(crate) fn public_hash(values: &Map<String, Value>, secrets: &BTreeSet<String>) -> String {
     let public: Map<String, Value> = values
         .iter()
-        .filter(|(k, _)| !secrets.contains(k.as_str()))
+        .filter(|(k, _)| !secrets.contains(k.as_str()) && k.as_str() != ORDER_KEY)
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     let mut text = String::new();

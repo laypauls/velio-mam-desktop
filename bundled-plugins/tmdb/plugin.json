@@ -1,7 +1,7 @@
 {
   "apiVersion": 1,
   "id": "app.velio.tmdb",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "engines": { "mam": ">=0.2.0" },
   "main": "main.js",
   "settings": "settings.json",

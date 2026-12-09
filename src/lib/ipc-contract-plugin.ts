@@ -99,6 +99,8 @@ export interface PluginInfo {
   retiredInto: string | null
   /** 이관 안내 — 은퇴한 플러그인의 연결을 이관받았고 아직 닫지 않았을 때만. 닫기는 `pluginDismissMergeNotice` */
   mergeNotice: PluginMergeNotice | null
+  /** 겹칠 때 처리 순서 — 작을수록 먼저, 같으면 id 순 (설정 파일 `order`) */
+  order: number
 }
 
 /** 이관 직후 1회 안내 — links = 이관된 연결 수(동의하면 복원되는 건수) */

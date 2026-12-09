@@ -1205,11 +1205,9 @@
         "bundled": "Built-in",
         "user": "User-installed"
       },
-      "role": {
-        "extension": "Extension"
-      },
+      "order": "Order {{order}}",
       "extensions": {
-        "heading": "Attached extensions",
+        "target": "Attaches to: {{name}}",
         "noTarget": "The plugin that builds the target (shape: {{shape}}) is turned off."
       },
       "merged": {

@@ -1205,11 +1205,9 @@
         "bundled": "Mitgeliefert",
         "user": "Vom Benutzer installiert"
       },
-      "role": {
-        "extension": "Erweiterung"
-      },
+      "order": "Reihenfolge {{order}}",
       "extensions": {
-        "heading": "Angehängte Erweiterungen",
+        "target": "Wird angehängt an: {{name}}",
         "noTarget": "Das Plugin, das das Ziel erzeugt (Form: {{shape}}), ist ausgeschaltet."
       },
       "merged": {

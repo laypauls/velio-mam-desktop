@@ -59,7 +59,7 @@ const fixture = fixtureJson as unknown as {
 const INFO_KEYS: Record<keyof PluginInfo, true> = {
   id: true, version: true, displayName: true, description: true, status: true, enabled: true, unsigned: true,
   permissions: true, granted: true, commands: true, providers: true, installedAt: true, workerAvailable: true, scope: true,
-  origin: true, bundledAvailable: true, retiredInto: true, mergeNotice: true,
+  origin: true, bundledAvailable: true, retiredInto: true, mergeNotice: true, order: true,
 }
 const PREVIEW_KEYS: Record<keyof PluginPreview, true> = {
   id: true, version: true, displayName: true, description: true, permissions: true, commands: true, providers: true,

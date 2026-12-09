@@ -99,7 +99,7 @@ describe("settings > plugins", () => {
     expect(within(card).getByRole("heading", { name: exif.displayName })).toBeInTheDocument()
     expect(within(card).getByText("v1.2.0")).toBeInTheDocument()
     expect(within(card).getByText("미서명")).toBeInTheDocument()
-    expect(within(card).getByText(exif.id)).toBeInTheDocument()
+    expect(within(card).getByText(`${exif.id} · 순서 ${exif.order}`)).toBeInTheDocument()
     // 부여된 권한만, 사용자 말로 (요청만 하고 받지 못한 tag.write 는 제외)
     expect(within(card).getByText("권한: 자산 메타데이터 읽기 · 플러그인 데이터 저장")).toBeInTheDocument()
     expect(await within(card).findByText("대기 12 · 실패 1")).toBeInTheDocument()

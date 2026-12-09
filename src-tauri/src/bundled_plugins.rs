@@ -92,7 +92,7 @@ mod tests {
         assert!(sm["contributes"]["providers"].get("enrichment").is_none());
         // Assert — tmdb 1.0.0: 보강 provider 하나(series·tmdb), 동의 전용 권한·비밀 선언
         let tm = manifest("tmdb");
-        assert_eq!((tm["id"].as_str(), tm["version"].as_str()), (Some("app.velio.tmdb"), Some("1.0.0")));
+        assert_eq!((tm["id"].as_str(), tm["version"].as_str()), (Some("app.velio.tmdb"), Some("1.0.1")));
         assert_eq!(strs(&tm["permissions"]), ["meta.tmdb"]);
         assert_eq!(strs(&tm["secrets"]), ["tmdbApiKey"]);
         assert_eq!(tm["settings"], "settings.json");

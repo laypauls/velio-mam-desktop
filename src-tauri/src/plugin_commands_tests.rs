@@ -99,6 +99,7 @@ fn info(id: &str) -> PluginInfo {
         bundled_available: true,
         retired_into: None,
         merge_notice: None,
+        order: 100,
     }
 }
 
@@ -687,6 +688,7 @@ fn t_ipc_enrich_01_enrichment_provider_shape_and_enrichments_serialize_to_the_sh
                 source: "tmdb",
             }),
         }],
+        order: 200,
         ..info("app.velio.tmdb")
     };
     let tree = crate::struct_api::StructTreeInfo {
@@ -914,6 +916,33 @@ fn t_ipc_psettings_01_settings_dtos_serialize_to_the_shared_fixture() {
     .collect();
     assert_eq!(Value::Array(kinds), fx["pluginSettingsIssueKinds"]);
     assert_eq!(ser(&SecretStateDto::Empty), json!("empty"));
+}
+
+// 분류: Validation(계약 — `order` 는 camelCase 정수로 직렬화되고 공유 fixture 와 같다) / Boundary(Broken 은 기본 100)
+#[test]
+fn t_ipc_order_01_plugin_info_order_serializes_as_order_and_matches_the_fixture() {
+    // Arrange
+    let fx = fixture();
+    let plain = info("com.example.exif-summary");
+    let ext = PluginInfo {
+        order: 200,
+        ..info("app.velio.tmdb")
+    };
+    let broken = PluginInfo {
+        status: PluginStatus::Broken,
+        ..info("com.example.gone")
+    };
+
+    // Act
+    let (a, b, c) = (ser(&plain), ser(&ext), ser(&broken));
+
+    // Assert
+    assert_eq!(a["order"], json!(100));
+    assert_eq!(b["order"], json!(200));
+    assert_eq!(c["order"], json!(100));
+    assert_eq!(a["order"], fx["pluginInfo"]["order"]);
+    assert_eq!(b["order"], fx["pluginInfoExtension"]["order"]);
+    assert_eq!(c["order"], fx["pluginInfoBroken"]["order"]);
 }
 
 // 분류: Validation(계약 — 은퇴·이관 안내 필드는 camelCase 로 직렬화, 값이 없으면 null) / Business rule(안내는 links 만 싣는다)

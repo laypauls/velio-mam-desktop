@@ -122,6 +122,8 @@ pub struct PluginInfo {
     pub retired_into: Option<String>,
     /// 이관 안내 — 이 플러그인으로 은퇴한 플러그인의 연결을 복사했고 사용자가 아직 닫지 않았을 때만
     pub merge_notice: Option<MergeNotice>,
+    /// 겹칠 때 처리 순서 (설정 파일 예약 키 `order`, 0..=9999, 없거나 무효면 템플릿 기본 → 100). 작을수록 먼저
+    pub order: i32,
 }
 
 /// 은퇴한 플러그인에서 연결을 이관받은 직후의 1회 안내 (`plugin_dismiss_merge_notice` 로 닫는다)

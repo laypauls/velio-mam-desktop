@@ -1,6 +1,6 @@
 //! `split_enrichment`(series-mapper 3.x → tmdb 분리 이관) 시험 공용 — "이전 앱의 상태"를 만들고 4.0.0 동봉으로 올린다.
 //! 이전 앱 = 3.0.0 시험 고정본(`tests/fixtures/series-mapper-3.0.0`)을 동봉 출처로 설치 → 켬 + TMDB 동의·허용 + 데이터·설정 파일.
-//! 올린 앱 = 저장소의 실제 `bundled-plugins/series-mapper`(4.0.0)와 `bundled-plugins/tmdb`(1.0.0)를 동봉 루트에 두고 reconcile.
+//! 올린 앱 = 저장소의 실제 `bundled-plugins/series-mapper`(4.0.0)와 `bundled-plugins/tmdb`(1.0.1)를 동봉 루트에 두고 reconcile.
 #![allow(dead_code)]
 
 use crate::common_rt::{EN, Rt, copy_dir};

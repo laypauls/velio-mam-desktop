@@ -35,6 +35,6 @@ pub use record::{Completion, MAX_OUTPUT_KV, RecordError, Recorded};
 pub use record_struct::StructOpts;
 pub use record_struct_write::StructChanges;
 pub use settings_file::{
-    FileIssue, FileIssueKind, PluginSettingsStore, PublicSettings, STAT_INTERVAL, SecretError,
+    DEFAULT_ORDER, FileIssue, FileIssueKind, PluginSettingsStore, PublicSettings, STAT_INTERVAL, SecretError,
     SecretState, SecretValue, SettingsFileError, SettingsReport,
 };

@@ -1205,11 +1205,9 @@
         "bundled": "Incluido",
         "user": "Instalado por el usuario"
       },
-      "role": {
-        "extension": "Extensión"
-      },
+      "order": "Orden {{order}}",
       "extensions": {
-        "heading": "Extensiones asociadas",
+        "target": "Se aplica a: {{name}}",
         "noTarget": "El plugin que crea el destino (forma: {{shape}}) está desactivado."
       },
       "merged": {

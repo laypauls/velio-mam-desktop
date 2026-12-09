@@ -23,7 +23,8 @@
     "origin": "bundled",
     "bundledAvailable": true,
     "retiredInto": null,
-    "mergeNotice": null
+    "mergeNotice": null,
+    "order": 100
   },
   "pluginInfoExtension": {
     "id": "app.velio.tmdb",
@@ -45,7 +46,8 @@
     "origin": "bundled",
     "bundledAvailable": true,
     "retiredInto": null,
-    "mergeNotice": null
+    "mergeNotice": null,
+    "order": 200
   },
   "pluginInfoBroken": {
     "id": "com.example.gone",
@@ -65,7 +67,8 @@
     "origin": "user",
     "bundledAvailable": false,
     "retiredInto": null,
-    "mergeNotice": null
+    "mergeNotice": null,
+    "order": 100
   },
   "bundledPluginInfo": { "id": "app.velio.series-mapper", "version": "1.0.0", "displayName": "Series mapper", "installed": true, "removed": false },
   "bundledPluginInfoRemoved": { "id": "app.velio.series-mapper", "version": "1.0.0", "displayName": "Series mapper", "installed": false, "removed": true },

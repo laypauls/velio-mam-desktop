@@ -67,6 +67,7 @@
 
 ## 변경 내역
 
+- **1.0.1**: 설정 템플릿에 호스트 예약 키 `order`(기본 200)를 추가했습니다. 매칭 코드는 1.0.0 과 같습니다.
 - **1.0.0**: series-mapper 3.0.0 의 TMDB 연결 코드(질의 정규화·편성 접두/시즌 꼬리 제거·점수·en-US 2차 조회·동명 규칙·부가 영상 접미 "확인 필요"·`[tmdbid-N]` 직접 연결·코드형/사용자 제외 패턴·`minConfidence`·`language`)를 노드 단위 보강 provider 로 옮겼습니다. 입력은 노드뿐이고 `meta.search` 를 `assetId` 없이 부릅니다. `excludeFolders` 는 없앴고, `seasons: false` 가 `episodeTitles` 설정(과 영화 연결)을 나타냅니다. 3.0.0 의 설정·동의·캐시는 앱이 이관 단계에서 옮깁니다.
 
 ---

@@ -1205,11 +1205,9 @@
         "bundled": "Intégré",
         "user": "Installé par l'utilisateur"
       },
-      "role": {
-        "extension": "Extension"
-      },
+      "order": "Ordre {{order}}",
       "extensions": {
-        "heading": "Extensions associées",
+        "target": "S'applique à : {{name}}",
         "noTarget": "Le plugin qui crée la cible (forme : {{shape}}) est désactivé."
       },
       "merged": {

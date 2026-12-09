@@ -48,6 +48,7 @@ const base: PluginInfo = {
   bundledAvailable: true,
   retiredInto: null,
   mergeNotice: null,
+  order: 100,
 }
 
 let plugins: PluginInfo[] = []

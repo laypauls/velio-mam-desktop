@@ -73,11 +73,12 @@ describe("enrichment contract fixture", () => {
 
 type Json = Record<string, unknown>
 const PACKS = import.meta.glob<Json>("../../src-tauri/locales/*.json", { import: "default", eager: true })
-const NEW_KEYS = ["errors.enrichment_conflict", "settings.plugins.role.extension", "settings.plugins.extensions.heading", "settings.plugins.extensions.noTarget"]
+const NEW_KEYS = ["errors.enrichment_conflict", "settings.plugins.order", "settings.plugins.extensions.target", "settings.plugins.extensions.noTarget"]
+const REMOVED_KEYS = ["settings.plugins.role.extension", "settings.plugins.extensions.heading"]
 const lookup = (root: Json, key: string): unknown => key.split(".").reduce<unknown>((n, part) => (typeof n === "object" && n !== null ? (n as Json)[part] : undefined), root)
 
 describe("enrichment locale keys", () => {
-  it("T-ui-enrich-07 [Validation] every new key exists as a non-empty string in ko and in all five bundled language packs, and noTarget keeps its {{shape}} placeholder", () => {
+  it("T-ui-enrich-07 [Validation] every new key exists as a non-empty string in ko and in all five bundled language packs, and keeps its placeholders ({{shape}} / {{name}} / {{order}}); the removed badge/heading keys are gone", () => {
     // Arrange
     const packs = Object.entries(PACKS).map(([path, json]) => [/([^/]+)\.json$/.exec(path)?.[1] ?? path, json] as const)
     // Assert: 6개 로케일 (ko + de/en/es/fr/ja)
@@ -88,6 +89,9 @@ describe("enrichment locale keys", () => {
         expect(typeof v === "string" && v.length > 0, `${name}: ${key}`).toBe(true)
       }
       expect(lookup(json, "settings.plugins.extensions.noTarget"), name).toContain("{{shape}}")
+      expect(lookup(json, "settings.plugins.extensions.target"), name).toContain("{{name}}")
+      expect(lookup(json, "settings.plugins.order"), name).toContain("{{order}}")
+      for (const key of REMOVED_KEYS) expect(lookup(json, key), `${name}: ${key}`).toBeUndefined()
     }
   })
 })

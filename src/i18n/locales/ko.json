@@ -1204,11 +1204,9 @@
         "bundled": "기본 제공",
         "user": "사용자 설치"
       },
-      "role": {
-        "extension": "확장"
-      },
+      "order": "순서 {{order}}",
       "extensions": {
-        "heading": "붙어 있는 확장",
+        "target": "붙는 대상: {{name}}",
         "noTarget": "붙일 대상(형태: {{shape}})을 만드는 플러그인이 꺼져 있습니다."
       },
       "merged": {

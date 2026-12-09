@@ -47,6 +47,7 @@ const series: PluginInfo = {
   bundledAvailable: true,
   retiredInto: null,
   mergeNotice: null,
+  order: 100,
 }
 const retired: PluginInfo = { ...series, id: TMDB, version: "1.0.2", displayName: "TMDB 메타데이터", enabled: false, granted: [], retiredInto: SERIES }
 

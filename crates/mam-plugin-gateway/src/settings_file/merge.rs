@@ -9,6 +9,7 @@ use serde_json::{Map, Value};
 use zeroize::Zeroize;
 
 use super::hash::public_hash;
+use super::order::{ORDER_KEY, parse_order, sanitize_default};
 
 /// 알 수 없는 키 목록 상한과 키 1개당 표시 글자 수
 pub(crate) const MAX_UNKNOWN_KEYS: usize = 20;
@@ -133,11 +134,21 @@ pub(crate) fn evaluate(
 ) -> Effective {
     let secret_keys = all_secrets(t, recorded);
     let mut values = t.defaults().clone();
+    sanitize_default(&mut values);
     let (mut issue, mut unknown, mut invalid) = (None, Vec::new(), Vec::new());
     match parse_user(file) {
         Err(i) => issue = Some(i),
         Ok(user) => {
             for (k, v) in user {
+                // 호스트 예약 키 — 템플릿에 없어도 받는다(unknown 아님). 무효면 기본값 유지
+                if k == ORDER_KEY {
+                    if parse_order(&v).is_some() {
+                        values.insert(k, v);
+                    } else {
+                        invalid.push(k);
+                    }
+                    continue;
+                }
                 match t.defaults().get(&k) {
                     None => unknown.push(k),
                     Some(def) if !matches!(def, Value::Null) && kind_of(def) != kind_of(&v) => {
@@ -171,7 +182,7 @@ pub(crate) fn evaluate(
         .collect();
     let public: Map<String, Value> = values
         .iter()
-        .filter(|(k, _)| !secret_keys.contains(k.as_str()))
+        .filter(|(k, _)| !secret_keys.contains(k.as_str()) && k.as_str() != ORDER_KEY)
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     Effective {
