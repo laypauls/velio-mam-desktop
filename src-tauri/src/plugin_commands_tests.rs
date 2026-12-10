@@ -6,9 +6,9 @@ use mam_plugin_runtime::{
     AssetKind, BundledCopyResult, BundledPluginInfo, ChangeReason, CommandInfo, EngineError,
     ExportProviderInfo, ExportResult, InstallChange, InstallError, InstalledSummary, InvokeError,
     LocaleError, ManifestError, MenuItemInfo, Origin, PLUGIN_CHANGED_EVENT, Permission,
-    PluginChanged, PluginCommandResult, PluginContributions, PluginEnrichmentInfo, PluginInfo, PluginPreview,
-    PluginProviderInfo, PluginScope, PluginStatus, PluginTaskCount, ProviderKind, RunAllResult,
-    RunError, STRUCT_CHANGED_EVENT, ScopeTooLarge, StructChanged, StructOpts,
+    PluginChanged, PluginCommandResult, PluginContributions, PluginEnrichmentInfo, PluginInfo,
+    PluginPreview, PluginProviderInfo, PluginScope, PluginStatus, PluginTaskCount, ProviderKind,
+    RunAllResult, RunError, STRUCT_CHANGED_EVENT, ScopeTooLarge, StructChanged, StructOpts,
 };
 use serde_json::{Value, json};
 
@@ -829,7 +829,8 @@ fn t_ipc_struct_06_search_filters_accept_the_ts_struct_node_shapes_and_reject_un
 }
 
 #[test]
-fn t_ipc_struct_07_the_removed_singles_node_selector_is_rejected_and_the_tree_info_has_no_singles_keys() {
+fn t_ipc_struct_07_the_removed_singles_node_selector_is_rejected_and_the_tree_info_has_no_singles_keys()
+ {
     // 분류: Validation — 단독 묶음 제거 계약 (Rust <-> TS 동시 변경)
     // Arrange
     use mam_core::query::{SearchFilters, StructNodeSel, StructVirtualNode};
@@ -846,7 +847,11 @@ fn t_ipc_struct_07_the_removed_singles_node_selector_is_rejected_and_the_tree_in
     assert!(filters(json!("singles")).is_err(), "removed virtual node");
     assert!(filters(json!("Singles")).is_err());
     assert_eq!(
-        filters(json!("unclassified")).unwrap().struct_node.unwrap().node,
+        filters(json!("unclassified"))
+            .unwrap()
+            .struct_node
+            .unwrap()
+            .node,
         StructNodeSel::Virtual(StructVirtualNode::Unclassified)
     );
     assert!(!tree.contains_key("singles") && !tree.contains_key("singlesTitle"));

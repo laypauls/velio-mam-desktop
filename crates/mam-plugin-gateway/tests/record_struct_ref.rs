@@ -13,7 +13,10 @@ use mam_plugin_manifest::Permission as Perm;
 use serde_json::{Value, json};
 
 pub const PROVIDER: &str = "series";
-pub const OPTS: StructOpts = StructOpts { max_depth: 3, shape: None };
+pub const OPTS: StructOpts = StructOpts {
+    max_depth: 3,
+    shape: None,
+};
 const SEP: char = '\u{1f}';
 
 pub struct R {
@@ -66,7 +69,9 @@ impl R {
     /// 자산 + 대기 작업(provider `series`)
     pub fn asset(&self, rel: &str) -> i64 {
         let a = self.m.fx.add_asset("video", rel);
-        self.m.fx.exec(&format!("INSERT OR IGNORE INTO plugins (plugin_id) VALUES ('{P}')"));
+        self.m.fx.exec(&format!(
+            "INSERT OR IGNORE INTO plugins (plugin_id) VALUES ('{P}')"
+        ));
         self.m.fx.exec(&format!("INSERT OR IGNORE INTO plugin_providers (plugin_ref, name) SELECT plugin_ref, '{PROVIDER}' FROM plugins WHERE plugin_id = '{P}'"));
         self.m.fx.exec(&format!("INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at) SELECT p.plugin_ref, v.provider_ref, {a}, 1, 0 FROM plugins p JOIN plugin_providers v USING (plugin_ref) WHERE p.plugin_id = '{P}' AND v.name = '{PROVIDER}'"));
         a
@@ -182,14 +187,29 @@ fn t_tmdb_ref_01_invalid_ref_shapes_are_rejected_and_nothing_is_written() {
     let cases: Vec<(&str, Value)> = vec![
         ("empty object", path0(json!({}))),
         ("no type/id", path0(tmdb(json!({})))),
-        ("wrong source", path0(json!({"source": "imdb", "type": "tv", "id": 1}))),
-        ("person type", path0(tmdb(json!({"type": "person", "id": 1})))),
+        (
+            "wrong source",
+            path0(json!({"source": "imdb", "type": "tv", "id": 1})),
+        ),
+        (
+            "person type",
+            path0(tmdb(json!({"type": "person", "id": 1}))),
+        ),
         ("id 0", path0(tmdb(json!({"type": "tv", "id": 0})))),
-        ("id 2^31", path0(tmdb(json!({"type": "tv", "id": 2_147_483_648_i64})))),
+        (
+            "id 2^31",
+            path0(tmdb(json!({"type": "tv", "id": 2_147_483_648_i64}))),
+        ),
         ("id float", path0(tmdb(json!({"type": "tv", "id": 1.5})))),
         ("id string", path0(tmdb(json!({"type": "tv", "id": "1"})))),
-        ("review string", path0(tmdb(json!({"type": "tv", "id": 1, "review": "yes"})))),
-        ("extra key", path0(tmdb(json!({"type": "tv", "id": 1, "season": 1})))),
+        (
+            "review string",
+            path0(tmdb(json!({"type": "tv", "id": 1, "review": "yes"}))),
+        ),
+        (
+            "extra key",
+            path0(tmdb(json!({"type": "tv", "id": 1, "season": 1}))),
+        ),
         ("scalar", path0(json!(5))),
         ("string", path0(json!("tv"))),
         ("array", path0(json!([]))),
@@ -197,14 +217,21 @@ fn t_tmdb_ref_01_invalid_ref_shapes_are_rejected_and_nothing_is_written() {
         ("season: 1001", path1(s2(json!(1001)))),
         ("season float", path1(s2(json!(1.5)))),
         ("season string", path1(s2(json!("1")))),
-        ("season + type", path1(tmdb(json!({"season": 1, "type": "tv"})))),
+        (
+            "season + type",
+            path1(tmdb(json!({"season": 1, "type": "tv"}))),
+        ),
         ("season + id", path1(tmdb(json!({"season": 1, "id": 5})))),
         ("work shape in path[1]", path1(tv(2))),
         // 영화 + 시즌 (E3: 시즌 ref 는 tv 와만)
         (
             "movie + season ref",
             out(vec![
-                step("show", "Show", Some(tmdb(json!({"type": "movie", "id": 3})))),
+                step(
+                    "show",
+                    "Show",
+                    Some(tmdb(json!({"type": "movie", "id": 3}))),
+                ),
                 step("s01", "S1", Some(s2(json!(1)))),
             ]),
         ),
@@ -225,12 +252,30 @@ fn t_tmdb_ref_01_invalid_ref_shapes_are_rejected_and_nothing_is_written() {
                 step("e01", "E1", Some(Value::Null)),
             ]),
         ),
-        ("top: no season", json!({"path": [step("a", "A", None)], "ref": tmdb(json!({}))})),
-        ("top: episode -1", json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1, "episode": -1}))})),
-        ("top: episode 10001", json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1, "episode": 10001}))})),
-        ("top: season 1001", json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1001}))})),
-        ("top: extra key", json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1, "type": "tv"}))})),
-        ("top: scalar", json!({"path": [step("a", "A", None)], "ref": 5})),
+        (
+            "top: no season",
+            json!({"path": [step("a", "A", None)], "ref": tmdb(json!({}))}),
+        ),
+        (
+            "top: episode -1",
+            json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1, "episode": -1}))}),
+        ),
+        (
+            "top: episode 10001",
+            json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1, "episode": 10001}))}),
+        ),
+        (
+            "top: season 1001",
+            json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1001}))}),
+        ),
+        (
+            "top: extra key",
+            json!({"path": [step("a", "A", None)], "ref": tmdb(json!({"season": 1, "type": "tv"}))}),
+        ),
+        (
+            "top: scalar",
+            json!({"path": [step("a", "A", None)], "ref": 5}),
+        ),
     ];
 
     for (name, o) in cases {
@@ -238,7 +283,11 @@ fn t_tmdb_ref_01_invalid_ref_shapes_are_rejected_and_nothing_is_written() {
         let res = r.record(a, o);
 
         // Assert
-        assert_eq!(res, Err(RecordError::OutputInvalid("invalid ref")), "{name}");
+        assert_eq!(
+            res,
+            Err(RecordError::OutputInvalid("invalid ref")),
+            "{name}"
+        );
         r.assert_nothing_written(a, name);
     }
 }
@@ -249,7 +298,8 @@ fn t_tmdb_ref_01b_range_ends_are_accepted() {
     let r = R::new(true);
     let a = r.asset("Shows/Show/E01.mkv");
     for id in [1_i64, 2_147_483_647] {
-        r.record(a, out(vec![step("show", "Show", Some(tv(id)))])).expect("id end");
+        r.record(a, out(vec![step("show", "Show", Some(tv(id)))]))
+            .expect("id end");
     }
     for season in [0_i64, 1000] {
         r.record(
@@ -273,7 +323,12 @@ fn t_tmdb_ref_02_without_meta_tmdb_any_ref_key_is_rejected_even_null() {
     // Arrange — `meta.tmdb` 미허용 플러그인 (게이트웨이는 기록 시점의 살아 있는 권한을 본다)
     let r = R::new(false);
     let a = r.asset("Shows/Show/E01.mkv");
-    let s = |rf| out(vec![step("show", "Show", None), step("s01", "S1", Some(rf))]);
+    let s = |rf| {
+        out(vec![
+            step("show", "Show", None),
+            step("s01", "S1", Some(rf)),
+        ])
+    };
     let cases = [
         out(vec![step("show", "Show", Some(tv(1)))]),
         out(vec![step("show", "Show", Some(Value::Null))]),
@@ -297,7 +352,8 @@ fn t_tmdb_ref_02_without_meta_tmdb_any_ref_key_is_rejected_even_null() {
         r.assert_nothing_written(a, &o.to_string());
     }
     // ref 가 없으면 같은 플러그인도 정상 (apiVersion 1 호환)
-    r.record(a, out(vec![step("show", "Show", None)])).expect("no ref is fine");
+    r.record(a, out(vec![step("show", "Show", None)]))
+        .expect("no ref is fine");
     assert_eq!(r.n("tmdb_links") + r.n("tmdb_requests"), 0);
 }
 
@@ -312,21 +368,33 @@ fn t_tmdb_ref_03_omitted_keeps_null_clears_and_user_pin_survives_both() {
     let k2 = format!("show{SEP}s02");
 
     // Act / Assert — 연결: 값 → 생략(유지) → null(삭제)
-    r.record(a, two(Some(tv(1399)), Some(tmdb(json!({"season": 2}))))).unwrap();
+    r.record(a, two(Some(tv(1399)), Some(tmdb(json!({"season": 2})))))
+        .unwrap();
     assert_eq!(
         r.link("show"),
-        Some(("auto".into(), "linked".into(), Some("tv".into()), Some(1399)))
+        Some((
+            "auto".into(),
+            "linked".into(),
+            Some("tv".into()),
+            Some(1399)
+        ))
     );
     let season = |r: &R| -> Option<i64> {
         r.m.fx.read(|c| {
-            c.query_row("SELECT season FROM tmdb_season_refs WHERE key_path = ?1", [&k2], |x| x.get(0)).ok()
+            c.query_row(
+                "SELECT season FROM tmdb_season_refs WHERE key_path = ?1",
+                [&k2],
+                |x| x.get(0),
+            )
+            .ok()
         })
     };
     assert_eq!(season(&r), Some(2));
     r.record(a, two(None, None)).unwrap();
     assert!(r.link("show").is_some(), "omitted keeps the link");
     assert_eq!(season(&r), Some(2), "omitted keeps the season number");
-    r.record(a, two(Some(Value::Null), Some(Value::Null))).unwrap();
+    r.record(a, two(Some(Value::Null), Some(Value::Null)))
+        .unwrap();
     assert_eq!(
         r.link("show"),
         Some(("auto".into(), "unlinked".into(), None, None)),
@@ -335,8 +403,12 @@ fn t_tmdb_ref_03_omitted_keeps_null_clears_and_user_pin_survives_both() {
     assert_eq!(season(&r), None, "null clears the season number");
 
     // 사용자 고정: 값·null 어느 쪽으로도 바뀌지 않는다
-    let pr = r.m.fx.count(&format!("SELECT plugin_ref FROM plugins WHERE plugin_id = '{P}'"));
-    let vr = r.m.fx.count("SELECT provider_ref FROM plugin_providers LIMIT 1");
+    let pr = r.m.fx.count(&format!(
+        "SELECT plugin_ref FROM plugins WHERE plugin_id = '{P}'"
+    ));
+    let vr =
+        r.m.fx
+            .count("SELECT provider_ref FROM plugin_providers LIMIT 1");
     r.m.fx
         .pool
         .write(Priority::High, move |c| {
@@ -344,7 +416,12 @@ fn t_tmdb_ref_03_omitted_keeps_null_clears_and_user_pin_survives_both() {
             Ok(())
         })
         .unwrap();
-    let pinned = Some(("user".to_owned(), "linked".to_owned(), Some("movie".to_owned()), Some(77)));
+    let pinned = Some((
+        "user".to_owned(),
+        "linked".to_owned(),
+        Some("movie".to_owned()),
+        Some(77),
+    ));
     r.record(a, two(Some(tv(5)), None)).unwrap();
     assert_eq!(r.link("show"), pinned, "auto ref must not override the pin");
     r.record(a, two(Some(Value::Null), None)).unwrap();
@@ -355,17 +432,31 @@ fn t_tmdb_ref_03_omitted_keeps_null_clears_and_user_pin_survives_both() {
     r.record(a, top).unwrap();
     let ep = |r: &R| -> Option<(i64, Option<i64>)> {
         r.m.fx.read(|c| {
-            c.query_row("SELECT season, episode FROM tmdb_episode_refs WHERE asset_id = ?1", [a], |x| Ok((x.get(0)?, x.get(1)?))).ok()
+            c.query_row(
+                "SELECT season, episode FROM tmdb_episode_refs WHERE asset_id = ?1",
+                [a],
+                |x| Ok((x.get(0)?, x.get(1)?)),
+            )
+            .ok()
         })
     };
     assert_eq!(ep(&r), Some((2, Some(5))));
     r.record(a, out(vec![step("show", "Show", None)])).unwrap();
-    assert_eq!(ep(&r), None, "an output without top-level ref removes this asset's row");
-    let top_no_ep = json!({"path": [step("show", "Show", None)], "ref": tmdb(json!({"season": 3}))});
+    assert_eq!(
+        ep(&r),
+        None,
+        "an output without top-level ref removes this asset's row"
+    );
+    let top_no_ep =
+        json!({"path": [step("show", "Show", None)], "ref": tmdb(json!({"season": 3}))});
     r.record(a, top_no_ep).unwrap();
     assert_eq!(ep(&r), Some((3, None)));
     r.record(a, Value::Null).unwrap();
-    assert_eq!(ep(&r), None, "a null result (left the structure) removes it too");
+    assert_eq!(
+        ep(&r),
+        None,
+        "a null result (left the structure) removes it too"
+    );
 }
 
 #[test]
@@ -375,8 +466,10 @@ fn t_tmdb_ref_04_linked_creates_one_deferred_detail_request_review_creates_none(
     let a = r.asset("Shows/Show/E01.mkv");
 
     // Act — linked
-    r.record(a, out(vec![step("show", "Show", Some(tv(1399)))])).unwrap();
-    r.record(a, out(vec![step("show", "Show", Some(tv(1399)))])).unwrap();
+    r.record(a, out(vec![step("show", "Show", Some(tv(1399)))]))
+        .unwrap();
+    r.record(a, out(vec![step("show", "Show", Some(tv(1399)))]))
+        .unwrap();
 
     // Assert — 요청 1행(재기록해도 1행), deferred·settle·20초 지연, 노드 기원(자산 id 없음)
     let reqs = r.requests();
@@ -390,22 +483,43 @@ fn t_tmdb_ref_04_linked_creates_one_deferred_detail_request_review_creates_none(
     assert_eq!(p["n"], json!({"p": PROVIDER, "k": "show"}));
     let mut pk: Vec<&str> = p.as_object().unwrap().keys().map(String::as_str).collect();
     pk.sort_unstable();
-    assert_eq!(pk, ["i", "l", "n", "t"], "no asset id or path in params (a = {a})");
+    assert_eq!(
+        pk,
+        ["i", "l", "n", "t"],
+        "no asset id or path in params (a = {a})"
+    );
     assert_eq!(r.n("tmdb_waiters"), 0);
 
     // 캐시가 이미 있으면 새 요청 0
     let b = r.asset("Shows/Other/E01.mkv");
     r.m.seed_detail(&detail(55, MediaType::Movie, "Other"), "ko-KR", T0);
-    r.record(b, out(vec![step("other", "Other", Some(tmdb(json!({"type": "movie", "id": 55}))))])).unwrap();
-    assert_eq!(r.keys(), vec!["d1:tv:1399:ko-KR".to_owned()], "fresh cache → no request");
+    r.record(
+        b,
+        out(vec![step(
+            "other",
+            "Other",
+            Some(tmdb(json!({"type": "movie", "id": 55}))),
+        )]),
+    )
+    .unwrap();
+    assert_eq!(
+        r.keys(),
+        vec!["d1:tv:1399:ko-KR".to_owned()],
+        "fresh cache → no request"
+    );
     assert_eq!(r.link("other").unwrap().2.as_deref(), Some("movie"));
 
     // review: 연결은 review 로 남고 요청은 만들지 않는다
     let c = r.asset("Shows/Maybe/E01.mkv");
     let rev = tmdb(json!({"type": "tv", "id": 900, "review": true}));
-    r.record(c, out(vec![step("maybe", "Maybe", Some(rev))])).unwrap();
+    r.record(c, out(vec![step("maybe", "Maybe", Some(rev))]))
+        .unwrap();
     assert_eq!(r.link("maybe").unwrap().1, "review");
-    assert_eq!(r.keys(), vec!["d1:tv:1399:ko-KR".to_owned()], "review creates no request");
+    assert_eq!(
+        r.keys(),
+        vec!["d1:tv:1399:ko-KR".to_owned()],
+        "review creates no request"
+    );
 }
 
 #[test]
@@ -427,7 +541,12 @@ fn t_tmdb_ref_05_outputs_without_ref_behave_as_before() {
         assert_eq!(rec.done_rev, 1);
         assert_eq!(r.n("plugin_struct_nodes"), 2);
         assert_eq!(r.n("plugin_struct_members"), 1);
-        for t in ["tmdb_links", "tmdb_season_refs", "tmdb_episode_refs", "tmdb_requests"] {
+        for t in [
+            "tmdb_links",
+            "tmdb_season_refs",
+            "tmdb_episode_refs",
+            "tmdb_requests",
+        ] {
             assert_eq!(r.n(t), 0, "{t} allow={allow}");
         }
     }
@@ -441,12 +560,17 @@ fn t_tmdb_ref_06_movie_link_keeps_season_refs_but_makes_no_season_requests() {
     let two = |work: Option<Value>, season: Option<Value>| {
         out(vec![step("show", "Show", work), step("s03", "S3", season)])
     };
-    r.record(a, two(Some(tv(10)), Some(tmdb(json!({"season": 3}))))).unwrap();
-    assert_eq!(r.keys(), vec!["d1:tv:10:ko-KR".to_owned(), "n1:10:3:ko-KR".to_owned()]);
+    r.record(a, two(Some(tv(10)), Some(tmdb(json!({"season": 3})))))
+        .unwrap();
+    assert_eq!(
+        r.keys(),
+        vec!["d1:tv:10:ko-KR".to_owned(), "n1:10:3:ko-KR".to_owned()]
+    );
     r.m.fx.exec("DELETE FROM tmdb_requests");
 
     // Act — 같은 노드를 movie 로 (시즌 2단이 있어도 path[1].ref 는 생략)
-    r.record(a, two(Some(tmdb(json!({"type": "movie", "id": 10}))), None)).unwrap();
+    r.record(a, two(Some(tmdb(json!({"type": "movie", "id": 10}))), None))
+        .unwrap();
 
     // Assert — media_type movie, 시즌 요청 0(상세 요청만), 저장된 시즌 번호는 남는다
     assert_eq!(r.link("show").unwrap().2.as_deref(), Some("movie"));
@@ -455,14 +579,28 @@ fn t_tmdb_ref_06_movie_link_keeps_season_refs_but_makes_no_season_requests() {
 
     // 사용자 고정 movie 위에 자동 tv ref 가 와도(고정이 유효 연결) 시즌 요청은 없다
     let b = r.asset("Shows/Pinned/E01.mkv");
-    let pr = r.m.fx.count(&format!("SELECT plugin_ref FROM plugins WHERE plugin_id = '{P}'"));
-    let vr = r.m.fx.count("SELECT provider_ref FROM plugin_providers LIMIT 1");
-    r.m.fx.pool.write(Priority::High, move |c| {
-        link_set_user(c, pr, vr, "pinned", Some((MediaType::Movie, 20)), 1).unwrap();
-        Ok(())
-    }).unwrap();
+    let pr = r.m.fx.count(&format!(
+        "SELECT plugin_ref FROM plugins WHERE plugin_id = '{P}'"
+    ));
+    let vr =
+        r.m.fx
+            .count("SELECT provider_ref FROM plugin_providers LIMIT 1");
+    r.m.fx
+        .pool
+        .write(Priority::High, move |c| {
+            link_set_user(c, pr, vr, "pinned", Some((MediaType::Movie, 20)), 1).unwrap();
+            Ok(())
+        })
+        .unwrap();
     r.m.fx.exec("DELETE FROM tmdb_requests");
-    r.record(b, out(vec![step("pinned", "Pinned", Some(tv(30))), step("s01", "S1", Some(tmdb(json!({"season": 1}))))])).unwrap();
+    r.record(
+        b,
+        out(vec![
+            step("pinned", "Pinned", Some(tv(30))),
+            step("s01", "S1", Some(tmdb(json!({"season": 1})))),
+        ]),
+    )
+    .unwrap();
     assert!(
         r.keys().iter().all(|k| !k.starts_with("n1:")),
         "effective movie link → no season request: {:?}",
@@ -478,8 +616,10 @@ fn t_tmdb_ref_07_switching_movie_to_tv_requests_the_stored_season_again() {
     let two = |work: Option<Value>, season: Option<Value>| {
         out(vec![step("show", "Show", work), step("s03", "S3", season)])
     };
-    r.record(a, two(Some(tv(10)), Some(tmdb(json!({"season": 3}))))).unwrap();
-    r.record(a, two(Some(tmdb(json!({"type": "movie", "id": 10}))), None)).unwrap();
+    r.record(a, two(Some(tv(10)), Some(tmdb(json!({"season": 3})))))
+        .unwrap();
+    r.record(a, two(Some(tmdb(json!({"type": "movie", "id": 10}))), None))
+        .unwrap();
     r.m.fx.exec("DELETE FROM tmdb_requests");
 
     // Act — 다시 tv (path[1].ref 는 생략 — 저장된 값을 쓴다)
@@ -487,17 +627,32 @@ fn t_tmdb_ref_07_switching_movie_to_tv_requests_the_stored_season_again() {
 
     // Assert — 시즌 요청이 다시 생긴다(노드 기원, 1단 key)
     let reqs = r.requests();
-    let season = reqs.iter().find(|q| q.0 == "n1:10:3:ko-KR").expect("season request");
-    assert_eq!((season.1.as_str(), season.2.as_str()), ("season", "deferred"));
+    let season = reqs
+        .iter()
+        .find(|q| q.0 == "n1:10:3:ko-KR")
+        .expect("season request");
+    assert_eq!(
+        (season.1.as_str(), season.2.as_str()),
+        ("season", "deferred")
+    );
     let p: Value = serde_json::from_str(&season.5).unwrap();
     assert_eq!(p["n"], json!({"p": PROVIDER, "k": "show"}));
     assert_eq!(r.link("show").unwrap().2.as_deref(), Some("tv"));
 
     // 시즌 캐시가 이미 있으면 요청하지 않는다
     r.m.fx.exec("DELETE FROM tmdb_requests");
-    r.m.seed_ok("n1:10:3:ko-KR", "season", r#"{"seasonNumber":3,"episodes":[]}"#.to_owned(), T0);
+    r.m.seed_ok(
+        "n1:10:3:ko-KR",
+        "season",
+        r#"{"seasonNumber":3,"episodes":[]}"#.to_owned(),
+        T0,
+    );
     r.record(a, two(Some(tv(10)), None)).unwrap();
-    assert!(r.keys().iter().all(|k| !k.starts_with("n1:")), "{:?}", r.keys());
+    assert!(
+        r.keys().iter().all(|k| !k.starts_with("n1:")),
+        "{:?}",
+        r.keys()
+    );
 }
 
 #[test]
@@ -510,21 +665,38 @@ fn t_tmdb_ref_09_null_ref_writes_an_unlinked_auto_row_idempotently_and_pin_is_ke
 
     // Act / Assert — 처음부터 null: 행 없음이 아니라 unlinked, 요청은 없다
     r.record(a, one(Some(Value::Null))).unwrap();
-    assert_eq!(r.link("show"), unlinked, "null with no prior row writes unlinked");
-    assert_eq!(r.n("tmdb_requests"), 0, "no detail request for an unlinked row");
+    assert_eq!(
+        r.link("show"),
+        unlinked,
+        "null with no prior row writes unlinked"
+    );
+    assert_eq!(
+        r.n("tmdb_requests"),
+        0,
+        "no detail request for an unlinked row"
+    );
 
     // 재실행은 쓰지 않는다 (updated_at 을 표시해 두고 유지 확인)
     r.m.fx.exec("UPDATE tmdb_links SET updated_at = 999");
     r.record(a, one(Some(Value::Null))).unwrap();
     r.record(a, one(None)).unwrap();
     assert_eq!(r.link("show"), unlinked, "omitted keeps unlinked");
-    assert_eq!(r.m.fx.count("SELECT updated_at FROM tmdb_links"), 999, "same value is not rewritten");
+    assert_eq!(
+        r.m.fx.count("SELECT updated_at FROM tmdb_links"),
+        999,
+        "same value is not rewritten"
+    );
 
     // 이후 유효 ref → linked (상세 요청 생성)
     r.record(a, one(Some(tv(1399)))).unwrap();
     assert_eq!(
         r.link("show"),
-        Some(("auto".into(), "linked".into(), Some("tv".into()), Some(1399)))
+        Some((
+            "auto".into(),
+            "linked".into(),
+            Some("tv".into()),
+            Some(1399)
+        ))
     );
     assert_eq!(r.n("tmdb_requests"), 1);
 
@@ -533,7 +705,12 @@ fn t_tmdb_ref_09_null_ref_writes_an_unlinked_auto_row_idempotently_and_pin_is_ke
     r.record(a, one(Some(Value::Null))).unwrap();
     assert_eq!(
         r.link("show"),
-        Some(("user".into(), "linked".into(), Some("tv".into()), Some(1399))),
+        Some((
+            "user".into(),
+            "linked".into(),
+            Some("tv".into()),
+            Some(1399)
+        )),
         "null must not touch a user pin"
     );
 }
@@ -554,7 +731,9 @@ fn t_tmdb_ref_08_without_a_meta_service_links_are_written_but_no_requests() {
     fx.exec(&format!("INSERT INTO plugins (plugin_id) VALUES ('{P}')"));
     fx.exec(&format!("INSERT INTO plugin_providers (plugin_ref, name) SELECT plugin_ref, '{PROVIDER}' FROM plugins WHERE plugin_id = '{P}'"));
     fx.exec(&format!("INSERT INTO plugin_tasks (plugin_ref, provider_ref, asset_id, target_revision, updated_at) SELECT p.plugin_ref, v.provider_ref, {a}, 1, 0 FROM plugins p JOIN plugin_providers v USING (plugin_ref) WHERE p.plugin_id = '{P}'"));
-    let task = fx.count(&format!("SELECT task_id FROM plugin_tasks WHERE asset_id = {a}"));
+    let task = fx.count(&format!(
+        "SELECT task_id FROM plugin_tasks WHERE asset_id = {a}"
+    ));
 
     // Act
     fx.gw
@@ -563,7 +742,10 @@ fn t_tmdb_ref_08_without_a_meta_service_links_are_written_but_no_requests() {
             PROVIDER,
             a,
             out(vec![step("show", "Show", Some(tv(1399)))]),
-            Completion { task_id: task, processed_rev: 1 },
+            Completion {
+                task_id: task,
+                processed_rev: 1,
+            },
             OPTS,
             soon(),
         )

@@ -39,7 +39,8 @@ fn store() -> (TempDir, PluginSettingsStore) {
     let tmp = TempDir::new().unwrap();
     let root = fs::canonicalize(tmp.path()).unwrap().join("plugin-data");
     fs::create_dir_all(&root).unwrap();
-    let s = PluginSettingsStore::new(PluginDataLayout::new(root)).with_stat_interval(Duration::ZERO);
+    let s =
+        PluginSettingsStore::new(PluginDataLayout::new(root)).with_stat_interval(Duration::ZERO);
     (tmp, s)
 }
 
@@ -84,7 +85,10 @@ fn t_enrich_order_01_reads_template_default_user_value_and_falls_back_to_100() {
 
     // 템플릿 자체의 order 가 무효이면 100
     let (_t3, s3) = store();
-    s3.register(&pid(), Some(template(r#"{ "order": "late", "label": "x" }"#)));
+    s3.register(
+        &pid(),
+        Some(template(r#"{ "order": "late", "label": "x" }"#)),
+    );
     assert_eq!(s3.order(ID), 100);
     let (_t4, s4) = store();
     s4.register(&pid(), Some(template(r#"{ "order": 10000 }"#)));
@@ -166,7 +170,10 @@ fn t_enrich_order_03_reserved_key_is_private_and_outside_the_hashes() {
     assert!(r.unknown_keys.is_empty() && r.invalid_keys.is_empty());
     assert_eq!(r.public_hash, before, "order 만 바꿔도 해시는 그대로");
     assert_eq!(public.revision, before[..16]);
-    assert!(public.values.get("order").is_none(), "settings.get 에는 order 가 없다");
+    assert!(
+        public.values.get("order").is_none(),
+        "settings.get 에는 order 가 없다"
+    );
     assert_eq!(public.values["minScore"], json!(0.5));
 
     // 템플릿이 order 를 가져도 스크립트가 보는 값에는 없다

@@ -53,7 +53,13 @@ pub fn enqueue_link_requests(
     let node = NodeRef::of_owner(r.provider, r.key, r.node_plugin_id, r.meta_plugin_id);
     let settle = r.now + SETTLE_MS;
     let mut report = NodeLinkReport::default();
-    if store::read(tx, r.meta_plugin_ref, &query::detail_key(media, id, r.lang), r.now)?.is_none()
+    if store::read(
+        tx,
+        r.meta_plugin_ref,
+        &query::detail_key(media, id, r.lang),
+        r.now,
+    )?
+    .is_none()
         && let Some(spec) = reqspec::detail(media, id, r.lang, Some(&node), false)
     {
         report.detail = spec.insert(tx, r.meta_plugin_ref, ReqState::Deferred, settle, r.now)?;
@@ -66,8 +72,13 @@ pub fn enqueue_link_requests(
             r.key,
             MAX_SEASON_NODES,
         )? {
-            if store::read(tx, r.meta_plugin_ref, &query::season_key(id, n, r.lang), r.now)?
-                .is_none()
+            if store::read(
+                tx,
+                r.meta_plugin_ref,
+                &query::season_key(id, n, r.lang),
+                r.now,
+            )?
+            .is_none()
                 && let Some(spec) = reqspec::season(id, n, r.lang, Some(&node), false)
             {
                 report.season +=

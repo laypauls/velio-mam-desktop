@@ -34,7 +34,11 @@ fn t_penrich_07_gate_off_makes_no_invocation_and_no_requests_and_gate_on_invokes
     assert_eq!(count(&env, "tmdb_requests"), 0);
     assert!(t.svc.miss().is_empty());
     assert_eq!(t.http.0.load(std::sync::atomic::Ordering::SeqCst), 0);
-    assert!(env.etasks().iter().all(|x| x.status == "pending" && x.attempts == 0));
+    assert!(
+        env.etasks()
+            .iter()
+            .all(|x| x.status == "pending" && x.attempts == 0)
+    );
 
     // Act 2 — 동의 + 키 (게이트 ON)
     env.open_gate(&t);
@@ -48,8 +52,21 @@ fn t_penrich_07_gate_off_makes_no_invocation_and_no_requests_and_gate_on_invokes
         json!({"kind": "enrichment", "shape": "series",
                "node": {"key": "forest", "title": "Forest", "depth": 1, "attrs": {}}, "revision": 2})
     );
-    assert_eq!((calls[0].node.owner_plugin.as_str(), calls[0].node.owner_provider.as_str(), calls[0].node.key.as_str()), (common_jobs::SM, common_jobs::SM_PROVIDER, "forest"));
-    assert_eq!(count(&env, &format!("settings WHERE key = 'plugin_reprocess:{E}'")), 0);
+    assert_eq!(
+        (
+            calls[0].node.owner_plugin.as_str(),
+            calls[0].node.owner_provider.as_str(),
+            calls[0].node.key.as_str()
+        ),
+        (common_jobs::SM, common_jobs::SM_PROVIDER, "forest")
+    );
+    assert_eq!(
+        count(
+            &env,
+            &format!("settings WHERE key = 'plugin_reprocess:{E}'")
+        ),
+        0
+    );
     assert_eq!(env.etasks()[0].status, "done");
     // 미스의 대기자는 이 호출의 작업이다
     let entries = t.svc.miss().drain();
@@ -84,7 +101,10 @@ fn t_penrich_04_a_touch_during_the_call_leaves_the_task_pending_and_it_runs_agai
     // Assert 1 — 처리한 revision(1)까지만 완료, 새 revision(2)이 남아 pending
     assert!(!more);
     let row = env.etasks().remove(0);
-    assert_eq!((row.status.as_str(), row.done, row.target), ("pending", 1, 2));
+    assert_eq!(
+        (row.status.as_str(), row.done, row.target),
+        ("pending", 1, 2)
+    );
     assert_eq!(env.invoker.enrich_calls().len(), 1);
 
     // Act 2 — 다시 실행된다
@@ -106,7 +126,9 @@ fn t_penrich_06_a_vanished_node_closes_the_task_without_invoking_and_housekeepin
     assert_eq!(env.invoker.enrich_calls().len(), 1);
     // 노드가 비어 지워졌다. 그 사이 touch 가 와서 작업이 다시 대기한다
     env.delete_nodes();
-    env.exec("UPDATE plugin_enrich_tasks SET target_revision = target_revision + 1, status = 'pending'");
+    env.exec(
+        "UPDATE plugin_enrich_tasks SET target_revision = target_revision + 1, status = 'pending'",
+    );
 
     // Act 1
     env.jobs.enrich_tick();
@@ -114,7 +136,10 @@ fn t_penrich_06_a_vanished_node_closes_the_task_without_invoking_and_housekeepin
     // Assert 1 — 호출하지 않고 `done(node_gone)`
     assert_eq!(env.invoker.enrich_calls().len(), 1);
     let row = env.etasks().remove(0);
-    assert_eq!((row.status.as_str(), row.last_error.as_deref()), ("done", Some("node_gone")));
+    assert_eq!(
+        (row.status.as_str(), row.last_error.as_deref()),
+        ("done", Some("node_gone"))
+    );
 
     // Act 2 — 할 일이 없는 틱이 하우스키핑을 돈다
     env.jobs.enrich_tick();
@@ -159,7 +184,14 @@ fn t_penrich_08_a_miss_waits_on_the_node_task_a_cache_arrival_touches_it_and_the
     env.pool
         .write(Priority::High, move |c| {
             let pr = plugin_registry::ensure(c, E).unwrap();
-            store::write_ok(c, pr, "s1:multi:ko-KR:forest", "search", &body, common_jobs::T0)?;
+            store::write_ok(
+                c,
+                pr,
+                "s1:multi:ko-KR:forest",
+                "search",
+                &body,
+                common_jobs::T0,
+            )?;
             touch_tasks(c, &[task], priority::CACHE_ARRIVED, common_jobs::T0)?;
             Ok(())
         })
@@ -189,20 +221,26 @@ fn t_penrich_05_reprocessing_an_identical_result_writes_nothing_more() {
     env.jobs.enrich_tick();
     let (links, reqs) = (count(&env, "tmdb_links"), count(&env, "tmdb_requests"));
     let first = env.link("forest");
-    env.exec("UPDATE plugin_enrich_tasks SET target_revision = target_revision + 1, status = 'pending'");
+    env.exec(
+        "UPDATE plugin_enrich_tasks SET target_revision = target_revision + 1, status = 'pending'",
+    );
 
     // Act
     env.jobs.enrich_tick();
 
     // Assert — 두 번 호출했지만 연결·요청은 그대로
     assert_eq!(env.invoker.enrich_calls().len(), 2);
-    assert_eq!((count(&env, "tmdb_links"), count(&env, "tmdb_requests")), (links, reqs));
+    assert_eq!(
+        (count(&env, "tmdb_links"), count(&env, "tmdb_requests")),
+        (links, reqs)
+    );
     assert_eq!(env.link("forest"), first);
     assert_eq!(env.etasks()[0].status, "done");
 }
 
 #[test]
-fn t_penrich_seed_inserts_tasks_for_preexisting_nodes_exactly_once_and_is_idempotent_across_restarts() {
+fn t_penrich_seed_inserts_tasks_for_preexisting_nodes_exactly_once_and_is_idempotent_across_restarts()
+ {
     // Arrange — 이미 있는 노드 3개 (구성 기록을 거치지 않아 touch 가 없었다)
     let (mut env, _t) = active_env();
     for (k, title) in [("a", "A"), ("b", "B"), ("c", "C")] {
@@ -214,8 +252,15 @@ fn t_penrich_seed_inserts_tasks_for_preexisting_nodes_exactly_once_and_is_idempo
     let first = env.etasks();
 
     // Assert 1 — 노드마다 정확히 1행 (revision 1), 모두 처리됨. 한 번 더 틱해도 그대로
-    assert_eq!(first.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(), ["a", "b", "c"]);
-    assert!(first.iter().all(|x| x.target == 1 && x.done == 1 && x.status == "done"));
+    assert_eq!(
+        first.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(),
+        ["a", "b", "c"]
+    );
+    assert!(
+        first
+            .iter()
+            .all(|x| x.target == 1 && x.done == 1 && x.status == "done")
+    );
     env.jobs.enrich_tick();
     assert_eq!(env.etasks(), first);
     assert_eq!(env.invoker.enrich_calls().len(), 3);
@@ -245,7 +290,13 @@ fn t_penrich_seed_runs_again_when_the_pair_disappears_and_comes_back() {
     env.jobs.enrich_tick();
 
     // Assert — 다시 켜지면 시드가 빠진 노드를 채운다
-    assert_eq!(env.etasks().iter().map(|x| x.key.as_str()).collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(
+        env.etasks()
+            .iter()
+            .map(|x| x.key.as_str())
+            .collect::<Vec<_>>(),
+        ["a", "b"]
+    );
     assert!(env.etasks().iter().all(|x| x.status == "done"));
 }
 
@@ -265,7 +316,11 @@ fn t_penrich_dispatcher_yields_to_structure_jobs_pause_and_scan_family() {
     // Act + Assert 1 — 플러그인(구성 포함) 작업이 대기 중 → 비켜 준다
     enqueue("plugin");
     env.jobs.enrich_tick();
-    assert_eq!(env.invoker.enrich_calls().len(), 0, "structure/plugin jobs pending");
+    assert_eq!(
+        env.invoker.enrich_calls().len(),
+        0,
+        "structure/plugin jobs pending"
+    );
     env.exec("DELETE FROM jobs");
 
     // 스캔 계열(메타·썸네일·해시)이 바쁘면 비켜 준다

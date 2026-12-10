@@ -5,8 +5,6 @@
 
 // 공용 헬퍼 — 각 테스트 모듈은 `use crate::<이름>;` 로 가져온다
 mod common;
-#[path = "external_support.rs"]
-mod support;
 #[path = "../../test_registration.rs"]
 mod test_registration;
 
@@ -22,3 +20,6 @@ mod face;
 mod models;
 mod stt;
 mod stt_job;
+
+// 외부 AI 테스트 모듈은 헬퍼를 `crate::support` 로 가져온다 — 파일은 `external_support` 한 번만 로드한다
+use external_support as support;

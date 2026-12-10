@@ -7,13 +7,13 @@
 //! 이 파일에 SQL 문자열은 없다(`mam_db::tmdb`). 연결 쓰기는 레거시 우선순위를 따른다 — 사용자 고정·보강 플러그인이 쓴 연결은 덮지 않는다
 //! (`link_upsert_auto`). 시즌/회차 번호는 `record_attrs` 가 쓴다(구성 `attrs` 와 같은 표).
 
+use mam_core::tmdb::reqspec::{self, NodeRef, SETTLE_MS};
+use mam_core::tmdb::{query, store};
 use mam_db::plugin_struct::KEY_SEP;
 use mam_db::tmdb::MediaType;
 use mam_db::tmdb::links::{LinkState, link_get, link_upsert_auto};
 use mam_db::tmdb::refs::season_ref_get;
 use mam_db::tmdb::requests::ReqState;
-use mam_core::tmdb::reqspec::{self, NodeRef, SETTLE_MS};
-use mam_core::tmdb::{query, store};
 use rusqlite::Transaction;
 use serde::{Deserialize, Deserializer};
 use serde_json::Value;
@@ -190,7 +190,11 @@ fn join(parent: &str, key: &str) -> String {
 
 /// 연결을 쓰고 필요한 상세·시즌 요청을 `deferred(settle)` 로 넣는다. 시즌/회차 번호 쓰기는 호출자가 먼저 한다
 /// (`record_attrs::apply_numbers` — 요청 단계가 방금 쓴 시즌 번호를 읽는다)
-pub(crate) fn apply_refs(tx: &Transaction<'_>, w: &RefWrite<'_>, refs: &Refs) -> Result<(), RecordError> {
+pub(crate) fn apply_refs(
+    tx: &Transaction<'_>,
+    w: &RefWrite<'_>,
+    refs: &Refs,
+) -> Result<(), RecordError> {
     let (pr, vr, now) = (w.plugin_ref, w.provider_ref, w.now);
     let Some(k1) = w.keys.first().copied() else {
         return Ok(());

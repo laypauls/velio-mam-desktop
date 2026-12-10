@@ -19,11 +19,11 @@ use mam_plugin_runtime::{
 };
 
 use crate::ai::EventSink;
-use crate::struct_enrich::enrichments_of;
 pub(crate) use crate::struct_dto::{
     StructExcludedBy, StructFail, StructMergeInfo, StructTreeInfo, StructUpdated,
 };
 use crate::struct_dto::{check_assets, check_id, check_node, params_from, params_of_spec};
+use crate::struct_enrich::enrichments_of;
 
 const MAX_QUERY_CHARS: usize = 100;
 const MAX_FIND_LIMIT: i64 = 50;
@@ -127,7 +127,8 @@ impl StructApi {
                 };
                 // 아직 한 번도 기록되지 않은 구성(레지스트리 행 없음) — 범위 안 대상 자산 전부가 "처리 전"이다 (읽기 전용 계산)
                 let unregistered = if census.is_none() {
-                    self.svc.unprocessed_unregistered(scope, &info.id, &params)?
+                    self.svc
+                        .unprocessed_unregistered(scope, &info.id, &params)?
                 } else {
                     0
                 };
@@ -141,7 +142,11 @@ impl StructApi {
                     classified: n(|c| c.classified),
                     unclassified: n(|c| c.unclassified),
                     review: n(|c| c.review),
-                    unprocessed: if census.is_some() { n(|c| c.unprocessed) } else { unregistered },
+                    unprocessed: if census.is_some() {
+                        n(|c| c.unprocessed)
+                    } else {
+                        unregistered
+                    },
                     root_count: n(|c| {
                         i64::try_from(c.children.get(&None).map_or(0, Vec::len)).unwrap_or(i64::MAX)
                     }),

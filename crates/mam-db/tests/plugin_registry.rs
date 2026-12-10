@@ -305,7 +305,10 @@ fn t_pref_14_providers_lists_one_plugins_providers_in_ref_order_and_never_create
     let listed = mam_db::plugin_registry::providers(c, a).unwrap();
     let none = mam_db::plugin_registry::providers(c, 9_999).unwrap();
     let plan: Vec<String> = c
-        .prepare(&format!("EXPLAIN QUERY PLAN {}", mam_db::plugin_registry::PROVIDERS_SQL))
+        .prepare(&format!(
+            "EXPLAIN QUERY PLAN {}",
+            mam_db::plugin_registry::PROVIDERS_SQL
+        ))
         .unwrap()
         .query_map([a], |r| r.get::<_, String>(3))
         .unwrap()
@@ -313,7 +316,10 @@ fn t_pref_14_providers_lists_one_plugins_providers_in_ref_order_and_never_create
         .collect();
 
     // Assert
-    assert_eq!(listed, vec![(a1, "series".to_owned()), (a2, "meta".to_owned())]);
+    assert_eq!(
+        listed,
+        vec![(a1, "series".to_owned()), (a2, "meta".to_owned())]
+    );
     assert!(none.is_empty());
     assert_eq!(count(c, "SELECT COUNT(*) FROM plugin_providers"), 3);
     assert!(

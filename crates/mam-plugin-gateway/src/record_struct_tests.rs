@@ -21,7 +21,7 @@ fn t_pstruct_33a_numeric_sort_is_zero_padded_and_strings_pass_through() {
         ok(json!({"path": [{"key": "a", "title": "A"}], "sort": "s01e03"})).sort,
         "s01e03"
     );
-    assert_eq!(ok(Value::Null).path.is_none(), true);
+    assert!(ok(Value::Null).path.is_none());
 }
 
 #[test]

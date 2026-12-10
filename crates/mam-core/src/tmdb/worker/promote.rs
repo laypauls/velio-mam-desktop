@@ -5,10 +5,10 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use mam_db::tmdb::node_waiters::{node_waiters_delete_key, node_waiters_sample_nodes};
 use mam_db::tmdb::requests::{
     DeferReason, RequestRow, deferred_batch, request_defer, request_queue, requests_expire_deferred,
 };
-use mam_db::tmdb::node_waiters::{node_waiters_delete_key, node_waiters_sample_nodes};
 use mam_db::tmdb::waiters::{waiters_delete_key, waiters_of};
 use rusqlite::{OptionalExtension, params};
 
@@ -49,9 +49,7 @@ impl WorkerCore {
             return true;
         }
         if let Some(n) = &params.n {
-            return self
-                .scope
-                .node_eligible(n.owner_or(plugin_id), &n.p, &n.k);
+            return self.scope.node_eligible(n.owner_or(plugin_id), &n.p, &n.k);
         }
         let (key, sample) = (key.to_owned(), self.t.waiter_sample);
         let k2 = key.clone();

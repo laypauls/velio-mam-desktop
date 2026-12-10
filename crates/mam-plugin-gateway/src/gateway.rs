@@ -8,8 +8,8 @@ use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use mam_core::SharedClock;
-use mam_core::tmdb::TmdbService;
 use mam_core::plugin_files::PluginDataLayout;
+use mam_core::tmdb::TmdbService;
 use mam_core::userdata::UserData;
 use mam_db::DbPool;
 use mam_plugin_host::{CallCx, HostApi, HostError, LogLevel};

@@ -25,11 +25,11 @@ use mam_plugin_runtime::{PluginJobs, PluginJobsDeps};
 use tempfile::TempDir;
 
 #[allow(unused_imports)]
+pub use enrich::*;
+#[allow(unused_imports)]
 pub use export::*;
 #[allow(unused_imports)]
 pub use invoker::{Call, EnrichCall, TestApi, TestInvoker};
-#[allow(unused_imports)]
-pub use enrich::*;
 #[allow(unused_imports)]
 pub use plugins::*;
 #[allow(unused_imports)]

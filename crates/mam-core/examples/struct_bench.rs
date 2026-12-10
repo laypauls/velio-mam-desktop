@@ -823,7 +823,9 @@ fn group_bench(
                 "<= 150",
                 iters,
                 |_| {
-                    let v = svc.series_covers(scope, PLUGIN, "movies", pe, tail).unwrap();
+                    let v = svc
+                        .series_covers(scope, PLUGIN, "movies", pe, tail)
+                        .unwrap();
                     format!("{} covers", v.iter().flatten().count())
                 },
             );

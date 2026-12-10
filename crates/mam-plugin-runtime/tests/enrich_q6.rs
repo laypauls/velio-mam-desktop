@@ -43,7 +43,12 @@ fn try_install_e(rt: &Rt, id: &str) -> Result<(), InstallError> {
 }
 
 fn enabled(rt: &Rt, id: &str) -> bool {
-    rt.rt.list(EN).into_iter().find(|p| p.id == id).unwrap().enabled
+    rt.rt
+        .list(EN)
+        .into_iter()
+        .find(|p| p.id == id)
+        .unwrap()
+        .enabled
 }
 
 fn active_enrichers(rt: &Rt) -> Vec<String> {
@@ -69,7 +74,10 @@ fn t_penrich_11b_installing_a_second_enricher_enabled_is_refused_and_leaves_noth
     let refused = try_install_e(&rt, E2);
 
     // Assert — 거부, 설치 행·폴더·목록 어디에도 E2 가 없다
-    assert!(matches!(refused, Err(InstallError::EnrichmentConflict)), "{refused:?}");
+    assert!(
+        matches!(refused, Err(InstallError::EnrichmentConflict)),
+        "{refused:?}"
+    );
     assert!(rt.rt.list(EN).iter().all(|p| p.id != E2));
     assert_eq!(rt.setting(&format!("plugin_installed:{E2}")), None);
     assert!(!rt.plugins_dir.join(E2).exists());
@@ -103,7 +111,8 @@ fn both_enabled(rt: &mut Rt) {
 }
 
 #[test]
-fn t_penrich_11c_two_enabled_enrichers_with_the_same_shape_and_source_yield_one_active_smallest_id_first_with_one_warning() {
+fn t_penrich_11c_two_enabled_enrichers_with_the_same_shape_and_source_yield_one_active_smallest_id_first_with_one_warning()
+ {
     // Arrange — 둘 다 사용자 설치본이고 둘 다 켜져 있는 상태로 다시 시작한다
     let mut rt = Rt::with(Some(worker_exe()), "0.2.0");
     both_enabled(&mut rt);
@@ -121,7 +130,10 @@ fn t_penrich_11c_two_enabled_enrichers_with_the_same_shape_and_source_yield_one_
     assert_eq!(active_enrichers(&rt), vec![E1.to_owned()]);
     let pairs: Vec<_> = rt.rt.gateway().enrich_targets().active_pairs();
     assert_eq!(pairs.len(), 1);
-    assert_eq!((pairs[0].0.plugin.as_str(), pairs[0].1.plugin.as_str()), (E1, SM));
+    assert_eq!(
+        (pairs[0].0.plugin.as_str(), pairs[0].1.plugin.as_str()),
+        (E1, SM)
+    );
     let text = String::from_utf8_lossy(&log.bytes()).into_owned();
     assert_eq!(text.matches("several enabled plugins").count(), 1, "{text}");
     assert!(text.contains(E2), "{text}");
@@ -132,7 +144,9 @@ fn t_penrich_11d_a_bundled_enricher_wins_over_a_user_installed_one_regardless_of
     // Arrange — E1(사용자 설치, id 가 더 작다)과 E2(동봉 출처)가 둘 다 켜져 있다
     let mut rt = Rt::with(Some(worker_exe()), "0.2.0");
     both_enabled(&mut rt);
-    rt.exec(&format!("UPDATE settings SET value = 'bundled' WHERE key = 'plugin_origin:{E2}'"));
+    rt.exec(&format!(
+        "UPDATE settings SET value = 'bundled' WHERE key = 'plugin_origin:{E2}'"
+    ));
 
     // Act
     rt.reboot(Some(worker_exe()), "0.2.0");

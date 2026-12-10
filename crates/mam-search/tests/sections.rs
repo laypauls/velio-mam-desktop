@@ -516,8 +516,11 @@ fn t_sect_18_initial_slot_of_a_name_matches_the_bounds_used_by_the_index() {
     let nfd: String = "가".nfd().collect();
     assert_eq!(key(&nfd), "ㄱ");
     // 이름 키 순서의 단조성: 정렬하면 구간 번호가 줄지 않는다
-    let mut names = vec!["zeta", "Alpha", "_x", "나", "가", "Éa", "9"];
+    let mut names = ["zeta", "Alpha", "_x", "나", "가", "Éa", "9"];
     names.sort_by_key(|n| n.nfc().collect::<String>().to_lowercase());
-    let slots: Vec<usize> = names.iter().map(|n| name_initial_slot(&bounds, n)).collect();
+    let slots: Vec<usize> = names
+        .iter()
+        .map(|n| name_initial_slot(&bounds, n))
+        .collect();
     assert!(slots.windows(2).all(|w| w[0] <= w[1]), "{slots:?}");
 }

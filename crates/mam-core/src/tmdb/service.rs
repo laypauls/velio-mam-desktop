@@ -151,7 +151,9 @@ impl TmdbService {
     /// 캐시 읽기 (게이트웨이 히트 경로) — 만료 전 히트만. `stale` 이면 호출자가 새로 받기 요청을 낸다
     pub fn read_cache(&self, plugin_id: &str, key: &str, now: i64) -> Result<CacheRead, PoolError> {
         let (id, key) = (plugin_id.to_owned(), key.to_owned());
-        self.s.pool.read(|conn| Ok(Self::read_in(conn, &id, &key, now)?))
+        self.s
+            .pool
+            .read(|conn| Ok(Self::read_in(conn, &id, &key, now)?))
     }
 
     /// [`read_cache`](Self::read_cache) 와 같되 호출 마감까지만 기다린다 (게이트웨이용 — 마감을 넘기면 `DeadlineExceeded`)

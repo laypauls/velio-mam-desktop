@@ -131,7 +131,9 @@ impl ProviderInvoker for PluginRuntime {
         params: Value,
     ) -> Result<Value, RunError> {
         let entry = self.runnable(plugin)?;
-        let spec = entry.provider_spec(provider).ok_or(RunError::UnknownTarget)?;
+        let spec = entry
+            .provider_spec(provider)
+            .ok_or(RunError::UnknownTarget)?;
         let source = spec.enrichment.ok_or(RunError::UnknownTarget)?.source;
         let perm = mam_plugin_manifest::source_def(source)
             .ok_or(RunError::UnknownTarget)?

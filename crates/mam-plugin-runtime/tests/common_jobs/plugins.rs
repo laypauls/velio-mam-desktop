@@ -106,7 +106,12 @@ impl Plugin {
     }
 
     /// 보강 provider 를 선언한다 (노드 단위 — 자산 종류 없음)
-    pub fn enrichment(mut self, id: &str, target_shape: &'static str, source: &'static str) -> Self {
+    pub fn enrichment(
+        mut self,
+        id: &str,
+        target_shape: &'static str,
+        source: &'static str,
+    ) -> Self {
         self.enrichment.push((id.to_owned(), target_shape, source));
         self
     }
@@ -178,7 +183,9 @@ impl Env {
                         shape: p.shape,
                     },
                 ),
-                shape: (*kind == ProviderKind::Structure).then_some(p.shape).flatten(),
+                shape: (*kind == ProviderKind::Structure)
+                    .then_some(p.shape)
+                    .flatten(),
                 enrichment: None,
             })
             .chain(p.enrichment.iter().map(|(id, shape, source)| ProviderSpec {

@@ -116,7 +116,11 @@ impl EnrichTargets {
     /// 두 갱신의 순서가 경로마다 달라(항목 교체 → 권한 / 권한 → 항목 교체) 양쪽에서 부른다: 마지막 알림은 항상 두 갱신 뒤에 온다.
     /// 락 밖에서 부르며 알림은 논블로킹이어야 한다
     pub fn notify_changed(&self) {
-        let l = self.listener.read().unwrap_or_else(|p| p.into_inner()).clone();
+        let l = self
+            .listener
+            .read()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone();
         if let Some(f) = l {
             f();
         }
@@ -293,7 +297,10 @@ mod tests {
     #[test]
     fn t_penrich_reg_03_meta_targets_use_enricher_trees_or_fall_back_to_self() {
         let r = EnrichTargets::default();
-        r.replace(vec![e("app.e", false)], vec![t("app.sm", true), t("app.dis", false)]);
+        r.replace(
+            vec![e("app.e", false)],
+            vec![t("app.sm", true), t("app.dis", false)],
+        );
         let own = r.targets_of("app.e");
         assert_eq!(
             own,
@@ -348,7 +355,10 @@ mod tests {
         }));
         r.notify_changed();
         assert_eq!(
-            (n.load(std::sync::atomic::Ordering::SeqCst), other.load(std::sync::atomic::Ordering::SeqCst)),
+            (
+                n.load(std::sync::atomic::Ordering::SeqCst),
+                other.load(std::sync::atomic::Ordering::SeqCst)
+            ),
             (2, 1)
         );
     }

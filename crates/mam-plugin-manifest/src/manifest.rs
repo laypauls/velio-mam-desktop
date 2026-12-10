@@ -7,7 +7,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::SUPPORTED_API_VERSIONS;
-use crate::shapes::required_secret;
 use crate::contributions::{ActivationEvent, Contributes, build_activation, build_contributes};
 use crate::error::{ManifestError, required};
 use crate::ids::{PluginId, SettingKey, TitleKey, check_len};
@@ -15,6 +14,7 @@ use crate::limits::{MAX_MANIFEST_BYTES, MAX_SECRETS, MAX_VERSION_LEN};
 use crate::main_path::{MainPath, SettingsPath};
 use crate::permission::Permission;
 use crate::raw::RawManifest;
+use crate::shapes::required_secret;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]

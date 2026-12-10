@@ -14,7 +14,9 @@ const MAX_ORDER: i64 = 9999;
 /// JSON 정수 `0..=9999` 만 유효 — `150.0`·`"150"`·음수·10000 이상·null 은 `None`
 pub(crate) fn parse_order(v: &Value) -> Option<i32> {
     let n = match v {
-        Value::Number(n) => n.as_i64().or_else(|| n.as_u64().and_then(|u| i64::try_from(u).ok()))?,
+        Value::Number(n) => n
+            .as_i64()
+            .or_else(|| n.as_u64().and_then(|u| i64::try_from(u).ok()))?,
         _ => return None,
     };
     (0..=MAX_ORDER).contains(&n).then_some(n as i32)

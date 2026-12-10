@@ -256,13 +256,15 @@ pub fn purge_removed_struct_providers(
     };
     let removed: Vec<i64> = {
         let mut st = tx.prepare_cached(PROVIDERS_OF_SQL)?;
-        st.query_map([plugin_ref], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
-            .filter_map(|r| match r {
-                Ok((vr, name)) if !declared.contains(&name) => Some(Ok(vr)),
-                Ok(_) => None,
-                Err(e) => Some(Err(e)),
-            })
-            .collect::<Result<_, _>>()?
+        st.query_map([plugin_ref], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+        })?
+        .filter_map(|r| match r {
+            Ok((vr, name)) if !declared.contains(&name) => Some(Ok(vr)),
+            Ok(_) => None,
+            Err(e) => Some(Err(e)),
+        })
+        .collect::<Result<_, _>>()?
     };
     let limit = i64::try_from(limit.max(1)).unwrap_or(i64::MAX);
     let mut total = 0;
@@ -270,7 +272,9 @@ pub fn purge_removed_struct_providers(
         loop {
             let mut refs = 0;
             for sql in &DELETE_PROVIDER_STRUCT_SQLS[..3] {
-                refs += tx.prepare_cached(sql)?.execute(params![plugin_ref, vr, limit])?;
+                refs += tx
+                    .prepare_cached(sql)?
+                    .execute(params![plugin_ref, vr, limit])?;
             }
             if refs > 0 {
                 total += refs;

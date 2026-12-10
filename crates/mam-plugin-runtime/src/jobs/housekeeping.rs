@@ -4,9 +4,9 @@
 
 use std::time::Instant;
 
+use mam_db::Priority;
 use mam_db::enrich_tasks::{HOUSEKEEPING_BATCH, housekeeping_batch};
 use mam_db::plugin_registry;
-use mam_db::Priority;
 use mam_db::plugin_struct::nodes::prune_empty;
 
 use super::core::{Core, JobsTuning, PRUNE_LIMIT};

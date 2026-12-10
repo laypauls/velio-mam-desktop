@@ -111,9 +111,12 @@ pub(super) fn tick(core: &Core, st: &mut State) -> Tick {
     // 보강자(플러그인) 목록 — 게이트: 켜짐 ∧ 상태 Ok ∧ 원천 권한 허용(= 호출자가 보는 현재 권한)
     let mut dispatchable: Vec<EnricherDecl> = Vec::new();
     for (e, _) in &pairs {
-        let gated = source_def(e.source)
-            .is_some_and(|d| core.invoker.allows(&e.plugin, d.permission));
-        if gated && !dispatchable.iter().any(|d| d.plugin == e.plugin && d.provider == e.provider)
+        let gated =
+            source_def(e.source).is_some_and(|d| core.invoker.allows(&e.plugin, d.permission));
+        if gated
+            && !dispatchable
+                .iter()
+                .any(|d| d.plugin == e.plugin && d.provider == e.provider)
         {
             dispatchable.push(e.clone());
         }
@@ -144,7 +147,12 @@ pub(super) fn tick(core: &Core, st: &mut State) -> Tick {
 }
 
 /// 보강자마다 대기 작업을 가져온다 (최대 `enrich_batch` 건, 백오프 중인 작업은 건너뛴다). 읽기 한 번에 이름까지 푼다
-fn collect(core: &Core, st: &State, t: &super::core::JobsTuning, enrichers: &[EnricherDecl]) -> Vec<Work> {
+fn collect(
+    core: &Core,
+    st: &State,
+    t: &super::core::JobsTuning,
+    enrichers: &[EnricherDecl],
+) -> Vec<Work> {
     let skip = &st.not_before;
     // 백오프 중인 작업이 앞을 막지 않게 그 수만큼 더 가져온다
     let extra = i64::try_from(skip.len()).unwrap_or(0).min(180);
@@ -167,13 +175,15 @@ fn collect(core: &Core, st: &State, t: &super::core::JobsTuning, enrichers: &[En
                 if i64::try_from(out.len()).is_ok_and(|n| n >= batch) {
                     break;
                 }
-                let Some((_, owner_plugin)) = plugins.iter().find(|(r, _)| *r == task.node_plugin_ref)
+                let Some((_, owner_plugin)) =
+                    plugins.iter().find(|(r, _)| *r == task.node_plugin_ref)
                 else {
                     continue;
                 };
-                let Some((_, owner_provider)) = plugin_registry::providers(c, task.node_plugin_ref)?
-                    .into_iter()
-                    .find(|(r, _)| *r == task.node_provider_ref)
+                let Some((_, owner_provider)) =
+                    plugin_registry::providers(c, task.node_plugin_ref)?
+                        .into_iter()
+                        .find(|(r, _)| *r == task.node_provider_ref)
                 else {
                     continue;
                 };
@@ -271,7 +281,15 @@ fn seed_pair(core: &Core, e: &EnricherDecl, t: &TreeDecl) -> bool {
         };
         let full = i64::try_from(keys.len()).is_ok_and(|n| n >= SEED_BATCH);
         let inserted = core.write_installed(&e.plugin, move |tx, now| {
-            Ok(seed_insert(tx, enricher, npr, nvr, &keys, priority::BULK, now)?)
+            Ok(seed_insert(
+                tx,
+                enricher,
+                npr,
+                nvr,
+                &keys,
+                priority::BULK,
+                now,
+            )?)
         });
         if let Err(err) = inserted {
             tracing::warn!(plugin = e.plugin.as_str(), error = %err, "enrichment seed write failed");

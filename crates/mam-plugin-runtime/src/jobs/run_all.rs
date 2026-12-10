@@ -142,7 +142,15 @@ fn enrich_worker(core: &Core, plugin: &str, provider: &str) {
         }
         let limit = SEED_BATCH;
         let done = core.write_installed(plugin, move |tx, now| {
-            Ok(touch_all_batch(tx, epr, after, limit, priority::BULK, now, true)?)
+            Ok(touch_all_batch(
+                tx,
+                epr,
+                after,
+                limit,
+                priority::BULK,
+                now,
+                true,
+            )?)
         });
         match done {
             Ok(Some(page)) => match page.last {

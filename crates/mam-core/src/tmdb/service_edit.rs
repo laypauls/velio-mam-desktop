@@ -67,7 +67,8 @@ impl TmdbService {
                     if granted.insert(META_TMDB.to_owned()) {
                         plugin_settings::put(&tx, GRANTED, &id, &granted_to_raw(&granted))
                             .map_err(db_err)?;
-                        plugin_settings::put(&tx, REPROCESS, &id, &start_raw(at)).map_err(db_err)?;
+                        plugin_settings::put(&tx, REPROCESS, &id, &start_raw(at))
+                            .map_err(db_err)?;
                     }
                 }
                 tx.commit()?;

@@ -144,7 +144,10 @@ impl PluginRuntime {
             .collect()
     }
 
-    pub(crate) fn lock_with_retry(&self, retry: LockRetry) -> Result<MutexGuard<'_, ()>, InstallError> {
+    pub(crate) fn lock_with_retry(
+        &self,
+        retry: LockRetry,
+    ) -> Result<MutexGuard<'_, ()>, InstallError> {
         let mut last = InstallError::Busy;
         for attempt in 0..retry.tries.max(1) {
             if attempt > 0 {

@@ -13,7 +13,10 @@ use mam_plugin_manifest::Permission as P;
 use serde_json::{Value, json};
 
 const PLUGIN: &str = "com.example.struct";
-const OPTS: StructOpts = StructOpts { max_depth: 2, shape: None };
+const OPTS: StructOpts = StructOpts {
+    max_depth: 2,
+    shape: None,
+};
 
 fn install(fx: &Fx) {
     fx.pool
@@ -340,7 +343,10 @@ fn t_pstruct_33_invalid_outputs_write_nothing_and_leave_the_task_pending() {
             task_id: s.task,
             processed_rev: 1,
         },
-        StructOpts { max_depth: 1, shape: None },
+        StructOpts {
+            max_depth: 1,
+            shape: None,
+        },
         soon(),
     );
     assert!(matches!(r, Err(RecordError::OutputInvalid(_))));

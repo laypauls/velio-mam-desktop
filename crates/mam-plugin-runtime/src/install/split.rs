@@ -80,7 +80,11 @@ impl PluginRuntime {
         };
         let (src, dst) = (self.entry(from), self.entry(into));
         if !usable(&src) || !usable(&dst) {
-            tracing::debug!(plugin = from, into, "enrichment split deferred: plugin not installed");
+            tracing::debug!(
+                plugin = from,
+                into,
+                "enrichment split deferred: plugin not installed"
+            );
             return Ok(None);
         }
         let (Some(src), Some(dst)) = (src, dst) else {
@@ -88,13 +92,15 @@ impl PluginRuntime {
         };
         // (1) 설정 파일 — 트랜잭션 밖. 동의가 있는데 키 복사가 실패하면 여기서 중단한다(표지 없음)
         let key = from.to_owned();
-        let consented = self
-            .db_read(|c| Ok(get(c, META_CONSENT, &key)?))?
-            .is_some();
+        let consented = self.db_read(|c| Ok(get(c, META_CONSENT, &key)?))?.is_some();
         let settings_done = match self.copy_settings(from, into) {
             Ok(done) => done,
             Err(()) if consented => {
-                tracing::warn!(plugin = from, into, "enrichment split paused: settings were not copied; will retry on next start");
+                tracing::warn!(
+                    plugin = from,
+                    into,
+                    "enrichment split paused: settings were not copied; will retry on next start"
+                );
                 return Ok(None);
             }
             Err(()) => false,
@@ -226,7 +232,10 @@ impl PluginRuntime {
             .ok()?;
         let text = String::from_utf8(bytes).ok()?;
         let Ok(Value::Object(obj)) = parse_jsonc(&text) else {
-            tracing::warn!(plugin = id, "settings file is not valid; not copied by the split");
+            tracing::warn!(
+                plugin = id,
+                "settings file is not valid; not copied by the split"
+            );
             return None;
         };
         let picked: Map<String, Value> = SETTING_KEYS

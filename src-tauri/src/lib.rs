@@ -70,14 +70,14 @@ mod subtitle_export;
 mod system_volume;
 mod tmdb_api;
 mod tmdb_commands;
+#[cfg(test)]
+mod tmdb_commands_tests;
 mod tmdb_dto;
 mod tmdb_http;
 mod tmdb_notify;
 mod tmdb_scope;
 #[cfg(test)]
 mod tmdb_test_env;
-#[cfg(test)]
-mod tmdb_commands_tests;
 mod tmdb_wiring;
 mod tray;
 mod update;
@@ -532,7 +532,7 @@ pub fn run() {
     search.set_struct_view(
         Arc::clone(&struct_service),
         Arc::new(move |plugin, provider| {
-            struct_dto::resolve_params(&*struct_runtime, plugin, provider)
+            struct_dto::resolve_params(&struct_runtime, plugin, provider)
         }),
     );
     let ai_runner = AiRunner::start(Arc::clone(&ai));

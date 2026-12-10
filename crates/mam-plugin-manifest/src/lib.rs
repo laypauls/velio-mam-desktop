@@ -24,10 +24,9 @@ mod text;
 pub mod when;
 
 pub use contrib_types::{
-    ActivationEvent, AssetKind, Command, Contributes, EnrichmentProvider, ExportProvider,
-    MenuItem, Menus, Provider, Providers, StructureProvider,
+    ActivationEvent, AssetKind, Command, Contributes, EnrichmentProvider, ExportProvider, MenuItem,
+    Menus, Provider, Providers, StructureProvider,
 };
-pub use shapes::{SHAPES, SOURCES, ShapeDef, SourceDef, shape_def, source_def};
 pub use contributions::{EXPORT_EXTENSIONS, export_extension_allowed};
 pub use engine::check_engine;
 pub use error::{EngineError, LocaleError, MainPathError, ManifestError};
@@ -38,6 +37,7 @@ pub use main_path::{MainPath, SettingsPath};
 pub use manifest::{Engines, Manifest, parse_manifest};
 pub use permission::Permission;
 pub use settings_template::{SettingsTemplate, SettingsTemplateError};
+pub use shapes::{SHAPES, SOURCES, ShapeDef, SourceDef, shape_def, source_def};
 pub use text::{clean_text, is_format_char};
 pub use when::{WhenContext, WhenError, WhenErrorKind, WhenEvalError, WhenExpr, WhenValue};
 

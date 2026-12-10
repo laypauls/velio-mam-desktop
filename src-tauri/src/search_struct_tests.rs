@@ -120,7 +120,7 @@ fn t_sstruct_01_index_reports_one_unsectioned_block_with_the_census_generation()
     // Arrange
     let fx = fixture();
     let r = req(node(fx.d.a), 50);
-    let params = crate::struct_dto::resolve_params(&*fx.env.rt, PLUGIN, TV).unwrap();
+    let params = crate::struct_dto::resolve_params(&fx.env.rt, PLUGIN, TV).unwrap();
 
     // Act
     let a = fx.search.search_index(&idx(&r)).unwrap();
@@ -466,7 +466,8 @@ fn t_sstruct_14_total_and_index_count_follow_the_honored_filters_in_both_directi
     for (a, s) in [(v, "002"), (miss, "003"), (off, "004")] {
         env.member(a, Some(d.b), s, 1.0);
     }
-    let cases: [(&str, fn(&mut SearchFilters), i64); 4] = [
+    type Case = (&'static str, fn(&mut SearchFilters), i64);
+    let cases: [Case; 4] = [
         ("default", |_| {}, 3),
         ("video", |f| f.media_types = vec![MediaKind::Video], 1),
         ("online", |f| f.include_offline = false, 2),

@@ -60,7 +60,11 @@ impl Marker {
     fn raw(&self) -> String {
         let mut v = json!({ "since": self.since, "p": self.provider, "a": self.asset });
         if !self.enroll.is_empty() {
-            v["n"] = self.enroll.iter().map(|(p, t)| json!({ "p": p, "t": t })).collect();
+            v["n"] = self
+                .enroll
+                .iter()
+                .map(|(p, t)| json!({ "p": p, "t": t }))
+                .collect();
             v["ea"] = json!(self.enroll_after);
         }
         v.to_string()
@@ -78,7 +82,11 @@ impl Marker {
                         let kinds = e
                             .get("t")
                             .and_then(Value::as_array)
-                            .map(|k| k.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect())
+                            .map(|k| {
+                                k.iter()
+                                    .filter_map(|x| x.as_str().map(str::to_owned))
+                                    .collect()
+                            })
                             .unwrap_or_default();
                         Some((name, kinds))
                     })
@@ -172,7 +180,11 @@ fn enroll_batch(
     limit: i64,
     now: i64,
 ) -> rusqlite::Result<Step> {
-    let kinds: Vec<Vec<&str>> = m.enroll.iter().map(|(_, k)| k.iter().map(String::as_str).collect()).collect();
+    let kinds: Vec<Vec<&str>> = m
+        .enroll
+        .iter()
+        .map(|(_, k)| k.iter().map(String::as_str).collect())
+        .collect();
     let providers: Vec<(&str, &[&str])> = m
         .enroll
         .iter()
@@ -180,10 +192,20 @@ fn enroll_batch(
         .map(|((n, _), k)| (n.as_str(), k.as_slice()))
         .collect();
     let page = run_all_batch_with(tx, plugin, &providers, m.enroll_after, limit, now, false)?;
-    let finished = !page.last.is_some_and(|_| i64::try_from(page.scanned).is_ok_and(|n| n >= limit));
+    let finished = !page
+        .last
+        .is_some_and(|_| i64::try_from(page.scanned).is_ok_and(|n| n >= limit));
     let next = Marker {
-        enroll: if finished { Vec::new() } else { m.enroll.clone() },
-        enroll_after: if finished { 0 } else { page.last.unwrap_or(m.enroll_after) },
+        enroll: if finished {
+            Vec::new()
+        } else {
+            m.enroll.clone()
+        },
+        enroll_after: if finished {
+            0
+        } else {
+            page.last.unwrap_or(m.enroll_after)
+        },
         ..m.clone()
     };
     ps::put(tx, REPROCESS, plugin, &next.raw()).map_err(put_err)?;

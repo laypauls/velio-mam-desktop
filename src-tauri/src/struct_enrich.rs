@@ -11,11 +11,22 @@ use crate::struct_dto::EnrichmentRef;
 pub(crate) const TMDB_SOURCE: &str = "tmdb";
 
 /// 구성 provider(`plugin`/`provider`)를 보강하는 원천 목록 — 보강 provider 먼저(레지스트리 순), 레거시 자기 보강은 같은 원천이 없을 때만 뒤에 붙는다
-pub(crate) fn enrichments_of(rt: &PluginRuntime, plugin: &str, provider: &str) -> Vec<EnrichmentRef> {
+pub(crate) fn enrichments_of(
+    rt: &PluginRuntime,
+    plugin: &str,
+    provider: &str,
+) -> Vec<EnrichmentRef> {
     let mut out: Vec<EnrichmentRef> = Vec::new();
-    for e in rt.gateway().enrich_targets().enrichers_for(plugin, provider) {
+    for e in rt
+        .gateway()
+        .enrich_targets()
+        .enrichers_for(plugin, provider)
+    {
         // 같은 (플러그인, 원천) 는 한 번만 — 한 플러그인이 같은 원천의 보강 provider 를 둘 가질 수 없지만 방어적으로 거른다
-        if !out.iter().any(|x| x.plugin_id == e.plugin && x.source == e.source) {
+        if !out
+            .iter()
+            .any(|x| x.plugin_id == e.plugin && x.source == e.source)
+        {
             out.push(EnrichmentRef {
                 plugin_id: e.plugin,
                 source: e.source,

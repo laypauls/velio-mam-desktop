@@ -35,16 +35,19 @@ fn node(task_id: i64) -> InvokeScope {
 }
 
 impl S {
-    fn node_call(&self, task: i64, method: &str, params: Value) -> Result<Value, mam_plugin_host::HostError> {
+    fn node_call(
+        &self,
+        task: i64,
+        method: &str,
+        params: Value,
+    ) -> Result<Value, mam_plugin_host::HostError> {
         self.m
             .fx
             .call_scope(&self.plugin, &node(task), method, params)
     }
 
     fn asset_call(&self, method: &str, params: Value) -> Result<Value, mam_plugin_host::HostError> {
-        self.m
-            .fx
-            .call(&self.plugin, &[self.asset], method, params)
+        self.m.fx.call(&self.plugin, &[self.asset], method, params)
     }
 }
 
@@ -61,15 +64,26 @@ fn t_tmdb_gw_node_01_node_call_with_asset_id_is_bad_request_and_records_nothing(
     // Act + Assert — 실제 자산 id 든 아니든 `assetId` 가 있으면 거부 (두 메서드 모두)
     for asset in [json!(s.asset), json!(999_999), json!("x")] {
         assert_eq!(
-            err(s.node_call(7, "meta.search", json!({"assetId": asset, "query": "forest"}))),
+            err(s.node_call(
+                7,
+                "meta.search",
+                json!({"assetId": asset, "query": "forest"})
+            )),
             ("bad_request".into(), "invalid params".into())
         );
         assert_eq!(
-            err(s.node_call(7, "meta.details", json!({"assetId": asset, "type": "tv", "id": 5}))),
+            err(s.node_call(
+                7,
+                "meta.details",
+                json!({"assetId": asset, "type": "tv", "id": 5})
+            )),
             ("bad_request".into(), "invalid params".into())
         );
     }
-    assert!(s.m.svc.miss().is_empty(), "a rejected call must not record a waiter");
+    assert!(
+        s.m.svc.miss().is_empty(),
+        "a rejected call must not record a waiter"
+    );
     assert_eq!(s.m.calls(), 0);
 }
 
@@ -94,7 +108,10 @@ fn t_tmdb_gw_node_02_asset_call_without_asset_id_is_bad_request() {
     );
     // 범위 밖 자산은 그대로 not_found
     assert_eq!(
-        err(s.asset_call("meta.search", json!({"assetId": 424_242, "query": "forest"}))),
+        err(s.asset_call(
+            "meta.search",
+            json!({"assetId": 424_242, "query": "forest"})
+        )),
         ("not_found".into(), "asset not found".into())
     );
     assert!(s.m.svc.miss().is_empty());
@@ -167,9 +184,15 @@ fn t_tmdb_gw_node_03c_node_hit_returns_results_and_stale_refresh_waits_on_the_ta
     s.m.seed_detail(&detail(5, MediaType::Tv, "Forest"), "ko-KR", T0);
 
     // Act
-    let fresh = s.node_call(4, "meta.search", json!({"query": "fresh show"})).unwrap();
-    let stale = s.node_call(4, "meta.search", json!({"query": "old show"})).unwrap();
-    let d = s.node_call(4, "meta.details", json!({"type": "tv", "id": 5})).unwrap();
+    let fresh = s
+        .node_call(4, "meta.search", json!({"query": "fresh show"}))
+        .unwrap();
+    let stale = s
+        .node_call(4, "meta.search", json!({"query": "old show"}))
+        .unwrap();
+    let d = s
+        .node_call(4, "meta.details", json!({"type": "tv", "id": 5}))
+        .unwrap();
 
     // Assert
     assert_eq!(fresh["results"][0]["id"], 1);

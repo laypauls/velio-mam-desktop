@@ -16,8 +16,8 @@ use mam_core::tmdb::{
 };
 use mam_db::plugin_struct::nodes::{PathStep, ensure_path};
 use mam_db::{Priority, plugin_registry};
-use mam_plugin_gateway::{EnricherDecl, TreeDecl};
 use mam_plugin_gateway::Gateway;
+use mam_plugin_gateway::{EnricherDecl, TreeDecl};
 use mam_plugin_host::{CallCx, HostApi, HostError, InvokeScope, NodeScope};
 use mam_plugin_runtime::{InvokeError, Permission, RunError};
 use serde_json::{Value, json};
@@ -179,7 +179,13 @@ impl Env {
     }
 
     /// 보강 대상 레지스트리 — E(보강)와 임의의 구성 provider(shape `series`)
-    pub fn set_registry_for(&self, enricher_active: bool, tree_plugin: &str, tree_provider: &str, tree_active: bool) {
+    pub fn set_registry_for(
+        &self,
+        enricher_active: bool,
+        tree_plugin: &str,
+        tree_provider: &str,
+        tree_active: bool,
+    ) {
         self.gw.enrich_targets().replace(
             vec![EnricherDecl {
                 plugin: E.to_owned(),
@@ -296,12 +302,23 @@ pub fn active_env() -> (Env, Tmdb) {
 pub fn searching(env: &Env) {
     let gw = env.gw.clone();
     env.invoker.set_enrich(move |c: &EnrichCall| {
-        let title = c.params["node"]["title"].as_str().unwrap_or_default().to_owned();
-        match node_call(&gw, &c.plugin, &c.node, "meta.search", json!({ "query": title })) {
+        let title = c.params["node"]["title"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        match node_call(
+            &gw,
+            &c.plugin,
+            &c.node,
+            "meta.search",
+            json!({ "query": title }),
+        ) {
             Ok(v) => {
                 let hit = v["results"].as_array().and_then(|r| r.first()).cloned();
                 Ok(match hit {
-                    Some(h) => json!({"link": {"source": "tmdb", "type": h["type"], "id": h["id"]}}),
+                    Some(h) => {
+                        json!({"link": {"source": "tmdb", "type": h["type"], "id": h["id"]}})
+                    }
                     None => json!({"link": null}),
                 })
             }

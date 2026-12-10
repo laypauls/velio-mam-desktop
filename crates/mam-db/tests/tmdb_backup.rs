@@ -150,7 +150,8 @@ fn t_tmdb_backup_03_v37_schema_db_backs_up_without_tmdb_tables() {
 }
 
 #[test]
-fn t_tmdb_backup_04_a_copy_whose_parent_tables_are_gone_is_still_scrubbed_without_a_foreign_key_error() {
+fn t_tmdb_backup_04_a_copy_whose_parent_tables_are_gone_is_still_scrubbed_without_a_foreign_key_error()
+ {
     // Arrange: 부모 표(`plugins`·`plugin_providers`)가 없고 TMDB 표만 남은 사본 (옛 스키마 모사 시험이 이 모양을 만든다)
     let db = migrated_db();
     seed_all(&db.conn, A, SENTINEL);
@@ -160,10 +161,20 @@ fn t_tmdb_backup_04_a_copy_whose_parent_tables_are_gone_is_still_scrubbed_withou
     let dir = db.dir.path().join("backups-out");
 
     // Act
-    let info = create_backup(&db.db_path, &dir, BackupKind::Auto, 20, &[], &FixedClock(T0 + 7)).unwrap();
+    let info = create_backup(
+        &db.db_path,
+        &dir,
+        BackupKind::Auto,
+        20,
+        &[],
+        &FixedClock(T0 + 7),
+    )
+    .unwrap();
 
     // Assert: 백업이 만들어졌고 파생 행은 지워졌다 (연결·번호는 원천이라 유지)
-    let backup = Connection::open_with_flags(dir.join(&info.file_name), OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    let backup =
+        Connection::open_with_flags(dir.join(&info.file_name), OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .unwrap();
     let derived: i64 = backup
         .query_row(
             "SELECT (SELECT COUNT(*) FROM tmdb_cache) + (SELECT COUNT(*) FROM tmdb_requests) + (SELECT COUNT(*) FROM tmdb_waiters)",

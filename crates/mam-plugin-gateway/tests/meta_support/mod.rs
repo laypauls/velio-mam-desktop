@@ -133,12 +133,8 @@ impl MetaFx {
 
     /// 모든 권한 허용 + 활성 플러그인 `P`
     pub fn plugin(&self) -> PluginId {
-        self.fx.plugin(
-            P,
-            &ALL_PERMS,
-            Some(&granted_json(&ALL_PERMS)),
-            Some("true"),
-        )
+        self.fx
+            .plugin(P, &ALL_PERMS, Some(&granted_json(&ALL_PERMS)), Some("true"))
     }
 
     /// 동의 + 키 — 게이트 ON

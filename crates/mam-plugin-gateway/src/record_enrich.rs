@@ -155,7 +155,9 @@ fn apply(tx: &Transaction<'_>, j: &Job) -> Result<EnrichRecorded, RecordError> {
     let epr = plugin_registry::ensure(tx, &r.plugin).map_err(db)?;
     // 대상 노드 — 구성 플러그인·provider 가 레지스트리에 없거나 1단 노드가 없으면 일 없이 닫는다
     let owner = match plugin_registry::lookup(tx, &r.node_plugin)? {
-        Some(npr) => plugin_registry::lookup_provider(tx, npr, &r.node_provider)?.map(|nvr| (npr, nvr)),
+        Some(npr) => {
+            plugin_registry::lookup_provider(tx, npr, &r.node_provider)?.map(|nvr| (npr, nvr))
+        }
         None => None,
     };
     let node_exists = match owner {
@@ -185,9 +187,16 @@ fn apply(tx: &Transaction<'_>, j: &Job) -> Result<EnrichRecorded, RecordError> {
     match j.out.link {
         LinkOut::Keep => {}
         LinkOut::Unlink => {
-            link_written =
-                link_upsert_enrichment(tx, epr, npr, nvr, &r.key, LinkState::Unlinked, None, j.now)?
-                    > 0;
+            link_written = link_upsert_enrichment(
+                tx,
+                epr,
+                npr,
+                nvr,
+                &r.key,
+                LinkState::Unlinked,
+                None,
+                j.now,
+            )? > 0;
         }
         LinkOut::Set { media, id, review } => {
             let state = if review {
@@ -195,16 +204,9 @@ fn apply(tx: &Transaction<'_>, j: &Job) -> Result<EnrichRecorded, RecordError> {
             } else {
                 LinkState::Linked
             };
-            link_written = link_upsert_enrichment(
-                tx,
-                epr,
-                npr,
-                nvr,
-                &r.key,
-                state,
-                Some((media, id)),
-                j.now,
-            )? > 0;
+            link_written =
+                link_upsert_enrichment(tx, epr, npr, nvr, &r.key, state, Some((media, id)), j.now)?
+                    > 0;
             requests = enqueue_requests(tx, j, (epr, npr, nvr))?;
         }
     }

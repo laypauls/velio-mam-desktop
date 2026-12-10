@@ -8,9 +8,7 @@ use crate::meta_support::P;
 use crate::record_struct_ref::{OPTS, PROVIDER, R, out, step};
 use mam_db::Priority;
 use mam_db::plugin_settings::{INSTALLED, put};
-use mam_plugin_gateway::{
-    Completion, EnricherDecl, NodeId, RecordError, StructOpts, TreeDecl,
-};
+use mam_plugin_gateway::{Completion, EnricherDecl, NodeId, RecordError, StructOpts, TreeDecl};
 use serde_json::{Value, json};
 
 const E: &str = "com.example.enricher";
@@ -166,7 +164,8 @@ fn t_penrich_03_unchanged_key_and_title_touch_nothing_even_when_only_sort_change
     let a = r.asset("Shows/Show/E01.mkv");
     r.record_with(a, show("Show"), SERIES).unwrap();
     // 작업을 끝낸 상태로 만든다 — 이후 touch 가 있으면 pending 으로 되살아난다
-    r.m.fx.exec("UPDATE plugin_enrich_tasks SET status = 'done', done_revision = target_revision");
+    r.m.fx
+        .exec("UPDATE plugin_enrich_tasks SET status = 'done', done_revision = target_revision");
 
     // Act — 같은 기록 / 정렬 키만 다른 기록
     let (_, same) = r.record_with(a, show("Show"), SERIES).unwrap();
@@ -214,7 +213,8 @@ fn t_penrich_03c_a_created_node_always_touches_even_if_its_title_was_processed_b
     r.record_with(a, show("A"), SERIES).unwrap();
     let node = node_id(&r, "show");
     r.m.fx.gw.enrich_targets().note_processed(node, "A");
-    r.m.fx.exec("DELETE FROM plugin_struct_members; DELETE FROM plugin_struct_nodes");
+    r.m.fx
+        .exec("DELETE FROM plugin_struct_members; DELETE FROM plugin_struct_nodes");
 
     // Act
     let (_, changes) = r.record_with(a, show("A"), SERIES).unwrap();
@@ -233,7 +233,8 @@ fn t_penrich_03d_a_season_attrs_change_touches_the_parent_node_task_at_priority_
                "attrs": {"season": n, "episode": 1}})
     };
     r.record_with(a, season(1), SERIES).unwrap();
-    r.m.fx.exec("UPDATE plugin_enrich_tasks SET status = 'done', done_revision = target_revision");
+    r.m.fx
+        .exec("UPDATE plugin_enrich_tasks SET status = 'done', done_revision = target_revision");
 
     // Act — 같은 값 재기록(변화 없음) → 시즌 번호가 바뀐 기록
     let (_, same) = r.record_with(a, season(1), SERIES).unwrap();
@@ -258,15 +259,40 @@ fn t_penrich_03e_inactive_uninstalled_or_unknown_enrichers_are_not_touched() {
 
     // Act + Assert
     gw.replace(vec![decl(E, false)], vec![tree(true)]);
-    assert_eq!(r.record_with(a, show("A"), SERIES).unwrap().1.enrich_touched, 0);
+    assert_eq!(
+        r.record_with(a, show("A"), SERIES)
+            .unwrap()
+            .1
+            .enrich_touched,
+        0
+    );
     gw.replace(vec![decl("com.example.ghost", true)], vec![tree(true)]);
-    assert_eq!(r.record_with(a, show("B"), SERIES).unwrap().1.enrich_touched, 0, "not installed");
+    assert_eq!(
+        r.record_with(a, show("B"), SERIES)
+            .unwrap()
+            .1
+            .enrich_touched,
+        0,
+        "not installed"
+    );
     gw.replace(vec![decl(E, true)], vec![tree(false)]);
-    assert_eq!(r.record_with(a, show("C"), SERIES).unwrap().1.enrich_touched, 0);
+    assert_eq!(
+        r.record_with(a, show("C"), SERIES)
+            .unwrap()
+            .1
+            .enrich_touched,
+        0
+    );
     assert!(tasks(&r).is_empty());
     // 켜지면 다시 touch 된다
     gw.replace(vec![decl(E, true)], vec![tree(true)]);
-    assert_eq!(r.record_with(a, show("D"), SERIES).unwrap().1.enrich_touched, 1);
+    assert_eq!(
+        r.record_with(a, show("D"), SERIES)
+            .unwrap()
+            .1
+            .enrich_touched,
+        1
+    );
 }
 
 #[test]

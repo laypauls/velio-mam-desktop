@@ -110,22 +110,27 @@ impl HostApi for StubApi {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let inp = self.current.lock().unwrap().clone();
         match method {
-            "settings.get" => match {
+            "settings.get" => {
                 self.settings_params.lock().unwrap().push(params.clone());
                 if params.get("ifRevision").is_some()
                     && self.reject_if_revision.load(Ordering::SeqCst)
                 {
                     return Err(HostError::new("bad_request", "invalid params"));
                 }
-                self.settings.lock().unwrap().clone()
-            } {
-                // 실제 호스트처럼 `ifRevision` 이 현재 revision 과 같으면 값을 싣지 않는다
-                Some((_, revision)) if params["ifRevision"].as_str() == Some(revision.as_str()) => {
-                    Ok(json!({ "unchanged": true, "revision": revision }))
+                let current_settings = self.settings.lock().unwrap().clone();
+                match current_settings {
+                    // 실제 호스트처럼 `ifRevision` 이 현재 revision 과 같으면 값을 싣지 않는다
+                    Some((_, revision))
+                        if params["ifRevision"].as_str() == Some(revision.as_str()) =>
+                    {
+                        Ok(json!({ "unchanged": true, "revision": revision }))
+                    }
+                    Some((values, revision)) => {
+                        Ok(json!({ "values": values, "revision": revision }))
+                    }
+                    None => Err(HostError::new("unknown_method", "unknown method")),
                 }
-                Some((values, revision)) => Ok(json!({ "values": values, "revision": revision })),
-                None => Err(HostError::new("unknown_method", "unknown method")),
-            },
+            }
             "asset.get" => {
                 let mut info = json!({
                     "assetId": params["assetId"], "mediaType": "video", "status": "active",
@@ -787,7 +792,9 @@ fn t_psettings_52_extra_noise_and_extra_generic_folders_change_titles() {
 
 /// 번호 + 제목 형제 `n` 개를 가진 폴더에서 `idx` 번째 파일을 부른 입력 (잘림 여부 지정)
 fn numbered_input(folder: &str, n: usize, idx: usize, truncated: bool) -> Value {
-    let names: Vec<String> = (1..=n).map(|i| format!("{i:02}.강의 제목 {i}.mp4")).collect();
+    let names: Vec<String> = (1..=n)
+        .map(|i| format!("{i:02}.강의 제목 {i}.mp4"))
+        .collect();
     let siblings: Vec<Value> = names
         .iter()
         .map(|f| json!({ "fileName": f, "sizeBytes": 500_000_000, "mediaType": "video" }))
@@ -797,15 +804,22 @@ fn numbered_input(folder: &str, n: usize, idx: usize, truncated: bool) -> Value 
 }
 
 #[test]
-fn t_pseries_06_numbered_folder_rule_r1_applies_only_to_non_generic_folders_with_three_or_more_untruncated_siblings() {
+fn t_pseries_06_numbered_folder_rule_r1_applies_only_to_non_generic_folders_with_three_or_more_untruncated_siblings()
+ {
     // Arrange — 분류: Happy / Boundary(2·3개) / Business rule(일반 폴더·사용자 일반 폴더·잘림)
     let r = Runner::new(main_js(), 2000);
     let hit = |v: Value| r.run("series", &v).0;
 
     // Act / Assert — 3개 이상이면 폴더 이름 시리즈의 회차(E02, 신뢰도 0.7)
     let ok = hit(numbered_input("한국/좋은 강의", 3, 1, false));
-    assert_eq!(series_of(&ok), ("좋은강의".to_owned(), "좋은 강의".to_owned()));
-    assert_eq!((ok["sort"].as_i64(), ok["label"].as_str()), (Some(2), Some("E02 — 강의 제목 2")));
+    assert_eq!(
+        series_of(&ok),
+        ("좋은강의".to_owned(), "좋은 강의".to_owned())
+    );
+    assert_eq!(
+        (ok["sort"].as_i64(), ok["label"].as_str()),
+        (Some(2), Some("E02 — 강의 제목 2"))
+    );
     assert!((ok["confidence"].as_f64().unwrap() - 0.7).abs() < 1e-9);
     // 경계: 2개 → 영화 노드(파일 제목), 일반 폴더 `movie`·`영화` → 시리즈 아님, 잘린 형제 목록 → 시리즈 아님
     for out in [
@@ -818,7 +832,10 @@ fn t_pseries_06_numbered_folder_rule_r1_applies_only_to_non_generic_folders_with
         assert!(out["path"].as_array().is_none_or(|p| p.len() == 1), "{out}");
     }
     // 사용자 일반 폴더(설정)도 막는다
-    r.set_settings(Some((json!({ "extraGenericFolders": ["좋은 강의"] }), "r1")));
+    r.set_settings(Some((
+        json!({ "extraGenericFolders": ["좋은 강의"] }),
+        "r1",
+    )));
     let blocked = hit(numbered_input("한국/좋은 강의", 5, 0, false));
     assert_ne!(series_of(&blocked).1, "좋은 강의");
 }
@@ -886,7 +903,9 @@ fn t_psettings_55_the_cached_revision_is_sent_and_an_unchanged_reply_keeps_the_t
     r.set_settings(Some((json!({ "aliases": { "foo bar": "First" } }), "m1")));
 
     // Act: 세 번 — 첫 호출은 `{}`, 이후는 마지막 revision 을 넘긴다
-    let outs: Vec<String> = (0..3).map(|_| series_of(&r.run("series", &fb).0).1).collect();
+    let outs: Vec<String> = (0..3)
+        .map(|_| series_of(&r.run("series", &fb).0).1)
+        .collect();
 
     // Assert: unchanged 응답에도 사용자 표가 유지된다
     assert_eq!(outs, ["First", "First", "First"]);

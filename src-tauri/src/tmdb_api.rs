@@ -118,7 +118,9 @@ impl TmdbApi {
         let enrichments = enrichments_of(&self.d.runtime, plugin, provider);
         tmdb_enricher(&enrichments)
             .map(str::to_owned)
-            .ok_or_else(|| CommandError::new(ErrorCode::NotFound, "no metadata enrichment for this tree"))
+            .ok_or_else(|| {
+                CommandError::new(ErrorCode::NotFound, "no metadata enrichment for this tree")
+            })
     }
 
     fn kick(&self) {

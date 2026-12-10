@@ -59,18 +59,8 @@ fn t_tmdb_gw_01_both_methods_require_meta_tmdb() {
         .filter(|p| *p != Perm::MetaTmdb)
         .collect();
     let cases = [
-        m.fx.plugin(
-            P,
-            &ALL_PERMS,
-            Some(&granted_json(&without)),
-            Some("true"),
-        ),
-        m.fx.plugin(
-            P,
-            &without,
-            Some(&granted_json(&ALL_PERMS)),
-            Some("true"),
-        ),
+        m.fx.plugin(P, &ALL_PERMS, Some(&granted_json(&without)), Some("true")),
+        m.fx.plugin(P, &without, Some(&granted_json(&ALL_PERMS)), Some("true")),
         m.fx.plugin(
             P,
             &ALL_PERMS,
@@ -94,7 +84,10 @@ fn t_tmdb_gw_01_both_methods_require_meta_tmdb() {
             assert_eq!(msg, "permission denied: meta.tmdb", "{method}");
         }
     }
-    assert!(m.svc.miss().is_empty(), "denied calls must not record a miss");
+    assert!(
+        m.svc.miss().is_empty(),
+        "denied calls must not record a miss"
+    );
     assert_eq!(m.calls(), 0);
 }
 
@@ -214,7 +207,12 @@ fn t_tmdb_gw_03_hit_shape_has_no_poster_or_overview() {
     assert_eq!(r["stale"], false);
     assert_eq!(r["language"], "ko-KR");
     let first = &r["results"][0];
-    let mut keys: Vec<&str> = first.as_object().unwrap().keys().map(String::as_str).collect();
+    let mut keys: Vec<&str> = first
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
     keys.sort_unstable();
     assert_eq!(
         keys,
@@ -342,7 +340,11 @@ fn t_tmdb_gw_04b_closed_gate_answers_disabled_but_still_records_locally() {
             ("unavailable".into(), "metadata lookup is disabled".into()),
             "{name}"
         );
-        assert_eq!(s.m.svc.miss().len(), 1, "{name}: recorded locally for when the gate opens");
+        assert_eq!(
+            s.m.svc.miss().len(),
+            1,
+            "{name}: recorded locally for when the gate opens"
+        );
         assert_eq!(s.m.calls(), 0, "{name}");
     }
 }
@@ -425,7 +427,9 @@ fn t_tmdb_gw_06_search_key_is_multi_and_equivalent_queries_collapse_to_one_reque
         (a2, "  the   FOREST "),
         (s.asset, "ｔｈｅ ｆｏｒｅｓｔ"),
     ] {
-        let _ = s.m.fx.call(&s.plugin, &[s.asset, a2], "meta.search", q(a, text));
+        let _ =
+            s.m.fx
+                .call(&s.plugin, &[s.asset, a2], "meta.search", q(a, text));
     }
 
     // Assert — 키 `s1:multi:{lang}:{norm}` 1건, 대기 자산 2개, params 에 자산·경로·연도 없음
@@ -439,11 +443,14 @@ fn t_tmdb_gw_06_search_key_is_multi_and_equivalent_queries_collapse_to_one_reque
     let p: Value = serde_json::from_str(&e.params).unwrap();
     let mut pk: Vec<&str> = p.as_object().unwrap().keys().map(String::as_str).collect();
     pk.sort_unstable();
-    assert_eq!(pk, ["l", "q"], "only the normalized query and language are carried");
+    assert_eq!(
+        pk,
+        ["l", "q"],
+        "only the normalized query and language are carried"
+    );
     assert!(!e.params.contains("Shows") && !e.params.contains("mkv"));
     // 언어가 다르면 다른 키
-    let _ = s
-        .search(json!({"assetId": s.asset, "query": "The Forest", "language": "ja-JP"}));
+    let _ = s.search(json!({"assetId": s.asset, "query": "The Forest", "language": "ja-JP"}));
     assert_eq!(s.m.svc.miss().drain()[0].key, "s1:multi:ja-JP:the forest");
 }
 
@@ -493,10 +500,7 @@ fn t_tmdb_gw_07b_details_not_found_movie_shape_and_language() {
         .expect("movie hit");
 
     // Assert — 404 는 not_found(재요청 없음), 영화에는 seasons 가 없다
-    assert_eq!(
-        err(nf),
-        ("not_found".into(), "metadata not found".into())
-    );
+    assert_eq!(err(nf), ("not_found".into(), "metadata not found".into()));
     assert!(s.m.svc.miss().is_empty());
     assert!(movie["item"].get("seasons").is_none());
     assert_eq!(movie["item"]["year"], 2019);
@@ -535,5 +539,9 @@ fn t_tmdb_gw_08_set_meta_connects_the_service_after_the_gateway_exists_exactly_o
     // Assert 2: 미스가 기록되고(캐시 없음) 오류 메시지는 허용 목록 안이다
     assert_eq!(m.svc.miss().len(), 1);
     let e = after.unwrap_err();
-    assert!(ALLOWED_MESSAGES.contains(&e.message.as_str()), "{}", e.message);
+    assert!(
+        ALLOWED_MESSAGES.contains(&e.message.as_str()),
+        "{}",
+        e.message
+    );
 }

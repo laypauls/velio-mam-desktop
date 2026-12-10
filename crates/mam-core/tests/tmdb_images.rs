@@ -22,10 +22,7 @@ const IMG: &str = "https://image.tmdb.org/t/p/w342";
 
 /// 1단 노드 연결(자동)과 그 노드 기원 상세 요청(deferred)을 심는다
 fn seed_node(env: &TmdbEnv, key: &str, state: LinkState, media: MediaType, id: i64) -> NodeRef {
-    let (key2, node) = (
-        key.to_owned(),
-        NodeRef::owned("series", key),
-    );
+    let (key2, node) = (key.to_owned(), NodeRef::owned("series", key));
     let spec = reqspec::detail(media, id, "ko-KR", Some(&node), false).unwrap();
     let now = mam_db::Clock::now_ms(&*env.clock);
     env.pool

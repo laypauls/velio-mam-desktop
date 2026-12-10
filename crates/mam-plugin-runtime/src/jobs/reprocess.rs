@@ -10,8 +10,8 @@
 use std::collections::HashMap;
 
 use mam_db::enrich_tasks::{SEED_BATCH, priority, touch_all_batch};
-use mam_db::plugin_reprocess::step;
 use mam_db::plugin_registry;
+use mam_db::plugin_reprocess::step;
 use mam_db::plugin_settings::{REPROCESS, delete, get};
 use mam_db::plugin_struct::SIBLING_PRIORITY;
 use mam_db::plugin_tasks::{enqueue_jobs_tx, pending_count};
@@ -92,7 +92,15 @@ pub(super) fn run_enrich(
                 return false;
             }
             let page = core.write_installed(plugin, move |tx, now| {
-                Ok(touch_all_batch(tx, epr, after, SEED_BATCH, priority::BULK, now, true)?)
+                Ok(touch_all_batch(
+                    tx,
+                    epr,
+                    after,
+                    SEED_BATCH,
+                    priority::BULK,
+                    now,
+                    true,
+                )?)
             });
             match page {
                 Ok(Some(p)) => match p.last {

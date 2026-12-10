@@ -227,11 +227,7 @@ impl SEnv {
         )
         .unwrap();
         if settings_file {
-            fs::write(
-                src.join("settings.json"),
-                "{\n  \"tmdbApiKey\": \"\"\n}\n",
-            )
-            .unwrap();
+            fs::write(src.join("settings.json"), "{\n  \"tmdbApiKey\": \"\"\n}\n").unwrap();
         }
         fs::write(
             src.join("l10n").join("en.json"),
@@ -317,7 +313,7 @@ impl SEnv {
         let rt = Arc::clone(&self.rt);
         search.set_struct_view(
             Arc::clone(&self.svc),
-            Arc::new(move |p, v| resolve_params(&*rt, p, v)),
+            Arc::new(move |p, v| resolve_params(&rt, p, v)),
         );
         search
     }
@@ -512,12 +508,20 @@ impl SEnv {
         let src = self.dir.path().join("src").join(id);
         fs::create_dir_all(src.join("l10n")).unwrap();
         fs::write(src.join("plugin.json"), enricher_manifest(id)).unwrap();
-        fs::write(src.join("main.js"), "mam.providers.register('tmdb', () => null);
-").unwrap();
-        fs::write(src.join("settings.json"), "{
+        fs::write(
+            src.join("main.js"),
+            "mam.providers.register('tmdb', () => null);
+",
+        )
+        .unwrap();
+        fs::write(
+            src.join("settings.json"),
+            "{
   \"tmdbApiKey\": \"\"
 }
-").unwrap();
+",
+        )
+        .unwrap();
         fs::write(
             src.join("l10n").join("en.json"),
             r#"{"plugin.name":"Enricher","provider.tmdb":"TMDB"}"#,

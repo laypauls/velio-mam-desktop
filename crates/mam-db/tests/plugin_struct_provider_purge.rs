@@ -18,12 +18,18 @@ fn declared(names: &[&str]) -> BTreeSet<String> {
 fn rows(c: &rusqlite::Connection, vr: i64) -> i64 {
     ["members", "overrides", "remaps", "nodes", "gens"]
         .iter()
-        .map(|t| count(c, &format!("SELECT count(*) FROM plugin_struct_{t} WHERE provider_ref = {vr}")))
+        .map(|t| {
+            count(
+                c,
+                &format!("SELECT count(*) FROM plugin_struct_{t} WHERE provider_ref = {vr}"),
+            )
+        })
         .sum()
 }
 
 #[test]
-fn t_pstruct_60_purge_deletes_only_undeclared_providers_in_one_row_batches_and_keeps_registry_rows() {
+fn t_pstruct_60_purge_deletes_only_undeclared_providers_in_one_row_batches_and_keeps_registry_rows()
+{
     // Arrange — `tree`(선언 유지) 와 `gone`(선언 제거) 에 각각 노드·소속, `gone` 에는 수정·재매핑도
     let mut f = fx();
     let gone = ensure_provider(&f.db.conn, f.pr, "gone").unwrap();
@@ -67,7 +73,8 @@ fn t_pstruct_60_purge_deletes_only_undeclared_providers_in_one_row_batches_and_k
 
     // Act — 배치 1행으로 반복
     let tx = f.db.conn.transaction().unwrap();
-    let removed = purge_removed_struct_providers(&tx, "com.example.series", &declared(&["tree"]), 1).unwrap();
+    let removed =
+        purge_removed_struct_providers(&tx, "com.example.series", &declared(&["tree"]), 1).unwrap();
     tx.commit().unwrap();
 
     // Assert — `gone` 0행, `tree` 불변, 레지스트리 행(같은 ref) 보존, 지운 수 = 이전 합
@@ -75,13 +82,25 @@ fn t_pstruct_60_purge_deletes_only_undeclared_providers_in_one_row_batches_and_k
     assert_eq!(rows(&f.db.conn, gone), 0);
     assert_eq!(rows(&f.db.conn, f.vr), tree_rows);
     assert_eq!(generation(&f.db.conn, f.pr, f.vr).unwrap(), tree_gen);
-    assert_eq!(lookup_provider(&f.db.conn, f.pr, "gone").unwrap(), Some(gone));
-    assert_eq!(lookup_provider(&f.db.conn, f.pr, "tree").unwrap(), Some(f.vr));
-    assert_eq!(count(&f.db.conn, "SELECT count(*) FROM pragma_foreign_key_check"), 0);
+    assert_eq!(
+        lookup_provider(&f.db.conn, f.pr, "gone").unwrap(),
+        Some(gone)
+    );
+    assert_eq!(
+        lookup_provider(&f.db.conn, f.pr, "tree").unwrap(),
+        Some(f.vr)
+    );
+    assert_eq!(
+        count(&f.db.conn, "SELECT count(*) FROM pragma_foreign_key_check"),
+        0
+    );
 
     // Act — 멱등: 다시 불러도 0
     let tx = f.db.conn.transaction().unwrap();
-    assert_eq!(purge_removed_struct_providers(&tx, "com.example.series", &declared(&["tree"]), 1).unwrap(), 0);
+    assert_eq!(
+        purge_removed_struct_providers(&tx, "com.example.series", &declared(&["tree"]), 1).unwrap(),
+        0
+    );
     tx.commit().unwrap();
 }
 
@@ -102,7 +121,8 @@ fn t_pstruct_61_purge_leaves_other_plugins_and_unknown_plugins_alone() {
     // Act — 선언이 비어 있어도 대상 플러그인의 구성만 지운다. 레지스트리에 없는 플러그인은 0
     let tx = f.db.conn.transaction().unwrap();
     let n = purge_removed_struct_providers(&tx, "com.example.series", &declared(&[]), 10).unwrap();
-    let none = purge_removed_struct_providers(&tx, "com.example.unknown", &declared(&[]), 10).unwrap();
+    let none =
+        purge_removed_struct_providers(&tx, "com.example.unknown", &declared(&[]), 10).unwrap();
     tx.commit().unwrap();
 
     // Assert
@@ -141,15 +161,21 @@ fn t_pstruct_63_provider_purge_queries_use_indexes_without_full_scans() {
 
     // Act / Assert — EXPLAIN QUERY PLAN: 대상 표를 인덱스(PK·idx_pstruct_remaps_provider·uq_pstruct_nodes_path)로 찾는다
     for sql in mam_db::plugin_data::DELETE_PROVIDER_STRUCT_SQLS {
-        let mut st = f.db.conn.prepare(&format!("EXPLAIN QUERY PLAN {sql}")).unwrap();
+        let mut st =
+            f.db.conn
+                .prepare(&format!("EXPLAIN QUERY PLAN {sql}"))
+                .unwrap();
         let plan: Vec<String> = st
-            .query_map(rusqlite::params![f.pr, f.vr, 100], |r| r.get::<_, String>(3))
+            .query_map(rusqlite::params![f.pr, f.vr, 100], |r| {
+                r.get::<_, String>(3)
+            })
             .unwrap()
             .collect::<Result<_, _>>()
             .unwrap();
         let text = plan.join(" | ");
         assert!(
-            plan.iter().all(|l| !l.starts_with("SCAN plugin_struct_") || l.contains("USING")),
+            plan.iter()
+                .all(|l| !l.starts_with("SCAN plugin_struct_") || l.contains("USING")),
             "full scan in: {text}"
         );
         assert!(text.contains("SEARCH"), "{text}");

@@ -19,7 +19,10 @@ pub(super) fn touch_enrichment_node(
     node_id: i64,
     priority: i64,
 ) -> Result<usize, PoolError> {
-    let enrichers = core.gateway.enrich_targets().enrichers_for(plugin, provider);
+    let enrichers = core
+        .gateway
+        .enrich_targets()
+        .enrichers_for(plugin, provider);
     if enrichers.is_empty() {
         return Ok(0);
     }

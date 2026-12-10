@@ -1,8 +1,6 @@
 //! `meta.tmdb` 권한과 비밀 `tmdbApiKey` 요구 (Phase B3) — 순수 crate 라 Happy / Validation / Boundary 만 해당.
 
-use mam_plugin_manifest::{
-    ManifestError, Permission, TMDB_API_KEY_SECRET, parse_manifest,
-};
+use mam_plugin_manifest::{ManifestError, Permission, TMDB_API_KEY_SECRET, parse_manifest};
 use serde_json::{Value, json};
 
 const MINIMAL: &str = include_str!("fixtures/minimal.json");
@@ -74,7 +72,9 @@ fn t_tmdb_manifest_03_permission_without_secret_is_rejected() {
 #[test]
 fn t_tmdb_manifest_04_secret_without_permission_is_allowed_and_secrets_alone_still_rejected() {
     // Arrange / Act — 권한 없이 같은 이름의 비밀을 선언하는 것은 문제 없다(다른 플러그인이 쓸 수 있는 이름)
-    let ok = parse_manifest(&with(json!({"settings": "./s.jsonc", "secrets": ["tmdbApiKey"]})));
+    let ok = parse_manifest(&with(
+        json!({"settings": "./s.jsonc", "secrets": ["tmdbApiKey"]}),
+    ));
     // `secrets` 만 있고 `settings` 가 없으면 기존 오류가 먼저다(권한 검사보다 앞)
     let alone = parse_manifest(&with(
         json!({"permissions": ["meta.tmdb"], "secrets": ["tmdbApiKey"]}),
@@ -82,5 +82,8 @@ fn t_tmdb_manifest_04_secret_without_permission_is_allowed_and_secrets_alone_sti
 
     // Assert
     assert!(ok.is_ok());
-    assert_eq!(alone.expect_err("alone"), ManifestError::SecretsWithoutSettings);
+    assert_eq!(
+        alone.expect_err("alone"),
+        ManifestError::SecretsWithoutSettings
+    );
 }

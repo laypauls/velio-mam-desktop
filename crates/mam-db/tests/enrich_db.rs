@@ -402,7 +402,8 @@ fn t_penrich_db_02f_seed_pages_depth1_keys_by_keyset_and_never_bumps_existing_ro
 fn t_penrich_db_02g_fetch_pending_for_provider_filters_by_provider_and_keeps_the_order() {
     // Arrange: 같은 보강 플러그인의 provider 둘 — 앞쪽(우선순위 0)이 디스패치할 수 없는 provider 의 작업이다
     let mut f = fx();
-    let second = mam_db::plugin_registry::ensure_provider(&f.db.conn, f.e.plugin_ref, "other").unwrap();
+    let second =
+        mam_db::plugin_registry::ensure_provider(&f.db.conn, f.e.plugin_ref, "other").unwrap();
     let (other, k) = (
         Enricher {
             plugin_ref: f.e.plugin_ref,
@@ -450,7 +451,21 @@ fn t_penrich_db_02h_node_of_returns_the_depth1_node_title_and_hides_deeper_or_ot
     // Act + Assert
     let got = mam_db::enrich_tasks::node_of(&f.db.conn, f.key("show")).unwrap();
     assert_eq!(got, Some((root, "t".to_owned())));
-    assert!(mam_db::enrich_tasks::node_of(&f.db.conn, f.key("show\u{1f}s1")).unwrap().is_none(), "depth 2 is not a depth-1 node");
-    assert!(mam_db::enrich_tasks::node_of(&f.db.conn, f.key("elsewhere")).unwrap().is_none(), "another structure's node");
-    assert!(mam_db::enrich_tasks::node_of(&f.db.conn, f.key("missing")).unwrap().is_none());
+    assert!(
+        mam_db::enrich_tasks::node_of(&f.db.conn, f.key("show\u{1f}s1"))
+            .unwrap()
+            .is_none(),
+        "depth 2 is not a depth-1 node"
+    );
+    assert!(
+        mam_db::enrich_tasks::node_of(&f.db.conn, f.key("elsewhere"))
+            .unwrap()
+            .is_none(),
+        "another structure's node"
+    );
+    assert!(
+        mam_db::enrich_tasks::node_of(&f.db.conn, f.key("missing"))
+            .unwrap()
+            .is_none()
+    );
 }

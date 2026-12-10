@@ -6,10 +6,10 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use mam_db::plugin_registry;
+use mam_db::tmdb::node_waiters::node_waiter_add;
 use mam_db::tmdb::requests::{
     DeferReason, NewRequest, ReqKind, ReqState, request_counts, request_insert,
 };
-use mam_db::tmdb::node_waiters::node_waiter_add;
 use mam_db::tmdb::waiters::waiter_insert;
 
 use super::WorkerCore;

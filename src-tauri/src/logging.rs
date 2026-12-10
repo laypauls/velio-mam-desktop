@@ -7,12 +7,12 @@
 use std::path::Path;
 
 use tracing::Level;
-use tracing_subscriber::filter::Targets;
-use tracing_subscriber::layer::SubscriberExt;
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::field::MakeExt;
+use tracing_subscriber::filter::Targets;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::fmt::format::debug_fn;
+use tracing_subscriber::layer::SubscriberExt;
 
 /// 보관할 일 단위 로그 파일 수.
 const LOG_FILES_KEPT: usize = 14;
@@ -156,7 +156,10 @@ mod tests {
         // Assert: 라이브러리의 debug·info 는 버려지고(키 없음), warn 과 앱 로그는 남는다
         let text = String::from_utf8(out.0.lock().unwrap().clone()).unwrap();
         assert!(!text.contains("SENTINEL-KEY"), "{text}");
-        assert!(text.contains("WARN-FROM-UREQ") && text.contains("APP-DEBUG-LINE"), "{text}");
+        assert!(
+            text.contains("WARN-FROM-UREQ") && text.contains("APP-DEBUG-LINE"),
+            "{text}"
+        );
         for t in ["ureq", "ureq_proto", "rustls"] {
             assert!(QUIET_TARGETS.contains(&t), "{t}");
         }

@@ -13,7 +13,10 @@ fn t_tmdb_gw_reload_01_consent_rows_written_behind_the_gate_apply_after_reload_a
     m.fx.exec(&format!(
         "INSERT INTO settings (key, value) VALUES ('plugin_meta_consent:{P}', '{{\"v\":1,\"source\":\"tmdb\",\"at\":{T0}}}')"
     ));
-    assert!(!m.svc.gate().has_consent(P), "precondition: the cache is stale until reload");
+    assert!(
+        !m.svc.gate().has_consent(P),
+        "precondition: the cache is stale until reload"
+    );
 
     // Act 1
     let reloaded = m.fx.gw.reload_meta_consent();
@@ -23,7 +26,9 @@ fn t_tmdb_gw_reload_01_consent_rows_written_behind_the_gate_apply_after_reload_a
     assert_eq!(m.svc.gate().consent_at(P), Some(T0));
 
     // Act 2 — 행을 지우고 다시 읽으면 철회로 반영된다 (캐시는 DB 의 거울이다)
-    m.fx.exec(&format!("DELETE FROM settings WHERE key = 'plugin_meta_consent:{P}'"));
+    m.fx.exec(&format!(
+        "DELETE FROM settings WHERE key = 'plugin_meta_consent:{P}'"
+    ));
     assert!(m.fx.gw.reload_meta_consent());
 
     // Assert 2

@@ -117,10 +117,7 @@ pub fn touch_all_batch(
 }
 
 /// 1단 노드의 `(node_id, 제목)` — 없으면 `None` (노드는 비면 지워진다)
-pub fn node_of(
-    conn: &Connection,
-    node: NodeKey<'_>,
-) -> rusqlite::Result<Option<(i64, String)>> {
+pub fn node_of(conn: &Connection, node: NodeKey<'_>) -> rusqlite::Result<Option<(i64, String)>> {
     use rusqlite::OptionalExtension;
     conn.prepare_cached(NODE_SQL)?
         .query_row(
@@ -208,7 +205,8 @@ pub fn fetch_pending(
     limit: i64,
 ) -> rusqlite::Result<Vec<EnrichTask>> {
     let mut stmt = conn.prepare_cached(FETCH_PENDING_SQL)?;
-    stmt.query_map(params![plugin_ref, limit], task_row)?.collect()
+    stmt.query_map(params![plugin_ref, limit], task_row)?
+        .collect()
 }
 
 /// [`fetch_pending`] 의 provider 하나 판 — 디스패치할 수 없는 provider(제거·비활성)의 작업이 앞을 막지 않게 provider 로 거른다

@@ -167,7 +167,13 @@ fn t_pconsent_05_user_install_strips_meta_tmdb_from_the_requested_grants() {
     // Act — 설치 Dialog 가 meta.tmdb 허용을 요청했다
     let p = rt
         .rt
-        .install(&dir, OTHER, "0.5.0", vec!["kv.read".into(), TMDB.into()], EN)
+        .install(
+            &dir,
+            OTHER,
+            "0.5.0",
+            vec!["kv.read".into(), TMDB.into()],
+            EN,
+        )
         .unwrap();
 
     // Assert — 켜졌고(사용자 설치본) meta.tmdb 는 허용되지 않았다

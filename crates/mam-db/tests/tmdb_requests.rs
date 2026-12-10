@@ -403,7 +403,13 @@ fn t_tmdb_db_14_scope_count_counts_only_deferred_scope_search_requests_of_the_pl
     for k in ["s1:multi:ko-KR:a", "s1:multi:ko-KR:b"] {
         request_insert(c, pr, &deferred(k, DeferReason::Scope, NOW), NOW).unwrap();
     }
-    request_insert(c, pr, &deferred("s1:multi:ko-KR:c", DeferReason::Gate, NOW), NOW).unwrap();
+    request_insert(
+        c,
+        pr,
+        &deferred("s1:multi:ko-KR:c", DeferReason::Gate, NOW),
+        NOW,
+    )
+    .unwrap();
     request_insert(c, pr, &queued("s1:multi:ko-KR:d", 30, NOW), NOW).unwrap();
     request_insert(
         c,
@@ -415,7 +421,13 @@ fn t_tmdb_db_14_scope_count_counts_only_deferred_scope_search_requests_of_the_pl
         NOW,
     )
     .unwrap();
-    request_insert(c, other, &deferred("s1:multi:ko-KR:a", DeferReason::Scope, NOW), NOW).unwrap();
+    request_insert(
+        c,
+        other,
+        &deferred("s1:multi:ko-KR:a", DeferReason::Scope, NOW),
+        NOW,
+    )
+    .unwrap();
 
     // Act
     let scope = mam_db::tmdb::requests::request_scope_count(c, pr).unwrap();

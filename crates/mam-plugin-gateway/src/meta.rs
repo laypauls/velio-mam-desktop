@@ -76,9 +76,7 @@ fn valid_tmdb_id(id: i64) -> bool {
 impl Gateway {
     /// 호출자(`meta_*`)가 쓰는 서비스 — 구성되지 않았으면 조회가 꺼진 것과 같다
     fn meta_service(&self) -> Result<&Arc<TmdbService>, GwError> {
-        self.meta
-            .get()
-            .ok_or(GwError::Unavailable(META_DISABLED))
+        self.meta.get().ok_or(GwError::Unavailable(META_DISABLED))
     }
 
     fn meta_language(svc: &TmdbService, requested: Option<&str>) -> Result<&'static str, GwError> {

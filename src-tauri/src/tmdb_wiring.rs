@@ -19,7 +19,9 @@ use mam_core::tmdb::{
     TmdbKeySource, TmdbService, TmdbShared, TmdbWorker, TmdbWorkerDeps, WorkerCore, WorkerTuning,
 };
 use mam_db::DbPool;
-use mam_plugin_runtime::{EnrichTargets, Permission, PluginJobs, PluginRuntime, TMDB_API_KEY_SECRET};
+use mam_plugin_runtime::{
+    EnrichTargets, Permission, PluginJobs, PluginRuntime, TMDB_API_KEY_SECRET,
+};
 
 use crate::ai::EventSink;
 use crate::struct_dto::resolve_params;

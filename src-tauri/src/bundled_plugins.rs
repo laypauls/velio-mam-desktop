@@ -67,9 +67,8 @@ mod tests {
         // Arrange
         let manifest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let bundled = manifest_dir.join("../bundled-plugins");
-        let read = |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap().replace("
-", "
-");
+        let read =
+            |p: std::path::PathBuf| std::fs::read_to_string(p).unwrap().replace("\r\n", "\n");
         let manifest = |name: &str| -> serde_json::Value {
             serde_json::from_str(&read(bundled.join(name).join("plugin.json"))).unwrap()
         };
@@ -77,31 +76,58 @@ mod tests {
         let conf: serde_json::Value = serde_json::from_str(&conf_text).unwrap();
         let resources = conf["bundle"]["resources"].as_object().unwrap();
         let strs = |v: &serde_json::Value| -> Vec<String> {
-            v.as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_owned()).collect()
+            v.as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_str().unwrap().to_owned())
+                .collect()
         };
 
         // Assert — series-mapper 4.0.0: 구성 전용(권한 2개·비밀 없음·`shape` 선언·보강 선언 없음)
         let sm = manifest("series-mapper");
         assert_eq!(sm["version"], "4.0.0");
-        assert_eq!(strs(&sm["permissions"]), ["asset.read.metadata", "asset.read.location"]);
-        assert!(sm.get("secrets").is_none(), "series-mapper no longer declares the TMDB secret");
+        assert_eq!(
+            strs(&sm["permissions"]),
+            ["asset.read.metadata", "asset.read.location"]
+        );
+        assert!(
+            sm.get("secrets").is_none(),
+            "series-mapper no longer declares the TMDB secret"
+        );
         assert_eq!(sm["settings"], "settings.json");
-        let structure = sm["contributes"]["providers"]["structure"].as_array().unwrap();
+        let structure = sm["contributes"]["providers"]["structure"]
+            .as_array()
+            .unwrap();
         assert_eq!(structure.len(), 1);
         assert_eq!(structure[0]["shape"], "series");
         assert!(sm["contributes"]["providers"].get("enrichment").is_none());
         // Assert — tmdb 1.0.0: 보강 provider 하나(series·tmdb), 동의 전용 권한·비밀 선언
         let tm = manifest("tmdb");
-        assert_eq!((tm["id"].as_str(), tm["version"].as_str()), (Some("app.velio.tmdb"), Some("1.0.1")));
+        assert_eq!(
+            (tm["id"].as_str(), tm["version"].as_str()),
+            (Some("app.velio.tmdb"), Some("1.0.1"))
+        );
         assert_eq!(strs(&tm["permissions"]), ["meta.tmdb"]);
         assert_eq!(strs(&tm["secrets"]), ["tmdbApiKey"]);
         assert_eq!(tm["settings"], "settings.json");
-        let enrichment = tm["contributes"]["providers"]["enrichment"].as_array().unwrap();
+        let enrichment = tm["contributes"]["providers"]["enrichment"]
+            .as_array()
+            .unwrap();
         assert_eq!(enrichment.len(), 1);
-        assert_eq!((enrichment[0]["targetShape"].as_str(), enrichment[0]["source"].as_str()), (Some("series"), Some("tmdb")));
+        assert_eq!(
+            (
+                enrichment[0]["targetShape"].as_str(),
+                enrichment[0]["source"].as_str()
+            ),
+            (Some("series"), Some("tmdb"))
+        );
         // Assert — 이 앱 버전이 두 매니페스트의 `engines.mam` 을 만족한다 (개발 실행에서 Incompatible 이 되지 않는다)
         let app = semver::Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
-        assert_eq!(app.to_string(), conf["version"].as_str().unwrap(), "Cargo.toml and tauri.conf.json versions agree");
+        assert_eq!(
+            app.to_string(),
+            conf["version"].as_str().unwrap(),
+            "Cargo.toml and tauri.conf.json versions agree"
+        );
         for m in [&sm, &tm] {
             let req = semver::VersionReq::parse(m["engines"]["mam"].as_str().unwrap()).unwrap();
             assert!(req.matches(&app), "app {app} must satisfy {req}");
@@ -109,16 +135,29 @@ mod tests {
         // Assert — 설치에 필요한 파일(plugin.json·main.js·settings.json·plugin-api.d.ts·README.md·l10n/*)이 모두 같은 하위 경로로 리소스에 들어간다
         for plugin in ["series-mapper", "tmdb"] {
             let src = bundled.join(plugin);
-            for name in ["plugin.json", "main.js", "settings.json", "README.md", "plugin-api.d.ts"] {
-                assert!(src.join(name).is_file(), "missing source file {plugin}/{name}");
+            for name in [
+                "plugin.json",
+                "main.js",
+                "settings.json",
+                "README.md",
+                "plugin-api.d.ts",
+            ] {
+                assert!(
+                    src.join(name).is_file(),
+                    "missing source file {plugin}/{name}"
+                );
                 assert_eq!(
-                    resources.get(&format!("../bundled-plugins/{plugin}/{name}")).and_then(|v| v.as_str()),
+                    resources
+                        .get(&format!("../bundled-plugins/{plugin}/{name}"))
+                        .and_then(|v| v.as_str()),
                     Some(format!("bundled-plugins/{plugin}/{name}").as_str()),
                     "bundle resources lack {plugin}/{name}"
                 );
             }
             assert_eq!(
-                resources.get(&format!("../bundled-plugins/{plugin}/l10n/*.json")).and_then(|v| v.as_str()),
+                resources
+                    .get(&format!("../bundled-plugins/{plugin}/l10n/*.json"))
+                    .and_then(|v| v.as_str()),
                 Some(format!("bundled-plugins/{plugin}/l10n/").as_str())
             );
             assert!(src.join("l10n/ko.json").is_file() && src.join("l10n/en.json").is_file());
@@ -133,12 +172,19 @@ mod tests {
         folders.sort();
         assert_eq!(folders, ["series-mapper", "tmdb"]);
         // Assert — tmdb-mapper 은퇴: 소스 폴더도 번들 리소스도 없다 (이미 설치된 사본은 호스트가 이관 뒤 끄고, 분리 이관까지 끝나면 시작 시 제거한다)
-        assert!(!bundled.join("tmdb-mapper").exists(), "tmdb-mapper must not be bundled");
-        assert!(!conf_text.contains("tmdb-mapper"), "tauri.conf.json still lists tmdb-mapper");
+        assert!(
+            !bundled.join("tmdb-mapper").exists(),
+            "tmdb-mapper must not be bundled"
+        );
+        assert!(
+            !conf_text.contains("tmdb-mapper"),
+            "tauri.conf.json still lists tmdb-mapper"
+        );
         assert!(
             mam_plugin_runtime::install::RETIRED_BUNDLED
                 .iter()
-                .any(|(from, into)| *from == "app.velio.tmdb-mapper" && *into == "app.velio.series-mapper")
+                .any(|(from, into)| *from == "app.velio.tmdb-mapper"
+                    && *into == "app.velio.series-mapper")
         );
     }
 }

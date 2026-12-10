@@ -147,8 +147,17 @@ impl PluginRuntime {
             .iter()
             .chain(&p.analysis)
             .map(|x| (x.id.to_string(), &x.asset_kinds))
-            .chain(p.structure.iter().map(|x| (x.id.to_string(), &x.asset_kinds)))
-            .map(|(id, kinds)| (id, kinds.iter().map(|k| media_type_of(*k).to_owned()).collect()))
+            .chain(
+                p.structure
+                    .iter()
+                    .map(|x| (x.id.to_string(), &x.asset_kinds)),
+            )
+            .map(|(id, kinds)| {
+                (
+                    id,
+                    kinds.iter().map(|k| media_type_of(*k).to_owned()).collect(),
+                )
+            })
             .collect();
         let (enabled, origin, clear_removed) = (mode.enabled, mode.origin, mode.clear_removed);
         // 새 manifest 가 선언한 구성 provider — 레지스트리에 있으나 여기 없는 구성의 파생 데이터는 같은 트랜잭션에서 지운다

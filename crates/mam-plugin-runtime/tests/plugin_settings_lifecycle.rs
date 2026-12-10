@@ -259,7 +259,8 @@ fn t_psettings_32_invalid_templates_are_rejected_without_host_paths() {
     // Arrange: (사례, 패키지 변형)
     let rt = Rt::new();
     let host = rt.src_root.to_string_lossy().to_lowercase();
-    let cases: Vec<(&str, Box<dyn Fn(&Path)>)> = vec![
+    type Variant = Box<dyn Fn(&Path)>;
+    let cases: Vec<(&str, Variant)> = vec![
         (
             "missing",
             Box::new(|d| fs::remove_file(d.join("settings.json")).unwrap()),

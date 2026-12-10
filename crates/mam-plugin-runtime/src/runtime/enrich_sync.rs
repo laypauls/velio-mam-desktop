@@ -23,10 +23,13 @@ fn pick_one_per_pair(list: &mut [(EnricherDecl, Origin)]) -> Vec<(String, String
     }
     let mut losers = Vec::new();
     for idxs in groups.values().filter(|v| v.len() > 1) {
-        let winner = idxs
-            .iter()
-            .copied()
-            .min_by_key(|&i| (list[i].1 != Origin::Bundled, list[i].0.plugin.clone(), list[i].0.provider.clone()));
+        let winner = idxs.iter().copied().min_by_key(|&i| {
+            (
+                list[i].1 != Origin::Bundled,
+                list[i].0.plugin.clone(),
+                list[i].0.provider.clone(),
+            )
+        });
         for &i in idxs.iter().filter(|&&i| Some(i) != winner) {
             list[i].0.active = false;
             losers.push((list[i].0.plugin.clone(), list[i].0.provider.clone()));
@@ -59,7 +62,8 @@ impl PluginRuntime {
             let runnable = e.runnable();
             let p = &pkg.manifest.contributes.providers;
             for x in &p.enrichment {
-                let allowed = source_def(x.source).is_some_and(|d| e.granted.contains(&d.permission));
+                let allowed =
+                    source_def(x.source).is_some_and(|d| e.granted.contains(&d.permission));
                 enrichers.push((
                     EnricherDecl {
                         plugin: e.id.clone(),

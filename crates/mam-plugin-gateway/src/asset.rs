@@ -82,7 +82,9 @@ impl Gateway {
         let len = match std::fs::metadata(&path) {
             Ok(m) if m.is_file() => m.len(),
             Ok(_) => return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Err(GwError::Unavailable(UNAVAILABLE_DERIVED));
+            }
             Err(e) => return Err(GwError::internal(e)),
         };
         if len > self.cfg.derived_max_bytes {
@@ -98,7 +100,9 @@ impl Gateway {
         let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or(0));
         let file = match std::fs::File::open(&path) {
             Ok(f) => f,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(GwError::Unavailable(UNAVAILABLE_DERIVED)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Err(GwError::Unavailable(UNAVAILABLE_DERIVED));
+            }
             Err(e) => return Err(GwError::internal(e)),
         };
         // 검사 뒤 파일이 커졌어도 상한을 넘겨 읽지 않는다

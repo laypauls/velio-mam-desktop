@@ -244,13 +244,12 @@ fn t_tmdb_wire_06_jobs_requeue_maps_backpressure_and_failures_and_requeues_done_
 fn split_with_copied_detail() -> (TEnv, i64) {
     let t = TEnv::split();
     let (_, _) = t.member("k1", "A/1.mkv");
-    let e = t
-        .s
-        .pool
-        .write(mam_db::Priority::High, |c| {
-            Ok(mam_db::plugin_registry::ensure(c, crate::struct_test_env::ENRICHER).unwrap())
-        })
-        .unwrap();
+    let e =
+        t.s.pool
+            .write(mam_db::Priority::High, |c| {
+                Ok(mam_db::plugin_registry::ensure(c, crate::struct_test_env::ENRICHER).unwrap())
+            })
+            .unwrap();
     let (pr, vr, now) = (t.s.pr, t.s.vr, T0);
     let body = json!({"id":1399,"type":"tv","title":"Show","originalTitle":"Show","year":2011,"genres":[],"overview":"o",
         "voteAverage":8.0,"voteCount":10,"numberOfSeasons":1,"seasons":[],"posterPath":"p.jpg","cast":[]})
@@ -282,7 +281,8 @@ fn poster_requests(t: &TEnv, e: i64) -> i64 {
 
 // 분류: Business rule (IPC 밖 상태 변경도 보수 패스를 앞당긴다) / Time (시계가 repair_every_ms 만큼 가지 않는다) / Concurrency (kick 은 한 번 소비)
 #[test]
-fn t_psplit_13b_a_split_style_consent_move_requests_the_copied_posters_without_waiting_for_the_repair_interval() {
+fn t_psplit_13b_a_split_style_consent_move_requests_the_copied_posters_without_waiting_for_the_repair_interval()
+ {
     // Arrange: 부팅 때 첫 보수 패스는 게이트가 닫혀 있어 아무것도 만들지 못했다 (분리는 그 뒤에 도착한다)
     let (t, e) = split_with_copied_detail();
     t.set_key_of(crate::struct_test_env::ENRICHER, KEY);
@@ -295,7 +295,9 @@ fn t_psplit_13b_a_split_style_consent_move_requests_the_copied_posters_without_w
         .service
         .set_consent(crate::struct_test_env::ENRICHER, true)
         .unwrap();
-    t.s.rt.reload_granted(crate::struct_test_env::ENRICHER).unwrap();
+    t.s.rt
+        .reload_granted(crate::struct_test_env::ENRICHER)
+        .unwrap();
     t.core().maintenance();
 
     // Assert: 복사된 상세의 포스터 요청이 E 의 것으로 만들어졌다
@@ -307,7 +309,8 @@ fn t_psplit_13b_a_split_style_consent_move_requests_the_copied_posters_without_w
 }
 
 #[test]
-fn t_psplit_13c_enabling_an_enrichment_plugin_with_consent_already_stored_requests_posters_promptly() {
+fn t_psplit_13c_enabling_an_enrichment_plugin_with_consent_already_stored_requests_posters_promptly()
+ {
     // Arrange: 동의·키가 이미 있고(게이트 열림) 보강 플러그인만 꺼져 있다가 켜진다 — 켜기는 IPC(`tmdb_api`) 밖이다
     let (t, e) = split_with_copied_detail();
     t.open_gate_of(crate::struct_test_env::ENRICHER);
@@ -339,6 +342,10 @@ fn t_psplit_13d_without_a_worker_listener_state_changes_still_complete() {
 
     // Act / Assert: 허용 반영(= refresh_grants)·끄기·켜기가 모두 성공한다
     s.grant_meta_tmdb(crate::struct_test_env::ENRICHER);
-    s.rt.set_enabled(crate::struct_test_env::ENRICHER, false, "en").unwrap();
-    assert!(s.rt.set_enabled(crate::struct_test_env::ENRICHER, true, "en").is_ok());
+    s.rt.set_enabled(crate::struct_test_env::ENRICHER, false, "en")
+        .unwrap();
+    assert!(
+        s.rt.set_enabled(crate::struct_test_env::ENRICHER, true, "en")
+            .is_ok()
+    );
 }

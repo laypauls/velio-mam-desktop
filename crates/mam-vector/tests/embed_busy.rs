@@ -81,8 +81,11 @@ fn spawn_holder(
     thread::spawn(move || {
         let conn = mam_db::open(&db).unwrap();
         conn.execute_batch("BEGIN IMMEDIATE").unwrap();
-        conn.execute("UPDATE media_assets SET updated_at = 2 WHERE asset_id = 2", [])
-            .unwrap();
+        conn.execute(
+            "UPDATE media_assets SET updated_at = 2 WHERE asset_id = 2",
+            [],
+        )
+        .unwrap();
         locked.send(()).unwrap();
         // 해제 시점만 타이머(또는 신호)로 정한다
         let hold = release.recv().unwrap();

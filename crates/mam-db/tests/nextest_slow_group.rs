@@ -72,7 +72,10 @@ fn t_nextest_01_every_slow_group_name_exists_in_sources() {
     let missing = missing_names(&names, &sources);
 
     // Assert: 파싱이 조용히 0건이 되면 가드가 무의미하다
-    assert!(names.len() >= 1, "nextest.toml 에서 느린 그룹 이름을 하나도 읽지 못했다");
+    assert!(
+        !names.is_empty(),
+        "nextest.toml 에서 느린 그룹 이름을 하나도 읽지 못했다"
+    );
     assert!(
         missing.is_empty(),
         "nextest.toml 의 느린 그룹에 소스에 없는 테스트 이름이 있다(이름 변경·오타?): {missing:?}"

@@ -77,14 +77,19 @@ fn consent_at(raw: &str) -> Option<i64> {
 }
 
 /// 이관을 수행한다. 이미 표지가 있으면 `None` (아무것도 바꾸지 않는다). 트랜잭션 안에서 부른다
-pub fn split_data(conn: &Connection, plan: &SplitPlan<'_>) -> Result<Option<SplitMarker>, PutError> {
+pub fn split_data(
+    conn: &Connection,
+    plan: &SplitPlan<'_>,
+) -> Result<Option<SplitMarker>, PutError> {
     let (from, to) = (plan.from, plan.to);
     if is_split(conn, from)? {
         return Ok(None);
     }
     // (1) 동의 — 같은 `at` 으로 복사. 도착에 이미 동의가 있으면 덮지 않는다
     let consent_raw = get(conn, META_CONSENT, from)?;
-    let consent = consent_raw.as_deref().is_some_and(|r| consent_at(r).is_some());
+    let consent = consent_raw
+        .as_deref()
+        .is_some_and(|r| consent_at(r).is_some());
     if let (true, Some(raw)) = (consent, consent_raw.as_deref()) {
         if get(conn, META_CONSENT, to)?.is_none() {
             put(conn, META_CONSENT, to, raw)?;
@@ -97,7 +102,9 @@ pub fn split_data(conn: &Connection, plan: &SplitPlan<'_>) -> Result<Option<Spli
             put(conn, GRANTED, to, &granted_to_raw(&granted))?;
         }
     }
-    let from_enabled = get(conn, ENABLED, from)?.as_deref().is_some_and(parse_enabled);
+    let from_enabled = get(conn, ENABLED, from)?
+        .as_deref()
+        .is_some_and(parse_enabled);
     if plan.from_is_bundled {
         // 동봉 출처 — 동의·허용을 도착으로 옮긴다 (이미 B4 가 허용을 뺐어도 멱등)
         delete(conn, META_CONSENT, from)?;
@@ -138,6 +145,11 @@ pub fn split_data(conn: &Connection, plan: &SplitPlan<'_>) -> Result<Option<Spli
         enabled: enable,
         at: plan.now,
     };
-    put(conn, SPLIT_MARKER, from, &serde_json::to_string(&m).unwrap_or_default())?;
+    put(
+        conn,
+        SPLIT_MARKER,
+        from,
+        &serde_json::to_string(&m).unwrap_or_default(),
+    )?;
     Ok(Some(m))
 }

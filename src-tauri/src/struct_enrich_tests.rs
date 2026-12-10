@@ -70,7 +70,8 @@ fn titles(p: &StructSeriesPage) -> Vec<&str> {
 // ---------------------------------------------------------------- T-ipc-enrich-02 (게이트 OFF/ON)
 
 #[test]
-fn t_ipc_enrich_02_enrichments_are_empty_before_consent_and_present_after_for_shape_matching_trees_only() {
+fn t_ipc_enrich_02_enrichments_are_empty_before_consent_and_present_after_for_shape_matching_trees_only()
+ {
     // Arrange: 보강 플러그인 설치(켜짐) — 아직 동의(meta.tmdb 허용) 없음
     let env = SEnv::new_with(MANIFEST_SHAPED);
     env.install_enricher(ENRICHER);
@@ -95,9 +96,14 @@ fn t_ipc_enrich_02_enrichments_are_empty_before_consent_and_present_after_for_sh
 // ---------------------------------------------------------------- T-ipc-enrich-03 (레거시 자기 보강 · 보강 우선)
 
 #[test]
-fn t_ipc_enrich_03_legacy_self_enrichment_is_listed_and_an_enrichment_for_the_same_source_replaces_it() {
+fn t_ipc_enrich_03_legacy_self_enrichment_is_listed_and_an_enrichment_for_the_same_source_replaces_it()
+ {
     // Arrange: 구성 플러그인이 `meta.tmdb` 를 직접 선언·허용(레거시) + 같은 shape 의 보강 플러그인
-    let env = SEnv::build(MANIFEST_SHAPED_TMDB, &["asset.read.metadata", "meta.tmdb"], true);
+    let env = SEnv::build(
+        MANIFEST_SHAPED_TMDB,
+        &["asset.read.metadata", "meta.tmdb"],
+        true,
+    );
 
     // Act / Assert 1: 보강 플러그인이 없으면 레거시 자기 보강 항목 (movies 도 선언 플러그인이라 자기 자신)
     assert_eq!(of_provider(&env, TV), vec![enr(PLUGIN)]);
@@ -117,7 +123,8 @@ fn t_ipc_enrich_03_legacy_self_enrichment_is_listed_and_an_enrichment_for_the_sa
 // ---------------------------------------------------------------- T-ipc-enrich-04 (시리즈 그리드 shape 필터)
 
 #[test]
-fn t_ipc_enrich_04_series_grid_keeps_series_shaped_trees_only_and_falls_back_to_all_trees_when_none_has_the_shape() {
+fn t_ipc_enrich_04_series_grid_keeps_series_shaped_trees_only_and_falls_back_to_all_trees_when_none_has_the_shape()
+ {
     // Arrange: tv(shape series)·movies(shape 없음)에 각각 시리즈 1개
     let env = SEnv::new_with(MANIFEST_SHAPED);
     let shows = env.folder("shows", false);
@@ -142,7 +149,8 @@ fn t_ipc_enrich_04_series_grid_keeps_series_shaped_trees_only_and_falls_back_to_
 // ---------------------------------------------------------------- T-ipc-enrich-05 (캐시 지문)
 
 #[test]
-fn t_ipc_enrich_05_series_cache_is_invalidated_when_the_enrichment_is_disabled_enabled_or_consent_changes() {
+fn t_ipc_enrich_05_series_cache_is_invalidated_when_the_enrichment_is_disabled_enabled_or_consent_changes()
+ {
     // Arrange: 보강 플러그인(동의 전) + 시리즈 1개
     let env = SEnv::new_with(MANIFEST_SHAPED);
     env.install_enricher(ENRICHER);
@@ -175,38 +183,63 @@ fn t_ipc_enrich_05_series_cache_is_invalidated_when_the_enrichment_is_disabled_e
 // ---------------------------------------------------------------- T-ipc-enrich-06 (노드 command: 보강 없음 → not_found)
 
 #[test]
-fn t_ipc_enrich_06_node_commands_without_an_enrichment_for_the_tree_are_not_found_and_send_nothing() {
+fn t_ipc_enrich_06_node_commands_without_an_enrichment_for_the_tree_are_not_found_and_send_nothing()
+{
     // Arrange: 노드 소유자 ≠ E, E 는 켜져 있지만 동의가 없다 (enrichments 가 비어 있다)
     let t = TEnv::split();
     let (node, _) = t.member("k1", "A/1.mkv");
     let api = &t.stack.api;
 
     // Act / Assert 1: 모든 노드 command 가 not_found
-    assert_eq!(api.node_meta(PLUGIN, TV, vec![node]).unwrap_err().code(), ErrorCode::NotFound);
-    assert_eq!(api.node_detail(PLUGIN, TV, node).unwrap_err().code(), ErrorCode::NotFound);
-    assert_eq!(api.set_link(PLUGIN, TV, node, None).unwrap_err().code(), ErrorCode::NotFound);
-    assert_eq!(api.reset_link(PLUGIN, TV, node).unwrap_err().code(), ErrorCode::NotFound);
-    assert_eq!(api.open_page(PLUGIN, TV, node).unwrap_err().code(), ErrorCode::NotFound);
+    assert_eq!(
+        api.node_meta(PLUGIN, TV, vec![node]).unwrap_err().code(),
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        api.node_detail(PLUGIN, TV, node).unwrap_err().code(),
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        api.set_link(PLUGIN, TV, node, None).unwrap_err().code(),
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        api.reset_link(PLUGIN, TV, node).unwrap_err().code(),
+        ErrorCode::NotFound
+    );
+    assert_eq!(
+        api.open_page(PLUGIN, TV, node).unwrap_err().code(),
+        ErrorCode::NotFound
+    );
     assert_eq!(t.http.count(), 0);
     assert_eq!(t.s.count("SELECT COUNT(*) FROM tmdb_links"), 0);
 
     // 2: shape 가 없는 구성(movies) 은 동의 후에도 대상이 아니다
     t.open_gate_of(ENRICHER);
     assert_eq!(
-        api.node_meta(PLUGIN, "movies", vec![node]).unwrap_err().code(),
+        api.node_meta(PLUGIN, "movies", vec![node])
+            .unwrap_err()
+            .code(),
         ErrorCode::NotFound
     );
-    assert!(api.node_meta(PLUGIN, TV, vec![node]).is_ok(), "shape 가 같은 구성은 열린다");
+    assert!(
+        api.node_meta(PLUGIN, TV, vec![node]).is_ok(),
+        "shape 가 같은 구성은 열린다"
+    );
 
     // 3: 동의를 철회하면 다시 not_found
     api.set_consent(ENRICHER, false).unwrap();
-    assert_eq!(api.node_meta(PLUGIN, TV, vec![node]).unwrap_err().code(), ErrorCode::NotFound);
+    assert_eq!(
+        api.node_meta(PLUGIN, TV, vec![node]).unwrap_err().code(),
+        ErrorCode::NotFound
+    );
 }
 
 // ---------------------------------------------------------------- T-ipc-enrich-07 (연결은 노드 소유자, 캐시는 E)
 
 #[test]
-fn t_ipc_enrich_07_node_commands_store_the_link_under_the_node_owner_and_the_cache_under_the_enricher() {
+fn t_ipc_enrich_07_node_commands_store_the_link_under_the_node_owner_and_the_cache_under_the_enricher()
+ {
     // Arrange: 게이트 ON(E 의 동의·키), 노드 1개
     let t = TEnv::split();
     t.open_gate_of(ENRICHER);
@@ -236,12 +269,33 @@ fn t_ipc_enrich_07_node_commands_store_the_link_under_the_node_owner_and_the_cac
     // Assert 1: 연결 행은 노드 소유자(PLUGIN), 캐시·요청은 E — 서로 다른 plugin_ref
     assert_eq!(pinned.state, MetaState::Linked);
     let owner_ref = t.s.pr;
-    let e_ref = t.s.count(&format!("SELECT plugin_ref FROM plugins WHERE plugin_id = '{ENRICHER}'"));
+    let e_ref = t.s.count(&format!(
+        "SELECT plugin_ref FROM plugins WHERE plugin_id = '{ENRICHER}'"
+    ));
     assert_ne!(owner_ref, e_ref);
-    assert_eq!(t.s.count(&format!("SELECT COUNT(*) FROM tmdb_links WHERE plugin_ref = {owner_ref}")), 1);
-    assert_eq!(t.s.count(&format!("SELECT COUNT(*) FROM tmdb_links WHERE plugin_ref = {e_ref}")), 0);
-    assert!(t.s.count(&format!("SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {e_ref}")) >= 1);
-    assert_eq!(t.s.count(&format!("SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {owner_ref}")), 0);
+    assert_eq!(
+        t.s.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_links WHERE plugin_ref = {owner_ref}"
+        )),
+        1
+    );
+    assert_eq!(
+        t.s.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_links WHERE plugin_ref = {e_ref}"
+        )),
+        0
+    );
+    assert!(
+        t.s.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {e_ref}"
+        )) >= 1
+    );
+    assert_eq!(
+        t.s.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {owner_ref}"
+        )),
+        0
+    );
 
     // 2: 화면은 소유자의 연결 + E 의 캐시를 합쳐 읽는다 (제목은 E 의 캐시에서)
     let detail = api.node_detail(PLUGIN, TV, node).unwrap();

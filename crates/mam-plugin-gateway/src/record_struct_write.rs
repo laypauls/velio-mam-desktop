@@ -84,7 +84,8 @@ fn touch_enrichers(
         if plugin_settings::get(tx, INSTALLED, &e.plugin)?.is_none() {
             continue; // 제거된 보강자는 건너뛴다 (레지스트리가 잠깐 낡았다)
         }
-        let epr = plugin_registry::ensure(tx, &e.plugin).map_err(|e| RecordError::Db(e.to_string()))?;
+        let epr =
+            plugin_registry::ensure(tx, &e.plugin).map_err(|e| RecordError::Db(e.to_string()))?;
         let evr = plugin_registry::ensure_provider(tx, epr, &e.provider)?;
         if changes.root_change == Some(NodeChange::Retitled)
             && !changes.season_changed
@@ -221,6 +222,7 @@ impl Gateway {
     /// 순서: 반환값 검증(DB 전) -> `plugin_installed` -> 자산 활성 -> 노드 ensure(재매핑 전파·상한) -> 소속 upsert(옛 노드 정리·세대 +1)
     /// -> 시즌/회차 번호(`attrs`·레거시 `ref`) -> 레거시 `ref` 연결·요청 -> `plugin_tasks::complete`.
     /// 반환값은 `null`(구성 밖) 또는 `{ path, sort?, label?, confidence?, attrs?, ref? }`. `attrs` 는 `opts.shape` 가 있을 때만 받는다.
+    #[allow(clippy::too_many_arguments)]
     pub fn record_structure_output(
         &self,
         plugin: &str,

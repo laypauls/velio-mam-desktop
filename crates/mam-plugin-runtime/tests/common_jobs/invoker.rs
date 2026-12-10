@@ -125,7 +125,10 @@ impl TestInvoker {
     }
 
     /// 보강 호출의 반환값을 정하는 클로저 (없으면 `{}` = 판단 보류)
-    pub fn set_enrich(&self, f: impl Fn(&EnrichCall) -> Result<Value, RunError> + Send + Sync + 'static) {
+    pub fn set_enrich(
+        &self,
+        f: impl Fn(&EnrichCall) -> Result<Value, RunError> + Send + Sync + 'static,
+    ) {
         *self.enrich_handler.lock().unwrap() = Some(Arc::new(f));
     }
 

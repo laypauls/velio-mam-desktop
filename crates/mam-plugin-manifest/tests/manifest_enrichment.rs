@@ -25,7 +25,11 @@ fn parse(v: &Value) -> Result<Manifest, E> {
 }
 
 fn structure(entry: Value) -> Result<Manifest, E> {
-    parse(&manifest(json!([]), json!({ "structure": [entry] }), json!({})))
+    parse(&manifest(
+        json!([]),
+        json!({ "structure": [entry] }),
+        json!({}),
+    ))
 }
 
 fn struct_entry(max_depth: u32, shape: Option<&str>) -> Value {
@@ -69,9 +73,16 @@ fn t_pman_sh_01_series_shape_is_accepted_and_omitted_means_none() {
     let p = &plain.contributes.providers.structure[0];
     assert_eq!((p.shape, p.shape_def()), (None, None));
     let json = serde_json::to_value(&depth2).expect("serialize");
-    assert_eq!(json["contributes"]["providers"]["structure"][0]["shape"], "series");
+    assert_eq!(
+        json["contributes"]["providers"]["structure"][0]["shape"],
+        "series"
+    );
     let json = serde_json::to_value(&plain).expect("serialize");
-    assert!(json["contributes"]["providers"]["structure"][0].get("shape").is_none());
+    assert!(
+        json["contributes"]["providers"]["structure"][0]
+            .get("shape")
+            .is_none()
+    );
 }
 
 #[test]
@@ -136,14 +147,23 @@ fn t_pman_en_01_enrichment_provider_happy_path() {
     assert_eq!(m.api_version, 1);
     let json = serde_json::to_value(&m).expect("serialize");
     let ser = &json["contributes"]["providers"]["enrichment"][0];
-    assert_eq!((&ser["targetShape"], &ser["source"]), (&json!("series"), &json!("tmdb")));
-    assert!(ser.get("assetKinds").is_none(), "enrichment has no assetKinds");
+    assert_eq!(
+        (&ser["targetShape"], &ser["source"]),
+        (&json!("series"), &json!("tmdb"))
+    );
+    assert!(
+        ser.get("assetKinds").is_none(),
+        "enrichment has no assetKinds"
+    );
     // 닫힌 집합 정의
     assert_eq!((SHAPES.len(), SOURCES.len()), (1, 1));
     let tmdb = source_def("tmdb").expect("tmdb");
     assert_eq!(tmdb.permission, Permission::MetaTmdb);
     assert_eq!(tmdb.secret, "tmdbApiKey");
-    assert_eq!((tmdb.shapes, tmdb.link_types), (&["series"][..], &["tv", "movie"][..]));
+    assert_eq!(
+        (tmdb.shapes, tmdb.link_types),
+        (&["series"][..], &["tv", "movie"][..])
+    );
 }
 
 #[test]

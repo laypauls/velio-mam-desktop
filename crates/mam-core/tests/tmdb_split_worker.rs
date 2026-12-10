@@ -6,12 +6,12 @@
 
 use mam_core::tmdb::TargetTree;
 use mam_core::tmdb::reqspec;
+use mam_db::Priority;
 use mam_db::enrich_tasks::complete;
 use mam_db::tmdb::MediaType;
 use mam_db::tmdb::links::{LinkState, link_set_user, link_upsert_auto};
 use mam_db::tmdb::node_waiters::node_waiter_add;
 use mam_db::tmdb::requests::ReqState;
-use mam_db::Priority;
 
 use crate::tmdb_split_env::{A, A_PROVIDER, E, W, world};
 use crate::tmdb_support::Q;
@@ -21,7 +21,9 @@ const TV: (MediaType, i64) = (MediaType::Tv, 1399);
 /// `(plugin_ref, provider_ref)` 의 연결 개수 보조
 fn link(w: &W, key: &str) -> i64 {
     let (a, v) = (w.s.pr, w.s.vr);
-    w.links_of(&format!("plugin_ref = {a} AND provider_ref = {v} AND key_path = '{key}'"))
+    w.links_of(&format!(
+        "plugin_ref = {a} AND provider_ref = {v} AND key_path = '{key}'"
+    ))
 }
 
 #[test]
@@ -36,7 +38,16 @@ fn t_tmdb_revoke_04_revoking_the_meta_owner_deletes_only_links_it_wrote() {
     let e_ref = w.e_ref();
     w.s.pool
         .write(Priority::High, move |c| {
-            mam_db::tmdb::links::link_upsert_enrichment(c, q_ref, pr, vr, "q1", LinkState::Linked, Some(TV), now)?;
+            mam_db::tmdb::links::link_upsert_enrichment(
+                c,
+                q_ref,
+                pr,
+                vr,
+                "q1",
+                LinkState::Linked,
+                Some(TV),
+                now,
+            )?;
             link_set_user(c, pr, vr, "pin", Some(TV), now)?;
             link_upsert_auto(c, pr, vr, "legacy", LinkState::Linked, Some(TV), now)?;
             Ok(())
@@ -54,19 +65,34 @@ fn t_tmdb_revoke_04_revoking_the_meta_owner_deletes_only_links_it_wrote() {
         })
         .unwrap();
     let e = w.e_ref();
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {e}")), 1);
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {e}"
+        )),
+        1
+    );
 
     // Act: E 가 동의를 철회한다
     w.t.service.set_consent(E, false).unwrap();
 
     // Assert: E 가 쓴 연결만 사라지고 다른 보강자·사용자·레거시 행과 A 의 시즌 번호·작업 행은 그대로
     assert_eq!(link(&w, "e1"), 0);
-    assert_eq!((link(&w, "q1"), link(&w, "pin"), link(&w, "legacy")), (1, 1, 1));
+    assert_eq!(
+        (link(&w, "q1"), link(&w, "pin"), link(&w, "legacy")),
+        (1, 1, 1)
+    );
     assert_eq!(w.s.count("SELECT COUNT(*) FROM tmdb_season_refs"), 1);
     assert_eq!(w.s.count("SELECT COUNT(*) FROM plugin_enrich_tasks"), 1);
-    for table in ["tmdb_cache", "tmdb_requests", "tmdb_node_waiters", "tmdb_waiters"] {
+    for table in [
+        "tmdb_cache",
+        "tmdb_requests",
+        "tmdb_node_waiters",
+        "tmdb_waiters",
+    ] {
         assert_eq!(
-            w.t.count(&format!("SELECT COUNT(*) FROM {table} WHERE plugin_ref = {e}")),
+            w.t.count(&format!(
+                "SELECT COUNT(*) FROM {table} WHERE plugin_ref = {e}"
+            )),
             0,
             "{table}"
         );
@@ -121,7 +147,16 @@ fn repair_world() -> W {
     let e = w.e_ref();
     w.s.pool
         .write(Priority::High, move |c| {
-            mam_db::tmdb::links::link_upsert_enrichment(c, e, pr, other, "out1", LinkState::Linked, Some((MediaType::Tv, 9)), now)?;
+            mam_db::tmdb::links::link_upsert_enrichment(
+                c,
+                e,
+                pr,
+                other,
+                "out1",
+                LinkState::Linked,
+                Some((MediaType::Tv, 9)),
+                now,
+            )?;
             Ok(())
         })
         .unwrap();
@@ -139,19 +174,18 @@ fn t_tmdb_repair_05_repair_walks_the_meta_owners_target_tree_and_respects_the_se
     // Assert: 상세 3(show1~3, 대상 밖 provider 제외), 시즌 = show1 의 1·2 + 사용자 고정 show3 의 1 (show2 는 seasons=0 이라 없음)
     assert_eq!((report.detail, report.season), (3, 3));
     let e = w.e_ref();
-    let keys: Vec<String> = w
-        .s
-        .pool
-        .read(|c| {
-            let mut stmt = c.prepare(
+    let keys: Vec<String> =
+        w.s.pool
+            .read(|c| {
+                let mut stmt = c.prepare(
                 "SELECT request_key FROM tmdb_requests WHERE plugin_ref = ?1 ORDER BY request_key",
             )?;
-            let rows = stmt
-                .query_map([e], |r| r.get::<_, String>(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            Ok(rows)
-        })
-        .unwrap();
+                let rows = stmt
+                    .query_map([e], |r| r.get::<_, String>(0))?
+                    .collect::<rusqlite::Result<_>>()?;
+                Ok(rows)
+            })
+            .unwrap();
     for want in [
         "d1:tv:1399:ko-KR",
         "d1:tv:7:ko-KR",
@@ -162,12 +196,23 @@ fn t_tmdb_repair_05_repair_walks_the_meta_owners_target_tree_and_respects_the_se
     ] {
         assert!(keys.contains(&want.to_owned()), "{want} in {keys:?}");
     }
-    assert!(!keys.iter().any(|k| k.starts_with("n1:7:")), "seasons=0 → 시즌 요청 없음: {keys:?}");
-    assert!(!keys.iter().any(|k| k.contains(":9:")), "대상 밖 provider 는 훑지 않는다: {keys:?}");
+    assert!(
+        !keys.iter().any(|k| k.starts_with("n1:7:")),
+        "seasons=0 → 시즌 요청 없음: {keys:?}"
+    );
+    assert!(
+        !keys.iter().any(|k| k.contains(":9:")),
+        "대상 밖 provider 는 훑지 않는다: {keys:?}"
+    );
     assert_eq!(keys.len(), 6);
     // 요청은 모두 E 의 것 — A 에는 요청이 없고, 노드 기원 `g` 는 A
     let a = w.s.pr;
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {a}")), 0);
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {a}"
+        )),
+        0
+    );
     let row = w.t.request(E, "n1:1399:1:ko-KR").unwrap();
     let n = reqspec::parse(&row.params).unwrap().n.unwrap();
     assert_eq!((n.g.as_deref(), n.p.as_str()), (Some(A), A_PROVIDER));
@@ -175,7 +220,9 @@ fn t_tmdb_repair_05_repair_walks_the_meta_owners_target_tree_and_respects_the_se
     // 다시 돌려도 요청이 늘지 않는다 (멱등 — 같은 키는 무시)
     w.t.core.repair();
     assert_eq!(
-        w.t.count(&format!("SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {e}")),
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {e}"
+        )),
         i64::try_from(keys.len()).unwrap()
     );
 }
@@ -192,11 +239,17 @@ fn t_tmdb_repair_05b_repair_needs_the_meta_owners_gate_and_a_known_target() {
 
     // Arrange: 게이트를 다시 열되 대상 트리가 알려지지 않은 플러그인뿐
     w.t.open_gate();
-    w.t.targets.set(E, vec![TargetTree::plugin("com.example.nobody")]);
+    w.t.targets
+        .set(E, vec![TargetTree::plugin("com.example.nobody")]);
 
     // Act + Assert: 레지스트리에 없는 대상은 건너뛴다 (연결은 A 에 있지만 E 의 대상이 아니다)
     assert_eq!(w.t.core.repair().total(), 0);
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {e}")), 0);
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {e}"
+        )),
+        0
+    );
 }
 
 fn waiting_world() -> (W, i64) {
@@ -218,9 +271,9 @@ fn t_tmdb_split_waiter_01_a_node_waiter_is_requeued_exactly_once_after_the_cache
     w.t.http.set(
         "/3/search/multi",
         None,
-        crate::tmdb_support::ok(crate::tmdb_support::body::multi(vec![crate::tmdb_support::body::tv(
-            1399, "x", "2011-04-17",
-        )])),
+        crate::tmdb_support::ok(crate::tmdb_support::body::multi(vec![
+            crate::tmdb_support::body::tv(1399, "x", "2011-04-17"),
+        ])),
     );
     node_miss(&w, task, "x");
 
@@ -229,8 +282,16 @@ fn t_tmdb_split_waiter_01_a_node_waiter_is_requeued_exactly_once_after_the_cache
     let e = w.e_ref();
 
     // Assert: 요청은 deferred, 대기자는 작업 id
-    assert_eq!((flushed.requests, flushed.node_waiters, flushed.waiters), (1, 1, 0));
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_node_waiters WHERE plugin_ref = {e} AND task_id = {task}")), 1);
+    assert_eq!(
+        (flushed.requests, flushed.node_waiters, flushed.waiters),
+        (1, 1, 0)
+    );
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_node_waiters WHERE plugin_ref = {e} AND task_id = {task}"
+        )),
+        1
+    );
 
     // Act: 정착 뒤 승격(대기 노드가 그룹 안) → 조회 → 도착 → 소비
     w.t.advance(21_000);
@@ -271,13 +332,17 @@ fn t_tmdb_split_waiter_02_the_settle_delay_and_a_failed_requeue_keep_the_waiter(
     assert_eq!(w.t.count("SELECT COUNT(*) FROM tmdb_node_waiters"), 1);
 
     // Act: 정착 뒤 재대기가 실패한다 (외부 실패)
-    w.t.node_requeue.fail.store(true, std::sync::atomic::Ordering::SeqCst);
+    w.t.node_requeue
+        .fail
+        .store(true, std::sync::atomic::Ordering::SeqCst);
     w.t.advance(21_000);
     assert_eq!(w.t.core.consume_waiters(), 0);
 
     // Assert: 대기자는 남아 있고 백오프 뒤에 다시 시도한다
     assert_eq!(w.t.count("SELECT COUNT(*) FROM tmdb_node_waiters"), 1);
-    w.t.node_requeue.fail.store(false, std::sync::atomic::Ordering::SeqCst);
+    w.t.node_requeue
+        .fail
+        .store(false, std::sync::atomic::Ordering::SeqCst);
     w.t.advance(31_000);
     assert_eq!(w.t.core.consume_waiters(), 1);
     assert_eq!(*w.t.node_requeue.calls.lock().unwrap(), vec![vec![task]]);
@@ -285,7 +350,8 @@ fn t_tmdb_split_waiter_02_the_settle_delay_and_a_failed_requeue_keep_the_waiter(
 }
 
 #[test]
-fn t_tmdb_split_waiter_03_a_search_waited_only_by_a_node_outside_every_group_is_deferred_with_zero_http() {
+fn t_tmdb_split_waiter_03_a_search_waited_only_by_a_node_outside_every_group_is_deferred_with_zero_http()
+ {
     // Arrange: 그룹 밖 노드의 작업이 검색 미스를 낸다
     let w = world();
     w.outside_node("k2");
@@ -334,7 +400,10 @@ fn t_tmdb_split_miss_01_task_and_asset_waiters_merge_under_one_entry_and_budget_
 
     // Assert: 항목 하나에 대기자 둘 (중복 작업은 한 번)
     assert_eq!(entries.len(), 1);
-    assert_eq!((entries[0].tasks.clone(), entries[0].assets.clone()), (vec![task], vec![asset]));
+    assert_eq!(
+        (entries[0].tasks.clone(), entries[0].assets.clone()),
+        (vec![task], vec![asset])
+    );
     // 철회가 대기 항목을 버린다 (작업 대기자도 센다)
     w.t.miss.push_task_miss(E, &spec, task, 0);
     w.t.miss.forget_plugin(E);
@@ -362,6 +431,12 @@ fn t_tmdb_split_cleanup_01_old_node_waiters_are_removed_and_young_ones_stay() {
 
     // Assert
     assert_eq!(report.node_waiters, 1);
-    assert_eq!(w.t.count("SELECT COUNT(*) FROM tmdb_node_waiters WHERE request_key = 'old'"), 0);
-    assert_eq!(w.t.count("SELECT COUNT(*) FROM tmdb_node_waiters WHERE request_key = 'young'"), 1);
+    assert_eq!(
+        w.t.count("SELECT COUNT(*) FROM tmdb_node_waiters WHERE request_key = 'old'"),
+        0
+    );
+    assert_eq!(
+        w.t.count("SELECT COUNT(*) FROM tmdb_node_waiters WHERE request_key = 'young'"),
+        1
+    );
 }

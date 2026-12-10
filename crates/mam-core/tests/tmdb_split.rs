@@ -6,10 +6,10 @@
 
 use mam_core::tmdb::reqspec::{self, NodeRef};
 use mam_core::tmdb::{MetaState, StatusEnv, TargetTree};
+use mam_db::Priority;
 use mam_db::tmdb::MediaType;
 use mam_db::tmdb::links::LinkState;
 use mam_db::tmdb::requests::{DeferReason, ReqState};
-use mam_db::Priority;
 
 use crate::tmdb_split_env::{A, A_PROVIDER, E, W, world};
 
@@ -48,16 +48,39 @@ fn t_tmdb_split_view_01_node_owner_link_is_shown_with_the_meta_owners_cache() {
     assert_eq!(legacy_id[0].poster_image_id, None);
     // A 는 요청·캐시·동의를 하나도 만들지 않았다
     let a_ref = w.s.pr;
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {a_ref}")), 0);
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {a_ref}")), 0);
-    assert_eq!(w.t.service.status(A, StatusEnv::default()).unwrap().consent_at, None);
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {a_ref}"
+        )),
+        0
+    );
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {a_ref}"
+        )),
+        0
+    );
+    assert_eq!(
+        w.t.service
+            .status(A, StatusEnv::default())
+            .unwrap()
+            .consent_at,
+        None
+    );
     // 상세는 E 의 이름으로 한 번만 받았다
     assert_eq!(w.t.http.count_path("/3/tv/1399"), 1);
     // 노드 상세도 같은 두 신원으로 읽힌다
     let detail = w.t.service.node_detail(A, A_PROVIDER, E, node).unwrap();
     assert_eq!(detail.overview.as_deref(), Some("줄거리"));
-    assert_eq!(w.t.service.node_target(A, A_PROVIDER, E, node).unwrap(), Some(TV));
-    assert_eq!(w.t.service.node_target(A, A_PROVIDER, A, node).unwrap(), Some(TV), "연결만 있으면 대상은 보인다");
+    assert_eq!(
+        w.t.service.node_target(A, A_PROVIDER, E, node).unwrap(),
+        Some(TV)
+    );
+    assert_eq!(
+        w.t.service.node_target(A, A_PROVIDER, A, node).unwrap(),
+        Some(TV),
+        "연결만 있으면 대상은 보인다"
+    );
 }
 
 #[test]
@@ -68,14 +91,26 @@ fn t_tmdb_split_view_02_the_poster_image_row_belongs_to_the_meta_owner() {
 
     // Assert: 이미지 행은 E 의 plugin_ref, A 에는 없다
     let (e, a) = (w.e_ref(), w.s.pr);
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM plugin_images WHERE plugin_ref = {e} AND source = 'tmdb'")), 1);
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM plugin_images WHERE plugin_ref = {a}")), 0);
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM plugin_images WHERE plugin_ref = {e} AND source = 'tmdb'"
+        )),
+        1
+    );
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM plugin_images WHERE plugin_ref = {a}"
+        )),
+        0
+    );
     let id = w.t.service.node_meta(A, A_PROVIDER, E, &[node]).unwrap()[0]
         .poster_image_id
         .clone()
         .unwrap();
     assert_eq!(
-        w.t.count(&format!("SELECT COUNT(*) FROM plugin_images WHERE plugin_ref = {e} AND image_id = '{id}'")),
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM plugin_images WHERE plugin_ref = {e} AND image_id = '{id}'"
+        )),
         1
     );
     // 저장소 사용량도 E 에만 잡힌다 (이미지 파일은 E 의 폴더에만 있다)
@@ -105,12 +140,19 @@ fn t_tmdb_scope_12_a_node_outside_every_group_stays_deferred_with_zero_http() {
     assert_eq!(w.t.http.count_path("/3/tv/1399"), 1);
     assert_eq!(w.t.http.count_path("/3/tv/7"), 0);
     let blocked = w.t.request(E, "d1:tv:7:ko-KR").unwrap();
-    assert_eq!((blocked.state, blocked.reason), (ReqState::Deferred, Some(DeferReason::Scope)));
-    assert!(w.t.request(E, "d1:tv:1399:ko-KR").is_none(), "받아서 요청 행이 지워졌다");
+    assert_eq!(
+        (blocked.state, blocked.reason),
+        (ReqState::Deferred, Some(DeferReason::Scope))
+    );
+    assert!(
+        w.t.request(E, "d1:tv:1399:ko-KR").is_none(),
+        "받아서 요청 행이 지워졌다"
+    );
 }
 
 #[test]
-fn t_tmdb_scope_12b_the_group_check_uses_the_node_owner_g_and_a_missing_g_means_the_request_owner() {
+fn t_tmdb_scope_12b_the_group_check_uses_the_node_owner_g_and_a_missing_g_means_the_request_owner()
+{
     // Arrange: 그룹 안 노드 k1 에 대해 같은 상세를 g 있는/없는 두 요청으로 넣는다
     let w = world();
     w.grouped_node("k1");
@@ -122,7 +164,9 @@ fn t_tmdb_scope_12b_the_group_check_uses_the_node_owner_g_and_a_missing_g_means_
     for (node, id) in [(with_g, 1399), (without_g, 7)] {
         let spec = reqspec::detail(MediaType::Tv, id, "ko-KR", Some(&node), false).unwrap();
         w.s.pool
-            .write(Priority::High, move |c| Ok(spec.insert(c, e, ReqState::Deferred, now, now)?))
+            .write(Priority::High, move |c| {
+                Ok(spec.insert(c, e, ReqState::Deferred, now, now)?)
+            })
             .unwrap();
     }
 
@@ -149,21 +193,38 @@ fn t_tmdb_split_edit_01_set_link_pins_under_the_node_owner_and_requests_under_th
     let (e, a) = (w.e_ref(), w.s.pr);
 
     // Assert
-    assert_eq!(w.links_of(&format!("plugin_ref = {a} AND origin = 'user' AND enrich_plugin_ref IS NULL")), 1);
+    assert_eq!(
+        w.links_of(&format!(
+            "plugin_ref = {a} AND origin = 'user' AND enrich_plugin_ref IS NULL"
+        )),
+        1
+    );
     assert_eq!(w.links_of(&format!("plugin_ref = {e}")), 0);
     let req = w.t.request(E, "d1:tv:1399:ko-KR").expect("E 의 요청");
     assert_eq!(req.state, ReqState::Queued);
     let params = reqspec::parse(&req.params).unwrap();
     assert!(params.is_user());
     assert_eq!(params.n.unwrap().g.as_deref(), Some(A));
-    assert_eq!(w.t.count(&format!("SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {a}")), 0);
+    assert_eq!(
+        w.t.count(&format!(
+            "SELECT COUNT(*) FROM tmdb_requests WHERE plugin_ref = {a}"
+        )),
+        0
+    );
     // 워커가 E 의 키로 받아 화면에 보인다
     w.t.core.tick();
     let meta = &w.t.service.node_meta(A, A_PROVIDER, E, &[node]).unwrap()[0];
-    assert_eq!((meta.origin, meta.title.as_deref()), (Some("user"), Some("왕좌의 게임")));
+    assert_eq!(
+        (meta.origin, meta.title.as_deref()),
+        (Some("user"), Some("왕좌의 게임"))
+    );
     // 없는 노드 소유자·1단 아님은 거부한다 (실패 경로)
     assert!(w.t.service.set_link(A, "nope", E, node, None).is_err());
-    assert!(w.t.service.set_link("com.example.nobody", A_PROVIDER, E, node, None).is_err());
+    assert!(
+        w.t.service
+            .set_link("com.example.nobody", A_PROVIDER, E, node, None)
+            .is_err()
+    );
 }
 
 #[test]
@@ -182,7 +243,14 @@ fn t_tmdb_split_status_01_link_counts_are_the_sum_over_the_meta_owners_target_tr
     w.s.pool
         .write(Priority::High, move |c| {
             mam_db::tmdb::links::link_upsert_enrichment(
-                c, e, pr, other_vr, "o1", LinkState::Linked, Some(TV), now,
+                c,
+                e,
+                pr,
+                other_vr,
+                "o1",
+                LinkState::Linked,
+                Some(TV),
+                now,
             )?;
             Ok(())
         })
@@ -192,22 +260,36 @@ fn t_tmdb_split_status_01_link_counts_are_the_sum_over_the_meta_owners_target_tr
     let tree_only = w.t.service.status(E, StatusEnv::default()).unwrap().counts;
     w.t.targets.set(
         E,
-        vec![TargetTree::provider(A, A_PROVIDER), TargetTree::provider(A, "other")],
+        vec![
+            TargetTree::provider(A, A_PROVIDER),
+            TargetTree::provider(A, "other"),
+        ],
     );
     let both = w.t.service.status(E, StatusEnv::default()).unwrap().counts;
     w.t.targets.set(E, vec![TargetTree::plugin(A)]);
     let whole_plugin = w.t.service.status(E, StatusEnv::default()).unwrap().counts;
-    w.t.targets.set(E, vec![TargetTree::plugin("com.example.nobody")]);
+    w.t.targets
+        .set(E, vec![TargetTree::plugin("com.example.nobody")]);
     let unknown = w.t.service.status(E, StatusEnv::default()).unwrap().counts;
 
     // Assert: 대상 트리에 속한 연결만, 합계는 트리 수만큼 더해진다
-    assert_eq!((tree_only.linked, tree_only.review, tree_only.unlinked), (2, 1, 0));
+    assert_eq!(
+        (tree_only.linked, tree_only.review, tree_only.unlinked),
+        (2, 1, 0)
+    );
     assert_eq!((both.linked, both.review), (3, 1));
     assert_eq!((whole_plugin.linked, whole_plugin.review), (3, 1));
     assert_eq!((unknown.linked, unknown.review), (0, 0));
     // 대상 목록이 비면 0
     w.t.targets.set(E, vec![]);
-    assert_eq!(w.t.service.status(E, StatusEnv::default()).unwrap().counts.linked, 0);
+    assert_eq!(
+        w.t.service
+            .status(E, StatusEnv::default())
+            .unwrap()
+            .counts
+            .linked,
+        0
+    );
 }
 
 #[test]

@@ -43,8 +43,10 @@ fn stopped(core: &Core) -> bool {
 
 /// 이 시각 전에는 다시 시도하지 않는다 — 대기로 남긴 작업이 같은 틱에서 되돌아오지 않게 한다
 fn defer(core: &Core, st: &mut State, w: &Work) -> Step {
-    st.not_before
-        .insert(w.task.task_id, Instant::now() + core.tuning().enrich_retry_base);
+    st.not_before.insert(
+        w.task.task_id,
+        Instant::now() + core.tuning().enrich_retry_base,
+    );
     Step::Continue
 }
 
@@ -80,8 +82,10 @@ fn retry(core: &Core, st: &mut State, w: &Work, cause: &'static str) -> Step {
     });
     match r {
         Ok(Some(Some(n))) => {
-            st.not_before
-                .insert(id, Instant::now() + backoff(core.tuning().enrich_retry_base, n));
+            st.not_before.insert(
+                id,
+                Instant::now() + backoff(core.tuning().enrich_retry_base, n),
+            );
         }
         Ok(_) => {
             st.not_before.remove(&id);
@@ -196,7 +200,11 @@ fn record(
             Step::Continue
         }
         Err(RecordError::OutputInvalid(why)) => {
-            tracing::warn!(plugin = w.plugin.as_str(), why, "enrichment output rejected");
+            tracing::warn!(
+                plugin = w.plugin.as_str(),
+                why,
+                "enrichment output rejected"
+            );
             fail_task(core, st, w, "output_invalid")
         }
         Err(RecordError::PermissionDenied(_)) => defer(core, st, w),

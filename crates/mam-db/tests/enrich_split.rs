@@ -31,7 +31,13 @@ fn t_penrich_split_01_touch_tasks_bumps_revision_by_id_and_skips_missing_ids() {
     assert_eq!(f.row("A").2, "done");
 
     // Act: A, B 와 없는 id 를 한꺼번에 touch
-    let touched = touch_tasks(&f.db.conn, &[a, b, 987_654], priority::CACHE_ARRIVED, T0 + 5).unwrap();
+    let touched = touch_tasks(
+        &f.db.conn,
+        &[a, b, 987_654],
+        priority::CACHE_ARRIVED,
+        T0 + 5,
+    )
+    .unwrap();
 
     // Assert: 있는 두 행만 갱신, 둘 다 pending·revision +1·priority 20
     assert_eq!(touched, 2);
@@ -39,10 +45,16 @@ fn t_penrich_split_01_touch_tasks_bumps_revision_by_id_and_skips_missing_ids() {
     assert_eq!((ra.0, ra.2.as_str(), ra.3), (2, "pending", 20));
     assert_eq!((rb.0, rb.2.as_str(), rb.3), (2, "pending", 20));
     // 같은 id 를 다시 불러도 안전하다 (revision 만 한 번 더 오른다)
-    assert_eq!(touch_tasks(&f.db.conn, &[a], priority::CACHE_ARRIVED, T0 + 6).unwrap(), 1);
+    assert_eq!(
+        touch_tasks(&f.db.conn, &[a], priority::CACHE_ARRIVED, T0 + 6).unwrap(),
+        1
+    );
     assert_eq!(f.row("A").0, 3);
     // 빈 목록은 아무것도 하지 않는다
-    assert_eq!(touch_tasks(&f.db.conn, &[], priority::CACHE_ARRIVED, T0).unwrap(), 0);
+    assert_eq!(
+        touch_tasks(&f.db.conn, &[], priority::CACHE_ARRIVED, T0).unwrap(),
+        0
+    );
 }
 
 #[test]
@@ -78,20 +90,31 @@ fn t_penrich_split_02_node_waiters_are_read_without_deleting_then_deleted_by_tas
 
     // Assert
     assert_eq!(
-        seen.iter().map(|w| (w.task_id, w.created_at)).collect::<Vec<_>>(),
+        seen.iter()
+            .map(|w| (w.task_id, w.created_at))
+            .collect::<Vec<_>>(),
         vec![(a, T0), (b, T0 + 7)]
     );
     assert_eq!(n(&f.db.conn, "SELECT COUNT(*) FROM tmdb_node_waiters"), 3);
     // 한도는 존중한다
-    assert_eq!(node_waiters_of(&f.db.conn, e, "s1:tv:x", 1).unwrap().len(), 1);
+    assert_eq!(
+        node_waiters_of(&f.db.conn, e, "s1:tv:x", 1).unwrap().len(),
+        1
+    );
 
     // Act: A 만 지운다
-    assert_eq!(node_waiters_delete(&f.db.conn, e, "s1:tv:x", &[a, 424_242]).unwrap(), 1);
+    assert_eq!(
+        node_waiters_delete(&f.db.conn, e, "s1:tv:x", &[a, 424_242]).unwrap(),
+        1
+    );
 
     // Assert: B 와 다른 키의 C 는 남는다
     let left = node_waiters_of(&f.db.conn, e, "s1:tv:x", 10).unwrap();
     assert_eq!(left.iter().map(|w| w.task_id).collect::<Vec<_>>(), vec![b]);
-    assert_eq!(node_waiters_of(&f.db.conn, e, "d1:tv:9", 10).unwrap().len(), 1);
+    assert_eq!(
+        node_waiters_of(&f.db.conn, e, "d1:tv:9", 10).unwrap().len(),
+        1
+    );
 }
 
 #[test]
@@ -148,7 +171,10 @@ fn t_penrich_split_04_season_numbers_are_listed_under_the_parent_only() {
     assert_eq!(capped.len(), 1);
     // 질의 계획: PK 접두 범위, 표 훑기 없음
     let joined = plan(c, SEASONS_OF_PARENT_SQL).join(" | ");
-    assert!(!joined.contains("SCAN") && joined.contains("PRIMARY KEY"), "{joined}");
+    assert!(
+        !joined.contains("SCAN") && joined.contains("PRIMARY KEY"),
+        "{joined}"
+    );
 }
 
 #[test]
@@ -159,7 +185,10 @@ fn t_penrich_split_05_seasons_are_disabled_only_for_enrichment_links_whose_task_
     f.touch("show", priority::BULK, T0);
     let e = f.e.plugin_ref;
     link_upsert_enrichment(&f.db.conn, e, pr, vr, "show", LinkState::Linked, TV, T0).unwrap();
-    assert!(!link_seasons_disabled(&f.db.conn, pr, vr, "show").unwrap(), "seasons=1 → 켜짐");
+    assert!(
+        !link_seasons_disabled(&f.db.conn, pr, vr, "show").unwrap(),
+        "seasons=1 → 켜짐"
+    );
 
     // Act: 마지막 결과가 seasons=0 으로 끝났다
     let id = f.task_id("show");
@@ -177,7 +206,10 @@ fn t_penrich_split_05_seasons_are_disabled_only_for_enrichment_links_whose_task_
     assert!(!joined.contains("SCAN"), "{joined}");
     // 읽기 질의는 노드 대기자 읽기와 같이 PK 접두를 쓴다
     let joined = plan(&f.db.conn, OF_SQL).join(" | ");
-    assert!(!joined.contains("SCAN") && !joined.contains("TEMP B-TREE"), "{joined}");
+    assert!(
+        !joined.contains("SCAN") && !joined.contains("TEMP B-TREE"),
+        "{joined}"
+    );
 }
 
 #[test]

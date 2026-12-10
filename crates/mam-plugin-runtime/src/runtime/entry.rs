@@ -8,8 +8,8 @@ use mam_plugin_manifest::{LocaleBundle, Manifest};
 
 use super::l10n;
 use crate::api::{
-    AssetKind, EnrichSpec, Origin, Permission, PluginId, PluginInfo, PluginScope, PluginStatus, ProviderKind,
-    ProviderSpec,
+    AssetKind, EnrichSpec, Origin, Permission, PluginId, PluginInfo, PluginScope, PluginStatus,
+    ProviderKind, ProviderSpec,
 };
 
 /// 읽기 전용 패키지 내용 (Broken 항목에는 없다)

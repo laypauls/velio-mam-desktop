@@ -5,7 +5,10 @@
 
 use crate::common::migrated_db;
 use mam_db::plugin_registry::{ensure, ensure_provider, lookup};
-use mam_db::plugin_settings::{self, ALL_PREFIXES, ENABLED, GRANTED, INSTALLED, META_CONSENT, SPLIT_MARKER, delete_plugin, get, put};
+use mam_db::plugin_settings::{
+    self, ALL_PREFIXES, ENABLED, GRANTED, INSTALLED, META_CONSENT, SPLIT_MARKER, delete_plugin,
+    get, put,
+};
 use mam_db::tmdb::split::{SplitPlan, is_split, marker, split_data};
 use rusqlite::Connection;
 
@@ -60,34 +63,76 @@ fn count(c: &Connection, sql: &str) -> i64 {
 }
 
 #[test]
-fn t_tmdb_split_db_01_bundled_source_moves_consent_adopts_auto_links_copies_cache_and_drops_requests_in_one_pass() {
+fn t_tmdb_split_db_01_bundled_source_moves_consent_adopts_auto_links_copies_cache_and_drops_requests_in_one_pass()
+ {
     // Arrange
     let db = migrated_db();
     let c = &db.conn;
     seed(c);
 
     // Act
-    let m = split_data(c, &plan(true, true)).unwrap().expect("first run");
+    let m = split_data(c, &plan(true, true))
+        .unwrap()
+        .expect("first run");
 
     // Assert — 표지·요약 값
     assert_eq!(
-        (m.v, m.consent, m.settings, m.cache, m.adopted, m.enabled, m.at),
+        (
+            m.v, m.consent, m.settings, m.cache, m.adopted, m.enabled, m.at
+        ),
         (1, true, true, 1, 2, true, AT)
     );
     assert_eq!(marker(c, FROM).unwrap(), Some(m));
     // 동의는 같은 값으로 도착에, 원본에서는 사라지고 허용에서 meta.tmdb 가 빠진다. 도착은 허용되고 켜졌다
-    assert_eq!(get(c, META_CONSENT, TO).unwrap().as_deref(), Some(r#"{"v":1,"source":"tmdb","at":42}"#));
+    assert_eq!(
+        get(c, META_CONSENT, TO).unwrap().as_deref(),
+        Some(r#"{"v":1,"source":"tmdb","at":42}"#)
+    );
     assert_eq!(get(c, META_CONSENT, FROM).unwrap(), None);
-    assert_eq!(get(c, GRANTED, FROM).unwrap().as_deref(), Some(r#"["asset.read.metadata"]"#));
-    assert_eq!(get(c, GRANTED, TO).unwrap().as_deref(), Some(r#"["meta.tmdb"]"#));
+    assert_eq!(
+        get(c, GRANTED, FROM).unwrap().as_deref(),
+        Some(r#"["asset.read.metadata"]"#)
+    );
+    assert_eq!(
+        get(c, GRANTED, TO).unwrap().as_deref(),
+        Some(r#"["meta.tmdb"]"#)
+    );
     assert_eq!(get(c, ENABLED, TO).unwrap().as_deref(), Some("true"));
     // 자동 연결만 채택, 사용자 고정은 NULL
     let dp = lookup(c, TO).unwrap().unwrap();
-    assert_eq!(count(c, &format!("SELECT COUNT(*) FROM tmdb_links WHERE enrich_plugin_ref = {dp} AND origin = 'auto'")), 2);
-    assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_links WHERE origin = 'user' AND enrich_plugin_ref IS NULL"), 1);
+    assert_eq!(
+        count(
+            c,
+            &format!(
+                "SELECT COUNT(*) FROM tmdb_links WHERE enrich_plugin_ref = {dp} AND origin = 'auto'"
+            )
+        ),
+        2
+    );
+    assert_eq!(
+        count(
+            c,
+            "SELECT COUNT(*) FROM tmdb_links WHERE origin = 'user' AND enrich_plugin_ref IS NULL"
+        ),
+        1
+    );
     // 캐시는 도착으로 복사(포스터 NULL, 시각 유지), 원본은 그대로. 요청은 삭제
-    assert_eq!(count(c, &format!("SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {dp} AND poster_image_id IS NULL AND (fetched_at, refresh_after, expires_at) = (10, 20, 30)")), 1);
-    assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_cache WHERE poster_image_id IS NOT NULL"), 1);
+    assert_eq!(
+        count(
+            c,
+            &format!(
+                "SELECT COUNT(*) FROM tmdb_cache WHERE plugin_ref = {dp} AND poster_image_id IS NULL AND (fetched_at, refresh_after, expires_at) = (10, 20, 30)"
+            )
+        ),
+        1
+    );
+    assert_eq!(
+        count(
+            c,
+            "SELECT COUNT(*) FROM tmdb_cache WHERE poster_image_id IS NOT NULL"
+        ),
+        1
+    );
     assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_requests"), 0);
 }
 
@@ -99,24 +144,48 @@ fn t_tmdb_split_db_02_user_installed_source_only_copies_consent_and_second_run_i
     seed(c);
 
     // Act
-    let m = split_data(c, &plan(false, true)).unwrap().expect("first run");
+    let m = split_data(c, &plan(false, true))
+        .unwrap()
+        .expect("first run");
     let again = split_data(c, &plan(true, true)).unwrap();
 
     // Assert — 복사만: 원본 동의·허용 유지, 채택·캐시 복사·요청 삭제 없음, 켜지 않는다
-    assert_eq!((m.consent, m.enabled, m.adopted, m.cache), (true, false, 0, 0));
-    assert!(get(c, META_CONSENT, FROM).unwrap().is_some() && get(c, META_CONSENT, TO).unwrap().is_some());
-    assert_eq!(get(c, GRANTED, FROM).unwrap().as_deref(), Some(r#"["asset.read.metadata","meta.tmdb"]"#));
+    assert_eq!(
+        (m.consent, m.enabled, m.adopted, m.cache),
+        (true, false, 0, 0)
+    );
+    assert!(
+        get(c, META_CONSENT, FROM).unwrap().is_some()
+            && get(c, META_CONSENT, TO).unwrap().is_some()
+    );
+    assert_eq!(
+        get(c, GRANTED, FROM).unwrap().as_deref(),
+        Some(r#"["asset.read.metadata","meta.tmdb"]"#)
+    );
     assert_eq!(get(c, ENABLED, TO).unwrap(), None);
-    assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_links WHERE enrich_plugin_ref IS NOT NULL"), 0);
+    assert_eq!(
+        count(
+            c,
+            "SELECT COUNT(*) FROM tmdb_links WHERE enrich_plugin_ref IS NOT NULL"
+        ),
+        0
+    );
     assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_cache"), 1);
     assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_requests"), 1);
     // 표지가 있으면 두 번째 호출은 아무것도 하지 않는다 (bundled 로 불러도)
     assert!(again.is_none());
-    assert_eq!(count(c, "SELECT COUNT(*) FROM tmdb_links WHERE enrich_plugin_ref IS NOT NULL"), 0);
+    assert_eq!(
+        count(
+            c,
+            "SELECT COUNT(*) FROM tmdb_links WHERE enrich_plugin_ref IS NOT NULL"
+        ),
+        0
+    );
 }
 
 #[test]
-fn t_tmdb_split_db_03_missing_source_writes_only_the_marker_which_survives_plugin_removal_and_may_enable_gates_the_enable() {
+fn t_tmdb_split_db_03_missing_source_writes_only_the_marker_which_survives_plugin_removal_and_may_enable_gates_the_enable()
+ {
     // Arrange — 원본이 레지스트리에 없다 (동의도 없다)
     let db = migrated_db();
     let c = &db.conn;
@@ -126,7 +195,10 @@ fn t_tmdb_split_db_03_missing_source_writes_only_the_marker_which_survives_plugi
     let m = split_data(c, &plan(true, true)).unwrap().unwrap();
 
     // Assert — 0 건 표지만, 원본·도착 레지스트리 행을 만들지 않는다. 표지는 플러그인 제거 정리 뒤에도 남는다
-    assert_eq!((m.consent, m.enabled, m.adopted, m.cache), (false, false, 0, 0));
+    assert_eq!(
+        (m.consent, m.enabled, m.adopted, m.cache),
+        (false, false, 0, 0)
+    );
     assert_eq!(lookup(c, FROM).unwrap(), None);
     assert_eq!(lookup(c, TO).unwrap(), None);
     assert!(!ALL_PREFIXES.contains(&SPLIT_MARKER));

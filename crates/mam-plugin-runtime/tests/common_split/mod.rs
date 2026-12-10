@@ -78,7 +78,10 @@ pub const SM_SETTINGS: &str = "// series-mapper 3.x user file
 ";
 
 pub fn settings_path(rt: &Rt, id: &str) -> PathBuf {
-    rt.data_root.join("plugin-data").join(id).join("settings.json")
+    rt.data_root
+        .join("plugin-data")
+        .join(id)
+        .join("settings.json")
 }
 
 pub fn write_settings(rt: &Rt, id: &str, text: &str) {
@@ -94,7 +97,11 @@ pub fn old_app(o: Old) -> World {
     copy_plugin(&sm3_dir(), &root.join("series-mapper"));
     rt.rt.reconcile_bundled(&root); // 3.0.0 은 동의 전용 권한을 선언 → 꺼짐·권한 0 (기존 B1)
     rt.rt
-        .grant_permissions(SM, vec!["asset.read.metadata".into(), "asset.read.location".into()], EN)
+        .grant_permissions(
+            SM,
+            vec!["asset.read.metadata".into(), "asset.read.location".into()],
+            EN,
+        )
         .unwrap();
     if o.consent {
         rt.exec(&format!(
@@ -114,7 +121,10 @@ pub fn old_app(o: Old) -> World {
 impl World {
     /// 4.0.0 series-mapper 로 올리고, `with_tmdb` 면 동봉 tmdb 를 둔다 (실제 파일)
     pub fn upgrade(&self, with_tmdb: bool) {
-        copy_plugin(&repo_plugin("series-mapper"), &self.root.join("series-mapper"));
+        copy_plugin(
+            &repo_plugin("series-mapper"),
+            &self.root.join("series-mapper"),
+        );
         if with_tmdb {
             copy_plugin(&repo_plugin("tmdb"), &self.root.join("tmdb"));
         }
@@ -125,7 +135,12 @@ impl World {
     }
 
     pub fn info(&self, id: &str) -> PluginInfo {
-        self.rt.rt.list(EN).into_iter().find(|p| p.id == id).unwrap()
+        self.rt
+            .rt
+            .list(EN)
+            .into_iter()
+            .find(|p| p.id == id)
+            .unwrap()
     }
 
     pub fn marker(&self) -> Option<serde_json::Value> {

@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use mam_db::Priority;
 use mam_db::plugin_registry;
 use mam_db::plugin_struct::nodes::{PathStep, ensure_path};
-use mam_db::Priority;
 use mam_plugin_runtime::runtime::TestKnobs;
 use mam_plugin_runtime::{ChangeReason, InstallError};
 
@@ -115,7 +115,13 @@ fn tasks(it: &Integ) -> Vec<(String, String, i64, Option<String>)> {
 }
 
 fn enabled(it: &Integ, id: &str) -> bool {
-    it.rt.rt.list(EN).into_iter().find(|p| p.id == id).unwrap().enabled
+    it.rt
+        .rt
+        .list(EN)
+        .into_iter()
+        .find(|p| p.id == id)
+        .unwrap()
+        .enabled
 }
 
 #[test]
@@ -144,7 +150,9 @@ fn t_penrich_reg_10_registry_follows_consent_enable_and_uninstall_of_the_real_ru
     it.rt.rt.set_enabled(SM, true, EN).unwrap();
     assert_eq!(pairs(&it).len(), 1);
     // 동의 철회(허용 해제) → 쌍이 사라진다
-    it.rt.exec(&format!("UPDATE settings SET value = '[]' WHERE key = 'plugin_granted:{E1}'"));
+    it.rt.exec(&format!(
+        "UPDATE settings SET value = '[]' WHERE key = 'plugin_granted:{E1}'"
+    ));
     it.rt.rt.reload_granted(E1).unwrap();
     assert!(pairs(&it).is_empty());
     // 제거하면 선언도 사라진다
@@ -153,7 +161,8 @@ fn t_penrich_reg_10_registry_follows_consent_enable_and_uninstall_of_the_real_ru
 }
 
 #[test]
-fn t_penrich_11_enabling_a_second_enricher_with_the_same_shape_and_source_is_refused_until_the_first_is_disabled() {
+fn t_penrich_11_enabling_a_second_enricher_with_the_same_shape_and_source_is_refused_until_the_first_is_disabled()
+ {
     // Arrange — 같은 `(targetShape, source)` 보강자 둘 (둘 다 설치 직후라 켜져 있다)
     let it = Integ::new();
     install_sm(&it);
@@ -169,9 +178,15 @@ fn t_penrich_11_enabling_a_second_enricher_with_the_same_shape_and_source_is_ref
     let refused = it.rt.rt.set_enabled(E2, true, EN);
 
     // Assert — 거부, 켜지지 않았고 저장도 바뀌지 않았다
-    assert!(matches!(refused, Err(InstallError::EnrichmentConflict)), "{refused:?}");
+    assert!(
+        matches!(refused, Err(InstallError::EnrichmentConflict)),
+        "{refused:?}"
+    );
     assert!(!enabled(&it, E2));
-    assert_eq!(it.rt.setting(&format!("plugin_enabled:{E2}")).as_deref(), Some("false"));
+    assert_eq!(
+        it.rt.setting(&format!("plugin_enabled:{E2}")).as_deref(),
+        Some("false")
+    );
     // 끄는 것·다른 종류 플러그인(구성)을 켜는 것은 충돌이 아니다
     it.rt.rt.set_enabled(SM, false, EN).unwrap();
     it.rt.rt.set_enabled(SM, true, EN).unwrap();
@@ -190,7 +205,8 @@ fn t_penrich_11_enabling_a_second_enricher_with_the_same_shape_and_source_is_ref
 }
 
 #[test]
-fn t_penrich_07_real_runtime_gate_off_has_no_tasks_no_invocations_and_gate_on_runs_the_provider_with_node_input() {
+fn t_penrich_07_real_runtime_gate_off_has_no_tasks_no_invocations_and_gate_on_runs_the_provider_with_node_input()
+ {
     // Arrange — 노드가 이미 있다. E 는 설치됐지만 동의 전
     let it = Integ::new();
     install_sm(&it);
@@ -212,11 +228,16 @@ fn t_penrich_07_real_runtime_gate_off_has_no_tasks_no_invocations_and_gate_on_ru
     // Assert 2 — 픽스처 JS 가 입력(kind·shape·revision·노드·자산 없음)을 검증하고 `{}` 를 돌려줬다 → 작업 완료, 연결 없음
     assert_eq!(tasks(&it), vec![("forest".into(), "done".into(), 0, None)]);
     assert_eq!(it.count("SELECT COUNT(*) FROM tmdb_links"), 0);
-    let _ = it.rt.rt.host_for_test(E1).expect("the worker was started for E");
+    let _ = it
+        .rt
+        .rt
+        .host_for_test(E1)
+        .expect("the worker was started for E");
 }
 
 #[test]
-fn t_penrich_01_end_to_end_structure_record_touches_in_the_same_transaction_and_the_dispatcher_runs() {
+fn t_penrich_01_end_to_end_structure_record_touches_in_the_same_transaction_and_the_dispatcher_runs()
+ {
     // Arrange — 동의가 이미 있다 (E 켜짐 ∧ 허용). 자산 1개
     let it = Integ::new();
     install_sm(&it);
@@ -230,7 +251,10 @@ fn t_penrich_01_end_to_end_structure_record_touches_in_the_same_transaction_and_
     let done = it.run(1);
 
     // Assert 1 — 시즌·회차 번호 기록 (권한 없이), 노드 생성이 같은 트랜잭션에서 보강 작업을 touch
-    assert!(matches!(done[0], Ok(mam_core::jobs::JobOutcome::Done)), "{done:?}");
+    assert!(
+        matches!(done[0], Ok(mam_core::jobs::JobOutcome::Done)),
+        "{done:?}"
+    );
     assert_eq!(it.count("SELECT COUNT(*) FROM tmdb_season_refs"), 1);
     assert_eq!(it.count("SELECT COUNT(*) FROM tmdb_episode_refs"), 1);
     assert_eq!(
@@ -246,7 +270,8 @@ fn t_penrich_01_end_to_end_structure_record_touches_in_the_same_transaction_and_
 }
 
 #[test]
-fn t_penrich_12_three_faults_auto_disable_only_the_enricher_and_the_structure_plugin_stays_enabled() {
+fn t_penrich_12_three_faults_auto_disable_only_the_enricher_and_the_structure_plugin_stays_enabled()
+{
     // Arrange — 호출 타임아웃을 줄인다. 제목이 `slow` 인 노드 3개 → 호출마다 타임아웃 결함
     let it = Integ::new();
     it.rt.rt.set_test_knobs(TestKnobs {
@@ -265,8 +290,14 @@ fn t_penrich_12_three_faults_auto_disable_only_the_enricher_and_the_structure_pl
     it.jobs.enrich_tick();
 
     // Assert — 보강자 E 만 자동 비활성(저장·허용 닫힘·알림 1회), 구성 SM 은 켜진 채. 작업은 대기로 남았다(시도 1)
-    assert_eq!(it.rt.setting(&format!("plugin_enabled:{E1}")).as_deref(), Some("false"));
-    assert_eq!(it.rt.setting(&format!("plugin_enabled:{SM}")).as_deref(), Some("true"));
+    assert_eq!(
+        it.rt.setting(&format!("plugin_enabled:{E1}")).as_deref(),
+        Some("false")
+    );
+    assert_eq!(
+        it.rt.setting(&format!("plugin_enabled:{SM}")).as_deref(),
+        Some("true")
+    );
     assert!(!enabled(&it, E1) && enabled(&it, SM));
     let auto: Vec<_> = it.rt.events()[events_before..]
         .iter()
@@ -274,10 +305,17 @@ fn t_penrich_12_three_faults_auto_disable_only_the_enricher_and_the_structure_pl
         .cloned()
         .collect();
     assert_eq!(auto, vec![(E1.to_owned(), ChangeReason::AutoDisabled)]);
-    assert!(pairs(&it).is_empty(), "the registry dropped the disabled enricher");
+    assert!(
+        pairs(&it).is_empty(),
+        "the registry dropped the disabled enricher"
+    );
     let rows = tasks(&it);
     assert_eq!(rows.len(), 3);
-    assert!(rows.iter().all(|r| r.1 == "pending" && r.2 <= 1 && r.3.is_none()), "{rows:?}");
+    assert!(
+        rows.iter()
+            .all(|r| r.1 == "pending" && r.2 <= 1 && r.3.is_none()),
+        "{rows:?}"
+    );
 
     // 꺼진 뒤의 틱은 아무것도 부르지 않는다
     it.jobs.enrich_tick();

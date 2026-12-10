@@ -189,8 +189,13 @@ fn t_tmdb_svc_03_set_link_pins_and_fetches_detail_and_poster_without_a_scope_che
         "알 수 없는 구성"
     );
     assert_eq!(
-        t.service
-            .set_link("com.example.unknown", PROVIDER, "com.example.unknown", node, None),
+        t.service.set_link(
+            "com.example.unknown",
+            PROVIDER,
+            "com.example.unknown",
+            node,
+            None
+        ),
         Err(ServiceError::InvalidInput)
     );
 
@@ -237,7 +242,9 @@ fn t_tmdb_svc_03_set_link_pins_and_fetches_detail_and_poster_without_a_scope_che
     );
 
     // "연결 없음" 고정
-    t.service.set_link(PLUGIN, PROVIDER, PLUGIN, node, None).unwrap();
+    t.service
+        .set_link(PLUGIN, PROVIDER, PLUGIN, node, None)
+        .unwrap();
     let l = link(&t).unwrap();
     assert_eq!(
         (l.origin, l.state, l.target),

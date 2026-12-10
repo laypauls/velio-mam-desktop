@@ -57,11 +57,10 @@ fn process(it: &Integ, assets: &[i64]) {
     );
 }
 
+type Member = (i64, Option<String>, Option<String>, Option<String>);
+
 /// `(asset, 노드 key_path, label, seen_dir_key)` — 구성 `provider` 의 소속
-fn members(
-    it: &Integ,
-    provider: &str,
-) -> Vec<(i64, Option<String>, Option<String>, Option<String>)> {
+fn members(it: &Integ, provider: &str) -> Vec<Member> {
     let provider = provider.to_owned();
     it.rt
         .pool

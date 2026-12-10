@@ -151,7 +151,13 @@ fn t_tmdb_view_01b_movie_hides_season_review_hides_poster_and_unlinked_has_no_ta
         Ok(png(20, 20, [9, 9, 9])),
     );
     t.service
-        .set_link(PLUGIN, PROVIDER, PLUGIN, node, Some((MediaType::Movie, 603)))
+        .set_link(
+            PLUGIN,
+            PROVIDER,
+            PLUGIN,
+            node,
+            Some((MediaType::Movie, 603)),
+        )
         .unwrap();
     t.core.tick();
 
@@ -194,21 +200,39 @@ fn t_tmdb_view_01b_movie_hides_season_review_hides_poster_and_unlinked_has_no_ta
     assert!(review.poster_image_id.is_none() && !review.pending);
 
     // 연결 없음 고정 — 대상 없음
-    t.service.set_link(PLUGIN, PROVIDER, PLUGIN, node, None).unwrap();
-    let un = &t.service.node_meta(PLUGIN, PROVIDER, PLUGIN, &[node]).unwrap()[0];
+    t.service
+        .set_link(PLUGIN, PROVIDER, PLUGIN, node, None)
+        .unwrap();
+    let un = &t
+        .service
+        .node_meta(PLUGIN, PROVIDER, PLUGIN, &[node])
+        .unwrap()[0];
     assert_eq!(un.state, MetaState::Unlinked);
     assert!(un.tmdb_id.is_none() && un.title.is_none() && un.media_type.is_none());
-    assert_eq!(t.service.node_target(PLUGIN, PROVIDER, PLUGIN, node).unwrap(), None);
+    assert_eq!(
+        t.service
+            .node_target(PLUGIN, PROVIDER, PLUGIN, node)
+            .unwrap(),
+        None
+    );
     // 알 수 없는 플러그인·구성 — 읽기가 행을 만들지 않고 모두 none
     assert_eq!(
         t.service
-            .node_meta("com.example.nobody", PROVIDER, "com.example.nobody", &[node])
+            .node_meta(
+                "com.example.nobody",
+                PROVIDER,
+                "com.example.nobody",
+                &[node]
+            )
             .unwrap()[0]
             .state,
         MetaState::None
     );
     assert_eq!(
-        t.service.node_meta(PLUGIN, "nope", PLUGIN, &[node]).unwrap()[0].state,
+        t.service
+            .node_meta(PLUGIN, "nope", PLUGIN, &[node])
+            .unwrap()[0]
+            .state,
         MetaState::None
     );
     assert_eq!(
@@ -233,7 +257,12 @@ fn t_tmdb_view_02_pending_means_a_live_request_and_a_failed_request_is_not_waiti
     t.service
         .set_link(PLUGIN, PROVIDER, PLUGIN, node, Some((MediaType::Tv, 1399)))
         .unwrap();
-    let pending = |t: &TmdbEnv| t.service.node_meta(PLUGIN, PROVIDER, PLUGIN, &[node]).unwrap()[0].pending;
+    let pending = |t: &TmdbEnv| {
+        t.service
+            .node_meta(PLUGIN, PROVIDER, PLUGIN, &[node])
+            .unwrap()[0]
+            .pending
+    };
     assert!(pending(&t), "요청 대기");
 
     // Act: 요청이 실패로 끝났다
@@ -307,8 +336,14 @@ fn t_tmdb_view_03_node_detail_fills_text_seasons_and_marks_local_episodes() {
     t.core.tick();
 
     // Act
-    let d = t.service.node_detail(PLUGIN, PROVIDER, PLUGIN, child).unwrap();
-    let top = t.service.node_detail(PLUGIN, PROVIDER, PLUGIN, node).unwrap();
+    let d = t
+        .service
+        .node_detail(PLUGIN, PROVIDER, PLUGIN, child)
+        .unwrap();
+    let top = t
+        .service
+        .node_detail(PLUGIN, PROVIDER, PLUGIN, node)
+        .unwrap();
 
     // Assert: 시즌 노드 — 회차 4개, local = 소속 자산이 가진 번호
     let eps = d.episodes.expect("시즌 캐시가 있다");
@@ -346,14 +381,26 @@ fn t_tmdb_view_03b_detail_of_a_movie_has_no_seasons_or_episodes_and_stale_follow
         ok(body::detail_movie(603, "매트릭스", "", None)),
     );
     t.service
-        .set_link(PLUGIN, PROVIDER, PLUGIN, node, Some((MediaType::Movie, 603)))
+        .set_link(
+            PLUGIN,
+            PROVIDER,
+            PLUGIN,
+            node,
+            Some((MediaType::Movie, 603)),
+        )
         .unwrap();
     t.core.tick();
 
     // Act
-    let fresh = t.service.node_detail(PLUGIN, PROVIDER, PLUGIN, node).unwrap();
+    let fresh = t
+        .service
+        .node_detail(PLUGIN, PROVIDER, PLUGIN, node)
+        .unwrap();
     t.advance(8 * 86_400_000);
-    let old = t.service.node_detail(PLUGIN, PROVIDER, PLUGIN, node).unwrap();
+    let old = t
+        .service
+        .node_detail(PLUGIN, PROVIDER, PLUGIN, node)
+        .unwrap();
 
     // Assert
     assert!(fresh.seasons.is_empty() && fresh.episodes.is_none());
@@ -664,23 +711,42 @@ fn t_tmdb_view_07_unlinked_row_is_counted_and_differs_from_no_row() {
     let (s, t) = world();
     let now = mam_db::Clock::now_ms(&*t.clock);
     let (pr, vr) = (s.pr, s.vr);
-    let (u1, u2, none, linked) = (s.node(&["u1"]), s.node(&["u2"]), s.node(&["n"]), s.node(&["l"]));
+    let (u1, u2, none, linked) = (
+        s.node(&["u1"]),
+        s.node(&["u2"]),
+        s.node(&["n"]),
+        s.node(&["l"]),
+    );
     s.pool
         .write(Priority::High, move |c| {
             link_upsert_auto(c, pr, vr, "u1", LinkState::Unlinked, None, now)?;
             link_upsert_auto(c, pr, vr, "u2", LinkState::Unlinked, None, now)?;
-            link_upsert_auto(c, pr, vr, "l", LinkState::Linked, Some((MediaType::Tv, 1)), now)?;
+            link_upsert_auto(
+                c,
+                pr,
+                vr,
+                "l",
+                LinkState::Linked,
+                Some((MediaType::Tv, 1)),
+                now,
+            )?;
             Ok(())
         })
         .unwrap();
 
     // Act
     let st = t.service.status(PLUGIN, StatusEnv::default()).unwrap();
-    let metas = t.service.node_meta(PLUGIN, PROVIDER, PLUGIN, &[u1, u2, none, linked]).unwrap();
+    let metas = t
+        .service
+        .node_meta(PLUGIN, PROVIDER, PLUGIN, &[u1, u2, none, linked])
+        .unwrap();
     let state = |id: i64| metas.iter().find(|m| m.node_id == id).unwrap().state;
 
     // Assert — 집계는 행 기준 (행 없는 노드는 세지 않는다)
-    assert_eq!((st.counts.linked, st.counts.review, st.counts.unlinked), (1, 0, 2));
+    assert_eq!(
+        (st.counts.linked, st.counts.review, st.counts.unlinked),
+        (1, 0, 2)
+    );
     assert_eq!(state(u1), MetaState::Unlinked);
     assert_eq!(state(u2), MetaState::Unlinked);
     assert_eq!(state(none), MetaState::None, "no row = 판단 전");

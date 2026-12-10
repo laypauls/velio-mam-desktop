@@ -41,13 +41,17 @@ fn t_set_overlay_02_update_round_trips_true_then_false() {
     let mut db = migrated_db();
 
     // Act
-    let on = settings::update(&mut db.conn, &patch(json!({"playerControlsOverlay": true}))).unwrap();
+    let on =
+        settings::update(&mut db.conn, &patch(json!({"playerControlsOverlay": true}))).unwrap();
 
     // Assert
     assert!(on.player_controls_overlay);
     assert_eq!(settings::load(&db.conn).unwrap().0, on);
-    let off =
-        settings::update(&mut db.conn, &patch(json!({"playerControlsOverlay": false}))).unwrap();
+    let off = settings::update(
+        &mut db.conn,
+        &patch(json!({"playerControlsOverlay": false})),
+    )
+    .unwrap();
     assert!(!off.player_controls_overlay);
     assert_eq!(settings::load(&db.conn).unwrap().0, off);
 }
@@ -59,7 +63,14 @@ fn t_set_overlay_03_non_bool_is_rejected_and_stored_value_is_unchanged() {
     settings::update(&mut db.conn, &patch(json!({"playerControlsOverlay": true}))).unwrap();
 
     // Act / Assert
-    for bad in [json!(1), json!(0), json!("true"), json!("on"), Value::Null, json!([true])] {
+    for bad in [
+        json!(1),
+        json!(0),
+        json!("true"),
+        json!("on"),
+        Value::Null,
+        json!([true]),
+    ] {
         let err = settings::update(
             &mut db.conn,
             &patch(json!({"playerControlsOverlay": bad.clone()})),
@@ -69,7 +80,10 @@ fn t_set_overlay_03_non_bool_is_rejected_and_stored_value_is_unchanged() {
             matches!(&err, SettingsError::Invalid(f) if f == "playerControlsOverlay"),
             "{bad}"
         );
-        assert!(settings::load(&db.conn).unwrap().0.player_controls_overlay, "{bad}");
+        assert!(
+            settings::load(&db.conn).unwrap().0.player_controls_overlay,
+            "{bad}"
+        );
     }
 }
 

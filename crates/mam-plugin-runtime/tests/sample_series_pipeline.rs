@@ -288,7 +288,10 @@ fn t_pseries_10_corpus_through_the_real_gateway_and_recorder_matches_the_snapsho
                 ),
             );
         }
-        if let Some(season) = out["path"].get(1).and_then(|n| n["attrs"]["season"].as_i64()) {
+        if let Some(season) = out["path"]
+            .get(1)
+            .and_then(|n| n["attrs"]["season"].as_i64())
+        {
             let kp = format!(
                 "{}\u{1f}{}",
                 out["path"][0]["key"].as_str().unwrap(),
@@ -308,7 +311,11 @@ fn t_pseries_10_corpus_through_the_real_gateway_and_recorder_matches_the_snapsho
             let mut eps = BTreeMap::new();
             let mut st = c.prepare("SELECT asset_id, season, episode FROM tmdb_episode_refs")?;
             for r in st.query_map([], |r| {
-                Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, Option<i64>>(2)?))
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, i64>(1)?,
+                    r.get::<_, Option<i64>>(2)?,
+                ))
             })? {
                 let (a, s, e) = r?;
                 eps.insert(a, (s, e));
@@ -416,7 +423,10 @@ fn t_pseries_11_one_series_tree_holds_tv_and_movies_and_a_lone_film_stays_a_node
     for t in ["브레이킹 배드", "시즌 1", "Alpha Run", "Solo Film"] {
         assert!(titles.iter().any(|x| x.starts_with(t)), "{t} in {titles:?}");
     }
-    assert!(series.small_roots.is_empty(), "minMembers 1 — 단독 영화도 노드");
+    assert!(
+        series.small_roots.is_empty(),
+        "minMembers 1 — 단독 영화도 노드"
+    );
 }
 
 /// 동봉 manifest 값(`struct_view_spec`)으로 만든 집계 값 — 실제 앱(`struct_dto::params_from`)과 같은 조립
@@ -475,7 +485,10 @@ fn t_pseries_15_bundled_manifest_has_one_provider_without_exclude_and_old_ids_ar
     );
     assert!(series.small_roots.is_empty());
     assert!(visible_titles(&series).iter().any(|t| t.contains("Solo")));
-    assert_eq!(series.classified, 6, "Breaking Bad 3 + Alpha Run 2 + Solo Film");
+    assert_eq!(
+        series.classified, 6,
+        "Breaking Bad 3 + Alpha Run 2 + Solo Film"
+    );
     assert_eq!((series.unclassified, series.excluded), (0, 0));
     assert_eq!(snapshot(&bundle_dir()), before);
 }
@@ -528,9 +541,7 @@ fn t_pseries_13_a_modified_copy_reinstalled_under_the_same_id_changes_results_an
 
     // Act — 사본의 `aliases` 한 줄만 고쳐 같은 id·버전으로 다시 설치하고, 자산을 다시 처리시킨다
     let copy = it.rt.src_root.join("series-mapper-edit");
-    for sub in ["l10n"] {
-        copy_dir(&bundle_dir().join(sub), &copy.join(sub));
-    }
+    copy_dir(&bundle_dir().join("l10n"), &copy.join("l10n"));
     for f in ["plugin.json", "main.js", "settings.json"] {
         std::fs::copy(bundle_dir().join(f), copy.join(f)).unwrap();
     }

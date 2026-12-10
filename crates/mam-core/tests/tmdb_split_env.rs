@@ -69,12 +69,16 @@ pub fn world() -> W {
     let folder = s.folder("A", false, true);
     s.grp("g", &[folder]);
     t.open_gate();
-    t.targets
-        .set(E, vec![TargetTree::provider(A, A_PROVIDER)]);
+    t.targets.set(E, vec![TargetTree::provider(A, A_PROVIDER)]);
     t.http.set(
         "/3/tv/1399",
         None,
-        ok(body::detail_tv(1399, "왕좌의 게임", "줄거리", Some("/p.jpg"))),
+        ok(body::detail_tv(
+            1399,
+            "왕좌의 게임",
+            "줄거리",
+            Some("/p.jpg"),
+        )),
     );
     t.http.set(
         "/3/tv/7",
@@ -126,7 +130,13 @@ impl W {
 
     /// E 가 `key` 노드에 자동 연결을 쓴다 (작성자 = E)
     pub fn enrich_link(&self, key: &str, state: LinkState, target: Option<(MediaType, i64)>) {
-        let (e, now, pr, vr, key) = (self.e_ref(), self.now(), self.s.pr, self.s.vr, key.to_owned());
+        let (e, now, pr, vr, key) = (
+            self.e_ref(),
+            self.now(),
+            self.s.pr,
+            self.s.vr,
+            key.to_owned(),
+        );
         self.s
             .pool
             .write(Priority::High, move |c| {
@@ -220,6 +230,7 @@ impl W {
     }
 
     pub fn links_of(&self, ref_sql: &str) -> i64 {
-        self.s.count(&format!("SELECT COUNT(*) FROM tmdb_links WHERE {ref_sql}"))
+        self.s
+            .count(&format!("SELECT COUNT(*) FROM tmdb_links WHERE {ref_sql}"))
     }
 }

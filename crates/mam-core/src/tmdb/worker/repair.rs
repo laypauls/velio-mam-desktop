@@ -182,7 +182,10 @@ impl WorkerCore {
                     cur_s.as_ref().map(|(p, k)| (*p, k.as_str())),
                     room,
                 )?;
-                for s in seasons.iter().filter(|s| target.has_provider(s.provider_ref)) {
+                for s in seasons
+                    .iter()
+                    .filter(|s| target.has_provider(s.provider_ref))
+                {
                     let parent = s.key_path.split(KEY_SEP).next().unwrap_or("");
                     let Some(link) = link_get(conn, nr, s.provider_ref, parent)? else {
                         continue;

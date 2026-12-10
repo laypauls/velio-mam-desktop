@@ -261,5 +261,9 @@ fn t_penrich_13_enrichment_providers_never_get_per_asset_tasks() {
         env.count("SELECT COUNT(*) FROM plugin_tasks JOIN plugin_providers USING (provider_ref) WHERE name = 'enrich.tmdb'"),
         0
     );
-    assert_eq!(env.jobs_rows().len(), 1, "jobs only for the asset that has a task");
+    assert_eq!(
+        env.jobs_rows().len(),
+        1,
+        "jobs only for the asset that has a task"
+    );
 }

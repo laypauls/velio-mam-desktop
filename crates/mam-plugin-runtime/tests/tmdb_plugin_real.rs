@@ -189,7 +189,17 @@ impl World {
 
     /// `(origin, state, media_type, tmdb_id, 노드 소유자, 작성자)` — 노드 key 의 연결
     #[allow(clippy::type_complexity)]
-    fn link(&self, key: &str) -> Option<(String, String, Option<String>, Option<i64>, String, Option<String>)> {
+    fn link(
+        &self,
+        key: &str,
+    ) -> Option<(
+        String,
+        String,
+        Option<String>,
+        Option<i64>,
+        String,
+        Option<String>,
+    )> {
         let key = key.to_owned();
         self.it
             .rt
@@ -213,7 +223,9 @@ impl World {
             .rt
             .pool
             .read(|c| {
-                let mut st = c.prepare("SELECT key_path, status, seasons FROM plugin_enrich_tasks ORDER BY key_path")?;
+                let mut st = c.prepare(
+                    "SELECT key_path, status, seasons FROM plugin_enrich_tasks ORDER BY key_path",
+                )?;
                 let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
                 Ok(rows.collect::<Result<Vec<_>, _>>()?)
             })
@@ -251,14 +263,23 @@ fn t_tmdbrt_01_cache_hit_links_the_node_through_the_real_quickjs_handler_and_rec
         ))
     );
     assert_eq!(w.tasks(), vec![("forest".into(), "done".into(), 1)]);
-    assert_eq!(w.http.0.load(Ordering::SeqCst), 0, "the plugin only reads the cache");
+    assert_eq!(
+        w.http.0.load(Ordering::SeqCst),
+        0,
+        "the plugin only reads the cache"
+    );
     assert!(w.svc.miss().is_empty(), "a hit records no waiter");
-    assert_eq!(snapshot(&repo_bundled().join("tmdb")), before, "the bundle is only read");
+    assert_eq!(
+        snapshot(&repo_bundled().join("tmdb")),
+        before,
+        "the bundle is only read"
+    );
     let _ = &w.bundled;
 }
 
 #[test]
-fn t_tmdbrt_02_cache_miss_returns_empty_keeps_the_task_waiting_on_a_node_waiter_and_leaves_the_link_alone() {
+fn t_tmdbrt_02_cache_miss_returns_empty_keeps_the_task_waiting_on_a_node_waiter_and_leaves_the_link_alone()
+ {
     // Arrange — 캐시 없음(이 노드), 다른 노드는 이미 연결돼 있다
     let w = world();
     w.seed_search("forest", vec![candidate(777, MediaType::Tv, "Forest")]);
@@ -274,20 +295,29 @@ fn t_tmdbrt_02_cache_miss_returns_empty_keeps_the_task_waiting_on_a_node_waiter_
     let statuses: Vec<(String, String)> = w.tasks().into_iter().map(|(k, s, _)| (k, s)).collect();
     assert_eq!(
         statuses,
-        vec![("forest".into(), "done".into()), ("ghost".into(), "done".into())]
+        vec![
+            ("forest".into(), "done".into()),
+            ("ghost".into(), "done".into())
+        ]
     );
     let task_of = |key: &str| -> i64 {
         let key = key.to_owned();
-        w.it
-            .rt
+        w.it.rt
             .pool
             .read(move |c| {
-                Ok(c.query_row("SELECT task_id FROM plugin_enrich_tasks WHERE key_path = ?1", [key], |r| r.get(0))?)
+                Ok(c.query_row(
+                    "SELECT task_id FROM plugin_enrich_tasks WHERE key_path = ?1",
+                    [key],
+                    |r| r.get(0),
+                )?)
             })
             .unwrap()
     };
     let misses = w.svc.miss().drain();
-    assert!(!misses.is_empty(), "the miss is recorded for the dispatcher to wait on");
+    assert!(
+        !misses.is_empty(),
+        "the miss is recorded for the dispatcher to wait on"
+    );
     assert!(
         misses.iter().all(|m| m.tasks == vec![task_of("ghost")]),
         "the waiter is the node task of ghost: {misses:?}"
@@ -316,7 +346,10 @@ fn t_tmdbrt_03_tmdbid_key_links_directly_without_any_search() {
             Some(E.into())
         ))
     );
-    assert!(w.svc.miss().is_empty(), "no meta.search was made for a tagged node");
+    assert!(
+        w.svc.miss().is_empty(),
+        "no meta.search was made for a tagged node"
+    );
     assert_eq!(w.tasks(), vec![("tmdb:1399".into(), "done".into(), 1)]);
 }
 
@@ -326,7 +359,11 @@ fn t_tmdbrt_04_settings_episode_titles_false_is_passed_as_no_season_lookup() {
     let w = world();
     let dir = w.it.rt.data_root.join("plugin-data").join(E);
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join("settings.json"), "// mine\n{ \"episodeTitles\": false, }\n").unwrap();
+    fs::write(
+        dir.join("settings.json"),
+        "// mine\n{ \"episodeTitles\": false, }\n",
+    )
+    .unwrap();
     w.seed_search("forest", vec![candidate(777, MediaType::Tv, "Forest")]);
     w.add_node("forest", "Forest");
 

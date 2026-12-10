@@ -770,7 +770,8 @@ fn t_ipc_tmdb_06c_set_link_and_reset_link_pin_requeue_and_notify() {
 }
 
 #[test]
-fn t_ipc_tmdb_06e_reset_link_touches_the_enrichment_task_instead_of_requeueing_assets_when_the_tree_has_an_enricher() {
+fn t_ipc_tmdb_06e_reset_link_touches_the_enrichment_task_instead_of_requeueing_assets_when_the_tree_has_an_enricher()
+ {
     // Arrange: 노드 하나(소속 자산 1개, 끝난 구성 작업 1개) + 이 구성을 맡는 실제 보강 플러그인 E(켜짐·동의 후) — 노드 소유자와 E 는 다른 플러그인
     let t = TEnv::split();
     t.open_gate_of(ENRICHER);
@@ -793,7 +794,11 @@ fn t_ipc_tmdb_06e_reset_link_touches_the_enrichment_task_instead_of_requeueing_a
 
     // Assert: 해제됐고, 자산 재대기는 없고, 그 노드의 보강 작업이 우선순위 10(RESET_LINK)으로 대기한다
     assert_eq!(reset.state, MetaState::None);
-    assert_eq!(t.pending_tasks(), 0, "no asset requeue for an enriched tree");
+    assert_eq!(
+        t.pending_tasks(),
+        0,
+        "no asset requeue for an enriched tree"
+    );
     let row: (String, i64, i64) = t.s.pool.read(|c| {
         Ok(c.query_row(
             "SELECT status, priority, target_revision FROM plugin_enrich_tasks WHERE key_path = 'k1'",
@@ -890,7 +895,8 @@ fn t_ipc_tmdb_06d_clear_cache_retry_failed_status_counts_and_consent_revoke_keep
 // ---------------------------------------------------------------- T-ipc-tmdb-07
 
 #[test]
-fn t_ipc_tmdb_07_struct_trees_report_the_legacy_self_enrichment_only_for_plugins_declaring_meta_tmdb() {
+fn t_ipc_tmdb_07_struct_trees_report_the_legacy_self_enrichment_only_for_plugins_declaring_meta_tmdb()
+ {
     // Arrange: 같은 구성 manifest 에 `meta.tmdb` 선언이 있는 환경 / 없는 환경
     let with = crate::struct_test_env::SEnv::new_tmdb();
     let without = crate::struct_test_env::SEnv::new();
@@ -921,7 +927,7 @@ fn t_ipc_tmdb_07_struct_trees_report_the_legacy_self_enrichment_only_for_plugins
 #[test]
 fn t_ipc_tmdb_07b_enrichments_require_declared_and_granted_and_follow_consent() {
     // Arrange: `meta.tmdb` 를 선언했지만 허용하지 않은(동의 전) 플러그인 — 설치 요청에 meta.tmdb 를 넣어도 걸러진다
-    let s =crate::struct_test_env::SEnv::new_tmdb_ungranted();
+    let s = crate::struct_test_env::SEnv::new_tmdb_ungranted();
 
     // Act / Assert: 선언만 — null (헤더·링크 버튼 없음)
     let before = s.api.trees("en").unwrap();
@@ -932,9 +938,21 @@ fn t_ipc_tmdb_07b_enrichments_require_declared_and_granted_and_follow_consent() 
     // 동의 → 허용 추가 → "tmdb", 철회 → 다시 null
     let t = TEnv::new();
     t.stack.api.set_consent(PLUGIN, false).unwrap();
-    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.enrichments.is_empty()));
+    assert!(
+        t.s.api
+            .trees("en")
+            .unwrap()
+            .iter()
+            .all(|x| x.enrichments.is_empty())
+    );
     t.stack.api.set_consent(PLUGIN, true).unwrap();
-    assert!(t.s.api.trees("en").unwrap().iter().all(|x| x.enrichments.len() == 1 && x.enrichments[0].plugin_id == PLUGIN));
+    assert!(
+        t.s.api
+            .trees("en")
+            .unwrap()
+            .iter()
+            .all(|x| x.enrichments.len() == 1 && x.enrichments[0].plugin_id == PLUGIN)
+    );
 }
 
 // ---------------------------------------------------------------- T-ipc-tmdb-07c (ADR-1: 동의 ↔ meta.tmdb 허용 + 재처리 표지)
@@ -963,7 +981,9 @@ fn t_ipc_tmdb_07c_consent_adds_meta_tmdb_grant_with_reprocess_marker_and_revoke_
     assert!(!granted(&t).contains(&mam_plugin_runtime::Permission::MetaTmdb));
     assert!(!allowed(&t), "revoke closes the runtime permission too");
     // (설치가 쓴 재처리 표지는 이 시험의 대상이 아니다 — 지우고 시작)
-    t.s.exec(&format!("DELETE FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'"));
+    t.s.exec(&format!(
+        "DELETE FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'"
+    ));
     assert_eq!(t.s.count(&marker), 0);
 
     // Act: 동의
@@ -975,7 +995,9 @@ fn t_ipc_tmdb_07c_consent_adds_meta_tmdb_grant_with_reprocess_marker_and_revoke_
     assert_eq!(t.s.count(&marker), 1);
 
     // Act: 표지를 지운 뒤 같은 동의를 다시 저장
-    t.s.exec(&format!("DELETE FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'"));
+    t.s.exec(&format!(
+        "DELETE FROM settings WHERE key = 'plugin_reprocess:{PLUGIN}'"
+    ));
     t.stack.api.set_consent(PLUGIN, true).unwrap();
 
     // Assert: 이미 허용돼 있으므로 표지를 다시 쓰지 않는다

@@ -14,7 +14,7 @@ use crate::sample_series_pipeline::{
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use mam_core::SharedClock;
@@ -44,7 +44,10 @@ fn package(it: &Integ, name: &str, version: &str, providers: &[&str]) -> PathBuf
             )
         })
         .collect();
-    let events: Vec<String> = providers.iter().map(|p| format!(r#""onProvider:{p}""#)).collect();
+    let events: Vec<String> = providers
+        .iter()
+        .map(|p| format!(r#""onProvider:{p}""#))
+        .collect();
     let titles: Vec<String> = providers
         .iter()
         .map(|p| format!(r#""provider.{p}": "{p}""#))
@@ -74,7 +77,7 @@ fn package(it: &Integ, name: &str, version: &str, providers: &[&str]) -> PathBuf
     dir
 }
 
-fn install(it: &Integ, dir: &PathBuf, version: &str) -> Result<(), mam_plugin_runtime::InstallError> {
+fn install(it: &Integ, dir: &Path, version: &str) -> Result<(), mam_plugin_runtime::InstallError> {
     it.rt.rt.install(dir, ID, version, perms(), EN).map(|_| ())
 }
 
@@ -169,9 +172,18 @@ fn old_library(it: &Integ) -> Vec<i64> {
     let ids = add_files(
         it,
         vec![
-            file("Library/Breaking Bad/Season 01/Breaking.Bad.S01E01.mkv", 500_000_000),
-            file("Library/Breaking Bad/Season 01/Breaking.Bad.S01E02.mkv", 500_000_000),
-            file("Library/Solo Film (2005)/Solo Film (2005).mkv", 1_500_000_000),
+            file(
+                "Library/Breaking Bad/Season 01/Breaking.Bad.S01E01.mkv",
+                500_000_000,
+            ),
+            file(
+                "Library/Breaking Bad/Season 01/Breaking.Bad.S01E02.mkv",
+                500_000_000,
+            ),
+            file(
+                "Library/Solo Film (2005)/Solo Film (2005).mkv",
+                1_500_000_000,
+            ),
         ],
     );
     let old = package(it, "series-old", "1.0.4", &["tv", "movies"]);
@@ -182,16 +194,27 @@ fn old_library(it: &Integ) -> Vec<i64> {
 }
 
 #[test]
-fn t_pcleanup_01_upgrade_to_series_removes_old_struct_rows_keeps_registry_and_other_plugins_and_reprocesses_into_series() {
+fn t_pcleanup_01_upgrade_to_series_removes_old_struct_rows_keeps_registry_and_other_plugins_and_reprocesses_into_series()
+ {
     // Arrange — 1.x 가 처리한 결과(tv·movies) + 다른 플러그인의 같은 이름 구성 `tv` + 번들 폴더 원본 스냅샷
     let it = Integ::new();
     let before = snapshot(&bundle_dir());
     let ids = old_library(&it);
     seed(&it, OTHER, "tv", &ids[..1]);
     let refs_before = provider_refs(&it, ID);
-    assert_eq!(refs_before.keys().cloned().collect::<Vec<_>>(), ["movies", "tv"]);
-    let (tv_rows, movies_rows, other_rows) = (struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies"), struct_rows(&it, OTHER, "tv"));
-    assert!(tv_rows >= 6 && movies_rows >= 6 && other_rows >= 6, "{tv_rows} {movies_rows} {other_rows}");
+    assert_eq!(
+        refs_before.keys().cloned().collect::<Vec<_>>(),
+        ["movies", "tv"]
+    );
+    let (tv_rows, movies_rows, other_rows) = (
+        struct_rows(&it, ID, "tv"),
+        struct_rows(&it, ID, "movies"),
+        struct_rows(&it, OTHER, "tv"),
+    );
+    assert!(
+        tv_rows >= 6 && movies_rows >= 6 && other_rows >= 6,
+        "{tv_rows} {movies_rows} {other_rows}"
+    );
     // 집계 캐시에 낡은 값을 만들어 둔다 — 정리 뒤에도 같은 서비스가 낡은 값을 주면 안 된다
     let svc = svc(&it);
     // (수정으로 "구성에서 제외"한 첫 자산은 세지 않는다 -> tv 2편 중 1편)
@@ -203,9 +226,21 @@ fn t_pcleanup_01_upgrade_to_series_removes_old_struct_rows_keeps_registry_and_ot
     // Assert — tv·movies 파생 데이터 0행, 레지스트리 행(같은 ref)은 그대로, 다른 플러그인 데이터는 불변
     assert_eq!(struct_rows(&it, ID, "tv"), 0);
     assert_eq!(struct_rows(&it, ID, "movies"), 0);
-    assert_eq!(struct_rows(&it, OTHER, "tv"), other_rows, "다른 플러그인의 구성은 건드리지 않는다");
-    assert_eq!(provider_refs(&it, ID), refs_before, "registry rows are never deleted");
-    assert_eq!(census(&svc, ID, "tv").classified, 0, "캐시가 사라진 구성의 낡은 집계를 주지 않는다");
+    assert_eq!(
+        struct_rows(&it, OTHER, "tv"),
+        other_rows,
+        "다른 플러그인의 구성은 건드리지 않는다"
+    );
+    assert_eq!(
+        provider_refs(&it, ID),
+        refs_before,
+        "registry rows are never deleted"
+    );
+    assert_eq!(
+        census(&svc, ID, "tv").classified,
+        0,
+        "캐시가 사라진 구성의 낡은 집계를 주지 않는다"
+    );
     assert_eq!(census(&svc, ID, "movies").classified, 0);
 
     // Act — 재처리(전체 실행): 영상 3편이 `series` 로 기록된다
@@ -223,7 +258,10 @@ fn t_pcleanup_01_upgrade_to_series_removes_old_struct_rows_keeps_registry_and_ot
     for t in ["브레이킹 배드", "시즌 1", "Solo Film"] {
         assert!(titles.iter().any(|x| x == t), "{t} in {titles:?}");
     }
-    assert_eq!((struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")), (0, 0));
+    assert_eq!(
+        (struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")),
+        (0, 0)
+    );
     assert_eq!(snapshot(&bundle_dir()), before);
 
     // Assert — 라이브러리 그룹(V37)이 같은 폴더를 보면 series 트리만 보인다 (명세 R4)
@@ -240,15 +278,22 @@ fn t_pcleanup_01_upgrade_to_series_removes_old_struct_rows_keeps_registry_and_ot
     let scope = StructScope::Group(g.group_id);
     let in_group = svc.census_in(scope, ID, "series", &params).unwrap();
     assert_eq!(in_group.classified, 3);
-    assert!(visible_titles(&in_group).iter().any(|t| t == "브레이킹 배드"));
+    assert!(
+        visible_titles(&in_group)
+            .iter()
+            .any(|t| t == "브레이킹 배드")
+    );
     for old in ["tv", "movies"] {
-        let n = svc.census_in(scope, ID, old, &params).map_or(0, |c| c.classified);
+        let n = svc
+            .census_in(scope, ID, old, &params)
+            .map_or(0, |c| c.classified);
         assert_eq!(n, 0, "그룹에서 구 구성 {old} 의 트리는 보이지 않는다");
     }
 }
 
 #[test]
-fn t_pcleanup_02_readded_provider_reuses_the_same_ref_with_no_leftover_rows_and_declared_providers_keep_their_data() {
+fn t_pcleanup_02_readded_provider_reuses_the_same_ref_with_no_leftover_rows_and_declared_providers_keep_their_data()
+ {
     // Arrange — 1.x(tv·movies) -> 2.0.0(series) 처리 완료
     let it = Integ::new();
     old_library(&it);
@@ -266,7 +311,11 @@ fn t_pcleanup_02_readded_provider_reuses_the_same_ref_with_no_leftover_rows_and_
     // Assert — 같은 ref 를 다시 쓰고 `tv` 에 남은 행이 없다. 선언을 유지한 `series` 데이터는 지워지지 않는다
     assert_eq!(provider_refs(&it, ID)["tv"], tv_ref, "same ref reused");
     assert_eq!(struct_rows(&it, ID, "tv"), 0, "no leftover rows");
-    assert_eq!(struct_rows(&it, ID, "series"), series_rows, "declared providers are untouched");
+    assert_eq!(
+        struct_rows(&it, ID, "series"),
+        series_rows,
+        "declared providers are untouched"
+    );
 }
 
 #[test]
@@ -293,8 +342,14 @@ fn t_pcleanup_03_cleanup_failure_rolls_the_whole_install_back() {
     // Assert — 설정 행·구 데이터·설치 폴더 모두 그대로 (롤백)
     eprintln!("[T-pcleanup-03] {err:?}");
     assert_eq!(it.rt.setting(&format!("plugin_pkg_hash:{ID}")), hash_before);
-    assert_eq!((struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")), rows_before);
-    assert!(!it.rt.plugins_dir.join(ID).join("2.0.0").exists(), "promoted folder rolled back");
+    assert_eq!(
+        (struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")),
+        rows_before
+    );
+    assert!(
+        !it.rt.plugins_dir.join(ID).join("2.0.0").exists(),
+        "promoted folder rolled back"
+    );
     assert!(it.rt.plugins_dir.join(ID).join("1.0.4").exists());
     assert_eq!(snapshot(&bundle_dir()), before);
 
@@ -303,7 +358,10 @@ fn t_pcleanup_03_cleanup_failure_rolls_the_whole_install_back() {
     install_bundle(&it);
 
     // Assert
-    assert_eq!((struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")), (0, 0));
+    assert_eq!(
+        (struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")),
+        (0, 0)
+    );
 }
 
 #[test]
@@ -312,7 +370,10 @@ fn t_pcleanup_04_fresh_install_and_same_declaration_upgrade_delete_nothing() {
     let it = Integ::new();
     install_bundle(&it);
     add_folder(&it, "Library", false);
-    let ids = add_files(&it, vec![file("Library/Alpha/Alpha.S01E01.mkv", 500_000_000)]);
+    let ids = add_files(
+        &it,
+        vec![file("Library/Alpha/Alpha.S01E01.mkv", 500_000_000)],
+    );
     seed(&it, ID, "series", &ids);
     let rows = struct_rows(&it, ID, "series");
 
@@ -325,7 +386,8 @@ fn t_pcleanup_04_fresh_install_and_same_declaration_upgrade_delete_nothing() {
 }
 
 #[test]
-fn t_pcleanup_05_upgrade_alone_processes_the_new_provider_through_the_reprocess_path_without_run_all() {
+fn t_pcleanup_05_upgrade_alone_processes_the_new_provider_through_the_reprocess_path_without_run_all()
+ {
     // Arrange — 1.0.4(tv·movies) 가 이미 처리한 상태: 작업 행(done)·소속·모두 있고 `series` 는 레지스트리에도 없다
     let it = Integ::new();
     let ids = old_library(&it);
@@ -336,7 +398,7 @@ fn t_pcleanup_05_upgrade_alone_processes_the_new_provider_through_the_reprocess_
              WHERE p.plugin_id = '{ID}' AND v.name = '{provider}'"
         ));
     }
-    assert!(provider_refs(&it, ID).get("series").is_none());
+    assert!(!provider_refs(&it, ID).contains_key("series"));
 
     // Act — 업그레이드 후 피드(재처리 표지)와 실행기만 돌린다 (수동 전체 실행 없음)
     install_bundle(&it);
@@ -350,7 +412,10 @@ fn t_pcleanup_05_upgrade_alone_processes_the_new_provider_through_the_reprocess_
         it.count("SELECT COUNT(*) FROM plugin_struct_members m JOIN plugin_providers v USING (plugin_ref, provider_ref) WHERE v.name = 'series'"),
         3
     );
-    assert_eq!((struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")), (0, 0));
+    assert_eq!(
+        (struct_rows(&it, ID, "tv"), struct_rows(&it, ID, "movies")),
+        (0, 0)
+    );
     assert_eq!(
         it.count("SELECT COUNT(*) FROM plugin_tasks t JOIN plugin_providers v USING (plugin_ref, provider_ref) WHERE v.name IN ('tv', 'movies')"),
         0
@@ -367,7 +432,10 @@ fn t_pcleanup_06_providers_that_already_have_tasks_are_not_enrolled() {
     install_bundle(&it);
     add_folder(&it, "Library", false);
     add_folder(&it, "Out", false);
-    let a = add_files(&it, vec![file("Library/Alpha/Alpha.S01E01.mkv", 500_000_000)]);
+    let a = add_files(
+        &it,
+        vec![file("Library/Alpha/Alpha.S01E01.mkv", 500_000_000)],
+    );
     add_files(&it, vec![file("Out/Beta/Beta.S01E01.mkv", 500_000_000)]);
     seed(&it, ID, "series", &a);
     it.rt.exec(&format!(

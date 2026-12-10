@@ -34,7 +34,8 @@ pub const OF_SQL: &str = "SELECT task_id, created_at FROM tmdb_node_waiters
 pub const DELETE_ONE_SQL: &str =
     "DELETE FROM tmdb_node_waiters WHERE plugin_ref = ?1 AND request_key = ?2 AND task_id = ?3";
 /// 부팅 훑기 — 캐시가 이미 채워졌는데 남은 대기 작업의 요청 키 (`?1` = 이 시각 이전에 기록된 것)
-pub const READY_BOOT_SQL: &str = "SELECT DISTINCT w.plugin_ref, w.request_key FROM tmdb_node_waiters w
+pub const READY_BOOT_SQL: &str =
+    "SELECT DISTINCT w.plugin_ref, w.request_key FROM tmdb_node_waiters w
        JOIN tmdb_cache c ON c.plugin_ref = w.plugin_ref AND c.cache_key = w.request_key
        WHERE w.created_at <= ?1 LIMIT ?2";
 
