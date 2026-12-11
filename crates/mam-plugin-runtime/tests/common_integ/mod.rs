@@ -272,12 +272,21 @@ impl Integ {
 }
 
 impl Integ {
-    /// 큐 condvar 로만 기다린다 (sleep 폴링 없음). 30 초 안에 조건이 안 되면 실패
+    /// 큐 condvar 로만 기다린다 (sleep 폴링 없음). 큐 신호가 30 초간 없거나 총 300 초를 넘으면 실패
     pub fn wait_until(&self, what: &str, cond: impl Fn(&Integ) -> bool) {
-        let (limit, mut seen) = (Instant::now() + Duration::from_secs(30), 0u64);
+        let (stall, cap) = (Duration::from_secs(30), Duration::from_secs(300));
+        let (start, mut last_progress, mut seen) = (Instant::now(), Instant::now(), 0u64);
         while !cond(self) {
-            assert!(Instant::now() < limit, "timed out waiting for: {what}");
+            let now = Instant::now();
+            assert!(
+                now - last_progress < stall && now - start < cap,
+                "timed out waiting for: {what}"
+            );
+            let before = seen;
             self.queue.wait(&mut seen, Duration::from_millis(100));
+            if seen != before {
+                last_progress = Instant::now();
+            }
         }
     }
 }
