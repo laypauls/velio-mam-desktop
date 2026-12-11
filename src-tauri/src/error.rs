@@ -33,7 +33,7 @@ pub enum ErrorCode {
     PasswordAlreadySet,
     /// 외부 AI 전송 동의 전 요청 (P3)
     ConsentRequired,
-    /// 외부 AI API 4xx/5xx/timeout — 메시지는 정제됨 (P3)
+    /// 외부 AI API 4xx/5xx/timeout, 외부 메타 원천(TMDB) 5xx·429·timeout — 메시지는 정제됨 (P3)
     ProviderError,
     /// 진행 중인 외부 AI 요청 때문에 지금은 할 수 없다 (예: 구독 로그아웃)
     AiBusy,
@@ -68,12 +68,20 @@ pub enum ErrorCode {
     PluginIncompatible,
     /// 플러그인이 꺼져 있다 (사용자 또는 반복 결함 자동 비활성)
     PluginDisabled,
+    /// 기본 제공 플러그인을 켜려면 선언한 권한을 모두 허용해야 한다 (AI 외부 전송 동의 `consent_required` 와 다르다)
+    PluginConsentRequired,
     /// 플러그인에 필요한 권한이 허용되지 않았다
     PluginPermissionDenied,
     /// 플러그인 호출이 시간 안에 끝나지 않았다
     PluginTimeout,
     /// 플러그인 실행 중 오류 — 메시지는 정적 i18n 키(`plugin.error.*`)
     PluginError,
+    /// 외부 메타 원천(TMDB)으로 정보를 보내는 데 대한 동의가 없다 (키 확인·직접 검색 — 동의 후 다시)
+    MetaConsentRequired,
+    /// 외부 메타 원천(TMDB) API 키가 없거나 형식이 틀리거나 거부됐다
+    MetaConfig,
+    /// 같은 `(targetShape, source)` 의 보강 provider 를 가진 다른 플러그인이 이미 켜져 있어 켤 수 없다 (먼저 그 플러그인을 끈다)
+    EnrichmentConflict,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -235,12 +243,14 @@ mod tests {
             (ErrorCode::PluginInvalid, "plugin_invalid"),
             (ErrorCode::PluginIncompatible, "plugin_incompatible"),
             (ErrorCode::PluginDisabled, "plugin_disabled"),
+            (ErrorCode::PluginConsentRequired, "plugin_consent_required"),
             (
                 ErrorCode::PluginPermissionDenied,
                 "plugin_permission_denied",
             ),
             (ErrorCode::PluginTimeout, "plugin_timeout"),
             (ErrorCode::PluginError, "plugin_error"),
+            (ErrorCode::EnrichmentConflict, "enrichment_conflict"),
         ];
         for (code, text) in all {
             assert_eq!(serde_json::to_value(code).unwrap(), text);

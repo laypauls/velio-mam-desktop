@@ -32,6 +32,8 @@
 | `scripts/` | `dev-temp*.mjs`, `fetch-sidecars.ps1`, `build-player-worker.ps1`, `build-plugin-worker.ps1`, `dump-licenses.mjs`, `perf-e2e/` |
 
 - 각 crate 의 `tests/` 는 통합 테스트(실제 SQLite·임시 디렉터리), `examples/` 는 측정 도구(`cargo test` 에서 실행 안 됨)
+- 통합 테스트는 크레이트당 바이너리 1개(`tests/it.rs`, `autotests = false`) — 각 `tests/<파일>.rs` 는 `it.rs` 의 `mod <파일>;` 모듈이고 공용 헬퍼(`common` 등)는 `it.rs` 에서 1회 선언해 파일에서 `use crate::common;` 로 쓴다. 테스트 경로는 `<파일>::<테스트명>`
+- **새 `tests/*.rs` 는 `it.rs` 에 `mod` 로 등록한다** — 미등록 파일은 조용히 실행되지 않으며 `T-testreg-01` 가드가 실패시킨다. 프로세스 격리가 필요한 테스트(`mam-plugin-host` `orphan`, `mam-media` `tree_kill`·`scene_detect`, `mam-ai` `stt_tree_kill`)만 `Cargo.toml` 의 `[[test]]` 예외(`--test <이름>`)
 
 ## 명령
 
@@ -39,23 +41,30 @@
 pnpm install                 # 의존성 설치
 pnpm tauri dev               # 개발 실행 (Vite :1420 + Rust 앱)
 pnpm dev:temp                # 개발 실행 + 합성 테스트 라이브러리 (아래)
+cargo install cargo-nextest --locked   # Rust 테스트 러너 (최초 1회)
 pnpm tauri build             # 설치 프로그램 빌드 (release) — updater 서명 키 필요 ("릴리스·업데이트")
 
 pnpm typecheck               # TypeScript 검사
 pnpm test                    # vitest 1회 실행 — 파일 지정: pnpm test src/lib/ipc.test.ts
 pnpm test:watch              # vitest watch
 
-cargo test --workspace       # Rust 테스트 (특정 crate·대상: cargo test -p <crate> --test <name>)
+cargo nextest run --workspace                  # Rust 테스트, 느린 그룹 제외 (default, 약 5분)
+cargo nextest run --workspace --profile full    # 마감 전체 1회·CI — 느린 그룹 26건 포함 (약 8.5분)
+cargo nextest run -p <crate>                    # 대상만 (모듈: -E 'test(/<모듈>::/)')
+cargo test -p <crate> --test it -- <모듈>::     # 같은 대상을 cargo test 로도 가능
 cargo fmt --all -- --check   # Rust 포맷 검사
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
+- **nextest 프로파일** (`.config/nextest.toml`): `default` = 병렬 실행 중 10 s 이상 걸린 26건(느린 그룹) 제외, `full` = 전체. 느린 그룹 이름은 `T-nextest-01` 가드(`crates/mam-db/tests/nextest_slow_group.rs`)가 실존을 검사한다. 새 테스트가 10 s 이상이면 `default-filter` 에 추가. 문서 테스트는 전 crate 0건이라 nextest 로 잃는 검증이 없다. 측정: [measurements.md](docs/dev/measurements.md)
+- **nextest 워커 1회 빌드** (setup 스크립트 `scripts/nextest-build-worker.ps1`, `.config/nextest.toml` 의 `experimental = ["setup-scripts"]`): 실행 시작 시 `cargo build -p mam-plugin-worker` 를 한 번 돌리고 경로를 `MAM_PLUGIN_WORKER_EXE` 로 모든 테스트에 전달한다(`default`·`full` 공통). 플러그인 통합 테스트가 프로세스마다 cargo 를 돌리지 않아 건당 0.47 s → 0.035 s. 빌드 실패면 테스트 없이 실행이 실패한다. `CARGO_TARGET_DIR` 은 cargo 가 따른다. dev 프로필 전용(`--cargo-profile release` 미지원). `cargo test` 는 스크립트를 거치지 않아 테스트 바이너리마다 기존대로 빌드하고, 환경변수를 직접 주면 그 경로를 우선 쓴다
+- **의존성 `opt-level = 2`** (루트 `Cargo.toml` `[profile.dev.package."*"]`, 워크스페이스 크레이트는 최적화 0 유지, release 무영향): 테스트·`tauri dev` 가 빨라지는 대신 **의존성 cold 빌드가 약 3.4 분 → 약 9~10 분**으로 늘어난다(`target` 정리 후·`Cargo.lock` 갱신 후 1회, 증분은 거의 같다)
 - **`tauri dev` 는 동시에 하나만** — 단일 인스턴스 뮤텍스 + Vite :1420. 병행 실행은 다른 식별자 빌드가 필요하다(`MAM_DATA_DIR` 만으로는 안 됨): `pnpm tauri build --no-bundle --config '{"identifier":"com.mam.desktop.<시험용>"}'`(`pnpm tauri dev` 도 같은 `--config`)
 - 프로세스는 PID 로만 종료한다(이름 종료 금지 — `.claude/rules/project.md` §5)
 
 ### 개발용 temp 라이브러리 (`pnpm dev:temp`)
 
-- `scripts/dev-temp-library.mjs` 가 ffmpeg 사이드카로 `D:\mam-desktop\library`(약 30개·5MB 합성 미디어)를 만들고(누락분만), `scripts/dev-temp.mjs` 가 `MAM_DATA_DIR=D:\mam-desktop\MAMData`, `MAM_DEV_SEED_FOLDER=D:\mam-desktop\library` 로 `tauri dev` 실행 — D: 가 없는 PC 는 `devRoot` 를 바꾼다. 디버그 전용 `src-tauri/src/dev_seed.rs` 가 관리 폴더가 없을 때만 등록
+- `scripts/dev-temp-library.mjs` 가 ffmpeg 사이드카로 `D:\mam-desktop\library`(약 30개·5MB 합성 미디어)를 만들고(누락분만), `scripts/dev-temp.mjs` 가 `MAM_DATA_DIR=D:\mam-desktop\MAMData`, `MAM_DEV_SEED_FOLDER=D:\mam-desktop\library` 로 `tauri dev` 실행 — D: 가 없는 PC 는 `devRoot` 를 바꾼다. 개발 실행에는 사이드카 오버레이가 없어 `scripts/dev-sidecars.mjs` 가 `src-tauri/binaries` 의 whisper-cli·`whisper`/`ggml*` DLL 을 `target/debug` 에 복사한다(없거나 달라진 것만, 원본 없으면 경고 — `scripts/fetch-sidecars.ps1`; 이게 없으면 자막(STT)이 `unsupported` 로 건너뛰어진다. ffmpeg 는 PATH 사용). 순수 `pnpm tauri dev` 는 복사하지 않는다. 디버그 전용 `src-tauri/src/dev_seed.rs` 가 관리 폴더가 없을 때만 등록
 - CDP 자동 활성화(`--remote-debugging-port=19333` 을 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 에 추가, `CDP: http://127.0.0.1:19333/json/version` 출력). `MAM_DEV_CDP_PORT=<포트>` 재지정, `0` 이면 끔, 포트 사용 중이면 exit 1
 - 초기화는 `D:\mam-desktop` 의 `MAMData`·`library` 삭제
 
@@ -67,7 +76,7 @@ cargo clippy --workspace --all-targets -- -D warnings
   - `location.json` 이 손상·NAS·상대 경로면 기본 위치 + 경고. 위치 변경(`update_settings({ dataDir })`)은 다음 실행부터, 기존 데이터를 옮기지 않는다
   - 정상 기동마다 `%LOCALAPPDATA%\MAMDesktop\data-dir.txt`(UTF-16LE+BOM) 에 위치를 미러링 — `src-tauri/windows/hooks.nsh` 가 같은 순서로 읽는다
 - **겹침 거부 (위반 시 원본 삭제 사고)**: 고른 폴더 아래 항상 `MAMData` 를 붙이고, MAMData·`backup.dir` 이 관리 폴더(원본)와 어느 방향이든 겹치면 `nested_folder`. 검사는 `storage::paths_overlap`
-- **하위 구조**: `database/mam.sqlite`, `indexes/{tantivy,vectors/visual,vectors/semantic}`, `cache/{thumbnails,previews}`, `models/{embedding,stt}`, `backups/`, `logs/`, `updates/`, `tmp/`, `.lock`, `update-journal.json`, (있을 때만) `restore-pending.json`·`startup-notice.json`·`backup-location.json`·`database/mam.sqlite.corrupt-<ms>`. 경로는 `DataPaths` 한 곳에서만 만든다
+- **하위 구조**: `database/mam.sqlite`, `indexes/{tantivy,segments,vectors/visual,vectors/semantic}`, `cache/{thumbnails,previews}`, `models/{embedding,stt}`(+얼굴 모델 `models/<yunet-2026may|sface-2021dec>/` — 얼굴 인식을 켠 뒤에만 생김), `faces/<model_id>/raw.f16`(얼굴 벡터, 켠 뒤에만), `cache/faces/<aa>/<bb>/<asset_id>/<face_id>.webp`(얼굴 조각), `backups/`, `logs/`, `updates/`, `tmp/`, `.lock`, `update-journal.json`, (있을 때만) `restore-pending.json`·`startup-notice.json`·`backup-location.json`·`database/mam.sqlite.corrupt-<ms>`. 경로는 `DataPaths` 한 곳에서만 만든다
 - **기동 순서** (`lib.rs`): 위치 결정 → 세션 뮤텍스 → 디렉터리 → 로깅 → `.lock` → 위치 미러 → 업데이트 journal·reset·restore 적용 → 마이그레이션(적용 전 백업) → `DbPool`. 복구가 DB 열기보다 먼저여야 한다
 - **단일 인스턴스**: 세션 뮤텍스 `Local\<identifier>.instance` + `.lock`. 두 번째 실행은 **창 제목으로 기존 창을 찾아** 전면화 후 종료 — 창 제목(`tauri.conf.json` `app.windows[0].title`)은 Rust `MAIN_WINDOW_TITLE` 과 정확히 같아야 한다
 - **언어 폴더**: `%LOCALAPPDATA%\MAMDesktop\locales\<code>.json` (고정, MAMData 밖). 형식은 `ko.json` 과 같은 키 구조 + `"_meta": { "name": "<자국어 표기>" }`. 코드: `src-tauri/src/locale/`
@@ -93,7 +102,7 @@ rusqlite (bundled, backup) + refinery. 적용 이력은 `refinery_schema_history
 
 ```bash
 cargo test -p mam-db                      # DB 계층 전체 (단위 + 통합)
-cargo test -p mam-db --test migrate_apply --test migrate_guards   # 마이그레이션 러너만
+cargo test -p mam-db --test it -- migrate_apply:: migrate_guards:: # 마이그레이션 러너만
 cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 ```
 
@@ -103,9 +112,13 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 
 - tantivy + lindera(`embed-ko-dic`, 사전 Apache-2.0). **분석기·문서 필드를 바꾸면 `ANALYZER_VERSION` 을 올린다**(`mam-search.meta` 불일치 → SQLite 에서 재구축)
 - Outbox 워커 `mam_search::sync::SyncWorker`(SQLite 상태 기준, 최신 revision 만, 백오프는 호출자). 조정기 command `src-tauri/src/search_commands.rs`, 워커·필터 `search_service.rs`
-- 시험: `cargo test -p mam-search --test coordinator --test coordinator_sync`, `-p mam-core --test query_service`, `-p mam-desktop --lib search_service`(T-ipc-30~35), `pnpm test`(T-ui-ipc-40~42) — 측정: [measurements.md — 풀텍스트](docs/dev/measurements.md#풀텍스트-검색-p1-2-mam-search), [검색 동기화·조정기](docs/dev/measurements.md#검색-동기화조정기-p2-4p2-5), [종단 성능](docs/dev/measurements.md#종단-성능-113-p4--합성-라이브러리를-실제-앱에-적재)
+- 시험: `cargo test -p mam-search --test it -- coordinator:: coordinator_sync::`, `-p mam-core --test it -- query_service::`, `-p mam-desktop --lib search_service`(T-ipc-30~35), `pnpm test`(T-ui-ipc-40~42) — 측정: [measurements.md — 풀텍스트](docs/dev/measurements.md#풀텍스트-검색-p1-2-mam-search), [검색 동기화·조정기](docs/dev/measurements.md#검색-동기화조정기-p2-4p2-5), [종단 성능](docs/dev/measurements.md#종단-성능-113-p4--합성-라이브러리를-실제-앱에-적재)
+- 장면 검색 구간 색인(자막 구간): `MAMData/indexes/segments`(`DataPaths::segments()`, 자산 색인 `indexes/tantivy` 의 **형제 폴더** — 자산 색인 재구축의 폴더 교체에 휩쓸리지 않는다). 구간당 문서 1개(`crates/mam-search/src/segments`), 메타 `mam-segments.meta`(`format_version`·`analyzer_version`(= 자산 색인과 같은 `ANALYZER_VERSION`)·`segments_schema_version`). **파생 데이터** — 원천은 SQLite `transcripts`·`transcript_segments`. 갱신은 자산 색인 워커가 **같은 Outbox 이벤트**로 한다(`sync/segment_sync.rs`·`segment_batch.rs`): 자산 색인이 `Applied` 인 자산만 구간을 자산 단위로 교체, 삭제·비활성은 구간 삭제, `Stale` 은 건드리지 않음. 구간 쪽 오류는 배치를 실패시키지 않고 `dirty` + `indexes/segments.rebuild-requested` 표지 → 워커 유휴 때 `maintain_segments` 가 재구축. **표지는 재구축 시작 때 쓰고 성공해야 지운다**(교체 실패·앱 종료 뒤에도 다음 기동이 이어서 재구축), 열기·재구축이 실패해도 세션 동안 붙여 두고 재시도하며 연속 실패는 5초→최대 10분 지수 백오프. 구간이 없는 자산(이미지 등)은 구간 commit 을 일으키지 않는다
+  - **재구축**(SQLite 스트리밍 → `segments.rebuild` → 폴더 교체 → 핸들 재게시): 메타 불일치·열기 실패 / 재구축 표지 / 이번 기동에 자산 색인이 재구축됨(백업 복원 포함 — 연쇄) / `dirty` / 구간 문서 0 인데 SQLite 에 색인 대상 구간이 있음(업데이트 뒤 첫 기동). 문서 수 비교는 하지 않는다. 손상·삭제해도 다음 기동에 자동 복구된다(수동 조치 불필요, 폴더를 지워도 됨)
+  - 질의: `src-tauri/src/search_moments.rs`(필터 → 허용 자산 집합 → 구간 BM25 상위 1,000 은 **`FilterCollector` 로 상위 N 선택 단계 안에서** 필터 → 병합·하이라이트·파일 묶음 페이지는 `moment_merge.rs`). command `search_moments`·`moment_coverage`·`export_subtitle`(`moment_commands.rs`, `subtitle_export.rs` — 관리 폴더 안은 새 파일만, 사유 `exists_in_managed_folder`). 최근 장면 검색어는 설정 `sceneRecentSearches`(최대 8개)
+  - 시험: `cargo test -p mam-search --test it -- segments_`(T-moment-01~11, 21), `-p mam-desktop --lib -- moment subexport`(T-moment-12~21, T-subexport-*, T-ipc-moment-01), `-p mam-db --test it -- settings_scene_search::`
 - 벡터(`crates/mam-vector`, `mam_core::embedding`): 엔진은 전수 비교 flat 하나. `mam-vector.meta` 불일치 → 새 세대 구축 후 `IndexRoot::activate`, **view(mmap) 핸들 해제 뒤** `retire`. `put` 을 거치지 않고 `embeddings` 를 바꾸는 새 경로는 `SearchService` 에서 `self.vectors.cache.invalidate_all()` 을 호출
-- 시험: `cargo test -p mam-vector --test embed_store`, `cargo test -p mam-core --test embedding` — 측정: [measurements.md — 벡터](docs/dev/measurements.md#벡터-p1-3-mam-vector)
+- 시험: `cargo test -p mam-vector --test it -- embed_store::`, `cargo test -p mam-core --test it -- embedding::` — 측정: [measurements.md — 벡터](docs/dev/measurements.md#벡터-p1-3-mam-vector)
 
 ### 자산 식별·수집 (`crates/mam-core`)
 
@@ -119,7 +132,7 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - FFmpeg 경로: 설정 → exe 옆 사이드카 → `PATH`. 개발 PC 의 GPL FFmpeg 는 **시험 전용**
 - 프로토콜: `http://mamthumb.localhost/<asset_id>/<320|1024|strip>`, `http://mammedia.localhost/<asset_id>` (어댑터 `src-tauri/src/protocols.rs`, 프론트 `src/lib/media-urls.ts`)
 - 장면전환(`mam_media::scene`): 명령·임계값을 바꾸면 `SCENE_DETECTOR_VERSION` 을 올린다 (설계 `docs/requests/2026-11/20261113-212724-architect-scene-cuts-design.md`)
-- 시험: `cargo test -p mam-core --test processing --test processing_protocol --test processing_merge`, `-p mam-media --test metadata_strip_wic`, `-p mam-db --test processing_schema` (ffmpeg·HEIF 코덱 없으면 SKIP) — 측정: [샘플·호환표](docs/dev/measurements.md#샘플-생성호환표-p1-5-mam-media)
+- 시험: `cargo test -p mam-core --test it -- processing:: processing_protocol:: processing_merge::`, `-p mam-media --test it -- metadata_strip_wic::`, `-p mam-db --test it -- processing_schema::` (ffmpeg·HEIF 코덱 없으면 SKIP) — 측정: [샘플·호환표](docs/dev/measurements.md#샘플-생성호환표-p1-5-mam-media)
 
 ### 로컬·외부 AI (`crates/mam-ai`, `src-tauri/src/ai/`)
 
@@ -135,11 +148,23 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - 시험: `cargo test -p mam-ai --lib cli`, `cargo test -p mam-desktop --lib ai::cli_tests` (실제 `claude` 미실행)
 - 수동: `pnpm tauri dev` → 설정 > AI > Claude > "구독 계정" → [다시 확인]·[연결 확인]·자산 1건 분석. 오프라인은 `HTTPS_PROXY` 를 죽은 주소로
 
+### 얼굴 인식 · 인물 묶기 (`mam-core::faces`, `crates/mam-ai/src/local/face`, `src-tauri/src/faces/`)
+
+- 근거: `docs/requests/2026-11/20261128-224702-face-recognition-person-grouping.md`. **기본 꺼짐**(`settings` 의 `faces.enabled`·`faces.noticeAccepted`) — 꺼져 있으면 모델 다운로드·작업 등록 0. 켜려면 안내 확인(`faces_set_notice_accepted`)이 먼저
+- 모델: YuNet `yunet-2026may`(검출) + SFace `sface-2021dec`(128차원, fp32). SFace 배포는 사용자가 2026-11-29 결정했다(상위 SFace 저장소에 LICENSE 없음, opencv_zoo 는 Apache-2.0 으로 표기).
+- 저장: SQLite V32 `persons`·`faces`·`face_rejects`·`face_task_state` + 벡터 `MAMData/faces/<model_id>/raw.f16`(추가 전용 f16, `embeddings` 테이블에 섞지 않음) + 얼굴 조각 `MAMData/cache/faces/`(`mamthumb` `/<assetId>/face-<faceId>` 로 제공). 초기화(`plan_reset`)·"모두 삭제"·자산 정리(`purge`)가 모두 지운다
+- 작업: `jobs.kind=ai` 를 재사용(우선순위 55 = AI 50 뒤) — `FaceJobExecutor` 가 AI 실행기를 감싸 AI 단계 뒤에 얼굴 단계를 처리. 일시정지·재개는 `pause_jobs("ai")`. 예약 루프(`faces/runner.rs`)가 새 자산 감시·작업 등록·재대기·미분류 묶기·통계 정리를 한다
+- 품질 관문(`mam-ai` `local/face/gate.rs`): 저장 전에 폭≥48px·검출점수≥0.85·정면(눈·코 위치, 눈간격/폭≥0.25, 기울기≤30°)·선명도(라플라시안 분산≥40)·밝기(40~220)를 통과해야 하고, `quality` 0..1 이 `GROUP_MIN_QUALITY`(0.60) 미만이면 저장만 하고 자동 묶기에서 제외한다. 측정: `cargo run -p mam-ai --example eval_gate --release -- --models <dir> --lfw <lfw>`. 실패 원인 코드는 `face_task_state.error_code`(로그 `faces` 대상 warn 은 코드·자산 번호만)
+- 묶기: 새 얼굴을 인물 대표 벡터와 코사인 0.50 이상일 때만 지정, 미분류끼리 2개 이상 맞으면 새 인물. `assign=user`·`face_rejects` 는 자동 묶기가 덮어쓰지 않는다
+- 검색: 인물 **id 만** Tantivy 에 색인(`person_id`, 분석기 버전 10 → 첫 실행에 자동 재구축), 필터 `SearchFilters.personIds`(AND). 이름은 색인·로그·외부 AI·플러그인 API 에 싣지 않는다(회귀 시험 T-face-85/86/88/91)
+- 얼굴 분석은 이미지만 대상이다(영상·음성은 등록하지 않고, 남은 대기 행은 `skipped`/`unsupported` 로 정리한다). 시작 시 `verify_vectors` 가 벡터 파일 밖을 가리키는 얼굴 행(복원된 DB·잘린 파일)을 지우고 다시 대기시킨다. 미분류 묶기 커서는 `faces.groupCursor`(설정 행)에 저장된다. 진행 현황 `done` 은 전체 − (대기·실패·건너뜀)으로 구한다
+- 시험: `cargo test -p mam-core --test it -- faces_queue:: faces_groups:: faces_delete:: faces_filters:: faces_hardening::`, `-p mam-search --test it -- person_filter::`, `-p mam-desktop --lib faces`. 실제 모델 시험(T-face-30~32·44·97·98)은 `MAM_AI_TEST_FACE_MODELS`(`yunet_2026may.onnx`·`sface_2021dec.onnx` 폴더), 얼굴 사진은 `MAM_AI_TEST_FACE_IMAGE`·`MAM_AI_TEST_LFW` 가 있을 때만 — 전처리 측정: `cargo run -p mam-ai --example bench_face_pre --release`
+
 ### 사용자 데이터·재활용 (`userdata`, `reuse`)
 
 - 변경은 한 트랜잭션에서 데이터 + 실제로 바뀐 자산의 `revision` + `search_outbox`
 - OS 부수효과(`ExportFs`·`Launcher`·`Clipboard`)는 trait 뒤 — 시험은 실제 창·클립보드를 건드리지 않는다
-- 시험: `cargo test -p mam-core --test user_data --test reuse`, `-p mam-db --test user_data_schema`, `-p mam-search`(T-sync-13~15)
+- 시험: `cargo test -p mam-core --test it -- user_data:: reuse::`, `-p mam-db --test it -- user_data_schema::`, `-p mam-search`(T-sync-13~15)
 
 #### 사용자 정의 메타데이터 필드 (`userdata::custom_fields`, V19)
 
@@ -147,14 +172,14 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 - Tantivy 키는 `f{field_id}` — 필드 이름·선택지 이름·순서 변경은 재색인 없음. `number` 일치는 term 이 아니라 `[x, x]` 범위로 질의(정수처럼 보이는 f64 는 i64 term 으로 색인됨)
 - 필드·선택지 삭제는 즉시 `deleting_at` 표시(이름 재사용 가능) 후 `purge_pending_metadata_deletions()` 가 5,000 자산 단위 트랜잭션으로 정리 — 삭제 command 직후와 앱 시작 시(`mam-umeta-purge` 스레드) 실행. 새 읽기 경로는 `deleting_at` 이 있는 필드·선택지를 제외해야 한다
 - 검색 조건의 필드 존재·타입 검증은 `src-tauri/src/search_user_fields.rs`(서비스 계층) — `mam-search` 는 구조 검증만
-- 시험: `cargo test -p mam-core --test user_metadata_defs --test user_metadata_values --test user_metadata_purge`, `-p mam-db --test custom_metadata_migration`, `-p mam-search --test user_fields_filter --test user_fields_sync`, `-p mam-desktop --lib metadata_commands`(T-ipc-umeta-*), `pnpm test`(T-ui-umeta-*). PoC: `crates/mam-search/examples/umeta_poc/` (100만 건 합성, 실행 후 cargo target 디렉터리의 `bench-umeta` 약 0.8GB 삭제)
+- 시험: `cargo test -p mam-core --test it -- user_metadata_defs:: user_metadata_values:: user_metadata_purge::`, `-p mam-db --test it -- custom_metadata_migration::`, `-p mam-search --test it -- user_fields_filter:: user_fields_sync::`, `-p mam-desktop --lib metadata_commands`(T-ipc-umeta-*), `pnpm test`(T-ui-umeta-*). PoC: `crates/mam-search/examples/umeta_poc/` (100만 건 합성, 실행 후 cargo target 디렉터리의 `bench-umeta` 약 0.8GB 삭제)
 
 ### 보호·운영 (`mam-core::protect`, `src-tauri/src/{protection,protect_commands,reset,restore,backup_scheduler,tray}`)
 
 - 비밀번호 해시는 `mam_db::settings::{load_password_hash, swap_password_hash}` 로만. 초기화는 `database/`·`indexes/`·`cache/` 만 지운다(원본·백업·모델·로그 제외)
 - dev 에서 `app.restart()`(초기화·복원)는 CLI·Vite 까지 끝낸다 — 재시작된 PID 를 종료하고 `tauri dev` 를 다시 띄운다
 - 스모크: 관리 폴더에는 픽스처 사본만. 실제 휴지통 시험은 `MAM_TEST_REAL_RECYCLE_BIN=1` 일 때만
-- 시험: `cargo test -p mam-core --test protect_auth --test protect_originals --test protect_move --test protect_reset`, `cargo test -p mam-desktop --lib`(T-prot-12·16~25), `-p mam-db --test settings_backup`(T-prot-13)
+- 시험: `cargo test -p mam-core --test it -- protect_auth:: protect_originals:: protect_move:: protect_reset::`, `cargo test -p mam-desktop --lib`(T-prot-12·16~25), `-p mam-db --test it -- settings_backup::`(T-prot-13)
 
 ### 플레이어 (`crates/mam-player` + `crates/mam-player-worker`, libmpv 워커)
 
@@ -169,16 +194,22 @@ cargo test -p mam-db t_db_09              # 테스트 ID 로 선택
 설계·결정 정본: `docs/requests/2026-11/20261122-170245-plugin-runtime-implementation-plan.md` 와 같은 접두어의 `architect-plugin-*-spec`. 샘플: `examples/plugins/exif-summary/`, 작성자용 타입: `examples/plugins/plugin-api.d.ts`(`/// <reference path>` 로 참조 — `tsc --ignoreConfig --noEmit --allowJs --checkJs main.js` 로 점검). 플러그인은 **JS(QuickJS-NG) 한 파일**이며 별도 워커 프로세스에서 돈다 — 모듈·Node API·네트워크·파일·타이머가 없고 전역 `mam` 만 있다. 원본 미디어를 쓰는 API 는 없다.
 
 - **폴더 구성**: `plugin.json`(필수) + `main` 이 가리키는 `.js` 1개 + (선택) `l10n/<코드>.json`. 설치는 이 3종류만 복사한다(`main.js` ≤ 2 MiB, 로케일 파일 ≤ 64개)
-- **manifest** (`apiVersion: 1`, 모르는 필드는 거부): `id`(역도메인 `com.example.x`, 폴더명이 됨) · `version`(엄격 semver) · `engines.mam`(`>=` 권장) · `main`(상대 `.js`, `..`·`\`·`:` 불가) · `displayName`·`description`(**번역 키** — 문자 그대로 표시 안 됨) · `permissions` · `activationEvents`(선택, `onCommand:<id>`/`onProvider:<id>`) · `contributes.commands[]{id,title}` · `contributes.menus.assetContext[]{command,when?}` · `contributes.providers.{metadata,analysis}[]{id,title,assetKinds?}` · `providers.export[]{…,fileExtension}`(`export.write` 필수, 확장자는 데이터 형식 허용 목록만: csv·tsv·json·jsonl·txt·md·xml·xmp·srt·vtt·yaml·yml — 실행·스크립트 형식(exe·bat·js·html·svg 등)은 설치가 거부되고 내보내기 때도 다시 확인). 문자열 표시 순서: 현재 로케일 → `en` → 키 이름
-- **권한 6종**(선언 ∩ 사용자 허용만 유효, 호출마다 검사): `asset.read.metadata`, `asset.read.derived`(썸네일), `kv.read`, `kv.write`, `tag.write`, `export.write`. 필요한 것만 선언한다. 네트워크·프로세스 실행·원본 쓰기 권한은 없다
+- **manifest** (`apiVersion: 1`, 모르는 필드는 거부): `id`(역도메인 `com.example.x`, 폴더명이 됨) · `version`(엄격 semver) · `engines.mam`(`>=` 권장) · `main`(상대 `.js`, `..`·`\`·`:` 불가) · `displayName`·`description`(**번역 키** — 문자 그대로 표시 안 됨) · `permissions` · `activationEvents`(선택, `onCommand:<id>`/`onProvider:<id>`) · `contributes.commands[]{id,title}` · `contributes.menus.assetContext[]{command,when?}` · `settings`(설정 템플릿 JSONC)·`secrets`(비밀 키 이름) · `contributes.providers.{metadata,analysis}[]{id,title,assetKinds?}` · `providers.structure[]{…,maxDepth,minMembers,minConfidence,usesSiblings,excludeClassifiedBy?,shape?}`(구성 트리, `shape` 는 호스트 정의 닫힌 집합 — 현재 `series`) · `providers.enrichment[]{id,title,targetShape,source}`(**보강** — 구성 노드를 외부 원천에 연결, 현재 `targetShape: series`·`source: tmdb`, `meta.tmdb` 권한·비밀 `tmdbApiKey` 선언 필수, 한 매니페스트에 `(targetShape, source)` 쌍 1개) · `providers.export[]{…,fileExtension}`(`export.write` 필수, 확장자는 데이터 형식 허용 목록만: csv·tsv·json·jsonl·txt·md·xml·xmp·srt·vtt·yaml·yml — 실행·스크립트 형식(exe·bat·js·html·svg 등)은 설치가 거부되고 내보내기 때도 다시 확인). 문자열 표시 순서: 현재 로케일 → `en` → 키 이름
+- **권한 8종**(선언 ∩ 사용자 허용만 유효, 호출마다 검사): `asset.read.metadata`, `asset.read.derived`(썸네일), `asset.read.location`(상대 경로·형제 목록), `kv.read`, `kv.write`, `tag.write`, `export.write`, `meta.tmdb`(**동의 전용** — 사용자 허용 목록으로는 주지 않고 TMDB 전송 동의가 허용에 더한다). 필요한 것만 선언한다. 네트워크·프로세스 실행·원본 쓰기 권한은 없다
 - **`when`**(메뉴 항목 표시 조건): 식별자는 `selection.count`(수) · `asset.kind`(`'image'|'video'|'audio'`) · `asset.offline`(불리언) 뿐. 연산자 `! && || == != < <= > >=`(비교는 비결합, `<`류는 숫자만), 괄호, 문자열 `'..'`/`".."`, 수·`true`/`false`. ≤ 256 바이트·깊이 ≤ 16. 모르는 식별자·타입 오류는 **설치 실패**, 실행 시 오류는 거짓(숨김). 다중 선택의 `asset.*` 는 우클릭한 자산. 시험 벡터 `crates/mam-plugin-manifest/vectors/when.json`(Rust·TS 공용)
 - **진입점**: `mam.commands.register(id, ({assetIds}) => string|void)` — 문자열은 토스트(제어문자 제거, 200자). `mam.providers.register(id, ({assetId, kind, revision}) => …)` — metadata/analysis 는 자산 변경 때 자동 호출, 반환 `{kv?: {키: JSON}, tags?: string[]}`(kv ≤ 32개, tags 1~20개)를 호스트가 한 트랜잭션으로 기록. export 는 `({assetIds, kind:'export'})` → `{text}` 또는 `{dataBase64}`(자산 ≤ 5,000개, 디코딩 후 ≤ 3 MiB − 4 KiB, 사용자가 고른 경로에 호스트가 저장). 핸들러는 **동기**여야 한다
-- **호스트 API**(`mam.host.call(method, params)`, 오류는 `e.code`): `asset.get` · `asset.getDerived`(썸네일) · `kv.get/set/delete/list` · `tag.add`(제거 API 없음). 로그는 `mam.log.{debug,info,warn,error}`. 호출은 **선택·작업 대상 자산**만 `assetId` 로 쓸 수 있다(밖은 `not_found`). `l10n.t` 는 1차 범위에서 제외 — 명령 결과 메시지는 플러그인이 돌려준 문장을 **그대로** 표시한다(앱이 번역하지 않음, 제어·서식 문자만 제거). 오류 코드: `permission_denied bad_request unknown_method not_found too_large quota_exceeded unavailable busy internal`
-- **한도**(제안값, 미측정): QuickJS 힙 64 MiB · 스택 512 KiB · 호출당 CPU 2 s · 호출 1회 10 s · **호출당 메시지(host.call·log) 10,000** · KV 값 64 KiB · KV 총량 플러그인당 256 MiB · 자산당 태그 100개 · 호출당 새 태그 200개 · 썸네일 1 MiB(호출당 32 MiB). 결함(크래시·타임아웃·한도 위반) 10분 안에 3회면 자동 비활성. 명령이 자산 수에 비례해 호출하면 메시지 예산을 넘지 않게 상한을 둔다(샘플은 500)
+- **호스트 API**(`mam.host.call(method, params)`, 오류는 `e.code`): `asset.get` · `asset.getDerived`(썸네일) · `asset.siblings`(같은 폴더 형제, `asset.read.location`) · `kv.get/set/delete/list` · `tag.add`(제거 API 없음) · `settings.get`(설정 파일의 유효 값 — 비밀 키는 빠진다, 권한 불필요) · `meta.search`·`meta.details`(TMDB **캐시만** 읽는다 — 미스는 `unavailable` 이고 호스트가 받아 둔 뒤 다시 부른다, `meta.tmdb`) · `meta.status`(구성 provider 용, 보강에는 불필요). 로그는 `mam.log.{debug,info,warn,error}`. 호출은 **선택·작업 대상 자산**만 `assetId` 로 쓸 수 있다(밖은 `not_found`). `l10n.t` 는 1차 범위에서 제외 — 명령 결과 메시지는 플러그인이 돌려준 문장을 **그대로** 표시한다(앱이 번역하지 않음, 제어·서식 문자만 제거). 오류 코드: `permission_denied bad_request unknown_method not_found too_large quota_exceeded unavailable busy internal`
+- **한도**(제안값, 미측정): QuickJS 힙 64 MiB · 스택 512 KiB · 호출당 CPU 2 s(워커 스레드의 실제 CPU 시간 — `GetThreadTimes`, 호스트 대기·선점 제외; 벽시계 상한은 호출 1회 10 s) · 호출 1회 10 s · **호출당 메시지(host.call·log) 10,000** · KV 값 64 KiB · KV 총량 플러그인당 256 MiB · 자산당 태그 100개 · 호출당 새 태그 200개 · 썸네일 1 MiB(호출당 32 MiB). 결함(크래시·타임아웃·한도 위반) 10분 안에 3회면 자동 비활성. 명령이 자산 수에 비례해 호출하면 메시지 예산을 넘지 않게 상한을 둔다(샘플은 500)
 - **개발 중 설치**: 앱 설정 > 플러그인 > "폴더에서 설치…" 에서 플러그인 폴더(절대 경로)를 고른다 → 미리보기(권한·서명 없음 표시) → 동의 → 설치. command 는 `plugin_inspect_dir`·`plugin_install`. 소스 폴더는 읽기만 하고 설치본은 복사본이라 **소스를 고친 뒤 다시 설치**(같은 버전이면 재설치, 올리면 업그레이드). MAMData 와 겹치는 폴더는 거부
 - **데이터 위치**: 패키지 `MAMData/plugins/<id>/<version>/`(`.staging`·`.trash` 는 설치 중 임시), 상태는 `settings` 의 `plugin_installed|enabled|granted|feed_cursor:<id>`, 데이터는 SQLite `plugins`·`plugin_providers`(정수 키 레지스트리, `plugin_ref`/`provider_ref`)·`plugin_kv`(플러그인별 네임스페이스)·`plugin_tasks`(provider 작업). **이전 V26/V27(문자열 키 스키마)로 만든 개발용 DB·백업은 삭제해야 한다** — V26 내용이 바뀌어 마이그레이션 체크섬이 맞지 않는다
+- **적용 범위**(설정 > 플러그인 카드, `plugin_set_scope`): 콘텐츠 전체(기본, 행 없음) 또는 선택한 관리 폴더(`plugin_scopes`·`plugin_scope_folders`, V34). 변경 피드·전체 실행·실행 직전에만 적용 — 메뉴 명령·내보내기는 범위와 무관. 범위 밖 작업은 `last_error='out_of_scope'` 로 닫고 기존 결과는 유지. 폴더를 넓혀도 기존 파일은 "범위 내 전체 실행" 전까지 처리하지 않으며, 선택 폴더가 모두 제거되면 자동 처리가 멈춘다(전체로 되돌아가지 않음). 범위 테이블은 백업과 함께 되감긴다
+- **구성·보강 분리(apiVersion 1, 선택 필드 추가)**: 구성 provider 가 `shape` 를 선언하면 결과에 권한 불필요한 `attrs`(시즌 노드 `{season}`, 자산 `{season, episode?}`)를 낼 수 있고(호스트가 `tmdb_season_refs`·`tmdb_episode_refs` 에 저장), 보강 provider 는 자산 접근 없이 **1단 노드 하나**(`{kind:'enrichment', shape, node:{key,title,depth:1,attrs}, revision}`)를 받아 `{link:{source:'tmdb',type,id,review?}|null, seasons?}` 를 돌려준다(`{}` = 보류 — 캐시 미스). 보강 작업은 `plugin_enrich_tasks`(V39, 노드 단위)·전용 스레드 `mam-plugin-enrich` 가 처리하고 `tmdb_node_waiters`(V39)가 미스 대기자, `tmdb_links.enrich_plugin_ref`(V39)가 자동 연결의 작성자다(철회·제거는 작성자 기준). 연결 우선순위: 사용자 고정 > 보강 > 구성 `ref`(레거시). **같은 `(targetShape, source)` 보강자는 켜진 채 하나만** — 켜기·켠 채 설치는 `enrichment_conflict` 로 거부하고, 그래도 둘 이상이면 동봉 출처 → id 사전순 하나만 활성(경고 로그)
+- **구성(structure) 노드 규칙**: `minMembers` 는 파일 수가 아니라 1단 노드 하위의 **서로 다른 `sort` 값 수**(숨김 제외·수정·합치기 적용 후, 빈 `sort` 는 각각 다른 값)다 — 같은 영화의 중복·CD1/CD2 는 시리즈가 되지 않고 "분류되지 않음"으로 간다(표시 건수는 파일 수). 노드 갤러리 순서는 트리 표시 순서(열린 노드 자신의 소속 → 자식 노드 순) 안에서 노드별 `sort` → `asset_id` (`mam-core/src/plugin_struct/gallery.rs`) 구성이 `excludeClassifiedBy`(같은 플러그인의 다른 구성 id)를 선언하면 그 구성의 "분류되지 않음"에서 **이 구성 배치가 NULL 인 자산 중** 다른 구성에 노드로 분류된 자산을 뺀다(다른 구성의 "확인 필요"는 빼지 않음).
+- **설정 파일 예약 키 `order`**(`crates/mam-plugin-gateway/src/settings_file/order.rs`): 플러그인 설정 파일(`plugin-data/<id>/settings.json`) 최상위의 호스트 예약 키로, 같은 원천을 보강하는 플러그인이 겹칠 때의 처리 순서다. JSON 정수 `0..=9999` 만 유효(`150.0`·`"150"`·음수·10000 이상·null 은 무효 — 기본값을 쓰고 상태 IPC 의 `invalidKeys` 에 `order` 가 나오며 플러그인 로드는 실패하지 않는다). 기본값은 템플릿의 유효한 값, 없거나 설정을 선언하지 않았거나 Broken 이면 100. 작을수록 먼저, 같으면 plugin id 순이다(체인 소비는 후속 작업). 템플릿에 없어도 사용자 값을 받고(`unknownKeys` 아님), **스크립트의 `settings.get` 에 전달하지 않으며 `public_hash`·`defaults_hash` 에서 제외**한다 — 그래서 `order` 만 바꾸거나 템플릿에 더해도 "설정 변경(`changedSinceLastRun`)" 안내와 패키지 재처리가 생기지 않는다. 값은 `PluginInfo.order` 로 프론트에 전달된다. 동봉 기본값은 `tmdb` 템플릿의 200 뿐이다(`series-mapper` 템플릿은 패키지 해시가 바뀌어 전 자산 재처리가 걸리므로 키를 넣지 않는다).
 - **디버그**: 워커 실행 파일은 `MAM_PLUGIN_WORKER_EXE`(파일, 개발용) → `<exe 폴더>`(시험은 `deps` 의 한 단계 위 `target/debug`)에서 찾는다. 워커는 workspace 멤버라 `cargo build`(또는 `-p mam-plugin-worker`)가 만들지만 `tauri dev` 는 앱만 빌드하므로 한 번 먼저 빌드한다 — 없으면 `workerAvailable=false` 로 호출이 실패한다. 플러그인 로그(`mam.log`)는 `logs/mam.<날짜>.log` 의 target `mam::plugin`(필드 `plugin_id`), warn 이하만 — 제어문자 제거·비밀 형태 문자열 마스킹·초당 20건 제한, `debug` 는 기본 꺼짐. 호스트 오류는 플러그인에 `internal` 로만 보이고 상세는 앱 로그에 있다. 자동 비활성된 플러그인은 설정 화면에서 다시 켠다
 - **제거·복원**: 제거 시 "데이터 유지(`keep_data`)" 면 KV·작업 행을 남겨 재설치하면 다시 보이고, 아니면 5,000행 배치로 지운다(원본 미디어는 건드리지 않음). **백업 복원 후에는 현재 설치되지 않은 플러그인의 설정·KV·작업이 자동 삭제**되고, 활성·허용 상태는 현재 ∩ 백업이며 `MAMData/plugins` 패키지는 되감기지 않는다(`src-tauri/src/restore/plugins.rs`)
+- **패키지 변경 뒤 재처리**: 설치·업그레이드·재설치로 패키지 파일(manifest·main·l10n) 해시(`plugin_pkg_hash:<id>`)가 바뀌면 같은 트랜잭션에 `plugin_reprocess:<id>` 표지를 쓰고, 피드 스레드가 배치(5,000행)마다 끝난(`done`·`failed` — 실패는 시도 초기화) 작업을 `pending` 으로 되돌려 우선순위 80 으로 다시 처리한다(적용 범위·활성 자산만, `pending_cap` 이상이면 쉼, 꺼진 플러그인은 켤 때까지 대기, 앱을 껐다 켜도 이어감). 같은 내용 재설치는 재처리하지 않는다. **"전체 실행"은 강제** — 이미 처리한 자산도 다시 처리한다
+- **기본 제공(동봉) 플러그인**: 소스 `bundled-plugins/<폴더>/`(설치본에는 `test/` 제외 — `tauri.conf.json` `bundle.resources`). 현재 동봉은 둘: `series-mapper`(4.0.0, 구성 전용 — `shape: series`·`attrs`, 권한 `asset.read.metadata`·`asset.read.location`)와 `tmdb`(`app.velio.tmdb` 1.0.1, 보강 — TMDB 연결·키·동의는 이 플러그인 소유, 설정 템플릿 5키). 매니페스트 `engines.mam` 은 `>=0.2.0` 이라 앱 버전(0.2.0, `tauri.conf.json`·`src-tauri/Cargo.toml`·`package.json`)보다 높게 올리면 개발 실행에서 Incompatible 이 된다. 시작 때 `bundled_plugins.rs` 가 `mam-plugin-bundled` 스레드에서 reconcile — 없으면 **꺼진 채·허용 0·출처 `bundled`** 로 설치(예외 `ENABLED_ON_FIRST_INSTALL` = series-mapper: **켠 채·선언 권한 허용** — 동의 전용 권한을 선언하면 예외 없음. 설치 행이 이미 있는 기존 사용자는 상태 그대로, `reinstall_bundled` 는 항상 꺼진 채), 새 버전이면 자동 업그레이드(권한이 늘면 끔), 사용자 설치본(`plugin_origin:<id>`=`user`·키 없음)·사용자가 제거한 것(`plugin_bundled_removed:<id>`)은 건드리지 않는다. 기본 제공본은 선언 권한을 모두 허용해야 켠다(`plugin_consent_required`). "데이터 초기화" 뒤에는 다시 설치된다. **debug 빌드는 저장소의 `bundled-plugins/` 를 직접 읽고 버전을 올려야 자동 업그레이드된다** — 고친 결과를 바로 보려면 "폴더에서 설치"(출처 user)를 쓴다. release 는 `resource_dir()/bundled-plugins`. **은퇴한 동봉 플러그인**(`RETIRED_BUNDLED`, 현재 `app.velio.tmdb-mapper` → series-mapper)은 동봉 목록에서 빠지고, reconcile 직후 1회 이관 단계(`install/merge.rs`, 표지 `plugin_merged:<id>` — 제거해도 남는다)가 `tmdb_links`·설정 파일의 TMDB 키를 도착 플러그인으로 **복사**한 뒤 동봉 출처 설치본만 끈다. 동의는 이관하지 않는다. 끈 설치본은 **이관 + 분리 표지가 모두 생기면 같은 시작의 마지막 단계 `remove_retired`(`install/retired.rs`)가 제거**한다(`uninstall_locked(keep_data = false)` — 은퇴 플러그인은 릴리스에 실린 적이 없어 롤백 대비 보존이 필요 없다. 사용자 설치본 같은 id 는 건드리지 않고, 표지 행·레지스트리 행·도착 플러그인 데이터는 남는다. 조건이 안 맞으면 다음 시작에 다시 본다). **분리 이관 `split_enrichment`**(`install/split.rs`, 위 `merge_retired` 다음 같은 스레드·lifecycle 락, 표지 `plugin_split:app.velio.series-mapper` — 제거해도 남고 2회째는 무변경): 순서가 계약이다 — ① 설정 파일(series-mapper 사용자 파일 > 은퇴한 tmdb-mapper 파일에서 `tmdbApiKey`·`language`·`minConfidence`·`excludeTitlePatterns`·`episodeTitles` 를 tmdb 파일로 복사 — 동의가 있는데 실패하면 표지 없이 중단해 다음 시작에 재시도) → ② DB 트랜잭션 1개(`mam-db/src/tmdb/split.rs`: 동의 복사·동봉 출처면 원본 동의·`meta.tmdb` 허용 해제, 자동 연결 `enrich_plugin_ref` 채택, 캐시 복사(포스터 NULL·만료 유지), 원본 요청·대기자 삭제) → ③ 메모리 갱신(`Gateway::reload_meta_consent`·허용·알림). 동의가 있었고 동봉 series-mapper 가 켜져 있었고 같은 `(series, tmdb)` 보강자가 달리 없으면 tmdb 를 켠다. 사용자 설치본 series-mapper 는 동의·키 **복사만**(해제·채택·자동 켜기 없음). tmdb 가 아직 없으면 연기(표지 없음). V39 가 붙은 DB 는 구 앱이 `SchemaTooNew` 로 거부한다(기존 V35~V38 과 같은 정책)
 - **시험**: `cargo test -p mam-plugin-manifest -p mam-plugin-host -p mam-plugin-gateway -p mam-plugin-runtime`. 통합 시험은 실제 워커·SQLite 를 쓰며 시험 프로세스가 `cargo build -p mam-plugin-worker` 를 먼저 실행한다. 샘플 시험 `T-psample-*` 는 `crates/mam-plugin-runtime/tests/sample_exif.rs`
 
 ## 릴리스·업데이트 (NSIS + Tauri updater)
@@ -237,7 +268,7 @@ pnpm tauri build --config src-tauri/tauri.sidecars.conf.json   # 사이드카를
 
 ## CI (GitHub Actions)
 
-- `.github/workflows/ci.yml` (push / PR / 수동): `frontend`(`install --frozen-lockfile` → `typecheck` → `test`), `rust`(`cargo fmt --all --check` → clippy → `cargo test --workspace`, `--all-features` 없음), `build`(서명 없는 NSIS 설치기). cargo 잡은 gitignore 된 `dist/` 대신 빈 `dist/index.html` 자리표시자를 만든다
+- `.github/workflows/ci.yml` (push / PR / 수동): `frontend`(`install --frozen-lockfile` → `typecheck` → `test`), `rust`(`cargo fmt --all --check` → clippy → `cargo nextest run --workspace --profile full`, `--all-features` 없음), `build`(서명 없는 NSIS 설치기). cargo 잡은 gitignore 된 `dist/` 대신 빈 `dist/index.html` 자리표시자를 만든다
 - CI 설치기: `./scripts/fetch-sidecars.ps1` 후 `pnpm tauri build --config .github/tauri.ci.conf.json --config src-tauri/tauri.sidecars.conf.json`
 - 캐시: `LINDERA_BUILD_DICTIONARY_CACHE_DIR`(= `$RUNNER_TEMP/lindera-dict-cache`), `%LOCALAPPDATA%\ort.pyke.io`, `Swatinem/rust-cache`, pnpm store
 - `.github/workflows/release.yml` (태그 `v*` / 수동): 서명 입력이 없거나 태그≠`tauri.conf.json` 버전이면 실패. 설치기 + `.sig` + `latest.json` 스텁, 태그면 초안 릴리스

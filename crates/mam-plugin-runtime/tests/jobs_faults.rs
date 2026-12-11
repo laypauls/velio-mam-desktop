@@ -3,7 +3,7 @@
 //! 분류: External(실제 워커 프로세스 실패) / Time(백오프는 주입 시계로 건너뜀) / Business rule(재시도 한도 -> failed).
 //! 워커 종료는 시험이 띄운 워커의 **PID 로만** 한다 (이미지 이름으로 종료하지 않는다). 차단기는 크게 열어 자동 비활성을 막는다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::time::Duration;
 

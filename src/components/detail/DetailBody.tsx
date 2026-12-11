@@ -6,6 +6,7 @@ import { useAssetDetail } from "@/hooks/useAssetDetail"
 import { useViewStore } from "@/stores"
 import type { DetailTab } from "@/stores/view"
 import { AssetInfo } from "./AssetInfo"
+import { PersonChips } from "./PersonChips"
 import { AiTab } from "./ai/AiTab"
 import { SimilarTab } from "./ai/SimilarTab"
 
@@ -38,6 +39,7 @@ export function DetailBody({ assetId }: { assetId: number }) {
         <TabsTrigger value="similar">{t("detail.tab.similar")}</TabsTrigger>
       </TabsList>
       <TabsContent value="info" className="pt-2">
+        <PersonChips assetId={data.assetId} />
         <AssetInfo data={data} />
       </TabsContent>
       <TabsContent value="ai" className="pt-2">

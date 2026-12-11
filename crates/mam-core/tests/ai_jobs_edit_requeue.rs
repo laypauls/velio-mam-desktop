@@ -1,9 +1,7 @@
 //! T-aij-30~34 - 사용자 편집·전사 갱신 뒤 낡은 의미 벡터 재계산: 의미 전용 재대기, 외부 분석·시각 벡터 불변, 설정/재시도 경로.
 //! 분류: Business rule / Concurrency(중복 등록) / External(일시 오류) / Boundary(변경 없음·행 없음).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::{EmbedMode, StepFailure, StepKind};

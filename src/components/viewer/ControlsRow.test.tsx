@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { RANGE_SAVE_DEBOUNCE_MS } from "@/hooks/usePlayRanges"
 import { usePlaybackStore, useViewerNavStore } from "@/stores"
+import { openPlayerMenu, openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { advance, fakeTimers, mountHtmlPlayer, queueItem } from "@/test/ranges"
 import { auto, mountScenePlayer, sceneCuts, user as userCut } from "@/test/scene"
 
@@ -54,18 +55,22 @@ describe("range group", () => {
     expect(markIn).toHaveAttribute("aria-pressed", "false")
   })
 
-  it("T-ui-ctrl-02 [Boundary] 0 ranges: [시작][끝] stay but the count badge and 구간만 are hidden; with ranges both appear", async () => {
+  it("T-ui-ctrl-02 [Boundary] 0 ranges: [시작][끝] stay but the count badge and the ⚙ 구간만 item are hidden; with ranges both appear", async () => {
     // Arrange / Act
+    const user = userEvent.setup()
     const empty = await mountHtmlPlayer()
-    // Assert
     expect(btn("구간 시작 표시")).toBeInTheDocument()
     expect(btn("구간 끝 표시")).toBeInTheDocument()
-    expect(btn("구간만")).toBeNull()
+    const menu = await openPlayerMenu(user)
+    // Assert
+    expect(within(menu).queryByRole("menuitemcheckbox", { name: "구간만" })).toBeNull()
     expect(screen.queryByText(/^구간 \d+개$/)).toBeNull()
+    fireEvent.keyDown(menu, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
     empty.view.unmount()
     await mountHtmlPlayer({ ranges: [{ startMs: 10_000, endMs: 20_000 }] })
     expect(await screen.findByText("구간 1개")).toBeInTheDocument()
-    expect(btn("구간만")).toBeInTheDocument()
+    expect(within(await openPlayerMenu(user)).getByRole("menuitemcheckbox", { name: "구간만" })).toBeInTheDocument()
   })
 })
 
@@ -73,7 +78,7 @@ describe("scene group prev/next", () => {
   const CUTS = [auto(10_000), userCut(20_000), auto(30_000)]
   const mount = async (settings = {}) => {
     const m = await mountScenePlayer({ scene: sceneCuts(1, CUTS), settings })
-    await screen.findByRole("button", { name: /장면전환점 표시/ })
+    await screen.findByRole("group", { name: /현재 장면/ })
     return m
   }
 
@@ -119,7 +124,7 @@ describe("scene group prev/next", () => {
   it("T-ui-ctrl-05 [Business rule, gate ON] with the visibility toggle off the buttons still move (like Ctrl+←/→)", async () => {
     // Arrange: sceneCutsVisible=false
     const { el } = await mount({ sceneCutsVisible: false })
-    expect(screen.getByRole("button", { name: /장면전환점 표시/ })).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByTestId("player-track")).not.toHaveAttribute("data-cut-style")
     at(el, 15)
     // Act
     fireEvent.click(screen.getByRole("button", { name: "다음 장면" }))
@@ -198,23 +203,24 @@ describe("previous / next content", () => {
 })
 
 describe("rate and focus", () => {
-  it("T-ui-ctrl-11 [Happy] the compact rate trigger shows 1× and the options read 0.25× … 2×", async () => {
+  it("T-ui-ctrl-11 [Happy] the rate lives in the ⚙ menu: 보통 by default, options read 0.25× … 2×, and picking one shows the badge on ⚙", async () => {
     // Arrange
-    await mountHtmlPlayer()
+    const { el } = await mountHtmlPlayer()
     const user = userEvent.setup()
-    const trigger = screen.getByRole("combobox", { name: "재생 속도" })
-    expect(trigger).toHaveTextContent("1×")
+    expect(screen.queryByRole("combobox", { name: "재생 속도" })).toBeNull()
     // Act
-    await user.click(trigger)
+    const sub = await openPlayerSub(user, /재생 속도/)
     // Assert
-    const options = await screen.findAllByRole("option")
-    expect(options.map((o) => o.textContent)).toEqual(["0.25×", "0.5×", "1×", "1.5×", "2×"])
+    expect(within(sub).getAllByRole("menuitemradio").map((o) => o.textContent)).toEqual(["0.25×", "0.5×", "보통", "1.5×", "2×"])
+    pickSubItem(within(sub).getByRole("menuitemradio", { name: "2×" }))
+    expect(el.playbackRate).toBe(2)
+    expect(await screen.findByRole("button", { name: "플레이어 설정 (재생 속도 2×)" })).toBeInTheDocument()
   })
 
   it("T-ui-ctrl-12 [Business rule] pressing the new buttons (content nav, range in/out, scene prev/next) never moves focus", async () => {
     // Arrange
     const { el } = await mountScenePlayer({ scene: sceneCuts(1, [auto(10_000)]) })
-    await screen.findByRole("button", { name: /장면전환점 표시/ })
+    await screen.findByRole("group", { name: /현재 장면/ })
     act(() => useViewerNavStore.getState().setStepper({ canPrev: true, canNext: true, step: vi.fn() }))
     at(el, 5)
     const outside = document.createElement("button")

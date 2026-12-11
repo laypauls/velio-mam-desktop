@@ -5,6 +5,7 @@ import { displayName } from "@/lib/displayName"
 import { formatDuration } from "@/lib/format"
 import type { AssetSummary, CapturedAtFallback, GalleryCardDisplay } from "@/lib/ipc-contract"
 import { cn } from "@/lib/utils"
+import { StructCardExtra } from "@/components/struct/StructCardExtra"
 import { AssetCardInfo } from "./AssetCardInfo"
 import { AssetCardOverlay } from "./AssetCardOverlay"
 import { AssetThumb } from "./AssetThumb"
@@ -102,6 +103,7 @@ export const AssetCell = memo(function AssetCell({
           onSetRating={onSetRating}
           onOpen={onPreview ?? onOpen}
         />
+        <StructCardExtra assetId={asset.assetId} />
         {orderNumber !== undefined && (
           <span
             title={t("order.number", { n: orderNumber })}

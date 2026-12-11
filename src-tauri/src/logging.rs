@@ -9,12 +9,17 @@ use std::path::Path;
 use tracing::Level;
 use tracing_appender::rolling::{RollingFileAppender, Rotation};
 use tracing_subscriber::field::MakeExt;
+use tracing_subscriber::filter::Targets;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::fmt::format::debug_fn;
+use tracing_subscriber::layer::SubscriberExt;
 
 /// 보관할 일 단위 로그 파일 수.
 const LOG_FILES_KEPT: usize = 14;
 const SECRET_MARKERS: [&str; 5] = ["password", "api_key", "apikey", "token", "secret"];
+/// HTTP·TLS 라이브러리 대상 — 어떤 빌드에서도 `warn` 보다 자세히 남기지 않는다. TMDB v3 키가 URL 쿼리(`api_key`)에 실리므로
+/// 요청 URL 이 디버그 로그에 찍히면 키가 파일에 남는다 (명세 §10.1, T-tmdb-log-01)
+pub const QUIET_TARGETS: [&str; 3] = ["ureq", "ureq_proto", "rustls"];
 
 pub fn is_secret_field(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
@@ -64,12 +69,17 @@ where
         }
     })
     .delimited(" ");
+    let mut targets = Targets::new().with_default(level);
+    for t in QUIET_TARGETS {
+        targets = targets.with_target(t, Level::WARN);
+    }
     tracing_subscriber::fmt()
         .with_writer(writer)
         .with_ansi(false)
         .with_max_level(level)
         .fmt_fields(fields)
         .finish()
+        .with(targets)
 }
 
 #[cfg(test)]
@@ -126,6 +136,33 @@ mod tests {
         assert!(text.contains("password=[redacted]"), "{text}");
         assert!(text.contains("asset_id=42"), "{text}");
         assert!(text.contains("login attempt"), "{text}");
+    }
+
+    #[test]
+    fn t_tmdb_log_01_http_and_tls_targets_never_log_below_warn_even_at_debug() {
+        // Arrange: 디버그 빌드와 같은 수준(DEBUG) — URL(키 포함)을 찍는 라이브러리 대상
+        let out = Capture::default();
+        let sub = subscriber(out.clone(), Level::DEBUG);
+
+        // Act
+        tracing::subscriber::with_default(sub, || {
+            tracing::debug!(target: "ureq", "GET https://api.themoviedb.org/3/x?api_key=SENTINEL-KEY");
+            tracing::info!(target: "ureq_proto", "SENTINEL-KEY in a request line");
+            tracing::debug!(target: "rustls::client", "handshake SENTINEL-KEY");
+            tracing::warn!(target: "ureq", "WARN-FROM-UREQ");
+            tracing::debug!("APP-DEBUG-LINE");
+        });
+
+        // Assert: 라이브러리의 debug·info 는 버려지고(키 없음), warn 과 앱 로그는 남는다
+        let text = String::from_utf8(out.0.lock().unwrap().clone()).unwrap();
+        assert!(!text.contains("SENTINEL-KEY"), "{text}");
+        assert!(
+            text.contains("WARN-FROM-UREQ") && text.contains("APP-DEBUG-LINE"),
+            "{text}"
+        );
+        for t in ["ureq", "ureq_proto", "rustls"] {
+            assert!(QUIET_TARGETS.contains(&t), "{t}");
+        }
     }
 
     #[test]

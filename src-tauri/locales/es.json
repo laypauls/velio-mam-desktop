@@ -16,6 +16,7 @@
     "loading": "Cargando...",
     "reload": "Volver a cargar",
     "comingSoon": "Próximamente",
+    "roadmap": "Hoja de ruta",
     "cancel": "Cancelar",
     "save": "Guardar",
     "close": "Cerrar",
@@ -62,7 +63,11 @@
     "plugin_disabled": "El plugin está desactivado. Vuelva a activarlo en Configuración > Plugins.",
     "plugin_permission_denied": "Este plugin no tiene permiso para usar esa función. Revise los permisos en Configuración > Plugins.",
     "plugin_timeout": "El plugin no terminó dentro del tiempo límite y se detuvo.",
-    "plugin_error": "Se produjo un error al ejecutar el plugin."
+    "plugin_error": "Se produjo un error al ejecutar el plugin.",
+    "plugin_consent_required": "Para activar un plugin incluido, debe permitir todos los permisos que solicita.",
+    "enrichment_conflict": "Ya hay otra extensión del mismo tipo activada para este destino. Desactive primero la otra.",
+    "meta_consent_required": "No has aceptado enviar información a TMDB. Acepta en la tarjeta del plugin y vuelve a intentarlo.",
+    "meta_config": "La clave de API de TMDB falta o no es válida. Revisa tmdbApiKey en el archivo de ajustes del plugin."
   },
   "startup": {
     "restored": "Se restauró la copia de seguridad ({{date}}). Se está reconstruyendo el índice de búsqueda.",
@@ -81,9 +86,119 @@
     "ai": { "done": "Análisis de IA completado", "failed": "Error en el análisis de IA" }
   },
   "shell": {
-    "more": "Más",
+    "more": "Más"
+  },
+  "rail": {
+    "label": "Menú principal",
     "toggleSidebar": "Mostrar u ocultar la barra lateral",
-    "settings": "Configuración"
+    "section": {
+      "library": "Biblioteca",
+      "rating": "Valoración",
+      "folders": "Carpetas administradas",
+      "tags": "Etiquetas",
+      "collections": "Colecciones",
+      "people": "Personas"
+    },
+    "scenes": "Búsqueda de escenas",
+    "settings": "Configuración",
+    "currentView": "Vista actual"
+  },
+  "scenes": {
+    "title": "Búsqueda de escenas",
+    "badge": "Escenas",
+    "searchLabel": "Búsqueda de escenas",
+    "placeholder": "Buscar escenas por lo que se dijo",
+    "notReady": "El índice de escenas se está preparando. Se reintentará automáticamente en un momento.",
+    "degraded": "Se buscó solo lo que se dijo (subtítulos), sin el canal visual.",
+    "shortcutHint": "Pulse Ctrl+Mayús+F en cualquier lugar para abrir la búsqueda de escenas.",
+    "scope": {
+      "title": "Ámbito",
+      "all": "Todos los vídeos y audios",
+      "video": "Solo vídeos",
+      "audio": "Solo audio"
+    },
+    "folders": {
+      "title": "Carpetas administradas",
+      "all": "No hay carpetas administradas.",
+      "offline": "Sin conexión"
+    },
+    "source": {
+      "title": "Buscar en",
+      "speech": "Lo que se dijo (subtítulos)",
+      "visual": "Imagen (escenas)",
+      "badge": {
+        "subtitle": "Habla",
+        "scene": "Imagen",
+        "approx": "Imagen · aprox."
+      }
+    },
+    "recent": {
+      "title": "Búsquedas de escenas recientes",
+      "clear": "Borrar",
+      "empty": "No hay búsquedas recientes."
+    },
+    "coverage": {
+      "title": "Cobertura de búsqueda",
+      "value": "{{subtitled}} de {{total}} tienen subtítulos · no se pueden encontrar {{missing}} sin subtítulos.",
+      "generate": "Generar subtítulos que faltan",
+      "confirmScope": "Se aplica a todos los vídeos y audios de toda la biblioteca sin subtítulos, no solo al ámbito o filtros actuales. El número de arriba puede diferir."
+    },
+    "start": {
+      "title": "Encontrar escenas en vídeos y audio",
+      "desc": "Encuentre una escena por lo que se dijo y reprodúzcala desde ese momento.",
+      "example1": "recorte de presupuesto",
+      "example2": "conclusión de la reunión",
+      "example3": "demostración del producto",
+      "example4": "plan del próximo trimestre",
+      "speechTitle": "Lo que se dijo",
+      "speechDesc": "Busca frase por frase en vídeos y audios que tienen subtítulos (reconocimiento de voz).",
+      "visualTitle": "Imagen",
+      "visualDesc": "Busca escenas por lo que aparece en pantalla."
+    },
+    "results": {
+      "summary": "{{count}} escenas · {{files}} archivos",
+      "capped": "Solo se muestran las 1.000 primeras",
+      "loadMore": "Cargar más"
+    },
+    "sort": {
+      "label": "Ordenar",
+      "relevance": "Relevancia",
+      "fileName": "Nombre de archivo",
+      "capturedAt": "Captura reciente"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} escenas",
+      "positions": "{{count}} coincidencias en este archivo",
+      "more": "Ver {{count}} escenas más",
+      "less": "Contraer"
+    },
+    "row": {
+      "seek": "Reproducir desde {{time}}",
+      "audio": "Archivo de audio"
+    },
+    "empty": {
+      "title": "No hay escenas coincidentes",
+      "coverage": "Se buscó ‘{{query}}’ en {{subtitled}} archivos con subtítulos. No se buscan {{missing}} vídeos y audios sin subtítulos.",
+      "searchLibrary": "Buscar archivos en la biblioteca"
+    },
+    "preview": {
+      "empty": "Seleccione una escena para verla aquí.",
+      "openInLibrary": "Mostrar en la biblioteca",
+      "fullscreen": "Pantalla completa",
+      "addToCollection": "Añadir a la colección"
+    },
+    "filter": {
+      "momentLength": "Duración de la escena",
+      "momentMin": "Duración mínima de la escena (segundos)",
+      "momentMax": "Duración máxima de la escena (segundos)"
+    }
+  },
+  "window": {
+    "controls": "Controles de ventana",
+    "minimize": "Minimizar",
+    "maximize": "Maximizar",
+    "restore": "Restaurar",
+    "close": "Cerrar"
   },
   "search": {
     "placeholder": "Buscar nombre de archivo, etiqueta o nota",
@@ -159,7 +274,8 @@
       "size": "Tamaño",
       "duration": "Duración",
       "rating": "Valoración",
-      "collectionOrder": "Orden de la colección"
+      "collectionOrder": "Orden de la colección",
+      "structOrder": "Orden de la estructura"
     }
   },
   "view": {
@@ -226,11 +342,6 @@
   },
   "sidebar": {
     "label": "Explorar biblioteca",
-    "tab": {
-      "label": "Vista de la barra lateral",
-      "library": "Biblioteca",
-      "collections": "Colecciones"
-    },
     "playing": "Reproduciendo",
     "library": "Biblioteca",
     "view": {
@@ -246,6 +357,11 @@
     "addCollection": "Agregar colección",
     "tags": "Etiquetas",
     "manageTags": "Administrar etiquetas",
+    "tagSearch": "Buscar etiquetas",
+    "tagsEmpty": "Aún no hay etiquetas.",
+    "tagsNoMatch": "No hay etiquetas coincidentes.",
+    "tagsError": "No se pudieron cargar las etiquetas.",
+    "tagsMore": "Se muestran {{shown}}. Acote con la búsqueda.",
     "collectionsEmpty": "No hay colecciones.",
     "folders": "Carpetas administradas",
     "addFolder": "Agregar carpeta administrada",
@@ -377,6 +493,7 @@
       "delete": "Eliminar",
       "move": "Mover",
       "ai": "Análisis IA",
+      "subtitle": "Generar subtítulos",
       "resumeClear": "Restablecer reanudación"
     }
   },
@@ -479,6 +596,9 @@
     "frameNext": "Adelante (1 fotograma en pausa)",
     "rate": "Velocidad de reproducción",
     "rateOption": "{{rate}}×",
+    "positionRemaining": "Quedan {{remaining}} / {{total}}",
+    "timeToggle": "Haz clic para alternar entre tiempo transcurrido y restante",
+    "settings": { "button": "Ajustes del reproductor", "buttonRate": "Ajustes del reproductor (velocidad {{rate}}×)", "rateNormal": "Normal", "subtitleOff": "Desactivados" },
     "withKey": "{{label}} [{{key}}]",
     "contentPrev": "Contenido anterior",
     "contentNext": "Contenido siguiente",
@@ -498,6 +618,12 @@
     "subtitle": {
       "button": "Subtítulos",
       "none": "Sin subtítulos",
+      "fileGroup": "Archivo de subtítulos",
+      "generatedGroup": "Subtítulos generados",
+      "generatedLabel": "{{language}} (generado automáticamente)",
+      "noFile": "Sin archivo de subtítulos",
+      "noGenerated": "Sin subtítulos generados",
+      "toggleHint": "Activar o desactivar subtítulos (elige la pista en los ajustes del reproductor)",
       "off": "Desactivar subtítulos",
       "unknown": "Desconocido",
       "loadFailed": "No se pudieron cargar los subtítulos.",
@@ -640,6 +766,8 @@
   "scene": {
     "toggle": "Escenas {{count}}",
     "toggleLabel": "Mostrar cambios de escena ({{count}})",
+    "current": "Escena {{n}}",
+    "currentLabel": "Escena actual {{n}} de {{count}}",
     "toggleHint": "Muestra u oculta los cambios de escena en la barra de reproducción. Anterior/siguiente Ctrl+←/→ · Agregar C · Eliminar: clic derecho en la marca",
     "extract": "Detectar escenas",
     "extractHint": "Busca los cambios de escena de este video. Se procesa en segundo plano y puede tardar.",
@@ -734,8 +862,129 @@
     "analyze": "Análisis de IA",
     "reanalyze": "Volver a analizar con IA",
     "analyzeMany": "Análisis de IA…",
+    "subtitle": "Generar subtítulos",
+    "subtitleMany": "Generar subtítulos ({{count}})",
     "sceneExtract": "Detectar cambios de escena",
     "resumeClear": "Restablecer reanudación"
+  },
+  "series": {
+    "section": "Series",
+    "label": "Lista de series",
+    "count": "{{count}} series",
+    "fileCount": "{{count}} archivos",
+    "sidebarTitle": "{{series}} series · {{files}} archivos",
+    "cardLabel": "{{title}}, {{count}} archivos",
+    "mode": {
+      "label": "Vista",
+      "series": "Series",
+      "files": "Todos los archivos"
+    },
+    "empty": {
+      "title": "No hay series en este grupo",
+      "description": "Nada en este grupo se ha agrupado en una serie. Puede que el complemento de estructura esté desactivado o que los archivos aún no estén clasificados.",
+      "action": "Ver todos los archivos"
+    }
+  },
+  "libraryGroups": {
+    "title": "Grupos",
+    "create": "Crear grupo",
+    "menu": "Menú de {{name}}",
+    "expand": "Expandir {{name}}",
+    "collapse": "Contraer {{name}}",
+    "rename": "Renombrar",
+    "editFolders": "Editar carpetas vinculadas",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "delete": "Eliminar",
+    "noFolders": "No hay carpetas administradas vinculadas.",
+    "allHidden": "Todas las carpetas vinculadas están ocultas.",
+    "noStructHint": "Activa un plugin de estructura (como Series) para agrupar esta vista.",
+    "outOfScope": "{{count}} carpeta(s) fuera del alcance de {{plugin}} no se clasifican.",
+    "loadError": "No se pudieron cargar los grupos.",
+    "breadcrumb": "Ruta del grupo",
+    "dialog": {
+      "createTitle": "Crear grupo",
+      "editTitle": "Editar grupo",
+      "description": "Pon un nombre al grupo y elige carpetas administradas. Las carpetas y los archivos no se modifican.",
+      "nameLabel": "Nombre",
+      "namePlaceholder": "p. ej. TV",
+      "foldersLabel": "Carpetas administradas",
+      "hiddenBadge": "Oculta",
+      "noManagedFolders": "Aún no hay carpetas administradas.",
+      "submitCreate": "Crear",
+      "submitSave": "Guardar",
+      "error": {
+        "nameRequired": "Introduce un nombre.",
+        "nameTooLong": "Usa 64 caracteres como máximo.",
+        "nameTaken": "Ya existe un grupo con este nombre.",
+        "folderGone": "Algunas carpetas seleccionadas ya no existen. Actualiza la lista e inténtalo de nuevo."
+      }
+    },
+    "deleteDialog": {
+      "title": "Eliminar grupo",
+      "description": "Solo se elimina el grupo «{{name}}»; las carpetas y los archivos se conservan.",
+      "confirm": "Eliminar"
+    }
+  },
+  "struct": {
+    "review": "Por revisar",
+    "unclassified": "Sin clasificar",
+    "excludedNote": "Los elementos clasificados en {{trees}} no se muestran aquí.",
+    "collapse": "Contraer {{name}}",
+    "expand": "Expandir {{name}}",
+    "loadError": "No se pudo cargar la estructura.",
+    "loadMore": "Mostrar más",
+    "nodeMenu": "Menú de {{name}}",
+    "merge": "Combinar con otro nodo…",
+    "mergesView": "Ver nombres combinados / separar",
+    "unprocessed": "Aún hay {{count}} archivos sin clasificar",
+    "runAll": "Ejecutar todo en el ámbito",
+    "searchDisabled": "La búsqueda no está disponible en una vista de estructura. Solo se aplican los filtros de tipo, sin conexión y archivos que faltan.",
+    "filtersLimited": "En una vista de estructura solo se aplican los filtros de tipo, sin conexión y archivos que faltan.",
+    "breadcrumb": "Ruta de la estructura",
+    "count": "{{count}} elementos",
+    "cardSuggestion": "Sugerencia: {{path}} ?",
+    "cardOverridden": "Movido manualmente",
+    "menu": {
+      "accept": "Aceptar sugerencia",
+      "move": "Mover a otra serie…",
+      "exclude": "Quitar de la estructura",
+      "reset": "Restaurar la clasificación original"
+    },
+    "picker": {
+      "label": "Buscar nodos",
+      "placeholder": "Buscar por nombre",
+      "empty": "No hay nodos que coincidan.",
+      "results": "Resultados de la búsqueda"
+    },
+    "move": {
+      "title": "Mover a otra serie",
+      "description": "Se moverán {{count}} archivos seleccionados a otro nodo de esta estructura. El cambio se conserva aunque el plugin vuelva a ejecutarse.",
+      "confirm": "Mover"
+    },
+    "mergeDialog": {
+      "title": "Combinar «{{name}}»",
+      "description": "Elija el nodo de destino. Solo se pueden elegir nodos del mismo nivel. Se aplica a todos los grupos.",
+      "target": "Destino: {{target}}",
+      "note": "A partir de ahora, los archivos con el mismo nombre también irán a «{{target}}».",
+      "confirm": "Combinar"
+    },
+    "merges": {
+      "title": "Nombres combinados en «{{name}}»",
+      "description": "Al separarlo, los archivos con ese nombre vuelven a mostrarse por separado.",
+      "empty": "No hay nombres combinados.",
+      "list": "Nombres combinados",
+      "unmerge": "Separar",
+      "unmergeLabel": "Separar {{name}}"
+    },
+    "toast": {
+      "moved": "Se movieron {{count}} elementos.",
+      "excluded": "Se quitaron {{count}} elementos de la estructura.",
+      "reset": "Se restauró la clasificación original de {{count}} elementos.",
+      "accepted": "Se aceptaron {{count}} sugerencias.",
+      "merged": "«{{name}}» se combinó con «{{target}}».",
+      "unmerged": "«{{name}}» se separó."
+    }
   },
   "pluginCommands": {
     "done": "{{title}} ha finalizado.",
@@ -775,7 +1024,7 @@
       "meta": "Metadatos",
       "thumb": "Miniaturas",
       "hash": "Duplicados",
-      "ai": "Análisis de IA",
+      "ai": "Análisis de IA y subtítulos",
       "scene": "Escenas",
       "plugin": "Plugin"
     },
@@ -786,6 +1035,7 @@
       "running": "En curso",
       "failed": "Con error",
       "action": "Pausar/reanudar",
+      "empty": "No hay tareas pendientes.",
       "pauseKind": "Pausar {{name}}",
       "resumeKind": "Reanudar {{name}}"
     },
@@ -944,12 +1194,61 @@
       "protection": "Contraseña, tiempo de exención de autenticación y uso de mover/eliminar originales.",
       "data": "Copias de seguridad automáticas, restauración, ubicación y restablecimiento de los datos de administración.",
       "ai": "Consentimiento de envío a IA externa, proveedores y autenticación, análisis automático y en bloque, y uso.",
-      "ai-local": "Búsqueda semántica, reconocimiento de voz, modelos y criterios de medios similares procesados en este equipo.",
+      "people": "Configure el reconocimiento facial y la agrupación de la misma persona.",
+      "ai-local": "Búsqueda semántica, subtítulos, modelos y criterios de medios similares procesados en este equipo.",
       "licenses": "Avisos y licencias de los componentes de código abierto que usa velio. Los textos de las licencias están en inglés.",
       "resume": "Recuerda la última posición de reproducción de vídeos y audios y continúa desde ahí.",
       "plugins": "Instale plugins, revise sus permisos, y actívelos, desactívelos o elimínelos."
     },
     "plugins": {
+      "origin": {
+        "bundled": "Incluido",
+        "user": "Instalado por el usuario"
+      },
+      "order": "Orden {{order}}",
+      "extensions": {
+        "target": "Se aplica a: {{name}}",
+        "noTarget": "El plugin que crea el destino (forma: {{shape}}) está desactivado."
+      },
+      "merged": {
+        "badge": "Integrado en {{name}}",
+        "hint": "Las funciones de este plugin se integraron en {{name}} y no se puede volver a activar. Elimínelo si ya no lo necesita.",
+        "notice": "Las vinculaciones de TMDB se integraron en este plugin. Si acepta TMDB, se restaurarán {{count}} vinculaciones existentes.",
+        "dismiss": "Cerrar aviso"
+      },
+      "menu": "Más opciones de {{name}}",
+      "copySource": "Crear una copia editable…",
+      "revertBundled": "Restaurar la versión incluida",
+      "reinstalled": "Se instaló el plugin {{name}}. Está desactivado; actívelo si lo necesita.",
+      "enableConsent": {
+        "title": "Activar {{name}}",
+        "description": "Este plugin solo se puede activar si se permiten todos los permisos siguientes. ¿Permitirlos y activarlo?",
+        "confirm": "Permitir y activar"
+      },
+      "copy": {
+        "title": "Copia editable de {{name}}",
+        "description": "Copia el código fuente incluido en una carpeta que elija. Después de editarlo, instálelo con «Instalar desde carpeta» y pasará a ser un plugin instalado por el usuario. No se puede elegir una carpeta administrada ni la carpeta de datos de la app.",
+        "pick": "Elegir carpeta…",
+        "noFolder": "No se ha elegido ninguna carpeta.",
+        "confirm": "Crear copia",
+        "done": "Copia creada: {{path}}",
+        "error": {
+          "overlapManaged": "Esa ubicación se superpone con una carpeta administrada. Elija otra carpeta.",
+          "overlapAppData": "Esa ubicación se superpone con la carpeta de datos de la app. Elija otra carpeta.",
+          "exists": "Ya existe una carpeta o un archivo con el mismo nombre. Elija otra carpeta.",
+          "notFolder": "Elija una carpeta existente."
+        }
+      },
+      "revert": {
+        "title": "¿Restaurar la versión incluida de {{name}}?",
+        "description": "Sustituye la versión que instaló por la incluida con la app. Empieza desactivada; los datos guardados y sus cambios manuales se conservan.",
+        "confirm": "Restaurar"
+      },
+      "bundledBanner": {
+        "label": "Plugins incluidos eliminados",
+        "message": "Plugins incluidos eliminados: {{count}}",
+        "reinstall": "Reinstalar {{name}}"
+      },
       "install": "Instalar desde carpeta…",
       "listLabel": "Plugins instalados",
       "loadError": "No se pudo cargar la lista de plugins.",
@@ -968,6 +1267,26 @@
       "retry": "Reintentar",
       "runAll": "Ejecutar en todo",
       "runAllNamed": "Ejecutar {{name}} en todo",
+      "runAllScoped": "Ejecutar en todo el ámbito",
+      "runAllScopedNamed": "Ejecutar {{name}} en todo el ámbito",
+      "scope": {
+        "label": "Ámbito",
+        "all": "Todo el contenido",
+        "folders": "Carpetas administradas seleccionadas",
+        "pick": "Elegir carpetas…",
+        "summary": "{{names}} · {{count}} carpetas",
+        "summaryOne": "{{names}} · 1 carpeta",
+        "emptyWarning": "No hay carpetas seleccionadas, así que el procesamiento automático se ha detenido.",
+        "expandedHint": "Los archivos existentes en carpetas recién incluidas solo se procesan al pulsar \"Ejecutar en todo el ámbito\".",
+        "expandedHintAll": "Ahora se incluyen todas las carpetas. Los archivos existentes solo se procesan al pulsar \"Ejecutar en todo\".",
+        "dialogTitle": "Carpetas administradas a las que aplicar",
+        "dialogDescription": "Se ejecuta automáticamente solo en los archivos de las carpetas seleccionadas.",
+        "hidden": "Oculta",
+        "noFoldersTitle": "No hay carpetas administradas",
+        "noFoldersDescription": "Primero añade una carpeta en Ajustes > Carpetas administradas.",
+        "save": "Guardar",
+        "cancel": "Cancelar"
+      },
       "remove": "Eliminar",
       "installed": "Plugin {{name}} instalado.",
       "uninstalled": "Plugin eliminado.",
@@ -980,7 +1299,9 @@
         "kvRead": "Leer datos del plugin",
         "kvWrite": "Guardar datos del plugin",
         "tagWrite": "Añadir etiquetas",
-        "exportWrite": "Escribir archivos de exportación"
+        "exportWrite": "Escribir archivos de exportación",
+        "assetReadLocation": "Leer la ubicación (ruta relativa a la carpeta administrada) y la lista de archivos de la misma carpeta",
+        "metaTmdb": "Consultar metadatos de TMDB (envía títulos e idioma)"
       },
       "consent": {
         "title": {
@@ -996,16 +1317,39 @@
         "kept": "Permisos existentes",
         "noPermissions": "Este plugin no solicita ningún permiso.",
         "notProvided": "No se otorgan permisos para modificar archivos originales, acceder a la red ni ejecutar programas.",
+        "notProvidedTmdb": "No se otorgan permisos para modificar archivos originales ni ejecutar programas, ni acceso arbitrario a la red. Las consultas a TMDB las realiza la aplicación en su nombre.",
+        "tmdbByConsent": "Las consultas a TMDB se permiten con el consentimiento de TMDB de esta tarjeta. No es necesario para activar el plugin.",
         "overwrite": "Esto sobrescribe el plugin existente con el mismo ID: el paquete puede venir de otro autor y tendrá acceso a los datos existentes del plugin.",
         "install": "Instalar"
       },
+      "settingsFile": {
+        "open": "Abrir ajustes",
+        "path": "Archivo de ajustes: {{path}}",
+        "notCreated": "Todavía no existe — pulse [Abrir ajustes] para crearlo",
+        "revealed": "No hay ningún editor asociado, así que se abrió la ubicación del archivo en el Explorador.",
+        "errorSyntax": "Error en el archivo de ajustes: cerca de la línea {{line}} — se usan los valores predeterminados",
+        "errorTooLarge": "El archivo de ajustes supera los 64 KiB — se usan los valores predeterminados",
+        "errorNotObject": "El nivel superior del archivo de ajustes no es un objeto ({ … }) — se usan los valores predeterminados",
+        "errorNotUtf8": "El archivo de ajustes no está en UTF-8 — se usan los valores predeterminados",
+        "errorUnreadable": "No se puede leer el archivo de ajustes — se usan los valores predeterminados",
+        "changed": "Los ajustes han cambiado",
+        "runAgain": "Ejecutar todo de nuevo",
+        "unknownKeys": "{{count}} elemento(s) desconocido(s): {{list}}",
+        "invalidKeys": "Elementos con formato incorrecto que usan el valor predeterminado: {{list}}",
+        "secretsLabel": "Elementos secretos",
+        "secretSet": "{{key}} definido",
+        "secretEmpty": "{{key}} vacío",
+        "plaintextNote": "Los elementos secretos se guardan en texto plano en este archivo y no se incluyen en las copias de seguridad de la base de datos."
+      },
       "uninstall": {
         "title": "Eliminar plugin: {{name}}",
+        "filesNote": "Los datos del plugin incluyen el archivo de ajustes y las imágenes guardadas.",
         "lead": "Se eliminará el plugin. Los archivos multimedia originales no se modifican.",
         "keepData": "Conservar datos del plugin",
         "keepDataOn": "Se conservan los datos guardados por el plugin. Si vuelve a instalar el mismo plugin, podrá continuar donde lo dejó.",
         "keepDataOff": "Se eliminan también los datos guardados por el plugin y sus tareas pendientes.",
         "restoreNote": "Los datos conservados tras la eliminación también se borran si después restaura la base de datos desde una copia de seguridad.",
+        "bundledNote": "Un plugin incluido se puede reinstalar desde Ajustes > Plugins después de eliminarlo.",
         "confirm": "Eliminar"
       }
     },
@@ -1026,6 +1370,7 @@
       "folders": "Carpetas",
       "metadata": "Campos de metadatos",
       "ai": "IA externa",
+      "people": "Personas",
       "aiLocal": "IA local y búsqueda",
       "protection": "Protección",
       "data": "Datos y copias",
@@ -1110,6 +1455,8 @@
       "playingStep": "Salto durante la reproducción",
       "playingStepHint": "Durante la reproducción, los botones Atrás/Adelante (teclas , .) saltan este tiempo sin detener la reproducción. En pausa, avanzan de fotograma en fotograma.",
       "playingStepOption": "{{sec}} s",
+      "controlsOverlay": "Mostrar controles sobre el vídeo",
+      "controlsOverlayHint": "Si está activado, los controles se superponen en la parte inferior del vídeo y se ocultan cuando el ratón permanece quieto 2,5 segundos durante la reproducción. Si está desactivado, quedan fijos debajo del vídeo. El audio y la pantalla previa a la reproducción siempre usan la barra fija. Es el mismo valor que el menú de ajustes del reproductor.",
       "viewerPlacement": "Posición del panel del reproductor",
       "viewerPlacementHint": "El panel de detalles siempre está a la derecha.",
       "viewerPlacementRight": "A la derecha de la galería",
@@ -1601,7 +1948,7 @@
       "sendMeta": "Metadatos como nombre de archivo, fecha de captura, tipo y duración, y valores de los campos de metadatos del usuario (sin la ruta absoluta del archivo)",
       "neverTitle": "Qué no se envía",
       "neverOriginal": "Archivos originales completos de imagen y video",
-      "neverAudio": "Audio original (el reconocimiento de voz se procesa solo en este equipo)",
+      "neverAudio": "Audio original (los subtítulos se generan solo en este equipo)",
       "revoke": "Puede retirar el consentimiento en cualquier momento en Configuración > IA. Al retirarlo se cancelan los análisis externos pendientes y se conservan los resultados ya recibidos.",
       "decline": "No acepto",
       "agree": "Aceptar y continuar",
@@ -1623,7 +1970,7 @@
       "describe": "Descripción",
       "keywords": "Palabras clave",
       "ocr": "OCR",
-      "stt": "Reconocimiento de voz",
+      "subtitle": "Subtítulos",
       "summary": "Resumen",
       "embedding": "Embedding"
     },
@@ -1658,14 +2005,61 @@
       "error": "No se pudo cargar el historial de análisis.",
       "empty": "No hay historial de análisis."
     },
-    "stt": {
-      "title": "Reconocimiento de voz (STT)",
-      "titleLang": "Reconocimiento de voz · {{lang}}",
-      "none": "No hay resultados de reconocimiento de voz.",
-      "segments": "Segmentos de reconocimiento de voz",
+    "subtitle": {
+      "title": "Subtítulos",
+      "titleLang": "Subtítulos · {{lang}}",
+      "none": "No hay subtítulos.",
+      "segments": "Segmentos de subtítulos",
       "seek": "{{time}} {{text}}",
       "showAll": "Ver todo (segmentos: {{count}})",
-      "more": "Ver más"
+      "more": "Ver más",
+      "panel": {
+        "title": "Panel de subtítulos",
+        "open": "Abrir panel de subtítulos",
+        "close": "Cerrar",
+        "find": "Buscar en los subtítulos",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Coincidencia anterior",
+        "next": "Coincidencia siguiente",
+        "noMatch": "Sin resultados",
+        "followCurrent": "Ir a la posición actual"
+      },
+      "export": {
+        "button": "Exportar",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "Subtítulos {{format}}",
+        "done": "Subtítulos guardados.",
+        "doneManaged": "Subtítulos guardados. Se mostrarán como archivo de subtítulos a partir del próximo análisis.",
+        "failed": "No se pudieron guardar los subtítulos. Ya existe un archivo con ese nombre o el nombre no es válido. Elija otro nombre u otra ubicación.",
+        "existsManaged": "Ya existe un archivo con ese nombre en la carpeta administrada. Guárdelo con otro nombre.",
+        "inAppData": "No se puede guardar dentro de la carpeta de datos de la aplicación (MAMData o copias de seguridad). Elija otra ubicación."
+      },
+      "generate": "Generar subtítulos",
+      "regenerate": "Volver a generar",
+      "regenerateTitle": "¿Volver a generar los subtítulos?",
+      "regenerateConfirm": "Volver a generar",
+      "regenerateWarning": "Se sobrescribirán los subtítulos existentes.",
+      "busy": "Se están generando los subtítulos, por lo que no se pueden solicitar de nuevo.",
+      "queued": "{{queued}} en cola para subtítulos",
+      "nothingQueued": "Ningún elemento necesita subtítulos.",
+      "queuedHint": "Se omiten los elementos que ya tienen subtítulos o están en cola, y las imágenes.",
+      "disabledToast": "Los subtítulos están desactivados. Actívelos en Ajustes > IA local y búsqueda.",
+      "modelMissingToast": "El modelo de subtítulos no está instalado. Instálelo en Ajustes > IA local y búsqueda.",
+      "openSettings": "Abrir ajustes",
+      "retry": "Reintentar",
+      "skip": {
+        "unsupported": "No se encontró la herramienta de subtítulos, por lo que no se crearon.",
+        "model_missing": "El modelo de subtítulos no está instalado, por lo que no se crearon. Instálelo en Ajustes > IA local y búsqueda.",
+        "disabled": "Los subtítulos están desactivados, por lo que no se crearon. Actívelos en Ajustes > IA local y búsqueda.",
+        "asset_inactive": "El archivo no está disponible, por lo que no se crearon subtítulos.",
+        "unknown": "No se pudieron crear los subtítulos."
+      },
+      "reason": {
+        "disabled": "Los subtítulos están desactivados. Actívelos en Ajustes > IA local y búsqueda.",
+        "modelMissing": "El modelo de subtítulos no está instalado. Instálelo en Ajustes > IA local y búsqueda.",
+        "imagesOnly": "No se pueden generar subtítulos para imágenes."
+      }
     },
     "empty": {
       "title": "Aún no hay resultados de análisis",
@@ -1773,6 +2167,7 @@
       "section": "Análisis automático",
       "new": "Analizar automáticamente recursos nuevos",
       "newHint": "Analiza automáticamente los recursos recién registrados.",
+      "newSubtitleHint": "Los subtítulos siguen la opción \"Generar subtítulos automáticamente para archivos nuevos\" de IA local y búsqueda.",
       "needConsent": "Disponible tras aceptar el envío a IA externa.",
       "background": "Analizar en segundo plano recursos sin analizar",
       "backgroundHint": "Analiza poco a poco los recursos sin analizar cuando el equipo está poco ocupado.",
@@ -1808,9 +2203,19 @@
     },
     "local": {
       "section": "Procesamiento local",
-      "stt": "Reconocimiento de voz local (STT)",
-      "sttHint": "El audio se procesa solo en este equipo y no se envía al exterior.",
-      "sttModel": "Modelo de reconocimiento de voz",
+      "subtitle": "Subtítulos",
+      "subtitleHint": "Reconoce la voz en este equipo para crear subtítulos y no la envía al exterior.",
+      "subtitleModel": "Modelo de subtítulos",
+      "subtitleAutoNew": "Generar subtítulos automáticamente para archivos nuevos",
+      "subtitleAutoNewHint": "Crea automáticamente subtítulos para los vídeos y audios nuevos. No depende del consentimiento de IA externa.",
+      "subtitleBatch": "Generar subtítulos en bloque",
+      "subtitleBatchHint": "Crea subtítulos para todos los vídeos y audios existentes que no los tengan. El progreso se ve en las tareas en segundo plano, donde también puede pausar.",
+      "subtitleBatchButton": "Generar para elementos sin subtítulos",
+      "subtitleBatchConfirmTitle": "¿Generar subtítulos en bloque?",
+      "subtitleBatchConfirmDescription": "Se pondrán en cola todos los vídeos y audios sin subtítulos. Puede tardar mucho según el número de archivos.",
+      "subtitleBatchStart": "Iniciar",
+      "subtitleOffReason": "Active primero los subtítulos.",
+      "subtitleModelMissingReason": "Instale el modelo de subtítulos en la lista de modelos locales.",
       "semantic": "Búsqueda semántica",
       "semanticHint": "Busca imágenes por el significado de una frase. Se procesa en este equipo.",
       "semanticNeedModels": "Se puede activar tras descargar el modelo de búsqueda de texto (e5). No se necesita el modelo CLIP de búsqueda de imágenes similares."
@@ -1821,8 +2226,8 @@
         "clip-image": "Embedding de imagen",
         "clip-text": "Embedding de texto",
         "e5": "Búsqueda de texto",
-        "whisper-base": "Reconocimiento de voz",
-        "whisper-small": "Reconocimiento de voz"
+        "whisper-base": "Subtítulos",
+        "whisper-small": "Subtítulos"
       },
       "state": { "missing": "No instalado", "downloading": "Descargando", "ready": "Listo", "failed": "Con error" },
       "download": "Descargar",
@@ -1854,6 +2259,131 @@
         "auth": "Autenticación"
       },
       "authMode": { "subscription": "Suscripción", "apiKey": "Clave de API" }
+    }
+  },
+  "people": {
+    "section": "Personas",
+    "unnamed": "Sin nombre",
+    "unnamedNumbered": "Sin nombre #{{id}}",
+    "panel": {
+      "search": "Buscar por nombre",
+      "unassigned": "Rostros sin asignar",
+      "empty": "Aún no hay personas agrupadas. Aparecerán aquí cuando termine el procesamiento de rostros.",
+      "noMatch": "No hay personas que coincidan",
+      "error": "No se pudo cargar la lista de personas",
+      "list": "Lista de personas",
+      "more": "Ver más"
+    },
+    "picker": {
+      "search": "Buscar una persona por nombre",
+      "list": "Personas disponibles"
+    },
+    "row": {
+      "menu": "Menú de {{name}}",
+      "rename": "Poner nombre",
+      "faces": "Ver rostros",
+      "merge": "Fusionar con otra persona",
+      "delete": "Eliminar"
+    },
+    "filter": {
+      "label": "Personas",
+      "chips": "Personas seleccionadas",
+      "remove": "Quitar filtro de persona: {{name}}",
+      "search": "Buscar personas en el filtro",
+      "limit": "Puede elegir hasta {{max}} personas",
+      "dropped": "Se quitaron {{count}} filtros de personas que ya no existen"
+    },
+    "detail": {
+      "title": "Personas",
+      "filter": "Ver {{name}}",
+      "more": "+{{count}}",
+      "unassigned": "{{count}} rostros sin asignar"
+    },
+    "name": {
+      "label": "Nombre",
+      "save": "Guardar",
+      "title": "Poner nombre",
+      "description": "Los nombres de personas se guardan solo en este PC y no se añaden al índice de búsqueda. Déjelo vacío para borrar el nombre."
+    },
+    "merge": {
+      "title": "Fusionar {{name}}",
+      "description": "Los rostros de esta persona pasan a la persona que elija y esta persona desaparece. Los archivos originales no se modifican.",
+      "pick": "Elija la persona con la que fusionar",
+      "confirm": "Fusionar con {{name}}",
+      "done": "Se fusionaron {{count}} rostros"
+    },
+    "delete": {
+      "title": "¿Eliminar \"{{name}}\"?",
+      "titleUnnamed": "¿Eliminar esta persona?",
+      "description": "Se elimina la información de la persona. Sus {{count}} rostros vuelven a quedar sin clasificar y la agrupación automática puede volver a agruparlos. Los archivos originales no se ven afectados.",
+      "confirm": "Eliminar",
+      "done": "Persona eliminada"
+    },
+    "faces": {
+      "title": "{{name}} · {{count}} rostros",
+      "titleUnassigned": "Rostros sin asignar · {{count}}",
+      "description": "Seleccione rostros para separarlos en una persona nueva, quitar los que no son esta persona o moverlos a otra persona.",
+      "descriptionUnassigned": "Estos rostros aún no están agrupados en ninguna persona. Selecciónelos para agruparlos en una persona nueva o asignarlos a una existente.",
+      "grid": "Lista de rostros",
+      "cell": "Rostro {{id}}",
+      "error": "No se pudieron cargar los rostros",
+      "empty": "No hay rostros",
+      "selected": "{{count}} seleccionados",
+      "split": "Separar en persona nueva",
+      "newPerson": "Agrupar como persona nueva",
+      "reject": "No es esta persona",
+      "assign": "Asignar a persona",
+      "move": "Mover a otra persona",
+      "splitDone": "Se separaron {{count}} rostros en una persona nueva",
+      "rejectDone": "Se quitaron {{count}} rostros de esta persona",
+      "moveDone": "Se movieron {{count}} rostros"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "Reconocimiento facial",
+      "title": "Reconocimiento facial · Agrupación de personas",
+      "hint": "Se procesa solo en este PC y nunca se envía al exterior. Desactivado por defecto.",
+      "models": "Modelos de reconocimiento facial",
+      "progress": "Progreso del procesamiento de rostros",
+      "pause": "Pausar",
+      "resume": "Reanudar",
+      "totals": "{{faces}} rostros · {{persons}} personas",
+      "skipped": "{{count}} omitidos — sin conexión o falta el modelo; se reintentan automáticamente cuando se cumpla la condición.",
+      "failed": "{{count}} con error",
+      "retry": "Reintentar",
+      "retried": "Se volvieron a poner en cola {{count}} elementos fallidos",
+      "groupTitle": "Agrupación automática",
+      "thresholdLabel": "Criterio de agrupación",
+      "thresholdLoose": "Flexible",
+      "thresholdStrict": "Estricto",
+      "thresholdHint": "Cuanto más estricto, menos se mezclan personas distintas, pero una misma persona puede dividirse en varios grupos.",
+      "thresholdScope": "El criterio modificado solo se aplica a los rostros que se agrupen a partir de ahora.",
+      "keptData": "Aunque esté desactivado, se conservan {{faces}} rostros · {{persons}} personas. Al volver a activarlo se reanuda el procesamiento."
+    },
+    "notice": {
+      "title": "¿Activar el reconocimiento facial?",
+      "description": "Busca rostros en fotos y agrupa a la misma persona.",
+      "local": "Los datos faciales se guardan solo en este PC y nunca se envían al exterior",
+      "others": "También se procesan los rostros de otras personas que aparecen en sus fotos",
+      "delete": "Puede borrarlo todo en cualquier momento en Ajustes > Personas",
+      "model": "La primera vez que lo active se descargarán los modelos faciales (unos {{size}})",
+      "enable": "Activar"
+    },
+    "disable": {
+      "title": "¿Desactivar el reconocimiento facial?",
+      "description": "Detiene el procesamiento de rostros pendiente y oculta el menú Personas y el filtro de personas. Los datos de rostros y personas ya creados se conservan.",
+      "deleteData": "Borrar también los datos de personas",
+      "confirm": "Desactivar"
+    },
+    "deleteAll": {
+      "title": "Borrar todos los datos de personas",
+      "hint": "Borra las posiciones de rostros, los datos faciales y los nombres de personas, y desactiva el reconocimiento facial. Los archivos originales no se modifican; las copias de seguridad anteriores pueden conservarlos.",
+      "button": "Borrar todo",
+      "confirmTitle": "¿Borrar todos los datos de personas?",
+      "confirmBody": "Se borrarán las posiciones de rostros, los datos faciales, los nombres de personas y los grupos, y se desactivará el reconocimiento facial. No se puede deshacer. Los medios originales no se ven afectados y las copias de seguridad anteriores pueden conservar datos faciales.",
+      "confirm": "Borrar todo",
+      "done": "Se borraron {{faces}} rostros · {{persons}} personas"
     }
   },
   "metadata": {
@@ -1992,6 +2522,113 @@
       "matchLabel": "Modo de coincidencia de {{name}}",
       "matchAny": "Contiene alguna",
       "matchAll": "Contiene todas"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "No se puede conectar con TMDB. Revisa tu conexión a internet.",
+      "unavailable": "El servicio de TMDB devolvió un error. Inténtalo de nuevo más tarde."
+    },
+    "card": {
+      "section": "Metadatos de TMDB",
+      "sends": "Se envía: títulos extraídos de nombres de archivos y carpetas, idioma",
+      "notSends": "No se envía: rutas, nombres de archivo, años, contenido de archivos, miniaturas",
+      "scope": "Solo se consultan los elementos de las carpetas administradas añadidas a un grupo de la biblioteca."
+    },
+    "consent": {
+      "label": "Consentimiento",
+      "given": "Aceptado el {{date}}",
+      "notGiven": "No aceptado: hasta que aceptes, solo se muestra el árbol de series sin información de TMDB",
+      "withdraw": "Retirar consentimiento",
+      "give": "Aceptar…",
+      "dialog": {
+        "title": "{{name}}: envía información a TMDB",
+        "description": "El plugin {{name}} envía a TMDB (themoviedb.org) títulos extraídos de nombres de archivos y carpetas para obtener pósters, sinopsis y reparto. No se envía nada antes de que aceptes.",
+        "sendsHeading": "Se envía",
+        "sends": "Títulos extraídos de nombres de archivos y carpetas, idioma",
+        "notSendsHeading": "No se envía",
+        "notSends": "Rutas, nombres de archivo, años, contenido de archivos, miniaturas",
+        "scopeNote": "Se enviarán los títulos de series y películas (incluidas las películas sueltas) mostrados en los grupos de la biblioteca que no queden excluidos por los patrones o las carpetas excluidas. Redúcelos con el ámbito y excludeFolders.",
+        "confirm": "Aceptar"
+      },
+      "withdrawDialog": {
+        "title": "{{name}}: ¿retirar el consentimiento de TMDB?",
+        "description": "Al retirarlo se eliminan la caché de respuestas de TMDB, los pósters, las solicitudes pendientes y los enlaces automáticos. Se conservan los enlaces que fijaste y los números de temporada y episodio. No se enviarán más solicitudes a TMDB.",
+        "confirm": "Retirar consentimiento"
+      }
+    },
+    "key": {
+      "label": "Clave de API",
+      "set": "Configurada (archivo de ajustes)",
+      "empty": "No hay clave de API: introduce tmdbApiKey desde Abrir ajustes",
+      "invalidFormat": "El formato de la clave de API no es válido: revisa tmdbApiKey en el archivo de ajustes",
+      "rejected": "TMDB rechazó la clave de API: revisa tmdbApiKey en el archivo de ajustes"
+    },
+    "keyCheck": {
+      "button": "Comprobar clave",
+      "needsConsent": "Disponible después de aceptar",
+      "ok": "Correcta",
+      "rejected": "Rechazada",
+      "missing": "Sin clave",
+      "invalidFormat": "Formato no válido",
+      "offline": "Sin conexión",
+      "unavailable": "No se puede conectar con TMDB"
+    },
+    "network": {
+      "label": "Red",
+      "ok": "Correcta",
+      "paused": "En pausa",
+      "offline": "Sin conexión: en espera",
+      "rateLimited": "Solicitudes limitadas (hasta {{until}})",
+      "rateLimitedNoTime": "Solicitudes limitadas"
+    },
+    "budgetExceeded": "Se alcanzó el límite diario de solicitudes. Las consultas continúan mañana.",
+    "counts": {
+      "label": "Estado",
+      "summary": "Enlazados {{linked}} · Requieren revisión de TMDB {{review}} · Sin enlazar {{unlinked}}",
+      "queue": "Consultas en espera {{waiting}} · Retenidas fuera de los grupos {{outOfScope}} · Fallidas {{failed}}",
+      "retry": "Reintentar"
+    },
+    "cache": {
+      "label": "Caché",
+      "summary": "Entradas {{entries}} · Pósters {{images}} ({{size}})",
+      "clear": "Vaciar caché",
+      "cleared": "Caché vaciada (entradas {{entries}}, pósters {{images}})"
+    },
+    "statusLoadError": "No se pudo cargar el estado de TMDB.",
+    "reviewBadge": "Requiere revisión de TMDB",
+    "header": {
+      "section": "Información de TMDB",
+      "none": "Sin decidir",
+      "unlinked": "Sin enlazar",
+      "review": "Requiere revisión de TMDB: comprueba que el candidato es correcto",
+      "pending": "En espera: se consultará pronto",
+      "fetching": "Obteniendo detalles",
+      "stale": "Información desactualizada: actualizando",
+      "openPage": "Ver en TMDB",
+      "confirm": "Confirmar este título",
+      "change": "Cambiar enlace...",
+      "unlink": "Desenlazar",
+      "reset": "Volver a automático",
+      "configTitle": "(estructura: {{title}})",
+      "expand": "Ver más",
+      "collapse": "Ver menos",
+      "cast": "Reparto: {{names}}",
+      "episodes": "Episodios",
+      "seasonCount": "Temporada {{season}} · {{count}} episodios",
+      "notOwned": "(no está en la biblioteca)"
+    },
+    "link": {
+      "title": "{{name}}: cambiar enlace",
+      "description": "Busca un título en TMDB y enlázalo a este nodo. El texto de búsqueda que escribas se envía a TMDB.",
+      "type_tv": "TV",
+      "type_movie": "Película",
+      "query": "Texto de búsqueda",
+      "search": "Buscar",
+      "empty": "Sin resultados",
+      "results": "Resultados de búsqueda",
+      "note": "{{count}} episodios de este nodo se enlazarán al título seleccionado",
+      "confirm": "Enlazar"
     }
   }
 }

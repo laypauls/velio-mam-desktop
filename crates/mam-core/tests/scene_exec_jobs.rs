@@ -1,8 +1,8 @@
 //! 장면 작업 종류·claim 게이트 — T-scene-30 (종류 정의·일시정지 영속), T-scene-31 (게이트).
 //! 분류: Business rule / Boundary / Concurrency(실행 중 카운터). 실제 SQLite + 수동 시계, 실행기 없이 큐만 쓴다.
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use scene_support as scene_support_shim;
 

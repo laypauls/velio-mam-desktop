@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 
 pub const T0: i64 = 1_700_000_000_000;
-pub const ALL_PERMS: [Permission; 6] = Permission::ALL;
+pub const ALL_PERMS: [Permission; 8] = Permission::ALL;
 
 pub struct FixedClock(pub i64);
 
@@ -73,6 +73,14 @@ impl Fx {
     }
 
     pub fn with_cfg(tweak: impl FnOnce(&mut GatewayConfig)) -> Self {
+        Self::build(tweak, |gw, _| gw)
+    }
+
+    /// 게이트웨이를 만든 직후 `wrap` 으로 바꾼다 (TMDB 서비스 연결 등). `wrap` 은 DB 풀을 받는다
+    pub fn build(
+        tweak: impl FnOnce(&mut GatewayConfig),
+        wrap: impl FnOnce(Gateway, &Arc<DbPool>) -> Gateway,
+    ) -> Self {
         let dir = TempDir::new().unwrap();
         let db_path = dir.path().join("mam.sqlite");
         let (lib, cache) = (dir.path().join("SecretLibrary"), dir.path().join("cache"));
@@ -90,10 +98,11 @@ impl Fx {
         let mut cfg = GatewayConfig::new(cache.clone());
         tweak(&mut cfg);
         let sink = Arc::new(Rec::default());
-        let gw = Arc::new(
+        let gw = Arc::new(wrap(
             Gateway::new(Arc::clone(&pool), Arc::new(FixedClock(T0)), cfg)
                 .with_log_sink(sink.clone()),
-        );
+            &pool,
+        ));
         Self {
             dir,
             db_path,
@@ -123,6 +132,25 @@ impl Fx {
                 Ok(id)
             })
             .unwrap()
+    }
+
+    /// 관리 폴더 (`rel_root` 는 볼륨 기준) — 폴더 id
+    pub fn add_folder(&self, rel_root: &str) -> i64 {
+        let (vol, rel) = (self.vol, rel_root.to_owned());
+        self.pool
+            .write(Priority::High, move |c| {
+                c.execute(
+                    "INSERT INTO managed_folders (volume_id, rel_root, path_key, display_path, created_at)
+                     VALUES (?1, ?2, ?3, ?2, 1)",
+                    (vol, &rel, mam_db::path_key(&rel).unwrap()),
+                )?;
+                Ok(c.last_insert_rowid())
+            })
+            .unwrap()
+    }
+
+    pub fn volume_id(&self) -> i64 {
+        self.vol
     }
 
     pub fn exec(&self, sql: &str) {

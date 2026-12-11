@@ -1,6 +1,6 @@
 [package]
 name = "mam-desktop"
-version = "0.1.1"
+version = "0.2.0"
 description = "velio. - local media asset manager"
 authors = []
 edition = "2024"
@@ -41,10 +41,12 @@ mam-vector = { path = "../crates/mam-vector" }
 mam-player = { path = "../crates/mam-player" }
 mam-plugin-runtime = { path = "../crates/mam-plugin-runtime" }
 semver = "1"
+unicode-normalization = "0.1"
 rusqlite = "0.40"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 tracing = "0.1"
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 tracing-appender = "0.2"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 

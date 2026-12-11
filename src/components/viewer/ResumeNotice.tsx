@@ -28,7 +28,7 @@ export function ResumeNotice({ restoredMs, onRestart }: { restoredMs: number | n
     <div
       role="status"
       onClick={(e) => e.stopPropagation()}
-      className="absolute bottom-4 left-1/2 z-10 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-popover/90 px-3 py-1.5 text-sm text-popover-foreground shadow-md backdrop-blur-sm"
+      className="absolute bottom-4 left-1/2 z-10 transition-[bottom] group-has-[[data-overlay-visible=true]]/player:bottom-28 group-data-[idle=true]/pane:bottom-4!flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-popover/90 px-3 py-1.5 text-sm text-popover-foreground shadow-md backdrop-blur-sm"
     >
       <span className="break-keep tabular-nums">{t("viewer.resume.notice", { time: formatDuration(restoredMs) })}</span>
       <span aria-hidden="true" className="text-muted-foreground">

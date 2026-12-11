@@ -1,7 +1,6 @@
 //! 외부 전송 페이로드 (PL-A3) — 분류: Business rule / Boundary. 절대 경로 비노출, 이미지 긴 변·프레임 수 상한. 실호출 없음.
 
-#[path = "external_support.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine;
 use mam_ai::external::{AiClient, AnalysisKind, ConsentGate, MediaType, Provider};

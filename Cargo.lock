@@ -3117,6 +3117,7 @@ dependencies = [
  "chrono",
  "encoding_rs",
  "getrandom 0.3.4",
+ "half",
  "image",
  "mam-db",
  "mam-media",
@@ -3131,6 +3132,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "unicode-normalization",
  "windows-sys 0.61.2",
  "zeroize",
@@ -3152,7 +3154,7 @@ dependencies = [
 
 [[package]]
 name = "mam-desktop"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -3178,6 +3180,8 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+ "unicode-normalization",
+ "ureq",
  "webview2-com",
  "windows",
  "windows-sys 0.61.2",
@@ -3224,6 +3228,7 @@ name = "mam-plugin-gateway"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "blake3",
  "image",
  "mam-core",
  "mam-db",
@@ -3237,6 +3242,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]
@@ -3266,6 +3272,7 @@ name = "mam-plugin-runtime"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "blake3",
  "image",
  "mam-core",
  "mam-db",
@@ -3280,6 +3287,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+ "tracing-subscriber",
  "windows-sys 0.61.2",
 ]
 
@@ -3290,6 +3298,7 @@ dependencies = [
  "mam-plugin-host",
  "rquickjs",
  "serde_json",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3303,6 +3312,7 @@ dependencies = [
  "tantivy",
  "tempfile",
  "thiserror 2.0.21",
+ "tracing",
  "unicode-normalization",
  "windows-sys 0.61.2",
 ]

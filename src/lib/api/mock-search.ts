@@ -11,6 +11,8 @@ import {
 } from "@/lib/ipc-contract"
 import { monthKey } from "@/lib/format"
 import { toSummary, type MockDb, type Rec } from "./mock-data"
+import { groupFolderSet } from "./mock-groups"
+import { structRecs } from "./mock-struct"
 
 export function cmdError(code: CommandError["code"], message: string): CommandError {
   return { code, message }
@@ -40,12 +42,14 @@ export function decodeCursor(cursor: string): number {
 }
 
 /** 촬영일 대체 규칙 적용 후 날짜(ms) — 백엔드 `captured_or_modified` 필드 모사. "none" 이면 촬영일이 없는 자산은 null */
-function capturedOf(r: Rec, fallback: CapturedAtFallback): number | null {
+export function capturedOf(r: Rec, fallback: CapturedAtFallback): number | null {
   return r.captured ?? (fallback === "modified" ? r.modified : null)
 }
 
-function matchesFilters(db: MockDb, r: Rec, f: SearchFilters, fallback: CapturedAtFallback): boolean {
+/** `groupSet` = `f.groupId` 의 연결 폴더 집합 — 호출자가 한 번만 만들어 넘긴다(자산마다 만들지 않는다). 생략하면 그룹 거름을 건너뛴다 */
+export function matchesFilters(db: MockDb, r: Rec, f: SearchFilters, fallback: CapturedAtFallback, groupSet: Set<number> | null = null): boolean {
   if (r.status !== "active") return false
+  if (groupSet !== null && !groupSet.has(r.folderId)) return false
   if (f.mediaTypes.length > 0 && !f.mediaTypes.includes(r.type)) return false
   if (r.avail === "offline" && !f.includeOffline) return false
   if (r.avail === "missing" && !f.includeMissing) return false
@@ -98,6 +102,8 @@ function sortKey(db: MockDb, sort: SortSpec, q: string, fallback: CapturedAtFall
       return (r) => r.dur
     case "relevance":
       return (r) => relevance(db, r, q)
+    case "structOrder":
+      return (r) => r.id
     case "collectionOrder": {
       // members Set 의 삽입 순서 = 컬렉션 순서 (reorder 는 Set 을 다시 만든다)
       const order = new Map<number, number>()
@@ -120,10 +126,19 @@ function matchingIds(db: MockDb, req: SearchRequest, fallback: CapturedAtFallbac
   const hit = caches.get(db)
   if (hit && hit.key === key && hit.version === db.version) return hit.ids
 
+  if (req.filters.structNode) {
+    // 구성 노드 보기 — 질의·정렬·필터 제약과 노드별 자산 선택은 mock-struct 가 한다 (자산 id 순, desc 면 역순)
+    const ids = Int32Array.from(structRecs(db, req), (r) => r.id)
+    caches.set(db, { key, version: db.version, ids })
+    return ids
+  }
+  if (req.sort.field === "structOrder") throw cmdError("invalid_input", "sort")
+
+  const groupSet = req.filters.groupId == null ? null : groupFolderSet(db, req.filters.groupId)
   const q = req.query.trim().toLowerCase()
   const matched: Rec[] = []
   for (const r of db.recs) {
-    if (!matchesFilters(db, r, req.filters, fallback)) continue
+    if (!matchesFilters(db, r, req.filters, fallback, groupSet)) continue
     if (q) {
       const inName = r.nameLower.includes(q)
       const inMemo = r.memo !== "" && r.memo.toLowerCase().includes(q)

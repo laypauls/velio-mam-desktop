@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (01 기본값 false, 02 왕복) / Validation (03 불리언 아닌 값 거부)
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

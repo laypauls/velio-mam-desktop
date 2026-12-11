@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MAM Desktop - plugin runtime (registry, install/uninstall, provider invocation, job queue integration)"
 authors = []
 edition = "2024"
+autotests = false
 
 [dependencies]
 mam-plugin-gateway = { path = "../mam-plugin-gateway" }
@@ -18,6 +19,7 @@ serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
 base64 = "0.22"
+blake3 = "1"
 
 [target.'cfg(windows)'.dependencies]
 # 내보내기 임시 파일의 실제 위치(GetFinalPathNameByHandleW) — TOCTOU 재검사
@@ -29,3 +31,14 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 # examples/jobs_bench.rs (P5 1M-row measurements M1..M3): real ingest pipeline + synthetic JPEG fixtures
 mam-media = { path = "../mam-media" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# T-tmerge-09: 캡처한 tracing 출력에 API 키가 없음을 단언
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+[target.'cfg(windows)'.dev-dependencies]
+# T-pseries-05: 워커 프로세스의 CPU 시간(GetProcessTimes)
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

@@ -10,7 +10,7 @@
 
 import type { AiApi, AiErrorCode, SearchMode } from "./ipc-contract-ai"
 import type { PlayerApi, PlayerErrorCode } from "./ipc-contract-player"
-import type { PluginErrorCode } from "./ipc-contract-plugin"
+import type { PluginErrorCode, StructNodeRef } from "./ipc-contract-plugin"
 import type { PlayRangeKeys, RangesApi } from "./ipc-contract-ranges"
 export type { PlayRange, PlayRangeKeys, PlayRangeSummary, RangesApi } from "./ipc-contract-ranges"
 import type { ResumeApi } from "./ipc-contract-resume"
@@ -110,6 +110,10 @@ export type ErrorCode =
   | "volume_has_folders"
   /** 같은 범위의 폴더 제거가 진행 중 */
   | "busy"
+  /** 외부 메타(TMDB) 전송 동의가 없다 — AI `consent_required` 와 구분 */
+  | "meta_consent_required"
+  /** 외부 메타(TMDB) API 키가 없거나 형식·인증이 잘못됨 */
+  | "meta_config"
   // P3 AI (ipc-contract-ai.ts)
   | AiErrorCode
   // 내장 플레이어 (ipc-contract-player.ts)
@@ -217,7 +221,10 @@ export interface ThemeSetting {
   systemDark: ThemeSystemDark
 }
 
-/** 레이아웃 기억 (설정 키 `layout`, 값은 JSON 객체 1개). 프론트는 항상 네 필드를 모두 보낸다 */
+/** 왼쪽 레일에서 마지막으로 연 섹션 */
+export type SidebarSection = "library" | "rating" | "folders" | "tags" | "collections" | "people"
+
+/** 레이아웃 기억 (설정 키 `layout`, 값은 JSON 객체 1개). 프론트는 항상 여섯 필드를 모두 보낸다 */
 export interface LayoutSettings {
   detailOpen: boolean
   sidebarOpen: boolean
@@ -226,6 +233,8 @@ export interface LayoutSettings {
   detailTab: "info" | "ai" | "similar"
   /** 필름스트립 높이(px, 72~160, 기본 104). Rust 가 범위 밖 값을 clamp 한다 */
   filmstripHeight: number
+  /** 왼쪽 레일 마지막 섹션(기본 "library"). Rust 가 알 수 없는 값을 "library" 로 보정한다 */
+  sidebarSection: SidebarSection
 }
 
 /** 플레이어 음량 기억 (설정 키 `playerVolume`, 값은 JSON 객체 1개). 음소거와 level 0 은 구분된다 */
@@ -297,6 +306,10 @@ export interface Settings {
   collectionPlayRangesOnly: boolean
   /** 동영상 자막 표시 (기본 true) — 플레이어 CC 켜기/끄기와 같은 값 */
   subtitleVisible: boolean
+  /** 생성된 자막(음성 인식 결과)을 플레이어에 표시 (기본 true) */
+  generatedSubtitleVisible: boolean
+  /** 장면 검색 최근 검색어 — 최신순, 최대 8개, 기본 [] */
+  sceneRecentSearches: string[]
   /** 자막 기본 언어 (기본 "ko", null = 자막 끄고 시작) */
   subtitleDefaultLanguage: SubtitleLanguage | null
   /** 탐색 바에 장면전환점 표시 (기본 true) */
@@ -307,6 +320,8 @@ export interface Settings {
   sceneDetectSensitivity: SceneSensitivity
   /** 플레이어 이동 버튼의 재생 중 이동 폭(초, 정수 1~60, 기본 5). 정지 중에는 1프레임 */
   playerPlayingStepSec: number
+  /** 플레이어 컨트롤을 영상 위 오버레이로 표시 (기본 false = 영상 아래 고정 바). 영상에만 적용 — 음성·시작 전 화면은 항상 고정 */
+  playerControlsOverlay: boolean
   /** 플레이어 패널(콘텐츠 보기 영역) 위치 (기본 "right" = 갤러리 오른쪽, "left" = 창 맨 왼쪽·사이드바 앞) */
   viewerPlacement: ViewerPlacement
   /** 상세 패널·사이드바 열림, 콘텐츠 보기 폭, 상세 탭 (기본 true/true/520/"info") */
@@ -492,6 +507,8 @@ export type SortField =
   | "rating"
   /** 컬렉션 안 순서 — `filters.collectionId` 가 있을 때만 유효(없으면 invalid_input). 프론트는 asc 로 고정 */
   | "collectionOrder"
+  /** 구성 보기(플러그인 구성) 안 순서 — `filters.structNode` 가 있을 때만 유효. 프론트는 asc 로 고정 */
+  | "structOrder"
 export type SortDirection = "asc" | "desc"
 
 export interface SortSpec {
@@ -527,8 +544,17 @@ export interface SearchFilters {
   collectionId: number | null
   /** 모두 가진 자산 (AND) */
   tagIds: number[]
+  /** 모든 인물이 나온 자산 (AND) — 인물 id 만 (이름 아님). 생략 = 없음 — 서버는 빈 값이면 기록용 JSON 에도 싣지 않는다 */
+  personIds?: number[]
   /** 사용자 정의 필드 조건 (AND). 생략 = 없음 — 서버는 빈 값이면 기록용 JSON 에도 싣지 않는다 */
   userFields?: UserFieldFilter[]
+  /** 플러그인 구성 노드 보기 — 있으면 질의 없음·`structOrder` 정렬만 허용, 종류·오프라인·파일 없음 필터만 반영된다. 생략·null = 없음 */
+  structNode?: StructNodeRef | null
+  /**
+   * 라이브러리 그룹 보기 — 그 그룹의 연결 관리 폴더 안 자산만(없는 그룹 not_found). `structNode` 와 함께 쓰면 교집합.
+   * 스토어 `filters` 에는 넣지 않는다(최근 검색 기록 미저장) — `effectiveFilters` 가 보기에서 만든다. 생략·null = 없음
+   */
+  groupId?: number | null
 }
 
 /** `search_assets` 인자. query 가 빈 문자열이면 필터·정렬만으로 조회(탐색) */

@@ -3,7 +3,7 @@
 //! 분류: Business rule (병합 조건 충족/불충족, 재연결 조건) / Concurrency (일시정지로 순서 고정) / Boundary (사본은 병합하지 않음).
 //! 실제 SQLite + 임시 볼륨. 병합은 파일 ID 가 없는 볼륨(`MetadataOnly`)에서 스캔 한 번 안에 이름이 바뀐 경우를 재현한다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::atomic::AtomicBool;

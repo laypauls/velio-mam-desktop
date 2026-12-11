@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기존 행 hidden = 0 기본값, 재실행 no-op) / Validation (CHECK 0/1)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, insert_volume, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};
@@ -45,7 +45,10 @@ fn t_hide_db_01_upgrade_from_v13_defaults_existing_folder_to_visible() {
     // Assert
     assert_eq!(
         report.applied,
-        vec![14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+        vec![
+            14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35,
+            36, 37, 38, 39
+        ]
     );
     let hidden: i64 = db
         .conn

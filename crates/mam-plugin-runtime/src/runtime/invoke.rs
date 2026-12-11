@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use mam_plugin_host::{InvokeKind, InvokeScope};
+use mam_plugin_host::{InvokeKind, InvokeScope, NodeScope};
 use serde_json::{Value, json};
 
 use super::{Entry, PluginRuntime};
@@ -27,7 +27,7 @@ fn message_of(v: &Value) -> Option<String> {
 
 impl PluginRuntime {
     /// 플러그인이 실행 가능한(상태 Ok + 활성) 항목을 찾는다
-    fn runnable(&self, id: &str) -> Result<Arc<Entry>, RunError> {
+    pub(super) fn runnable(&self, id: &str) -> Result<Arc<Entry>, RunError> {
         let entry = self.entry(id).ok_or(RunError::NotInstalled)?;
         if entry.runnable() {
             Ok(entry)
@@ -120,6 +120,34 @@ impl ProviderInvoker for PluginRuntime {
         }
         let scope = InvokeScope::new(assets)?;
         self.invoke_on(&entry, InvokeKind::Provider, provider, params, scope)
+    }
+
+    /// 보강 provider 를 노드 범위로 호출한다 — 자산 0개. 원천 권한(`meta.tmdb` = 동의)이 지금 허용돼 있지 않으면 호출하지 않는다(게이트)
+    fn invoke_enrichment(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: NodeScope,
+        params: Value,
+    ) -> Result<Value, RunError> {
+        let entry = self.runnable(plugin)?;
+        let spec = entry
+            .provider_spec(provider)
+            .ok_or(RunError::UnknownTarget)?;
+        let source = spec.enrichment.ok_or(RunError::UnknownTarget)?.source;
+        let perm = mam_plugin_manifest::source_def(source)
+            .ok_or(RunError::UnknownTarget)?
+            .permission;
+        if !self.gateway.grants().allows(plugin, perm) {
+            return Err(RunError::PermissionDenied(perm));
+        }
+        self.invoke_on(
+            &entry,
+            InvokeKind::Provider,
+            provider,
+            params,
+            InvokeScope::for_node(node),
+        )
     }
 }
 

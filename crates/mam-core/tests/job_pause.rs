@@ -3,7 +3,7 @@
 //! 분류: Happy (01, 02) / Business rule (03, 04) / Boundary (05) / External (06).
 //! 실제 SQLite + 수동 시계. "재시작" = 같은 DB 위에 새 큐/Ingest 인스턴스(메모리 상태 없음)를 만든다.
 
-mod common;
+use crate::common;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};

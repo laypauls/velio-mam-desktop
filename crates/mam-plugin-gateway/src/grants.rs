@@ -16,7 +16,7 @@ use mam_plugin_manifest::{Permission, PluginId};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Grant {
     pub enabled: bool,
-    /// 6종 권한 비트마스크 (비활성이면 0)
+    /// 권한 비트마스크 — 비트 위치는 `Permission::ALL` 인덱스 (비활성이면 0)
     pub effective: u8,
 }
 
@@ -24,6 +24,9 @@ const CLOSED: Grant = Grant {
     enabled: false,
     effective: 0,
 };
+
+// 비트마스크가 u8 이라 권한은 8종까지다 — 늘리려면 `Grant.effective` 폭부터 넓힌다
+const _: () = assert!(Permission::ALL.len() <= 8);
 
 fn bit(p: Permission) -> u8 {
     1 << Permission::ALL.iter().position(|q| *q == p).unwrap_or(0)

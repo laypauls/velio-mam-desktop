@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 폴더. 09·10 은 진행 상태를 직접 조작하고, 11 은 스캔이 부르는 해시 계산기를 대역으로 갈아 끼운다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

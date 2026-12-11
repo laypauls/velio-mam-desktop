@@ -4,7 +4,7 @@
 //! 분류: T-umsync-01 Happy(재구축 = 증분 = SQLite) / 02 Concurrency(멱등·revision 역전) / 03 Business rule(선택지·필드 삭제 반영) /
 //! 04 Business rule(삭제 중 제외) / 05 Business rule(이름 변경은 재색인 없음) / 06 Business rule(형식 버전) / 07 Boundary(쿼리 계획)
 
-mod common;
+use crate::common;
 
 use common::small;
 use mam_db::Clock;

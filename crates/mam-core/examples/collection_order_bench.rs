@@ -113,6 +113,7 @@ fn doc(id: u64) -> AssetDoc {
         rating: 0,
         collection_ids: collection_of(id),
         tag_ids: vec![],
+        person_ids: vec![],
         modified_at: 1_600_000_000_000 + id as i64,
         folder_id: None,
         dir_key: String::new(),

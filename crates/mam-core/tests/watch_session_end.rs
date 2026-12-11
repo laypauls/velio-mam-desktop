@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 폴더 + 실제 스레드.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

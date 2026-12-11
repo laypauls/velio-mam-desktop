@@ -3,7 +3,7 @@
 //! 분류: Business rule (01~04 제외 규칙) / Boundary (03 일반 폴더 회귀, 이름 대소문자) / Validation (원본 불변 단언).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::process::Command;

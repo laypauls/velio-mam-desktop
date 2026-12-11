@@ -3,7 +3,7 @@
 //! 분류: Concurrency(12 중단 뒤 이어하기: 완료한 provider 는 다시 부르지 않는다) / Time(18 호출 중 종료 -> Yielded, 시도 불변).
 //! "재시작" = 같은 DB 위에 새 `JobQueue`(+`recover`)와 `PluginJobs`.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_core::jobs::JobOutcome;

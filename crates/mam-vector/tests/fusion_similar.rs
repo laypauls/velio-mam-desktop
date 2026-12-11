@@ -1,6 +1,6 @@
 //! T-fus-07·08·09: 유사 미디어 질의. 분류: Happy / Business rule / Concurrency(cursor) / Validation.
 
-mod common;
+use crate::common;
 
 use std::collections::HashSet;
 

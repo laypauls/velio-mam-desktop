@@ -3,7 +3,7 @@
 //! 분류: Happy (01, 05) / Boundary (05 새 DB) / Concurrency-멱등 (02) / External failure (03).
 //! 실제 SQLite 임시 파일을 쓰고, 백업 파일명 시각은 주입한 고정 시계를 쓴다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, applied_versions, dir_entries, empty_db, insert_volume, migrated_db,

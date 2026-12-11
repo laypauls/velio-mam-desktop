@@ -4,6 +4,7 @@
 //! 대기: `Probe` 채널과 큐의 condvar(`JobQueue::wait`)만 쓴다 — sleep 폴링 없음.
 #![allow(dead_code)]
 
+mod enrich;
 mod export;
 mod invoker;
 mod plugins;
@@ -24,9 +25,11 @@ use mam_plugin_runtime::{PluginJobs, PluginJobsDeps};
 use tempfile::TempDir;
 
 #[allow(unused_imports)]
+pub use enrich::*;
+#[allow(unused_imports)]
 pub use export::*;
 #[allow(unused_imports)]
-pub use invoker::{Call, TestApi, TestInvoker};
+pub use invoker::{Call, EnrichCall, TestApi, TestInvoker};
 #[allow(unused_imports)]
 pub use plugins::*;
 #[allow(unused_imports)]
@@ -180,6 +183,7 @@ impl Env {
             invoker: Arc::clone(invoker) as Arc<dyn mam_plugin_runtime::ProviderInvoker>,
             gateway: Arc::clone(gw),
             protected: protected.to_vec(),
+            on_struct_change: Arc::new(|_| {}),
         })
     }
 

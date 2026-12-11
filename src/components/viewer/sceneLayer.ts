@@ -70,3 +70,55 @@ export function formatSceneTime(ms: number): string {
   const ss = String(s).padStart(2, "0")
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}.${mmm}` : `${String(m).padStart(2, "0")}:${ss}.${mmm}`
 }
+
+/** 레일을 끊는 틈 폭(px) — 컷 위치 양쪽 1px */
+export const RAIL_GAP_PX = 2
+/** 인접 컷 사이가 이보다 좁으면 레일 끊김 대신 삼각형 눈금으로 그린다 — 틈이 레일을 덮어 바가 보이지 않는다 */
+export const RAIL_MIN_SPACING_PX = 6
+
+/** 현재 위치가 속한 장면 번호(1부터) — 위치 이전(포함)의 컷 수 + 1. `cuts` 는 ms 오름차순 */
+export function sceneIndexAt(cuts: readonly SceneCut[], ms: number): number {
+  let lo = 0
+  let hi = cuts.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (cuts[mid].ms <= ms) lo = mid + 1
+    else hi = mid
+  }
+  return lo + 1
+}
+
+/** 트랙 안쪽(0 < ms < 길이)의 컷 위치(px)가 오름차순으로 `minSpacingPx` 미만 간격으로 붙은 곳이 있는가 */
+export function cutsAreDense(cuts: readonly SceneCut[], durationMs: number, trackPx: number, minSpacingPx = RAIL_MIN_SPACING_PX): boolean {
+  if (durationMs <= 0 || trackPx <= 0) return false
+  let prev: number | null = null
+  for (const c of cuts) {
+    if (c.ms <= 0 || c.ms >= durationMs) continue
+    const x = (c.ms / durationMs) * trackPx
+    if (prev !== null && x - prev < minSpacingPx) return true
+    prev = x
+  }
+  return false
+}
+
+/**
+ * 레일을 장면 경계에서 끊는 마스크 — 컷마다 `RAIL_GAP_PX` 폭의 투명 틈을 둔 가로 그라데이션 하나다(컷마다 DOM 요소를 만들지 않는다).
+ * 틈이 없으면(컷 없음) null. 위치는 % 라 트랙 폭이 바뀌어도 다시 계산하지 않는다.
+ */
+export function railBreakMask(cuts: readonly SceneCut[], durationMs: number): string | null {
+  if (durationMs <= 0) return null
+  const half = RAIL_GAP_PX / 2
+  const stops: string[] = []
+  let any = false
+  let from = "0px"
+  for (const c of cuts) {
+    if (c.ms <= 0 || c.ms >= durationMs) continue
+    any = true
+    const pct = ((c.ms / durationMs) * 100).toFixed(4)
+    stops.push(`#000 ${from} calc(${pct}% - ${half}px)`, `transparent calc(${pct}% - ${half}px) calc(${pct}% + ${half}px)`)
+    from = `calc(${pct}% + ${half}px)`
+  }
+  if (!any) return null
+  stops.push(`#000 ${from} 100%`)
+  return `linear-gradient(to right, ${stops.join(", ")})`
+}

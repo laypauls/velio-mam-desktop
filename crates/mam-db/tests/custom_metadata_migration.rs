@@ -4,7 +4,7 @@
 //! Validation (02 타입 CHECK, 03 값 컬럼 정확히 1개, 04 STRICT 타입 불일치, 05 중복 키) /
 //! Business rule (06 CASCADE, 07 인덱스 사용) / Concurrency·멱등 (08 재실행 no-op)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, applied_versions, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};
@@ -68,7 +68,12 @@ fn t_umeta_mig_01_v19_applies_to_a_v18_db_keeping_existing_rows() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![19, 20, 21, 22, 23, 24, 25, 26, 27]);
+    assert_eq!(
+        report.applied,
+        vec![
+            19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
+        ]
+    );
     assert!(report.backup.is_some_and(|b| b.is_file()));
     assert_eq!(count(&db.conn, "media_assets"), 1);
     for t in [

@@ -1,8 +1,7 @@
 //! 사용자 메타데이터 필드의 외부 전송 (D5, 계획 11) — HTTP 경로.
 //! 분류: Business rule(동의·`include_metadata`) / Validation(데이터 블록 인코딩). 실제 네트워크 호출 없음(스텁 전송).
 
-#[path = "external_support.rs"]
-mod support;
+use crate::support;
 
 use mam_ai::external::{AiClient, ConsentGate, ExternalError, Provider};
 use serde_json::Value;

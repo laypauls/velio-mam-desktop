@@ -3,7 +3,7 @@
 //!
 //! 분류: Happy / Validation(반환값) / Business rule(권한·루프 방지) / Boundary(상한) / External(강제 실패) / Time(마감)
 
-mod common;
+use crate::common;
 
 use std::time::Instant;
 

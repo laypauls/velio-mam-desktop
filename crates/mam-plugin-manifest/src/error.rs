@@ -1,6 +1,7 @@
 use thiserror::Error;
 
 use crate::permission::Permission;
+use crate::settings_template::SettingsTemplateError;
 use crate::when::WhenError;
 
 /// 오류 메시지에 들어가는 플러그인 제공 값은 64자에서 자른다(로그 폭주 방지).
@@ -49,6 +50,16 @@ pub enum ManifestError {
         value: String,
         reason: MainPathError,
     },
+    // 설정 경로·템플릿 오류는 입력 값을 인용하지 않는다(비밀 유출 방지)
+    #[error("invalid settings path: {reason}")]
+    InvalidSettingsPath {
+        value: String,
+        reason: MainPathError,
+    },
+    #[error("`secrets` requires `settings`")]
+    SecretsWithoutSettings,
+    #[error("invalid settings template: {error}")]
+    SettingsTemplate { error: SettingsTemplateError },
     #[error("unknown permission: {}", trunc(.value))]
     UnknownPermission { value: String },
     #[error("duplicate permission: {}", trunc(.value))]
@@ -59,14 +70,27 @@ pub enum ManifestError {
     UnknownCommandRef { path: String, command: String },
     #[error("unknown provider reference at `{path}`: {}", trunc(.provider))]
     UnknownProviderRef { path: String, provider: String },
-    #[error("invalid activation event: {}", trunc(.value))]
+    #[error("`{path}` must not reference its own provider")]
+    SelfProviderRef { path: String },
+    #[error("invalid activation event:{}", trunc(.value))]
     InvalidActivationEvent { value: String },
     #[error("invalid asset kind at `{path}`: {}", trunc(.value))]
     InvalidAssetKind { path: String, value: String },
     #[error("invalid file extension at `{path}`: {}", trunc(.value))]
     InvalidFileExtension { path: String, value: String },
+    /// `shape`·`targetShape` 가 호스트의 닫힌 집합(`SHAPES`)에 없다
+    #[error("invalid shape at `{path}`: {}", trunc(.value))]
+    InvalidShape { path: String, value: String },
+    /// `source` 가 호스트의 닫힌 집합(`SOURCES`)에 없거나 `targetShape` 를 지원하지 않는다
+    #[error("invalid source at `{path}`: {}", trunc(.value))]
+    InvalidSource { path: String, value: String },
+    /// 선언한 `shape` 가 요구하는 제약(예: `series` 는 `maxDepth` 1..=2)을 어겼다
+    #[error("`{path}` violates the constraint of its declared shape")]
+    ShapeConstraint { path: String },
     #[error("value at `{path}` is too long (max {max})")]
     TooLong { path: String, max: usize },
+    #[error("value at `{path}` is out of range ({min}..={max})")]
+    OutOfRange { path: String, min: f64, max: f64 },
     #[error("too many entries at `{path}` (max {max})")]
     TooMany { path: String, max: usize },
     #[error("invalid when expression at `{path}`: {error}")]
@@ -75,6 +99,12 @@ pub enum ManifestError {
     MissingPermissionFor {
         path: String,
         permission: Permission,
+    },
+    /// 권한이 함께 선언해야 하는 비밀 키(`secrets`)가 없다 — 키 이름은 고정 상수라 인용해도 안전하다
+    #[error("permission `{permission}` requires secret `{key}`")]
+    MissingSecretFor {
+        permission: Permission,
+        key: &'static str,
     },
 }
 
@@ -102,6 +132,8 @@ pub enum MainPathError {
     ReservedName,
     #[error("path must end with `.js`")]
     NotJs,
+    #[error("path must end with `.json` or `.jsonc`")]
+    NotJson,
     #[error("path is too long")]
     TooLong,
     #[error("too many path components")]

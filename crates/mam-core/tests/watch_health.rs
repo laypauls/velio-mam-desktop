@@ -4,7 +4,7 @@
 //! 실제 SQLite + 임시 폴더 + 주입 시계. 가짜 감지기가 보관한 sink 로 시험이 직접 보고한다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

@@ -4,7 +4,7 @@
 //! `cargo build -p mam-plugin-worker`(현재 프로필)를 돌려 최신을 보장한다. `MAM_PLUGIN_WORKER_EXE` 로 직접 줄 수도 있다.
 //! 분류: Happy / Validation(JS 예외 코드) / Concurrency(철회) / Boundary(폭주) / External(쓰기 중 워커 종료)
 
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -248,10 +248,11 @@ fn t_pgw_41_ten_thousand_host_calls_hit_the_message_cap_and_kv_stays_consistent(
     let pid = fx.full_plugin("com.example.flood");
     let src = "mam.commands.register('flood', () => { for (let i = 0; i < 20000; i++) mam.host.call('kv.set', { key: 'k' + (i % 10), value: i }); return 'done'; });\n\
                mam.commands.register('echo', () => 'alive');";
-    // 이 테스트는 메시지 상한(Flood)을 검증한다 — 부하 시 기본 CPU 상한(2 s)이 먼저 걸리지 않도록 CPU 상한도 올린다
+    // 이 테스트는 메시지 상한(Flood)을 검증한다 — 부하 시 기본 CPU 상한(2 s)이 먼저 걸리지 않도록 CPU 상한도 올린다.
+    // 단독 14 s 이나 nextest full(전체 병렬)에서는 120 s 를 넘겨 Timeout 이 났다(2026-12-06, 3회 중 2회) — 제한은 넉넉히 둔다
     let (h, _) = host(&fx, &pid, src, |c| {
-        c.call_timeout = Duration::from_secs(120);
-        c.limits.cpu_ms = 120_000;
+        c.call_timeout = Duration::from_secs(600);
+        c.limits.cpu_ms = 600_000;
     });
     // Act
     let e = run(&h, "flood", &[], json!(null)).unwrap_err();

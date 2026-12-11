@@ -10,7 +10,7 @@ use mam_db::plugin_kv::{self, ROW_OVERHEAD};
 use mam_plugin_host::CallCx;
 use serde_json::{Value, json};
 
-use crate::errors::GwError;
+use crate::errors::{GwError, NOT_FOUND_ASSET};
 use crate::gateway::Gateway;
 use crate::params::{self, KvKeyParams, KvListParams, KvSetParams, opt_asset_id, parse};
 
@@ -127,7 +127,7 @@ impl Gateway {
         match outcome {
             SetOutcome::Done => Ok(json!({})),
             SetOutcome::Quota => Err(GwError::Quota("kv quota exceeded")),
-            SetOutcome::NoAsset => Err(GwError::NotFound),
+            SetOutcome::NoAsset => Err(GwError::NotFound(NOT_FOUND_ASSET)),
         }
     }
 

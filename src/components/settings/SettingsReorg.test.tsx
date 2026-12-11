@@ -29,7 +29,7 @@ async function setup(menu: string, settings: SettingsPatch = {}) {
 }
 
 describe("settings reorg — menu and moved pages", () => {
-  it("T-ui-sreorg-01 [Happy] the menu is a flat list of exactly 11 pages, without group headers or a 백업 page", async () => {
+  it("T-ui-sreorg-01 [Happy] the menu is a flat list of exactly 13 pages, without group headers or a 백업 page", async () => {
     // Arrange / Act
     const { page } = await setup("일반")
     const nav = within(await screen.findByRole("navigation", { name: "설정 메뉴" }))
@@ -43,12 +43,13 @@ describe("settings reorg — menu and moved pages", () => {
       "메타데이터 필드",
       "외부 AI",
       "로컬 AI·검색",
+      "인물",
       "보호",
       "데이터·백업",
       "플러그인",
       "오픈소스 라이선스",
     ])
-    expect(SETTINGS_MENU).toHaveLength(12)
+    expect(SETTINGS_MENU).toHaveLength(13)
     expect(nav.queryByRole("heading")).not.toBeInTheDocument()
     expect(nav.queryByRole("button", { name: "백업" })).not.toBeInTheDocument()
     expect(page).toBeInTheDocument()
@@ -65,7 +66,18 @@ describe("settings reorg — menu and moved pages", () => {
     expect(await within(main).findByRole("switch", { name: "의미 검색" })).toBeInTheDocument()
     expect(within(main).getByRole("region", { name: "유사 미디어" })).toBeInTheDocument()
     expect(within(main).queryByRole("region", { name: "외부 AI 전송 동의" })).not.toBeInTheDocument()
+    expect(within(main).queryByRole("region", { name: "얼굴 인식" })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 2, name: "로컬 AI·검색" })).toBeInTheDocument()
+  })
+
+  it("T-ui-sreorg-02b [Happy] the 인물 page shows the face section with the auto-grouping threshold and the delete zone", async () => {
+    // Arrange / Act
+    const { page } = await setup("인물")
+    // Assert
+    expect(await within(page).findByRole("switch", { name: "얼굴 인식 · 인물 묶기" })).toBeInTheDocument()
+    expect(await within(page).findByRole("slider", { name: "묶기 기준" })).toBeInTheDocument()
+    expect(within(page).getByRole("button", { name: "모두 삭제" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { level: 2, name: "인물" })).toBeInTheDocument()
   })
 
   it("T-ui-sreorg-03 [Business rule] the 외부 AI page keeps consent and no longer holds the local semantic-search switch", async () => {

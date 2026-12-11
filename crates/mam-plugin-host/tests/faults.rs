@@ -1,5 +1,5 @@
 //! 크래시·차단기·프로토콜 위반 시험. 분류: External(프로세스 종료) / Time(가짜 시계) / Validation(깨진·거대 줄) / Business rule(10분 3회 비활성)
-mod common;
+use crate::common;
 
 use std::time::Duration;
 
@@ -7,6 +7,10 @@ use common::*;
 use mam_plugin_host::{HostConfig, HostState, InvokeError, PluginHost};
 use serde_json::json;
 use std::sync::Arc;
+use windows_sys::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
+use windows_sys::Win32::System::Threading::{
+    OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+};
 
 /// 사전 호출로 워커를 띄우고 PID 를 가짜 API 에 알려 둔 뒤 `kill_me` 로 호출 도중 PID 종료시킨다
 fn crash_once(host: &PluginHost, api: &FakeApi) -> InvokeError {
@@ -67,12 +71,21 @@ fn t_phost_flt_04_worker_killed_while_idle_is_detected_and_counted() {
     let HostState::Running { pid } = host.state() else {
         panic!("running")
     };
+    // 종료 신호를 받을 핸들을 죽이기 전에 연다 — `taskkill` 은 TerminateProcess 요청만 보내고 돌아오므로(부하에서 종료 완료가 늦다)
+    // 프로세스가 실제로 끝난 뒤에 다음 호출을 해야 "죽은 워커 감지"를 검증한다 (아니면 호출 도중 죽어 `Crashed`)
+    // SAFETY: 유효한 PID 로 동기화 권한 핸들만 열고 아래에서 한 번 닫는다.
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+    assert!(!handle.is_null(), "worker {pid} must be openable");
     let st = std::process::Command::new("taskkill")
         .args(["/PID", &pid.to_string(), "/F"])
         .stdout(std::process::Stdio::null())
         .status()
         .unwrap();
     assert!(st.success());
+    // SAFETY: 위에서 연 유효한 핸들.
+    let waited = unsafe { WaitForSingleObject(handle, 10_000) };
+    unsafe { CloseHandle(handle) };
+    assert_eq!(waited, WAIT_OBJECT_0, "killed worker must exit");
     // 다음 호출: 죽은 워커를 감지하고 새로 시작해 성공
     ok_echo(&host);
     assert_eq!(host.starts(), 2);

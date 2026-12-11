@@ -5,8 +5,8 @@
 //! Business rule(비활성은 공급·실행하지 않고, 활성화 훅이 대기 작업을 다시 올린다).
 //! 실제 SQLite·실제 워커. 대기는 채널·큐 condvar·join 뿐이다.
 
-mod common_integ;
-mod common_rt;
+use crate::common_integ;
+use crate::common_rt;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -218,5 +218,9 @@ fn t_pjob_int_03_disabled_plugin_is_not_fed_or_run_and_enabling_requeues_its_pen
         it.tags(asset),
         vec!["auto".to_owned(), "t1".to_owned(), "t2".to_owned()]
     );
+    // 피드가 revision 3 으로 새로 올린 jobs 행은 러너가 revision 3 을 먼저 처리한 뒤에도 잠깐 대기로 남을 수 있다(이미 done 이라 곧 비운다) —
+    // "처리됨" 시점이 아니라 "큐가 비는" 조건을 기다린다 (부하에서 러너가 다음 행을 집기까지의 틈을 단언하지 않는다)
+    it.wait_until("plugin jobs drained", |i| pending_jobs(i) == 0);
+    it.settle();
     assert_eq!(pending_jobs(&it), 0);
 }

@@ -26,6 +26,7 @@ use mam_search::coordinator::{
     SortSpec, local_utc_offset_secs,
 };
 use mam_search::search::FolderFilter;
+use mam_search::segments::{SegmentHandle, SegmentOptions};
 use mam_search::sync::{SyncConfig, SyncError, SyncWorker, write_progress_on};
 use mam_search::{
     FilenameStrategy, Filters, IndexOptions, MediaType, Presence, Range, SearchError,
@@ -40,6 +41,8 @@ const IDLE_POLL: Duration = Duration::from_secs(1);
 const ERROR_BACKOFF: Duration = Duration::from_secs(5);
 /// 태그 필터 최대 개수
 const MAX_TAG_FILTERS: usize = 50;
+/// 한 번에 거는 인물 필터 수 상한 (모든 인물이 나온 자산 — AND)
+const MAX_PERSON_FILTERS: usize = 50;
 
 /// 검색 실패 — command 경계에서 `CommandError` 로 바뀐다.
 #[derive(Debug)]
@@ -119,10 +122,14 @@ impl Wake {
 
 pub struct SearchService {
     pub(crate) handle: SearchHandle,
+    /// 장면 검색용 자막 구간 색인 핸들 (`indexes/segments`, 색인 워커가 같은 Outbox 로 갱신)
+    pub(crate) segments: SegmentHandle,
     pub(crate) query: Arc<QueryService>,
     pub(crate) pool: Arc<DbPool>,
     /// 질의 임베딩·원시 임베딩 저장소 주입 슬롯 (하이브리드·유사 미디어, `search_hybrid`)
     pub(crate) vectors: VectorSlots,
+    /// 플러그인 구성 보기 연결 (`search_struct`) — 연결 전에는 구성 노드 요청이 `not_found`
+    pub(crate) struct_view: crate::search_struct::StructSlot,
     wake: Arc<Wake>,
     stop: Arc<AtomicBool>,
     thread: Mutex<Option<JoinHandle<()>>>,
@@ -137,22 +144,32 @@ impl SearchService {
         query: Arc<QueryService>,
     ) -> Arc<Self> {
         let handle = SearchHandle::new();
+        let segments = SegmentHandle::new();
         let wake = Arc::new(Wake::default());
         let stop = Arc::new(AtomicBool::new(false));
         let thread = {
-            let (handle, wake, stop) = (handle.clone(), Arc::clone(&wake), Arc::clone(&stop));
+            let (handle, segments, wake, stop) = (
+                handle.clone(),
+                segments.clone(),
+                Arc::clone(&wake),
+                Arc::clone(&stop),
+            );
             let pool = Arc::clone(&pool);
             std::thread::Builder::new()
                 .name("mam-search-sync".into())
-                .spawn(move || run_worker(&pool, &clock, &index_dir, handle, &wake, &stop))
+                .spawn(move || {
+                    run_worker(&pool, &clock, &index_dir, handle, segments, &wake, &stop)
+                })
                 .map_err(|e| tracing::error!(%e, "cannot start search sync thread"))
                 .ok()
         };
         Arc::new(Self {
             handle,
+            segments,
             query,
             pool,
             vectors: VectorSlots::default(),
+            struct_view: Default::default(),
             wake,
             stop,
             thread: Mutex::new(thread),
@@ -190,6 +207,10 @@ impl SearchService {
 
     /// 검색 한 페이지 (blocking — `spawn_blocking` 에서 호출).
     pub fn search(&self, req: &SearchRequest) -> Result<SearchPage, SearchFailure> {
+        // 플러그인 구성 노드 보기는 Tantivy 를 거치지 않는다 (SQLite 직접 — `search_struct`)
+        if let Some(node) = &req.filters.struct_node {
+            return self.struct_search(node, req);
+        }
         let started = Instant::now();
         let mut coord = self.coord_request(req)?;
         self.attach_collection_order(&mut coord, req.filters.collection_id)?;
@@ -263,6 +284,8 @@ impl SearchService {
                         SortField::CollectionOrder
                     }
                     ApiSortField::CollectionOrder => return Err(invalid("sort")),
+                    // 구성 정렬은 `filters.structNode` 가 있을 때만 유효하고 그 분기(`search_struct`)가 먼저 처리한다 — 여기까지 오면 잘못된 요청
+                    ApiSortField::StructOrder => return Err(invalid("sort")),
                 },
                 descending: req.sort.direction == SortDirection::Desc,
             },
@@ -282,6 +305,9 @@ impl SearchService {
 
     /// 목차·행 모델용 구간 분포 (blocking). 월 경계는 OS 로컬 시간대 — 프론트 월 머리글과 같다.
     pub fn search_index(&self, req: &SearchIndexRequest) -> Result<SearchIndex, SearchFailure> {
+        if let Some(node) = &req.filters.struct_node {
+            return self.struct_index(node, req);
+        }
         let as_search = SearchRequest {
             query: req.query.clone(),
             filters: req.filters.clone(),
@@ -323,7 +349,7 @@ impl SearchService {
 
     /// 설정 `capturedAtFallback` 이 `modified` 인가 (읽지 못하면 기본값 = 수정일 대체 켜짐).
     /// 촬영일 정렬·목차·범위 필터가 `captured_or_modified` 를 쓴다. 두 필드를 모두 색인해 두므로 토글에 재색인이 필요 없다.
-    fn captured_fallback_enabled(&self) -> bool {
+    pub(crate) fn captured_fallback_enabled(&self) -> bool {
         self.pool
             .read(|c| mam_db::settings::load(c).map(|(s, _)| s.captured_at_fallback))
             .unwrap_or_default()
@@ -359,8 +385,24 @@ impl SearchService {
             .collect::<Result<_, _>>()?;
         tag_ids.sort_unstable();
         tag_ids.dedup();
+        if f.person_ids.len() > MAX_PERSON_FILTERS {
+            return Err(invalid("personIds"));
+        }
+        let mut person_ids: Vec<u64> = f
+            .person_ids
+            .iter()
+            .map(|p| u64::try_from(*p).map_err(|_| invalid("personIds")))
+            .collect::<Result<_, _>>()?;
+        person_ids.sort_unstable();
+        person_ids.dedup();
         let folder = match &f.folder {
             Some(scope) => Some(self.folder_filter(scope)?),
+            None => None,
+        };
+        // 라이브러리 그룹 보기: 그룹에 연결된 관리 폴더(숨김·제거 중 제외)만 — 없는 그룹은 `NotFound`, 연결 0개는 빈 목록(결과 없음)
+        let folder_any = match f.group_id {
+            Some(g) if g < 1 => return Err(invalid("groupId")),
+            Some(g) => Some(self.query.group_folder_ids(g)?),
             None => None,
         };
         // 숨김 폴더 제외: 폴더 범위·컬렉션을 직접 지정한 보기에서는 적용하지 않는다 (그 안의 항목은 보여 준다)
@@ -405,6 +447,7 @@ impl SearchService {
                 max: non_negative(f.duration_max_ms, "durationMaxMs")?,
             },
             folder,
+            folder_any,
             favorite_only: f.favorites_only,
             rating: Range {
                 min: rating_bound(f.rating_min, "ratingMin")?,
@@ -415,6 +458,7 @@ impl SearchService {
                 None => None,
             },
             tag_ids,
+            person_ids,
             search_title: false, // coord_request 가 설정으로 채운다
             captured_fallback: self.captured_fallback_enabled(),
             hidden_folder_ids,
@@ -438,6 +482,7 @@ fn run_worker(
     clock: &SharedClock,
     dir: &std::path::Path,
     handle: SearchHandle,
+    segments: SegmentHandle,
     wake: &Wake,
     stop: &AtomicBool,
 ) {
@@ -457,9 +502,31 @@ fn run_worker(
         ))
     });
     let worker = match opened {
-        Ok(Ok((worker, outcome))) => {
+        Ok(Ok((mut worker, outcome))) => {
+            let fulltext_rebuilt = outcome.rebuilt.is_some();
             if let Some(r) = outcome.rebuilt {
                 tracing::info!(reason = ?r.reason, docs = r.docs, "search index rebuilt");
+            }
+            // 장면 검색용 구간 색인 - 같은 워커에 붙인다 (필요하면 SQLite 에서 재구축). 실패해도 자산 검색은 계속된다
+            // (구간 검색만 `index_not_ready`).
+            let seg_dir = dir.with_file_name("segments");
+            match pool.read(|conn| {
+                Ok(worker.attach_segments(
+                    conn,
+                    &seg_dir,
+                    segments,
+                    SegmentOptions::default(),
+                    fulltext_rebuilt,
+                ))
+            }) {
+                Ok(Ok(Some(r))) => {
+                    tracing::info!(reason = ?r.reason, docs = r.docs, "segment index rebuilt");
+                }
+                Ok(Ok(None)) => {}
+                Ok(Err(e)) => {
+                    tracing::warn!(%e, "cannot open the segment index; moment search is unavailable")
+                }
+                Err(e) => tracing::warn!(%e, "cannot read database for the segment index"),
             }
             Arc::new(worker)
         }
@@ -484,7 +551,28 @@ fn run_worker(
         match pending {
             Ok(true) => {}
             Ok(false) => {
-                wake.wait(IDLE_POLL);
+                // 유휴 점검 - 구간 색인 쓰기가 실패해 dirty 면 SQLite 에서 재구축한다 (실패하면 잠시 쉬었다 다시)
+                let wait = if worker.segments().is_some_and(|s| s.is_dirty()) {
+                    match pool.read(|c| Ok(worker.maintain_segments(c))) {
+                        Ok(Ok(Some(r))) => {
+                            tracing::info!(reason = ?r.reason, docs = r.docs, "segment index rebuilt");
+                            IDLE_POLL
+                        }
+                        Ok(Ok(None)) => IDLE_POLL,
+                        Ok(Err(e)) => {
+                            tracing::warn!(%e, "segment index rebuild failed; will retry");
+                            ERROR_BACKOFF
+                        }
+                        Err(PoolError::WriterGone) => return,
+                        Err(e) => {
+                            tracing::warn!(%e, "cannot read database for the segment index");
+                            ERROR_BACKOFF
+                        }
+                    }
+                } else {
+                    IDLE_POLL
+                };
+                wake.wait(wait);
                 continue;
             }
             Err(PoolError::WriterGone) => return,

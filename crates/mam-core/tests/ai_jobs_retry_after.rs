@@ -1,7 +1,7 @@
 //! T-aij-29 - `JobError::retryable_after` 가 대기열의 `not_before` 를 `max(백오프, retry_after)` 로 정한다.
 //! 분류: Time / Boundary / 기존 동작 회귀.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::time::Duration;

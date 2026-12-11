@@ -1,8 +1,10 @@
 // Categories: Business rule (T-ui-ranges-40..53) / Boundary (T-ui-ranges-45 D8, 46 D7) / External (T-ui-ranges-53)
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { usePlaybackStore } from "@/stores"
+import { rangesOnlyChecked, toggleRangesOnly } from "@/test/playerMenu"
 import { mountHtmlPlayer, queueItem, restoreFrames, selectRangeByContextMenu } from "@/test/ranges"
 
 beforeEach(() => {
@@ -31,18 +33,21 @@ function at(el: HTMLMediaElement, seconds: number) {
 describe("ranges-only on <video>/<audio>", () => {
   it("T-ui-ranges-40 [Business rule] the single-play toggle (and the count badge) is hidden with 0 ranges; with ranges it persists playRangesOnly and shows aria-pressed", async () => {
     // Arrange
+    const user = userEvent.setup()
     const empty = await mountHtmlPlayer()
     expect(screen.queryByRole("button", { name: "구간만" })).not.toBeInTheDocument()
-    expect(screen.queryByText(/^구간 d+개$/)).not.toBeInTheDocument()
+    expect(await rangesOnlyChecked(user)).toBeNull() // ⚙ 메뉴에도 항목이 없다
+    expect(screen.queryByText(/^구간 \d+개$/)).not.toBeInTheDocument()
     empty.view.unmount()
     const t = await mountHtmlPlayer({ ranges: RANGES })
-    const toggle = await screen.findByRole("button", { name: "구간만" })
-    await waitFor(() => expect(toggle).toBeEnabled())
-    expect(toggle).toHaveAttribute("aria-pressed", "false")
+    await screen.findByText(/^구간 \d+개$/)
+    expect(await rangesOnlyChecked(user)).toBe(false)
+    expect(screen.queryByRole("button", { name: "구간만" })).not.toBeInTheDocument() // 꺼져 있으면 바에는 표시가 없다
     // Act
-    fireEvent.click(toggle)
-    // Assert
+    await toggleRangesOnly(user)
+    // Assert: 켜지면 구간 알약에 [ ] 표시가 나타난다
     await waitFor(() => expect(screen.getByRole("button", { name: "구간만" })).toHaveAttribute("aria-pressed", "true"))
+    expect(await rangesOnlyChecked(user)).toBe(true)
     expect((await t.api.getSettings()).playRangesOnly).toBe(true)
   })
 
@@ -156,7 +161,7 @@ describe("ranges-only on <video>/<audio>", () => {
     t.el.play()
     expect(t.el.currentTime).toBe(30)
     // Act 1: 토글 켬 → 즉시 평가
-    fireEvent.click(screen.getByRole("button", { name: "구간만" }))
+    await toggleRangesOnly(userEvent.setup())
     await waitFor(() => expect(t.el.currentTime).toBe(40))
     // Act 2: 일시정지 → 콜백 취소
     expect(t.frames.pendingVideo()).toBe(1)

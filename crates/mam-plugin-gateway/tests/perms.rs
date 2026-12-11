@@ -2,7 +2,7 @@
 //!
 //! 분류: Validation(권한 부분집합, params) / Business rule(manifest ∩ granted, 실패 시 닫힘) / Concurrency(철회)
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -18,6 +18,11 @@ fn calls(asset: i64) -> Vec<(&'static str, P, Value)> {
             "asset.getDerived",
             P::AssetReadDerived,
             json!({"assetId": asset, "kind": "thumbnail"}),
+        ),
+        (
+            "asset.siblings",
+            P::AssetReadLocation,
+            json!({"assetId": asset}),
         ),
         ("kv.get", P::KvRead, json!({"key": "k"})),
         ("kv.list", P::KvRead, json!({})),
@@ -40,10 +45,10 @@ fn setup() -> (Fx, i64) {
 
 #[test]
 fn t_pgw_01_every_permission_subset_gates_every_method() {
-    // Arrange: manifest 는 6종 모두 선언 — 허용된 부분집합만 통과해야 한다 (64 조합 × 7 메서드)
+    // Arrange: manifest 는 7종 모두 선언 — 허용된 부분집합만 통과해야 한다 (128 조합 × 8 메서드)
     let (fx, id) = setup();
     let pid = fx.full_plugin("com.example.subsets");
-    for mask in 0u8..64 {
+    for mask in 0u8..128 {
         let subset: Vec<P> = P::ALL
             .iter()
             .enumerate()

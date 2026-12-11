@@ -3,7 +3,7 @@
 //! 분류: Business rule. 꺼진/제거된 플러그인의 작업은 지우지 않고 대기로 남기고(켜면 되살림), 비활성 자산은 호출 없이 닫고,
 //! 업그레이드로 사라진 provider 의 행은 지운다. 실제 SQLite·실제 워커(provider 가 실제로 불리는 경로만).
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin};
 use mam_core::jobs::JobOutcome;

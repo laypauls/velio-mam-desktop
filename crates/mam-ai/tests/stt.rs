@@ -1,7 +1,7 @@
 //! T-ai-09~11, 15 - 로컬 STT (whisper-cli 사이드카). 분류: Happy / External / Business rule / Validation.
 //! 외부 프로세스는 `CommandRunner` 스텁으로 대체한다. 실제 whisper/ffmpeg/모델이 있으면 e2e 1건을 추가로 실행한다.
 
-mod common;
+use crate::common;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};

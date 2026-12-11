@@ -3,7 +3,7 @@
 //!
 //! 분류: Happy / Boundary / Business rule / Concurrency(멱등). 실제 SQLite 에 마이그레이션을 적용해 쓴다 — 쿼리 mock 없음.
 
-mod common;
+use crate::common;
 
 use common::{count, insert_asset, migrated_db};
 use mam_db::plugin_tasks::*;

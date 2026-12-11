@@ -4,7 +4,7 @@
 //! Boundary (기한 0·기한 초과) / External (응답 없는 사이드카).
 //! 실제 SQLite + 임시 볼륨 + 실제 작업 실행기. ffmpeg 는 대역 실행기로 "오래 걸리는 프로세스"를 흉내 낸다.
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 use std::sync::Arc;

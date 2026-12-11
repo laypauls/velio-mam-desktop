@@ -1,6 +1,6 @@
 //! T-stt-07~08 - 구간 찾기·색인 텍스트·쿼리 플랜. 분류: Happy / Boundary / Business rule.
 
-mod common;
+use crate::common;
 
 use common::{TestClock, TestDb, migrated_db};
 use mam_core::ai_store::{

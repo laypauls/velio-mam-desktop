@@ -2,9 +2,7 @@
 //! 분류: External(파일 절단·쓰레기 바이트·meta 삭제) / Business rule(SQLite 가 원천 — 재구축 후 검색 결과 동일) /
 //! Concurrency(재구축 직후 새 이벤트 처리). 원본 보호: 시나리오 끝에 픽스처 원본 불변 단언.
 
-mod common;
-#[path = "common/resilience.rs"]
-mod res;
+use crate::res;
 
 use std::path::{Path, PathBuf};
 

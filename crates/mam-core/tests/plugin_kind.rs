@@ -3,7 +3,7 @@
 //! 분류: Boundary (정의 상수·비트) / Business rule (일시정지 영속화·알 수 없는 종류 무시·정리) / Concurrency (재시작 복구).
 //! 실제 SQLite + 수동 시계.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

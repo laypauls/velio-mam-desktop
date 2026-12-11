@@ -5,7 +5,7 @@
 //! 분류: Happy (01 기본값, 02 왕복) / Validation (03 잘못된 패치, 07 손상 저장값) /
 //! Boundary (04 빠진 필드, 05 모르는 필드, 08 enum 전체 값) / Concurrency·Business rule (06 한 트랜잭션).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::settings;

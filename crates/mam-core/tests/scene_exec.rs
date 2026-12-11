@@ -2,8 +2,8 @@
 //! 분류: Happy / Business rule (32, 36) / Concurrency·Time (33) / External (34).
 //! 실제 SQLite + 임시 볼륨 + 실제 작업 실행기(스레드). FFmpeg 는 `scdet` 호출만 대역으로 정한다.
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use std::time::Duration;
 

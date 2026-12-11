@@ -6,13 +6,15 @@ use std::time::{Duration, Instant};
 
 use mam_core::SharedClock;
 use mam_core::jobs::JobQueue;
+use mam_db::plugin_reprocess::REPROCESS_BATCH;
 use mam_db::plugin_settings::{self, INSTALLED, PutError};
 use mam_db::plugin_tasks::{RUN_ALL_BATCH, with_immediate_tx};
 use mam_db::{DbError, DbPool, PoolError, Priority};
 use mam_plugin_gateway::Gateway;
 use rusqlite::{Connection, Transaction};
 
-use crate::api::ProviderInvoker;
+use super::struct_notify::{STRUCT_NOTIFY_GAP, StructNotifier};
+use crate::api::{ProviderInvoker, StructSink};
 
 /// 피드 backpressure — 한 플러그인의 대기 작업이 이 수 이상이면 커서를 멈춘다 (제안값, 미측정)
 pub const PENDING_CAP: i64 = 10_000;
@@ -23,6 +25,17 @@ pub const FEED_BUSY_PAUSE: Duration = Duration::from_millis(50);
 pub const FEED_IDLE: Duration = Duration::from_secs(2);
 /// 쓰기 대기 상한 (실행기·피드·전체 실행의 Low 쓰기)
 pub const WRITE_WAIT: Duration = Duration::from_secs(30);
+/// 구성 하우스키핑(빈 노드 정리) 간격 — 구성당 10분에 1회 (명세 §1.3)
+pub const PRUNE_INTERVAL: Duration = Duration::from_secs(600);
+/// 한 번에 지우는 빈 노드 수 상한
+pub const PRUNE_LIMIT: usize = 1_000;
+
+/// 보강 디스패처가 한 번에 가져오는 대기 작업 수 (명세 §3.4)
+pub const ENRICH_BATCH: i64 = 20;
+/// 보강 디스패처 점검 간격 — touch 가 깨우지 못해도 이 간격마다 한 번 돈다. 비켜 줄 때(일시정지·스캔·구성 작업)도 이만큼 쉰다
+pub const ENRICH_IDLE: Duration = Duration::from_secs(5);
+/// 일시 오류 재시도 백오프 시작값 — 시도마다 두 배, 5분 상한
+pub const ENRICH_RETRY_BASE: Duration = Duration::from_secs(5);
 
 /// 시험 전용 조절 값 — 제품은 기본값만 쓴다 (`PluginJobs::set_tuning`)
 #[derive(Debug, Clone)]
@@ -33,6 +46,14 @@ pub struct JobsTuning {
     pub feed_idle: Duration,
     pub run_all_batch: i64,
     pub write_wait: Duration,
+    /// 구성 하우스키핑 간격
+    pub prune_interval: Duration,
+    /// 패키지 변경 뒤 재처리 한 배치가 훑는 작업 행 수
+    pub reprocess_batch: i64,
+    /// 보강 디스패처: 한 번에 가져오는 작업 수·점검 간격·재시도 백오프 시작값
+    pub enrich_batch: i64,
+    pub enrich_idle: Duration,
+    pub enrich_retry_base: Duration,
 }
 
 impl Default for JobsTuning {
@@ -44,6 +65,11 @@ impl Default for JobsTuning {
             feed_idle: FEED_IDLE,
             run_all_batch: RUN_ALL_BATCH,
             write_wait: WRITE_WAIT,
+            prune_interval: PRUNE_INTERVAL,
+            reprocess_batch: REPROCESS_BATCH,
+            enrich_batch: ENRICH_BATCH,
+            enrich_idle: ENRICH_IDLE,
+            enrich_retry_base: ENRICH_RETRY_BASE,
         }
     }
 }
@@ -99,6 +125,10 @@ pub(crate) struct Core {
     /// 호출 때마다 현재 설정에서 보호 경로를 다시 계산한다 (실행 중 바뀌는 백업 폴더) — 고정 목록에 더해진다
     protected_source: RwLock<Option<ProtectedSource>>,
     pub(super) stopper: Stopper,
+    /// 구성 기록 알림 스로틀 (`on_struct_change`)
+    pub(super) notifier: StructNotifier,
+    /// 구성별 마지막 하우스키핑 시각 (키 = `(plugin, provider)`)
+    pub(super) pruned: Mutex<std::collections::HashMap<(String, String), Instant>>,
     tuning: RwLock<JobsTuning>,
 }
 
@@ -113,6 +143,7 @@ impl Core {
         invoker: Arc<dyn ProviderInvoker>,
         gateway: Arc<Gateway>,
         protected: Vec<std::path::PathBuf>,
+        on_struct_change: StructSink,
     ) -> Self {
         Self {
             pool,
@@ -123,6 +154,8 @@ impl Core {
             protected,
             protected_source: RwLock::new(None),
             stopper: Stopper::new(),
+            notifier: StructNotifier::new(on_struct_change, STRUCT_NOTIFY_GAP),
+            pruned: Mutex::new(std::collections::HashMap::new()),
             tuning: RwLock::new(JobsTuning::default()),
         }
     }

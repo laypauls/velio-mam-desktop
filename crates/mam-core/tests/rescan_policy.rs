@@ -5,7 +5,7 @@
 //! 실제 SQLite + 수동 시계 + 가짜 볼륨. 시간대는 고정 +09:00.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};

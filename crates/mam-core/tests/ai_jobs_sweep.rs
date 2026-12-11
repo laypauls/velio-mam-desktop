@@ -1,9 +1,8 @@
 //! T-aij-12, 26~28 - 백그라운드 스윕(시간대·배치·배압), 시간대 경계, 동시성 설정, 쿼리 계획.
 //! 분류: Time / Boundary / Concurrency(배압) / Business rule.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use std::sync::Arc;
 

@@ -17,4 +17,7 @@ pub mod ids {
     pub const E5_SMALL: &str = "multilingual-e5-small";
     pub const WHISPER_BASE: &str = "whisper-base";
     pub const WHISPER_SMALL: &str = "whisper-small";
+    /// 얼굴 검출(YuNet 2026may) · 얼굴 임베딩(SFace 2021dec) — 얼굴 인식을 켠 뒤에만 받는다
+    pub const FACE_DETECT: &str = "yunet-2026may";
+    pub const FACE_EMBED: &str = "sface-2021dec";
 }

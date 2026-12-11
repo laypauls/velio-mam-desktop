@@ -215,6 +215,10 @@ export interface Settings {
   collectionPlayRangesOnly: boolean
   /** 기본 true */
   subtitleVisible: boolean
+  /** 기본 true */
+  generatedSubtitleVisible: boolean
+  /** 기본 [] (장면 검색 최근 검색어, 최신순 최대 8개) */
+  sceneRecentSearches: string[]
   /** 기본 "ko", null = 자막 끄고 시작 */
   subtitleDefaultLanguage: SubtitleLanguage | null
   /** 기본 true */
@@ -225,9 +229,11 @@ export interface Settings {
   sceneDetectSensitivity: SceneSensitivity
   /** 기본 5 (정수 1~60) */
   playerPlayingStepSec: number
+  /** 기본 false (영상 아래 고정), true = 영상 위 오버레이 + 재생 중 유휴 시 숨김 */
+  playerControlsOverlay: boolean
   /** 기본 "right" (갤러리 오른쪽), "left" = 창 맨 왼쪽 */
   viewerPlacement: ViewerPlacement
-  /** 기본 { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104 } */
+  /** 기본 { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104, sidebarSection: "library" } */
   layout: LayoutSettings
   /** 기본 { level: 100, muted: false } (level 은 0~100 정수). 음소거와 level 0 은 구분 저장 */
   playerVolume: PlayerVolumeSettings
@@ -970,6 +976,10 @@ export function analyzeAll(onlyUnanalyzed: boolean): Promise<QueueResult> {
   return invoke<QueueResult>("analyze_all", { onlyUnanalyzed })
 }
 
+export function generateSubtitlesAll(): Promise<QueueResult> {
+  return invoke<QueueResult>("generate_subtitles_all")
+}
+
 export function retryFailedAnalysis(assetIds: number[] | null): Promise<QueueResult> {
   return invoke<QueueResult>("retry_failed_analysis", { assetIds })
 }
@@ -1004,6 +1014,7 @@ export * from "./ipc-watch" // listChangeDetectors, setFolderWatchMode, setFolde
 export * from "./ipc-remote" // listRemoteSources, createRemoteSource, updateRemoteSource, deleteRemoteSource, testRemoteSource
 export * from "./ipc-scene" // sceneCuts*, sceneCut*, sceneDetect*, sceneBackfillCount, onSceneUpdated
 export * from "./ipc-plugin" // plugin*, onPluginChanged, PLUGIN_CHANGED_EVENT, PLUGIN_PERMISSIONS (+ 계약 타입)
+export * from "./ipc-groups" // libraryGroupsList, libraryGroupCreate, libraryGroupUpdate, libraryGroupDelete, libraryGroupReorder
 export * from "./ipc-metadata" // listMetadataFields, createMetadataField, ..., getAssetMetadata, setAssetMetadata, bulkSetAssetMetadata
 import type { CanvasSize, PlayerControlAction, PlayerOpenResult, PlayerStatePayload } from "./ipc-contract-player"
 import type { ReleaseMsg } from "./ipc-player-wire"

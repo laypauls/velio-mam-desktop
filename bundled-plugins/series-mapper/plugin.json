@@ -1,0 +1,19 @@
+{
+  "apiVersion": 1,
+  "id": "app.velio.series-mapper",
+  "version": "4.0.0",
+  "engines": { "mam": ">=0.2.0" },
+  "main": "main.js",
+  "settings": "settings.json",
+  "displayName": "plugin.name",
+  "description": "plugin.description",
+  "permissions": ["asset.read.metadata", "asset.read.location"],
+  "activationEvents": ["onProvider:series"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "series", "title": "provider.series", "assetKinds": ["video"], "maxDepth": 2, "minMembers": 1, "minConfidence": 0.6, "usesSiblings": true, "shape": "series" }
+      ]
+    }
+  }
+}

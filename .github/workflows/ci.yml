@@ -59,7 +59,9 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # No --all-features: usearch/hnsw are feature-gated (USearch has MSVC issues).
       # Tests that need FFmpeg/models skip themselves when absent.
-      - run: cargo test --workspace
+      # nextest, full profile = slow group included (.config/nextest.toml). Doc-tests are 0 in every crate, so nothing is lost vs `cargo test`.
+      - uses: taiki-e/install-action@nextest
+      - run: cargo nextest run --workspace --profile full
 
   build:
     name: build (unsigned NSIS installer)

@@ -26,6 +26,17 @@ impl Schedule {
             local_hour >= self.start_hour || local_hour < self.end_hour
         }
     }
+
+    /// `now_ms` 이후 처음 오는 시간대 시작 시각(로컬 `start_hour`:00)의 UTC epoch ms. `utc_offset_min` = 로컬 - UTC (분).
+    pub fn next_start_ms(&self, now_ms: i64, utc_offset_min: i32) -> i64 {
+        let offset = i64::from(utc_offset_min) * 60;
+        let local = now_ms.div_euclid(1000) + offset;
+        let mut start = local.div_euclid(86_400) * 86_400 + i64::from(self.start_hour) * 3600;
+        if start <= local {
+            start += 86_400;
+        }
+        (start - offset).saturating_mul(1000)
+    }
 }
 
 /// 로컬 시각의 시(0~23). `utc_offset_min` = 로컬 - UTC (분).
@@ -46,6 +57,8 @@ pub struct AiRuntimeSettings {
     /// 임베딩·의미 검색
     pub semantic_enabled: bool,
     pub auto_analyze_new: bool,
+    /// 새 파일 자동 자막 생성의 **실효값** (`autoSubtitleNew` 명시값, 없으면 `autoAnalyzeNew && 동의`). 동의와 무관하다.
+    pub auto_subtitle_new: bool,
     pub background_analyze: bool,
     pub schedule: Schedule,
 }
@@ -61,6 +74,7 @@ impl Default for AiRuntimeSettings {
             stt_enabled: true,
             semantic_enabled: false,
             auto_analyze_new: false,
+            auto_subtitle_new: false,
             background_analyze: false,
             schedule: Schedule::default(),
         }

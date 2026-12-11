@@ -4,7 +4,7 @@
 //! Business rule (04 None 해제, 05 공백 해제, 10 표시 전용 - 자산·outbox 불변) / Validation (08 없는 폴더) /
 //! Concurrency (09 멱등). 실제 SQLite + 임시 디렉터리 볼륨.
 
-mod common;
+use crate::common;
 
 use common::env::Env;
 use mam_core::scan::IngestError;

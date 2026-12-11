@@ -5,7 +5,7 @@
 //! 실제 SQLite + 임시 폴더 + 가짜 볼륨. 대기열을 실행기 없이 직접 집어(`claim_next`) 결정적으로 확인한다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::PathBuf;

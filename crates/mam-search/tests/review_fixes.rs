@@ -2,7 +2,7 @@
 //! 분류: T-fts-14 Validation / T-fts-15 Business rule / T-fts-16 Business rule /
 //!       T-fts-17 External failure(+Validation) / T-fts-18 Boundary / T-fts-19 Happy
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_search::FilenameStrategy::{A, B, C};

@@ -35,6 +35,7 @@ export function useFolderCountSync(): void {
           void qc.invalidateQueries({ queryKey: qk.folders })
           void qc.invalidateQueries({ queryKey: ["subfolders"] })
           void qc.invalidateQueries({ queryKey: ["folderTypeCounts"] })
+          void qc.invalidateQueries({ queryKey: qk.libraryGroups })
         }, FOLDER_COUNT_SYNC_MS)
       })
       .then((fn) => {

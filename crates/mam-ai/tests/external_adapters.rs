@@ -1,8 +1,7 @@
 //! 공급자 어댑터 — 요청 형식을 기록된 픽스처로 고정하고 응답/토큰 파싱을 검증한다. 분류: Happy / External / Validation.
 //! 픽스처 갱신: `UPDATE_FIXTURES=1 cargo test -p mam-ai --test external_adapters` (공식 문서 대조 후 커밋).
 
-#[path = "external_support.rs"]
-mod support;
+use crate::support;
 
 use base64::Engine;
 use mam_ai::external::{AiClient, ConsentGate, ExternalError, Provider, prepare_image};

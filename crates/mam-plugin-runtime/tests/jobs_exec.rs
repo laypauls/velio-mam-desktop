@@ -3,7 +3,7 @@
 //! 분류: Happy(01) / Business rule(03 revision 역전·늦은 완료, 04 루프 방지) / Regression(03: 실행 중 편집이 삼켜지지 않는다).
 //! 실제 SQLite·실제 워커·실제 `UserData` 편집. 대기는 러너 채널/큐 condvar 뿐이다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use common_jobs::{Env, Plugin, snapshot};
 use mam_core::jobs::JobOutcome;

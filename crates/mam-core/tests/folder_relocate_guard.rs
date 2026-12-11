@@ -3,7 +3,7 @@
 //! 분류: Validation (04) / Concurrency (05, 08) / Business rule (06 원자성·revision, 13 작업·감시) / Boundary (14 규모).
 //! 실제 SQLite + 임시 디렉터리 볼륨 둘. 거부된 요청은 DB 를 한 바이트도 바꾸지 않아야 한다.
 
-mod common;
+use crate::common;
 
 use std::cell::Cell;
 use std::fs;

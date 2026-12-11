@@ -43,4 +43,20 @@ describe("ResumeNotice (D10)", () => {
     // Assert
     expect(screen.queryByRole("status")).toBeNull()
   })
+
+  it("T-ui-resume-19 [Business rule, gate ON] dodges visible overlay controls (data-overlay-visible under group/player) and drops back when the pane is idle", () => {
+    // Arrange: jsdom 은 :has()·group 변형 레이아웃을 계산하지 않는다 — 계약 class 와 조상 속성 배치까지만 확인한다
+    render(
+      <div className="group/player">
+        <div data-overlay-visible="true" />
+        <ResumeNotice restoredMs={754_000} onRestart={() => undefined} />
+      </div>
+    )
+    // Assert
+    const cls = screen.getByRole("status").className
+    expect(cls).toContain("group-has-[[data-overlay-visible=true]]/player:bottom-28")
+    expect(cls).toContain("transition-[bottom]")
+    expect(cls).toContain("group-data-[idle=true]/pane:bottom-4!")
+    expect(document.querySelector("[data-overlay-visible=true]")?.closest(".group\\/player")).not.toBeNull()
+  })
 })

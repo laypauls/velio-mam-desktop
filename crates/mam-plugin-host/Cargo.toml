@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "MAM Desktop - plugin worker supervisor (spawn, line-delimited JSON protocol, timeouts, crash breaker)"
 authors = []
 edition = "2024"
+autotests = false
 
 [dependencies]
 thiserror = "2"
@@ -19,3 +20,13 @@ tempfile = "3"
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+# 프로세스 격리 필요 — 별도 바이너리 유지
+[[test]]
+name = "orphan"
+path = "tests/orphan.rs"

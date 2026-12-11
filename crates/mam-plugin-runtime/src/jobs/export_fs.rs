@@ -40,7 +40,7 @@ fn invalid(m: &'static str) -> ExportError {
     ExportError::InvalidInput(m)
 }
 
-pub(super) fn check_shape(dest: &str, ext: &str) -> Result<PathBuf, ExportError> {
+pub fn check_shape(dest: &str, ext: &str) -> Result<PathBuf, ExportError> {
     // 매니페스트 검증과 같은 허용 목록을 한 번 더 — 실행·스크립트 형식은 쓰지 않는다
     if !export_extension_allowed(ext) {
         return Err(invalid(
@@ -93,7 +93,7 @@ fn is_reserved_device_name(name: &str) -> bool {
 }
 
 /// 관리 폴더 루트·보호 경로(MAMData·백업) 어느 것과도 같거나 포함 관계면 거부
-pub(super) fn check_overlap(
+pub fn check_overlap(
     dest: &Path,
     roots: &[PathBuf],
     protected: &[PathBuf],
@@ -177,10 +177,53 @@ fn final_path(_file: &fs::File, fallback: &Path) -> io::Result<PathBuf> {
 }
 
 /// 임시 파일을 만든 직후 그 실제 위치로 `check_real` 을 다시 돈다(TOCTOU) — 거부하면 임시 파일을 지우고 쓰지 않는다
-pub(super) fn write_temp_rename(
+pub fn write_temp_rename(
     dest: &Path,
     bytes: &[u8],
     check_real: &dyn Fn(&Path) -> Result<(), ExportError>,
+) -> Result<(), ExportError> {
+    write_temp_with(dest, bytes, check_real, &|temp, dest| {
+        fs::rename(temp, dest)
+    })
+}
+
+/// [`write_temp_rename`] 과 같지만 **기존 파일을 바꾸지 않는다** — 마지막 이동이 원자적으로 실패한다(`ErrorKind::AlreadyExists` 의
+/// `ExportError::Io`, 임시 파일은 지운다). 확인 뒤 이동 직전에 같은 이름이 생긴 경쟁도 덮어쓰지 않는다 (사용자 원본 폴더 안 새 파일 전용).
+pub fn write_temp_new_only(
+    dest: &Path,
+    bytes: &[u8],
+    check_real: &dyn Fn(&Path) -> Result<(), ExportError>,
+) -> Result<(), ExportError> {
+    write_temp_with(dest, bytes, check_real, &rename_no_replace)
+}
+
+/// 대상이 이미 있으면 실패하는 이동. Windows 는 `MoveFileExW`(REPLACE_EXISTING 없음), 그 밖에는 하드 링크 + 삭제.
+#[cfg(windows)]
+fn rename_no_replace(from: &Path, to: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
+    let wide = |p: &Path| -> Vec<u16> { p.as_os_str().encode_wide().chain(Some(0)).collect() };
+    let (f, t) = (wide(from), wide(to));
+    // SAFETY: 두 버퍼 모두 NUL 로 끝나고 호출이 끝날 때까지 살아 있다
+    let ok = unsafe { MoveFileExW(f.as_ptr(), t.as_ptr(), 0) };
+    if ok == 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(not(windows))]
+fn rename_no_replace(from: &Path, to: &Path) -> io::Result<()> {
+    fs::hard_link(from, to)?;
+    fs::remove_file(from)
+}
+
+fn write_temp_with(
+    dest: &Path,
+    bytes: &[u8],
+    check_real: &dyn Fn(&Path) -> Result<(), ExportError>,
+    mover: &dyn Fn(&Path, &Path) -> io::Result<()>,
 ) -> Result<(), ExportError> {
     let mut last = io::Error::other("temp file name collision");
     for _ in 0..5 {
@@ -203,7 +246,7 @@ pub(super) fn write_temp_rename(
         // 쓰는 동안 위치가 바뀌었을 수 있으니 rename 직전에 열린 핸들로 한 번 더 확인한다 — 거부하면 guard 가 임시 파일을 지운다
         check_real(&final_path(&file, &temp)?)?;
         drop(file);
-        fs::rename(&temp, dest)?;
+        mover(&temp, dest)?;
         guard.armed = false;
         return Ok(());
     }
@@ -419,5 +462,41 @@ mod tests {
             .is_ok()
         );
         let _ = fs::remove_dir(&link); // 정션만 지운다 (대상은 유지)
+    }
+
+    /// 새 파일 전용 쓰기: 확인 뒤 이동 직전에 같은 이름이 생기는 경쟁(두 번째 `check_real` 호출 시점)을 흉내 낸다 -
+    /// 기존 파일을 덮어쓰지 않고 `AlreadyExists` 로 실패하며 임시 파일은 남지 않는다. 대조: 기존 `write_temp_rename` 은 덮어쓴다.
+    #[test]
+    fn t_pjob_exportfs_09_new_only_never_replaces_a_file_created_during_the_write() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dest = tmp.path().join("out.srt");
+        let calls = std::cell::Cell::new(0);
+        let racer = |_: &Path| {
+            calls.set(calls.get() + 1);
+            if calls.get() == 2 {
+                fs::write(&dest, b"user file").unwrap();
+            }
+            Ok(())
+        };
+
+        let r = write_temp_new_only(&dest, b"ours", &racer);
+
+        assert!(
+            matches!(&r, Err(ExportError::Io(e)) if e.kind() == io::ErrorKind::AlreadyExists),
+            "{r:?}"
+        );
+        assert_eq!(fs::read(&dest).unwrap(), b"user file");
+        assert_eq!(fs::read_dir(tmp.path()).unwrap().count(), 1, "temp removed");
+
+        // 대조군: 교체형은 같은 경쟁에서 덮어쓴다 (플러그인 내보내기 동작 불변)
+        calls.set(0);
+        fs::remove_file(&dest).unwrap();
+        write_temp_rename(&dest, b"ours", &racer).unwrap();
+        assert_eq!(fs::read(&dest).unwrap(), b"ours");
+
+        // 정상: 없는 이름은 새로 만든다
+        let fresh = tmp.path().join("fresh.srt");
+        write_temp_new_only(&fresh, b"new", &|_| Ok(())).unwrap();
+        assert_eq!(fs::read(&fresh).unwrap(), b"new");
     }
 }

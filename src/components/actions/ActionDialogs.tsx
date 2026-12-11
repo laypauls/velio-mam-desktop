@@ -5,6 +5,7 @@ import { OriginalsDialog } from "@/components/protect/OriginalsDialog"
 import { PasswordGuideDialog } from "@/components/protect/PasswordGuideDialog"
 import { PasswordPromptDialog } from "@/components/protect/PasswordPromptDialog"
 import { ResetDialog } from "@/components/protect/ResetDialog"
+import { StructDialogs } from "@/components/struct/StructDialogs"
 import { BulkTagDialog } from "./BulkTagDialog"
 import { CollectionFormDialog } from "./CollectionFormDialog"
 import { DeleteCollectionDialog } from "./DeleteCollectionDialog"
@@ -27,6 +28,7 @@ export function ActionDialogs() {
       <OnboardingDialog />
       <ConsentDialog />
       <BulkAnalyzeDialog />
+      <StructDialogs />
     </>
   )
 }

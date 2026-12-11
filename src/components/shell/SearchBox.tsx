@@ -9,8 +9,9 @@ import { useRecentSearches } from "@/hooks/useLibrary"
 import { useSettings } from "@/hooks/useSettings"
 import { useApi } from "@/lib/api"
 import { cn } from "@/lib/utils"
-import { useSearchStore } from "@/stores"
+import { isStructView, useSearchStore } from "@/stores"
 import { SearchModeToggle } from "./SearchModeToggle"
+import { SearchPersonChips } from "./SearchPersonChips"
 import { SearchTagChips } from "./SearchTagChips"
 import { TagSuggest } from "./TagSuggest"
 import { MAX_TAG_CHIPS, useTagAutocomplete } from "./useTagAutocomplete"
@@ -25,8 +26,11 @@ export function SearchBox() {
   const qc = useQueryClient()
   const query = useSearchStore((s) => s.query)
   const filters = useSearchStore((s) => s.filters)
+  const personChips = useSearchStore((s) => s.filters.personIds?.length ?? 0)
   const setQuery = useSearchStore((s) => s.setQuery)
   const mode = useSearchStore((s) => s.mode)
+  // 구성 노드 보기에서는 텍스트·의미 검색이 동작하지 않는다(O1) — 입력을 끄고 이유를 툴팁으로 알린다
+  const structView = useSearchStore((s) => isStructView(s.view))
   const [text, setText] = useState(query)
   const [focused, setFocused] = useState(false)
   const [focusWithin, setFocusWithin] = useState(false)
@@ -67,7 +71,7 @@ export function SearchBox() {
   const items = recent.data ?? []
   const showRecent = focused && text === "" && items.length > 0
   // 박스 안 어디든 포커스가 있거나, 검색어·태그 칩이 남아 있으면 확장
-  const expanded = focusWithin || text.trim() !== "" || tagAc.chips.length > 0
+  const expanded = focusWithin || text.trim() !== "" || tagAc.chips.length > 0 || personChips > 0
 
   return (
     // 폭 제한(평소 max-w-xs → 확장 max-w-xl)은 래퍼(TopBarSearch)가 `data-expanded` 를 보고 건다 — 필터 버튼이 함께 밀리도록
@@ -92,12 +96,14 @@ export function SearchBox() {
       />
       {/* 칩이 입력과 한 줄에 놓이도록 필드 테두리는 래퍼가 그리고 입력은 테두리 없이 둔다 */}
       <div
+        title={structView ? t("struct.searchDisabled") : undefined}
         className={cn(
           "flex h-9 w-full min-w-0 items-center gap-1 rounded-md border border-input bg-transparent pr-2.5 shadow-xs transition-[color,box-shadow,padding] duration-150 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 motion-reduce:transition-none dark:bg-input/30",
           focused ? "pl-15" : "pl-9"
         )}
       >
         <SearchTagChips chips={tagAc.chips} onRemove={tagAc.removeChip} />
+        <SearchPersonChips />
         <Input
           ref={tagAc.inputRef}
           type="search"
@@ -107,6 +113,7 @@ export function SearchBox() {
           aria-controls={tagAc.popup && !tagAc.atCap && tagAc.items.length > 0 ? tagAc.listId : undefined}
           aria-activedescendant={tagAc.activeDescendant}
           value={text}
+          disabled={structView}
           placeholder={t(titleSearch ? "search.placeholderWithTitle" : "search.placeholder")}
           aria-label={t("search.label")}
           data-icon-visible={focused ? "true" : "false"}

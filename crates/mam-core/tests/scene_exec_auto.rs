@@ -1,8 +1,7 @@
 //! 자동 추출 등록 훅 (`sceneDetectAuto`) — T-scene-35. 분류: 게이트 ON/OFF / Business rule / Validation / Concurrency(멱등).
 //! 장면 실행기를 꽂지 않은 환경에서는 등록된 작업이 대기 상태로 남아 등록 결과(행·우선순위)를 그대로 볼 수 있다.
 
-mod common;
-mod scene_support;
+use crate::scene_support;
 
 use mam_core::jobs::{JobKind, NewJob};
 use mam_db::scene_cuts::{SCENE_PRIORITY_BACKGROUND, SceneState};

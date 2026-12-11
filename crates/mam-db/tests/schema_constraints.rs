@@ -3,7 +3,7 @@
 //! 분류: Validation (전부). 정상 값 한 건씩을 대조군으로 두어 "제약이 너무 넓게 막지 않음"도 확인한다.
 //! 실제 SQLite 임시 파일에 마이그레이션을 적용해 사용한다.
 
-mod common;
+use crate::common;
 
 use common::{T0, count, insert_asset, insert_volume, migrated_db};
 use rusqlite::Connection;

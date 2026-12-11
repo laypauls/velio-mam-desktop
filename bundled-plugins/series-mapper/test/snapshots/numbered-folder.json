@@ -1,0 +1,14 @@
+{
+ "nf-001": {"series":{"path":[{"key":"최승필책읽기의기적","title":"최승필 책읽기의 기적"}],"sort":1,"label":"E01 — 초등 우등생들의 몰락","confidence":0.7}},
+ "nf-002": {"series":{"path":[{"key":"최승필책읽기의기적","title":"최승필 책읽기의 기적"}],"sort":2,"label":"E02 — 교과서도 읽지 못하는 아이들","confidence":0.7}},
+ "nf-003": {"series":{"path":[{"key":"최승필책읽기의기적","title":"최승필 책읽기의 기적"}],"sort":10,"label":"E10 — 책 읽기의 기적","confidence":0.7}},
+ "nf-004": {"series":{"path":[{"key":"최승필책읽기의기적","title":"최승필 책읽기의 기적"}],"sort":5,"label":"E05 — 어휘력이 성적을 만든다","confidence":0.7}},
+ "nf-010": {"series":{"path":[{"key":"01어느날","title":"01 어느 날"}],"sort":10000,"label":"01 어느 날","confidence":0.75}},
+ "nf-011": {"series":{"path":[{"key":"03마지막여행","title":"03 마지막 여행"}],"sort":10000,"label":"03 마지막 여행","confidence":0.75}},
+ "nf-020": {"series":{"path":[{"key":"01첫강의","title":"01 첫 강의"}],"sort":10000,"label":"01 첫 강의","confidence":0.75}},
+ "nf-021": {"series":{"path":[{"key":"01초등우등생들의몰락","title":"01 초등 우등생들의 몰락"}],"sort":10000,"label":"01 초등 우등생들의 몰락","confidence":0.75}},
+ "nf-022": {"series":{"path":[{"key":"01첫째","title":"01 첫째"}],"sort":10000,"label":"01 첫째","confidence":0.75}},
+ "nf-023": {"series":{"path":[{"key":"12angrymen","title":"12 Angry Men"}],"sort":11957,"label":"12 Angry Men (1957)","confidence":0.9}},
+ "nf-030": {"series":{"path":[{"key":"최승필책읽기의기적","title":"최승필 책읽기의 기적"}],"sort":3,"label":"E03 — 책 읽기의 힘","confidence":0.7}},
+ "nf-040": {"series":{"path":[{"key":"starfall","title":"Starfall"},{"key":"s01","title":"시즌 1","sort":1,"attrs":{"season":1}}],"sort":1,"label":"S01E01","confidence":0.9,"attrs":{"season":1,"episode":1}}}
+}

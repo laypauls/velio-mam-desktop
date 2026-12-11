@@ -3,7 +3,7 @@
 //! 분류: Happy (01 기본값 left, 02 왕복, 06 명시 저장된 right 유지) / Validation (03 잘못된 값 거부) / Business rule (04 손상 저장값은
 //! 기본값 + 경고) / Boundary (05 구 버전 호환 — 모르는 키 행은 무시되고 이 키 행이 있어도 나머지 설정은 그대로)
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

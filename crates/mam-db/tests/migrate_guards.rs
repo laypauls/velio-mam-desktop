@@ -3,7 +3,7 @@
 //! 분류: Business rule (04 새 스키마·번호 누락·순서 역전) / Validation (06 체크섬).
 //! 가드는 백업·적용보다 먼저 동작해야 하므로 "DB 무변경 + 백업 없음"을 함께 단언한다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, V1_SQL, applied_versions, dir_entries, empty_db, future_migration, schema_dump,

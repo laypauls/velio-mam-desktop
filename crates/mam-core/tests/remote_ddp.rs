@@ -4,7 +4,7 @@
 //! External (14 재시작 이어 읽기·18 호스트 키 불일치) / Concurrency (13 공유·해제) / 원자성 (17 대기열 + 커서 한 트랜잭션) / 비노출 (15·19).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::path::PathBuf;
 use std::sync::Arc;

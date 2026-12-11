@@ -1,0 +1,348 @@
+{
+  "description": "합성 TMDB /search/multi 응답 — 영화(person 섞임). 실제 TMDB 데이터가 아니다 / synthetic, not real TMDB data",
+  "responses": {
+    "ko-KR": {
+      "moana": [
+        {
+          "id": 20004,
+          "type": "movie",
+          "title": "Moana",
+          "originalTitle": "Moana",
+          "originalLanguage": "en",
+          "year": 2026,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 300,
+          "popularity": 3
+        },
+        {
+          "id": 20003,
+          "type": "movie",
+          "title": "Moana",
+          "originalTitle": "Moana",
+          "originalLanguage": "en",
+          "year": 2016,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 15000,
+          "popularity": 150
+        }
+      ],
+      "starfall": [
+        {
+          "id": 900007,
+          "type": "person",
+          "title": "Starfall Actor",
+          "originalTitle": "Starfall Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20005,
+          "type": "movie",
+          "title": "Starfall",
+          "originalTitle": "Starfall",
+          "originalLanguage": "en",
+          "year": 2012,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 700,
+          "popularity": 7
+        },
+        {
+          "id": 20006,
+          "type": "movie",
+          "title": "Starfall 2",
+          "originalTitle": "Starfall 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "the last lantern": [
+        {
+          "id": 900008,
+          "type": "person",
+          "title": "The Last Lantern Actor",
+          "originalTitle": "The Last Lantern Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20007,
+          "type": "movie",
+          "title": "The Last Lantern",
+          "originalTitle": "The Last Lantern",
+          "originalLanguage": "en",
+          "year": 2013,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 753,
+          "popularity": 7.5
+        },
+        {
+          "id": 20008,
+          "type": "movie",
+          "title": "The Last Lantern 2",
+          "originalTitle": "The Last Lantern 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "midnight bridge": [
+        {
+          "id": 900009,
+          "type": "person",
+          "title": "Midnight Bridge Actor",
+          "originalTitle": "Midnight Bridge Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20009,
+          "type": "movie",
+          "title": "Midnight Bridge",
+          "originalTitle": "Midnight Bridge",
+          "originalLanguage": "en",
+          "year": 2014,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 806,
+          "popularity": 8.1
+        },
+        {
+          "id": 20010,
+          "type": "movie",
+          "title": "Midnight Bridge 2",
+          "originalTitle": "Midnight Bridge 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "ocean ledger": [
+        {
+          "id": 900010,
+          "type": "person",
+          "title": "Ocean Ledger Actor",
+          "originalTitle": "Ocean Ledger Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20011,
+          "type": "movie",
+          "title": "Ocean Ledger",
+          "originalTitle": "Ocean Ledger",
+          "originalLanguage": "en",
+          "year": 2015,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 859,
+          "popularity": 8.6
+        },
+        {
+          "id": 20012,
+          "type": "movie",
+          "title": "Ocean Ledger 2",
+          "originalTitle": "Ocean Ledger 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "paper kingdom": [
+        {
+          "id": 900011,
+          "type": "person",
+          "title": "Paper Kingdom Actor",
+          "originalTitle": "Paper Kingdom Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20013,
+          "type": "movie",
+          "title": "Paper Kingdom",
+          "originalTitle": "Paper Kingdom",
+          "originalLanguage": "en",
+          "year": 2016,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 912,
+          "popularity": 9.1
+        },
+        {
+          "id": 20014,
+          "type": "movie",
+          "title": "Paper Kingdom 2",
+          "originalTitle": "Paper Kingdom 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "dust and honey": [
+        {
+          "id": 900012,
+          "type": "person",
+          "title": "Dust and Honey Actor",
+          "originalTitle": "Dust and Honey Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20015,
+          "type": "movie",
+          "title": "Dust and Honey",
+          "originalTitle": "Dust and Honey",
+          "originalLanguage": "en",
+          "year": 2017,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 965,
+          "popularity": 9.7
+        },
+        {
+          "id": 20016,
+          "type": "movie",
+          "title": "Dust and Honey 2",
+          "originalTitle": "Dust and Honey 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "silent harbor": [
+        {
+          "id": 900013,
+          "type": "person",
+          "title": "Silent Harbor Actor",
+          "originalTitle": "Silent Harbor Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20017,
+          "type": "movie",
+          "title": "Silent Harbor",
+          "originalTitle": "Silent Harbor",
+          "originalLanguage": "en",
+          "year": 2018,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 1018,
+          "popularity": 10.2
+        },
+        {
+          "id": 20018,
+          "type": "movie",
+          "title": "Silent Harbor 2",
+          "originalTitle": "Silent Harbor 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ],
+      "green comet": [
+        {
+          "id": 900014,
+          "type": "person",
+          "title": "Green Comet Actor",
+          "originalTitle": "Green Comet Actor",
+          "originalLanguage": null,
+          "year": null,
+          "originCountry": [],
+          "voteCount": 0,
+          "popularity": 1.5
+        },
+        {
+          "id": 20019,
+          "type": "movie",
+          "title": "Green Comet",
+          "originalTitle": "Green Comet",
+          "originalLanguage": "en",
+          "year": 2019,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 1071,
+          "popularity": 10.7
+        },
+        {
+          "id": 20020,
+          "type": "movie",
+          "title": "Green Comet 2",
+          "originalTitle": "Green Comet 2",
+          "originalLanguage": "en",
+          "year": 2021,
+          "originCountry": [
+            "US"
+          ],
+          "voteCount": 90,
+          "popularity": 0.9
+        }
+      ]
+    },
+    "en-US": {}
+  }
+}

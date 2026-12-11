@@ -10,11 +10,13 @@ import {
   PLUGIN_PERMISSIONS,
   onPluginChanged,
   pluginContributions,
+  pluginDismissMergeNotice,
   pluginExport,
   pluginGrantPermissions,
   pluginInspectDir,
   pluginInstall,
   pluginList,
+  pluginSetScope,
   pluginRetryFailed,
   pluginRunAll,
   pluginRunCommand,
@@ -36,7 +38,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }))
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }))
 
 /** 공유 픽스처 — Rust 쪽 테스트가 같은 파일을 검증한다. JSON 리터럴 타입(string)을 계약 타입으로 좁혀 tsc 가 모양을 검사한다 */
-const fixture = fixtureJson as {
+const fixture = fixtureJson as unknown as {
   permissions: PluginPermission[]
   errorCodes: PluginErrorCode[]
   pluginInfo: PluginInfo
@@ -56,7 +58,8 @@ const fixture = fixtureJson as {
 /** 컴파일 타임 완전성: 새 필드가 계약에 생기면 이 리터럴이 깨진다 */
 const INFO_KEYS: Record<keyof PluginInfo, true> = {
   id: true, version: true, displayName: true, description: true, status: true, enabled: true, unsigned: true,
-  permissions: true, granted: true, commands: true, providers: true, installedAt: true, workerAvailable: true,
+  permissions: true, granted: true, commands: true, providers: true, installedAt: true, workerAvailable: true, scope: true,
+  origin: true, bundledAvailable: true, retiredInto: true, mergeNotice: true, order: true,
 }
 const PREVIEW_KEYS: Record<keyof PluginPreview, true> = {
   id: true, version: true, displayName: true, description: true, permissions: true, commands: true, providers: true,
@@ -82,6 +85,13 @@ describe("plugin ipc wrappers", () => {
       args: { dir: "C:\\p", expectedId: "a.b", expectedVersion: "1.0.0", grantedPermissions: ["kv.read"] },
     },
     { name: "pluginSetEnabled", call: () => pluginSetEnabled("a.b", false), command: "plugin_set_enabled", args: { pluginId: "a.b", enabled: false } },
+    { name: "pluginDismissMergeNotice", call: () => pluginDismissMergeNotice("a.b"), command: "plugin_dismiss_merge_notice", args: { pluginId: "a.b" } },
+    {
+      name: "pluginSetScope",
+      call: () => pluginSetScope("a.b", { mode: "folders", folderIds: [3, 5] }),
+      command: "plugin_set_scope",
+      args: { pluginId: "a.b", scope: { mode: "folders", folderIds: [3, 5] } },
+    },
     {
       name: "pluginGrantPermissions",
       call: () => pluginGrantPermissions("a.b", ["kv.read", "kv.write"]),
@@ -109,7 +119,7 @@ describe("plugin ipc wrappers", () => {
 
   it("T-ui-ipc-plugin-01 [Happy] each wrapper invokes the exact command with the exact camelCase args and returns the server value", async () => {
     // Arrange
-    expect(cases).toHaveLength(12)
+    expect(cases).toHaveLength(14)
     for (const c of cases) {
       vi.mocked(invoke).mockReset()
       vi.mocked(invoke).mockResolvedValue(info)
@@ -136,8 +146,9 @@ describe("plugin ipc wrappers", () => {
 describe("plugin ipc fixture contract", () => {
   it("T-ui-ipc-plugin-02 [Boundary] the shared fixture matches the TS types: key sets, enum values, non-empty lists", () => {
     // Arrange + Act + Assert
-    expect(keysOf(fixture.pluginInfo)).toEqual(Object.keys(INFO_KEYS).sort())
-    expect(keysOf(fixture.pluginInfoBroken)).toEqual(Object.keys(INFO_KEYS).sort())
+    const expectedInfoKeys = Object.keys(INFO_KEYS).sort()
+    expect(keysOf(fixture.pluginInfo)).toEqual(expectedInfoKeys)
+    expect(keysOf(fixture.pluginInfoBroken)).toEqual(expectedInfoKeys)
     expect(keysOf(fixture.pluginPreview)).toEqual(Object.keys(PREVIEW_KEYS).sort())
     expect(keysOf(fixture.pluginContributions)).toEqual(["exportProviders", "menuItems"])
     expect(fixture.pluginInfo.commands.length).toBeGreaterThan(0)
@@ -146,8 +157,8 @@ describe("plugin ipc fixture contract", () => {
     expect(fixture.pluginContributions.exportProviders.length).toBeGreaterThan(0)
     expect(fixture.taskCounts.length).toBeGreaterThan(0)
     for (const p of [...fixture.pluginInfo.providers, ...fixture.pluginPreview.providers]) {
-      expect(keysOf(p)).toEqual(["assetKinds", "fileExtension", "id", "kind", "title"])
-      expect(["metadata", "analysis", "export"]).toContain(p.kind)
+      expect(keysOf(p)).toEqual(["assetKinds", "enrichment", "fileExtension", "id", "kind", "structure", "title"])
+      expect(["metadata", "analysis", "export", "structure", "enrichment"]).toContain(p.kind)
     }
     expect(keysOf(fixture.pluginContributions.menuItems[0])).toEqual(["commandId", "pluginId", "title", "when"])
     expect(keysOf(fixture.pluginContributions.exportProviders[0])).toEqual(["assetKinds", "fileExtension", "pluginId", "providerId", "title"])
@@ -173,7 +184,9 @@ describe("plugin ipc fixture contract", () => {
 
   it("T-ui-ipc-plugin-03 [Validation] every fixture error code is a known CommandError code that round-trips to errors.<code>", () => {
     // Arrange
-    expect(fixture.errorCodes.length).toBe(6)
+    expect(fixture.errorCodes.length).toBe(8)
+    expect(fixture.errorCodes).toContain("plugin_consent_required")
+    expect(fixture.errorCodes).toContain("enrichment_conflict")
     for (const code of fixture.errorCodes) {
       const err: CommandError = { code, message: "m" }
       // Act + Assert

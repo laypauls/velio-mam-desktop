@@ -3,7 +3,7 @@
 //! 분류: Business rule
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_core::{VolumeKind, WindowsFileIdentity, set_volume_online};

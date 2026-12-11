@@ -8,7 +8,11 @@ import { usePlayerVolumeStore } from "./playerVolume"
 import { useSubtitleStore } from "./subtitle"
 import { useUpdateStore } from "./update"
 import { useViewerNavStore } from "./viewerNav"
+import { usePersonLabels } from "./personLabels"
 import { useViewStore } from "./view"
+import { useStructUiStore } from "./struct"
+import { useScenesStore } from "./scenes"
+import { usePlayerClockStore } from "./playerClock"
 
 export { useActionsStore } from "./actions"
 export { useAiStore } from "./ai"
@@ -18,9 +22,12 @@ export {
   effectiveFilters,
   activeFilterCount,
   isSemanticActive,
+  isStructView,
+  seriesGroupIdOf,
   DEFAULT_FILTERS,
   DEFAULT_SORT,
   COLLECTION_SORT,
+  STRUCT_SORT,
   SEMANTIC_SORT,
   requestSort,
   canReorder,
@@ -35,6 +42,11 @@ export { useSelectionStore } from "./selection"
 export { usePlayerVolumeStore } from "./playerVolume"
 export { useSubtitleStore } from "./subtitle"
 export { useViewStore } from "./view"
+export { useStructUiStore } from "./struct"
+export type { StructMoveTarget, StructNodeTarget } from "./struct"
+export { useScenesStore } from "./scenes"
+export { usePlayerClockStore } from "./playerClock"
+export { usePersonLabels } from "./personLabels"
 export { useViewerNavStore } from "./viewerNav"
 export type { GalleryStepper } from "./viewerNav"
 
@@ -51,4 +63,8 @@ export function resetAllStores(): void {
   useSubtitleStore.setState(useSubtitleStore.getInitialState(), true)
   usePlayerVolumeStore.setState(usePlayerVolumeStore.getInitialState(), true)
   useViewerNavStore.setState(useViewerNavStore.getInitialState(), true)
+  usePersonLabels.setState(usePersonLabels.getInitialState(), true)
+  useScenesStore.setState(useScenesStore.getInitialState(), true)
+  usePlayerClockStore.setState(usePlayerClockStore.getInitialState(), true)
+  useStructUiStore.setState(useStructUiStore.getInitialState(), true)
 }

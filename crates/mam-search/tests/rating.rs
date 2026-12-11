@@ -3,7 +3,7 @@
 //! 분류: Happy (01, 03) / Boundary (01 경계·0 = 미평가·min > max, 02 값 클램프) /
 //! Business rule (04 검색 단계 필터 — 상위 후보 뒤 후필터 아님, 05 정렬 동점) / Concurrency (06 커서 지문)
 
-mod common;
+use crate::common;
 
 use common::{doc, indexed};
 use mam_search::coordinator::{

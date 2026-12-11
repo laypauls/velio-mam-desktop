@@ -19,8 +19,45 @@ pub const GRANTED: &str = "plugin_granted";
 /// 정수 `event_id` — 변경 피드가 마지막으로 읽은 `search_outbox` 위치
 pub const FEED_CURSOR: &str = "plugin_feed_cursor";
 
-/// 모든 접두어 (복원·철회가 한 번에 훑는다)
-pub const ALL_PREFIXES: [&str; 4] = [INSTALLED, ENABLED, GRANTED, FEED_CURSOR];
+/// `"bundled"` | `"user"` — 설치 출처. 키 없음 = `user`(출처를 기록하기 전에 설치된 패키지). 제거 시 함께 지운다
+pub const ORIGIN: &str = "plugin_origin";
+/// `"true"` — 사용자가 동봉(기본 제공) 플러그인을 제거했다. 제거 **뒤에도 남아야** 하므로 [`ALL_PREFIXES`] 에 넣지 않는다
+/// (다음 시작의 동봉 reconcile 이 다시 설치하지 않게 하는 기록).
+pub const BUNDLED_REMOVED: &str = "plugin_bundled_removed";
+/// `{"into":"<plugin id>","at":<ms>,"links":<n>,"settings":<bool>}` — 은퇴한 동봉 플러그인(키의 id)의 데이터를 다른 플러그인으로 한 번 이관했다는 표지.
+/// 이관 단계의 멱등성 근거라 플러그인 제거 **뒤에도 남아야** 하므로 [`ALL_PREFIXES`] 에 넣지 않는다 (`BUNDLED_REMOVED` 와 같은 이유).
+pub const MERGED: &str = "plugin_merged";
+/// `{"v":1,"into":"<plugin id>","consent":<bool>,"settings":<bool>,"cache":<n>,"adopted":<n>,"enabled":<bool>,"at":<ms>}` — 동봉 플러그인(키의 id)에서 분리된 보강 플러그인으로
+/// 동의·설정 키·캐시·자동 연결을 한 번 옮겼다는 표지 (`split_enrichment`). [`MERGED`] 와 같은 이유로 [`ALL_PREFIXES`] 에 넣지 않는다 — 플러그인을 제거해도 남는다.
+pub const SPLIT_MARKER: &str = "plugin_split";
+/// `"true"` — 사용자가 이관 안내를 닫았다. 키의 id 는 [`MERGED`] 와 같은 은퇴한 플러그인 id. [`ALL_PREFIXES`] 밖 (다시 뜨지 않게)
+pub const MERGE_NOTICE_DISMISSED: &str = "plugin_merge_notice_dismissed";
+
+/// 설치된 패키지 파일(manifest·main·l10n) 내용 해시 hex — 같은 버전이라도 내용이 바뀐 재설치를 알아보는 데 쓴다
+pub const PKG_HASH: &str = "plugin_pkg_hash";
+/// `{"since":<ms>,"p":"<provider>"|null,"a":<asset_id>}` — 패키지 변경 뒤 재처리 진행 표지(키 있음 = 진행 중). 값 해석은
+/// [`crate::plugin_reprocess`]. 완료하면 지운다
+pub const REPROCESS: &str = "plugin_reprocess";
+
+/// 플러그인 설정 파일의 유효 설정(비밀 제외) 해시 — 마지막 전체 실행·설치 시점에 적용한 값. "마지막 실행 이후 설정 변경" 판정에 쓴다
+/// (`changed = declared && 현재 해시 != 이 값(없으면 템플릿 기본값 해시)`). 제거 시 함께 지운다
+pub const SETTINGS_APPLIED: &str = "plugin_settings_applied";
+
+/// `{"v":1,"source":"tmdb","at":<ms>}` — 외부 메타 원천(TMDB) 전송 동의 (플러그인별, AI 동의와 별개). 제거·철회 시 함께 지운다
+pub const META_CONSENT: &str = "plugin_meta_consent";
+
+/// 모든 접두어 (복원·철회가 한 번에 훑는다). [`BUNDLED_REMOVED`] 는 제외 — 제거 뒤에도 남아야 한다.
+pub const ALL_PREFIXES: [&str; 9] = [
+    INSTALLED,
+    ENABLED,
+    GRANTED,
+    FEED_CURSOR,
+    ORIGIN,
+    PKG_HASH,
+    REPROCESS,
+    SETTINGS_APPLIED,
+    META_CONSENT,
+];
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("invalid plugin id")]
@@ -87,6 +124,15 @@ pub enum PutError {
     Id(#[from] InvalidPluginId),
     #[error("sqlite error: {0}")]
     Db(#[from] rusqlite::Error),
+}
+
+/// 한 플러그인의 한 행만 지운다 (없으면 아무 일도 없다). 잘못된 ID 는 거부한다.
+pub fn delete(conn: &Connection, prefix: &str, plugin_id: &str) -> Result<(), PutError> {
+    conn.execute(
+        "DELETE FROM settings WHERE key = ?1",
+        [key(prefix, plugin_id)?],
+    )?;
+    Ok(())
 }
 
 /// 한 접두어의 모든 행을 지운다. 지운 행 수를 돌려준다.

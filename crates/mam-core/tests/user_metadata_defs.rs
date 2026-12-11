@@ -5,7 +5,7 @@
 //! Business rule (03 상한 해제, 04 삭제 CASCADE·재색인 priority 1·이름 재사용, 09 선택지 삭제 정리, 10 타입 불변) /
 //! Concurrency·멱등 (06 순서 실패 시 불변)
 
-mod common;
+use crate::common;
 
 use common::umeta::fixture;
 use mam_core::scan::IngestError;

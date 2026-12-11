@@ -1,9 +1,8 @@
 //! T-aij-21~25 - AI 작업 실행기 경계: 음성(원본 비전송·보호), 모델 없음/비활성, STT 제한 시간, 비활성 자산, 중단.
 //! 분류: Business rule / Boundary / Time / External.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use std::time::Duration;
 

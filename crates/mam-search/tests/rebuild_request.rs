@@ -2,9 +2,7 @@
 //! 분류: Business rule(문서 수가 같아도 내용이 달라지면 요청으로 재구축) / Boundary(요청 없으면 허용 오차 안에서 재구축 안 함) /
 //! Concurrency(재구축 성공 뒤에만 표지 삭제 — 멱등). 실제 SQLite + 임시 디렉터리 Tantivy.
 
-mod common;
-#[path = "common/resilience.rs"]
-mod res;
+use crate::res;
 
 use mam_search::sync::{
     RebuildReason, SyncConfig, SyncWorker, rebuild_request_path, request_rebuild,

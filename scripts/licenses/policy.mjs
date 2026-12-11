@@ -48,6 +48,7 @@ export const COPYRIGHT_OVERRIDES = {
   lindera: ["Copyright (c) 2019 by the project authors. (upstream LICENSE; this crate ships no license file)"],
   "lindera-dictionary": ["Copyright (c) 2019 by the project authors. (upstream LICENSE; this crate ships no license file)"],
   "pin-project-lite": ["Copyright holders: see https://github.com/taiki-e/pin-project-lite (upstream LICENSE-MIT has no copyright line)"],
+  "russh-util": ["Copyright holders: see https://github.com/warp-tech/russh (this crate ships no license file and names no authors)"],
   serde_json: ["Copyright holders: see https://github.com/serde-rs/json (upstream LICENSE-MIT has no copyright line)"],
   "tantivy-columnar": ["Copyright (c) 2018 by the project authors, as listed in the AUTHORS file. (upstream LICENSE; this crate ships no license file)"],
   "tantivy-sstable": ["Copyright (c) 2018 by the project authors, as listed in the AUTHORS file. (upstream LICENSE; this crate ships no license file)"],

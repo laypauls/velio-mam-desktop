@@ -2,7 +2,7 @@
 //! 분류: Business rule (01 제외·다른 폴더 유지, 04 폴더 범위 결합, 05 후보 집합) / Boundary (02 빈 목록, 03 텍스트 없는 질의,
 //! 06 없는 id)
 
-mod common;
+use crate::common;
 
 use common::{doc, indexed};
 use mam_search::coordinator::{CoordRequest, Direction, SearchHandle, SortSpec};

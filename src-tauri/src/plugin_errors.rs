@@ -56,8 +56,18 @@ impl From<InstallError> for CommandError {
             InstallError::UnknownPermission => {
                 Self::new(InvalidInput, "unknown or undeclared permission")
             }
+            InstallError::InvalidScope => Self::new(InvalidInput, "invalid plugin scope"),
             InstallError::NotInstalled => Self::new(NotFound, "plugin not installed"),
             InstallError::Busy => Self::new(Busy, "another plugin operation is in progress"),
+            InstallError::ConsentRequired => Self::new(
+                ErrorCode::PluginConsentRequired,
+                "all declared permissions must be granted to enable a bundled plugin",
+            ),
+            InstallError::EnrichmentConflict => Self::new(
+                ErrorCode::EnrichmentConflict,
+                "another enabled plugin already provides the same enrichment",
+            ),
+            InstallError::InvalidDest(m) => Self::new(InvalidInput, m),
             InstallError::Io(io) if is_disk_full(&io) => {
                 Self::logged(DiskFull, "not enough disk space", &io)
             }

@@ -3,10 +3,11 @@
 //! 분류: Concurrency(08 "작은 event_id 가 나중에 커밋되지 않는다", 10 제거 경합) / Business rule(10 꺼진 플러그인은 공급 안 함).
 //! 실제 SQLite 의 쓰기 스레드 하나 위에서 사용자 편집(High) 스레드들과 피드(Low)가 섞인다.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use common_jobs::{Env, Plugin};
 use mam_db::DbPool;
@@ -49,11 +50,14 @@ fn t_pjob_08_concurrent_outbox_writes_during_feed_ticks_never_leave_an_event_beh
         .map(|i| env.add_asset("image", &format!("{i}.jpg")))
         .collect();
     let stop = Arc::new(AtomicBool::new(false));
+    // 피드가 완료한 틱 수 — 쓰기 스레드가 "편집 한 바퀴 뒤 틱 2회"를 기다리는 조건으로 쓴다(벽시계 아님)
+    let ticks_done = Arc::new(AtomicU32::new(0));
     let feeder = {
-        let (jobs, pool, stop) = (
+        let (jobs, pool, stop, ticks_done) = (
             Arc::clone(&env.jobs),
             Arc::clone(&env.pool),
             Arc::clone(&stop),
+            Arc::clone(&ticks_done),
         );
         std::thread::spawn(move || {
             let mut ticks = 0u32;
@@ -66,6 +70,7 @@ fn t_pjob_08_concurrent_outbox_writes_during_feed_ticks_never_leave_an_event_beh
                     "events at or below cursor {cursor} must be reflected"
                 );
                 ticks += 1;
+                ticks_done.store(ticks, Ordering::SeqCst);
                 if stop.load(Ordering::SeqCst) {
                     return ticks;
                 }
@@ -77,11 +82,22 @@ fn t_pjob_08_concurrent_outbox_writes_during_feed_ticks_never_leave_an_event_beh
     // Act
     let writers: Vec<_> = (0..4)
         .map(|_| {
-            let (editor, assets) = (env.editor(), assets.clone());
+            let (editor, assets, ticks_done) =
+                (env.editor(), assets.clone(), Arc::clone(&ticks_done));
             std::thread::spawn(move || {
-                for _ in 0..5 {
+                for round in 0..5 {
                     for a in &assets {
                         editor.edit(*a);
+                    }
+                    // 첫 바퀴가 끝나면 피드가 틱을 2회 더 끝낼 때까지 남은 편집을 미룬다 — 틱이 편집 사이에 끼어든다는
+                    // 전제를 "시간이 충분했다"가 아니라 조건으로 보장한다(부하에서 쓰기가 틱보다 먼저 끝나 ticks=1 이 되던 결함)
+                    if round == 0 {
+                        let want = ticks_done.load(Ordering::SeqCst) + 2;
+                        let deadline = Instant::now() + Duration::from_secs(60);
+                        while ticks_done.load(Ordering::SeqCst) < want {
+                            assert!(Instant::now() < deadline, "feeder made no progress");
+                            std::thread::yield_now();
+                        }
                     }
                 }
             })

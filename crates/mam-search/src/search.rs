@@ -44,6 +44,9 @@ pub struct Filters {
     pub duration_ms: Range<u64>,
     /// 폴더 범위 (P2-5). 색인 토큰으로 맞춘다.
     pub folder: Option<FolderFilter>,
+    /// 이 관리 폴더들 중 하나에 속한 자산만 (라이브러리 그룹) — 문서 `dir_anc` 의 폴더 루트 토큰(`dir_token(id, "")`)에 대한 TermSet.
+    /// `None` = 필터 없음, `Some(빈 목록)` = **결과 없음**. `folder` 와 함께 주면 AND. 필터 지문(Debug)에 포함되어 바뀌면 기존 커서는 stale 이 된다.
+    pub folder_any: Option<Vec<u64>>,
     /// 즐겨찾기만 (P2-5)
     pub favorite_only: bool,
     /// 별점 범위 (포함, 0 = 미평가) — 검색 단계의 RangeQuery
@@ -52,6 +55,8 @@ pub struct Filters {
     pub collection_id: Option<u64>,
     /// 모든 태그를 가진 자산 (AND) (P2-5)
     pub tag_ids: Vec<u64>,
+    /// 모든 인물이 나온 자산 (AND) — 인물 id (얼굴 인식)
+    pub person_ids: Vec<u64>,
     /// 사용자 제목(`title`)도 키워드 검색 대상에 넣는다. 설정 `titleEditEnabled` 와 같은 값 — 꺼져 있으면(기본)
     /// 저장된 제목은 색인에 있어도 질의에 전혀 쓰이지 않는다 (재색인 없이 토글).
     pub search_title: bool,
@@ -142,7 +147,7 @@ fn term_u64(f: tantivy::schema::Field, v: u64) -> Box<dyn Query> {
     ))
 }
 
-/// 필터 절들. `None` = 결과 없음이 확정(온라인 볼륨 없음).
+/// 필터 절들. `None` = 결과 없음이 확정(온라인 볼륨 없음·그룹 폴더 없음).
 pub(crate) fn filter_clauses(f: &Fields, flt: &Filters) -> Option<Vec<Box<dyn Query>>> {
     {
         let mut out: Vec<Box<dyn Query>> = Vec::new();
@@ -195,6 +200,14 @@ pub(crate) fn filter_clauses(f: &Fields, flt: &Filters) -> Option<Vec<Box<dyn Qu
                 IndexRecordOption::Basic,
             )));
         }
+        if let Some(ids) = &flt.folder_any {
+            if ids.is_empty() {
+                return None; // 연결된 폴더 없음 → 결과 없음
+            }
+            out.push(Box::new(TermSetQuery::new(ids.iter().map(|id| {
+                Term::from_field_text(f.dir_anc, &dir_token(*id, ""))
+            }))));
+        }
         if flt.favorite_only {
             out.push(term_u64(f.favorite, 1));
         }
@@ -203,6 +216,9 @@ pub(crate) fn filter_clauses(f: &Fields, flt: &Filters) -> Option<Vec<Box<dyn Qu
         }
         for t in &flt.tag_ids {
             out.push(term_u64(f.tag_id, *t));
+        }
+        for p in &flt.person_ids {
+            out.push(term_u64(f.person_id, *p));
         }
         for c in &flt.user_fields {
             out.push(c.to_query(f));

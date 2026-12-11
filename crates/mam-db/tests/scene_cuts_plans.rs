@@ -5,8 +5,8 @@
 //! `cargo test -p mam-db --release --test scene_cuts_plans -- --ignored --nocapture`
 //! (환경변수 `SCENE_BENCH_ASSETS` 로 자산 수 변경, 기본 1,000,000 중 30% 영상)
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use std::time::Instant;
 

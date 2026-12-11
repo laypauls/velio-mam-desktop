@@ -65,10 +65,68 @@ export const qk = {
   similar: (id: number) => ["similar", id] as const,
   /** 모든 자산의 유사 미디어 조회(설정 변경 시 일괄 무효화) */
   similarAll: ["similar"] as const,
+  /** 얼굴 인식 — 전체 접두(`faces://changed` 무효화용) + 상태·인물 목록·인물 얼굴·자산 얼굴 */
+  facesAll: ["faces"] as const,
+  facesStatus: ["faces", "status"] as const,
+  persons: (query: string) => ["faces", "persons", query] as const,
+  personFaces: (personId: number | null) => ["faces", "personFaces", personId] as const,
+  assetFaces: (assetId: number | null) => ["faces", "assetFaces", assetId] as const,
+  personRefs: (ids: readonly number[]) => ["faces", "personRefs", ids] as const,
   /** 설치된 플러그인 목록 (설정 > 플러그인) */
   plugins: ["plugins"] as const,
+  /** 플러그인 설정 파일 상태 — `qk.plugins` 접두라 `plugin://changed` 무효화가 덮는다 */
+  pluginSettings: (pluginId: string) => ["plugins", "settings", pluginId] as const,
   /** 플러그인별 대기·실패 작업 수 — 작업 요약이 바뀌면 키 접미가 달라져 다시 받는다 */
   pluginCounts: ["pluginCounts"] as const,
   /** 자산 메뉴의 플러그인 기여 항목 — `plugin://changed` 로 무효화 */
   pluginContributions: ["pluginContributions"] as const,
+  /**
+   * 구성 보기(플러그인 구성) — `all` = 전체 접두, `trees` = 트리 목록, `tree(p,v)` = 한 구성의 모든 조회(자식·경로·합침·카드 정보·노드 검색)의 접두.
+   * 노드 id(DB 로컬 정수)는 키에만 쓰고 저장하지 않는다.
+   */
+  struct: {
+    all: ["struct"] as const,
+    trees: ["struct", "trees"] as const,
+    /** 라이브러리 그룹 안의 트리 목록 — `trees` 접두 아래라 기존 무효화가 닿는다 */
+    groupTrees: (groupId: number) => ["struct", "trees", "group", groupId] as const,
+    /** 그룹 시리즈 그리드 — `series` 접두(구성 변경 무효화) 아래 목록 블록·첫 글자 구간 */
+    series: ["struct", "series"] as const,
+    groupSeriesBlock: (groupId: number, block: number) => ["struct", "series", groupId, "block", block] as const,
+    groupSeriesIndex: (groupId: number) => ["struct", "series", groupId, "index"] as const,
+    tree: (pluginId: string, providerId: string) => ["struct", "tree", pluginId, providerId] as const,
+    children: (pluginId: string, providerId: string, nodeId: number | null) => ["struct", "tree", pluginId, providerId, "children", nodeId] as const,
+    path: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "path", nodeId] as const,
+    /** 그룹 안 자식·경로 — `tree(p,v)` 접두 아래 */
+    groupChildren: (pluginId: string, providerId: string, groupId: number, nodeId: number | null) =>
+      ["struct", "tree", pluginId, providerId, "group", groupId, "children", nodeId] as const,
+    groupPath: (pluginId: string, providerId: string, groupId: number, nodeId: number) =>
+      ["struct", "tree", pluginId, providerId, "group", groupId, "path", nodeId] as const,
+    merges: (pluginId: string, providerId: string, nodeId: number) => ["struct", "tree", pluginId, providerId, "merges", nodeId] as const,
+    find: (pluginId: string, providerId: string, query: string) => ["struct", "tree", pluginId, providerId, "find", query] as const,
+    /** 카드 보조 표시 — 자산 1건 단위 키지만 조회는 배치(200개)로 묶는다 */
+    asset: (pluginId: string, providerId: string, assetId: number) => ["struct", "tree", pluginId, providerId, "asset", assetId] as const,
+  },
+  /** 라이브러리 그룹 목록(이름·연결 폴더·자산 수) */
+  libraryGroups: ["libraryGroups"] as const,
+  /**
+   * TMDB 메타 — `all` = 전체 접두, `plugin(p)` = 한 플러그인의 모든 조회(`tmdb://changed` 무효화 접두).
+   * 노드 id(DB 로컬 정수)는 키에만 쓴다. 키(API key) 값은 어떤 캐시에도 넣지 않는다.
+   */
+  tmdb: {
+    all: ["tmdb"] as const,
+    plugin: (pluginId: string) => ["tmdb", pluginId] as const,
+    status: (pluginId: string) => ["tmdb", pluginId, "status"] as const,
+    nodeMeta: (pluginId: string, providerId: string, ids: readonly number[]) => ["tmdb", pluginId, "meta", providerId, ids.join(",")] as const,
+    /** 한 구성의 노드 메타 전체 접두(`plugin://struct-changed` 무효화) */
+    nodeMetaAll: (pluginId: string, providerId: string) => ["tmdb", pluginId, "meta", providerId] as const,
+    detail: (pluginId: string, providerId: string, nodeId: number) => ["tmdb", pluginId, "detail", providerId, nodeId] as const,
+  },
+  /** 기본(동봉) 플러그인 목록 — `plugin://changed` 로 무효화 */
+  bundledPlugins: ["bundledPlugins"] as const,
+  /** 장면 검색 결과 (접두 무효화용 `momentsAll`) — 요청(커서 제외)이 키다 */
+  momentsAll: ["moments"] as const,
+  moments: (req: unknown) => ["moments", req] as const,
+  /** 장면 검색 가능 범위(자막 있음/전체) */
+  momentCoverageAll: ["momentCoverage"] as const,
+  momentCoverage: (scope: unknown, filters: unknown) => ["momentCoverage", scope, filters] as const,
 }

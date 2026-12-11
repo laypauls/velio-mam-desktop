@@ -1,7 +1,7 @@
 //! T-emb-09~11 - 자산 임베딩 작업(시각·의미·질의). 분류: Happy / Business rule / External / Boundary.
 //! 가짜 인코더(결정적 벡터) + 실제 SQLite + 임시 디렉터리. 실제 모델 추론은 P1-6 측정으로 갈음한다.
 
-mod common;
+use crate::common;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};

@@ -1,9 +1,8 @@
 //! T-aij-35~39 - 영상은 P2-3 프레임 스트립의 칸으로 외부 분석·시각 임베딩: 개수 제한, 프레임별 벡터, 미생성 재시도, 대체.
 //! 분류: Happy / Boundary(개수 보정) / Business rule(원본 비접근) / External(미생성·미지원).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::{EmbedMode, StepKind};

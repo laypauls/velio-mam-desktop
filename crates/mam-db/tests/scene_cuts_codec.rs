@@ -3,8 +3,8 @@
 //! 분류: Boundary (0·1·20,000개, 시작·끝 0.5초, 최소 간격) / Validation (길이·버전·정렬·상한) /
 //! External (손상 BLOB 이 읽기를 막지 않음) / Business rule (자동 컷 선택·허용 오차 표)
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use std::sync::{Arc, Mutex};
 

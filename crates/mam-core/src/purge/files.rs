@@ -1,4 +1,4 @@
-//! 썸네일·미리보기 캐시 파일 삭제. 경로는 `<cache_root>/thumbnails|previews/...` 로만 만들어지며 원본 폴더는 건드리지 않는다.
+//! 썸네일·미리보기·얼굴 조각 캐시 파일 삭제. 경로는 `<cache_root>/thumbnails|previews/...` 로만 만들어지며 원본 폴더는 건드리지 않는다.
 
 use std::path::Path;
 
@@ -14,6 +14,7 @@ pub fn remove_cache_files(cache_root: &Path, asset_ids: &[i64]) -> usize {
             thumbnail_path(cache_root, id, ThumbSize::Large),
             strip_path(cache_root, id),
         ];
+        removed += crate::faces::remove_crops(cache_root, id);
         removed += paths
             .iter()
             .filter(|p| std::fs::remove_file(p).is_ok())

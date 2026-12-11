@@ -16,6 +16,7 @@
     "loading": "Wird geladen...",
     "reload": "Neu laden",
     "comingSoon": "In Vorbereitung",
+    "roadmap": "Roadmap",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "close": "Schließen",
@@ -62,7 +63,11 @@
     "plugin_disabled": "Das Plugin ist ausgeschaltet. Schalten Sie es unter Einstellungen > Plugins wieder ein.",
     "plugin_permission_denied": "Diese Funktion ist für dieses Plugin nicht erlaubt. Prüfen Sie die Berechtigungen unter Einstellungen > Plugins.",
     "plugin_timeout": "Das Plugin wurde nicht innerhalb des Zeitlimits beendet und abgebrochen.",
-    "plugin_error": "Beim Ausführen des Plugins ist ein Fehler aufgetreten."
+    "plugin_error": "Beim Ausführen des Plugins ist ein Fehler aufgetreten.",
+    "plugin_consent_required": "Um ein mitgeliefertes Plugin einzuschalten, müssen alle angeforderten Berechtigungen erlaubt werden.",
+    "enrichment_conflict": "Für dasselbe Ziel ist bereits eine Erweiterung gleicher Art eingeschaltet. Schalten Sie zuerst die andere aus.",
+    "meta_consent_required": "Sie haben dem Senden von Informationen an TMDB nicht zugestimmt. Stimmen Sie auf der Plugin-Karte zu und versuchen Sie es erneut.",
+    "meta_config": "Der TMDB-API-Schlüssel fehlt oder ist ungültig. Prüfen Sie tmdbApiKey in der Plugin-Einstellungsdatei."
   },
   "startup": {
     "restored": "Aus dem Backup ({{date}}) wiederhergestellt. Der Suchindex wird neu erstellt.",
@@ -81,9 +86,119 @@
     "ai": { "done": "KI-Analyse abgeschlossen", "failed": "KI-Analyse fehlgeschlagen" }
   },
   "shell": {
-    "more": "Mehr",
+    "more": "Mehr"
+  },
+  "rail": {
+    "label": "Hauptmenü",
     "toggleSidebar": "Seitenleiste ein-/ausblenden",
-    "settings": "Einstellungen"
+    "section": {
+      "library": "Bibliothek",
+      "rating": "Bewertung",
+      "folders": "Medienordner",
+      "tags": "Tags",
+      "collections": "Sammlungen",
+      "people": "Personen"
+    },
+    "scenes": "Szenensuche",
+    "settings": "Einstellungen",
+    "currentView": "Aktuelle Ansicht"
+  },
+  "scenes": {
+    "title": "Szenensuche",
+    "badge": "Szenen",
+    "searchLabel": "Szenensuche",
+    "placeholder": "Szenen nach Gesprochenem suchen",
+    "notReady": "Der Szenenindex wird vorbereitet. Es wird gleich automatisch erneut versucht.",
+    "degraded": "Es wurde nur das Gesprochene (Untertitel) durchsucht, ohne den Bildkanal.",
+    "shortcutHint": "Mit Strg+Umschalt+F öffnen Sie die Szenensuche von überall.",
+    "scope": {
+      "title": "Suchbereich",
+      "all": "Alle Videos und Audios",
+      "video": "Nur Videos",
+      "audio": "Nur Audio"
+    },
+    "folders": {
+      "title": "Verwaltete Ordner",
+      "all": "Keine verwalteten Ordner.",
+      "offline": "Offline"
+    },
+    "source": {
+      "title": "Suchen in",
+      "speech": "Gesprochenes (Untertitel)",
+      "visual": "Bild (Szenen)",
+      "badge": {
+        "subtitle": "Sprache",
+        "scene": "Bild",
+        "approx": "Bild · ca."
+      }
+    },
+    "recent": {
+      "title": "Letzte Szenensuchen",
+      "clear": "Löschen",
+      "empty": "Keine letzten Suchen."
+    },
+    "coverage": {
+      "title": "Durchsuchbarer Bestand",
+      "value": "{{subtitled}} von {{total}} haben Untertitel · {{missing}} ohne Untertitel können nicht gefunden werden.",
+      "generate": "Fehlende Untertitel erzeugen",
+      "confirmScope": "Gilt für alle Videos und Audios der gesamten Bibliothek ohne Untertitel, nicht nur für den aktuellen Bereich oder die Filter. Die Zahl oben kann abweichen."
+    },
+    "start": {
+      "title": "Szenen in Videos und Audio finden",
+      "desc": "Finden Sie eine Szene anhand des Gesprochenen und spielen Sie sie ab diesem Moment ab.",
+      "example1": "Budgetkürzung",
+      "example2": "Ergebnis der Besprechung",
+      "example3": "Produktvorführung",
+      "example4": "Planung nächstes Quartal",
+      "speechTitle": "Gesprochenes",
+      "speechDesc": "Durchsucht Videos und Audios mit Untertiteln (Spracherkennung) Satz für Satz.",
+      "visualTitle": "Bild",
+      "visualDesc": "Findet Szenen anhand dessen, was auf dem Bildschirm zu sehen ist."
+    },
+    "results": {
+      "summary": "{{count}} Szenen · {{files}} Dateien",
+      "capped": "Nur die obersten 1.000 werden angezeigt",
+      "loadMore": "Mehr laden"
+    },
+    "sort": {
+      "label": "Sortierung",
+      "relevance": "Relevanz",
+      "fileName": "Dateiname",
+      "capturedAt": "Zuletzt aufgenommen"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} Szenen",
+      "positions": "{{count}} Treffer in dieser Datei",
+      "more": "{{count}} weitere Szenen anzeigen",
+      "less": "Einklappen"
+    },
+    "row": {
+      "seek": "Ab {{time}} abspielen",
+      "audio": "Audiodatei"
+    },
+    "empty": {
+      "title": "Keine passenden Szenen",
+      "coverage": "‚{{query}}‘ wurde in {{subtitled}} Dateien mit Untertiteln gesucht. {{missing}} Videos und Audios ohne Untertitel werden nicht durchsucht.",
+      "searchLibrary": "Dateien in der Bibliothek suchen"
+    },
+    "preview": {
+      "empty": "Wählen Sie eine Szene, um sie hier anzusehen.",
+      "openInLibrary": "In der Bibliothek anzeigen",
+      "fullscreen": "Vollbild",
+      "addToCollection": "Zur Sammlung hinzufügen"
+    },
+    "filter": {
+      "momentLength": "Szenenlänge",
+      "momentMin": "Mindestlänge der Szene (Sekunden)",
+      "momentMax": "Höchstlänge der Szene (Sekunden)"
+    }
+  },
+  "window": {
+    "controls": "Fenstersteuerung",
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Wiederherstellen",
+    "close": "Schließen"
   },
   "search": {
     "placeholder": "Dateiname, Tags, Notizen durchsuchen",
@@ -159,7 +274,8 @@
       "size": "Größe",
       "duration": "Dauer",
       "rating": "Bewertung",
-      "collectionOrder": "Sammlungsreihenfolge"
+      "collectionOrder": "Sammlungsreihenfolge",
+      "structOrder": "Strukturreihenfolge"
     }
   },
   "view": {
@@ -226,11 +342,6 @@
   },
   "sidebar": {
     "label": "Bibliothek durchsuchen",
-    "tab": {
-      "label": "Seitenleistenansicht",
-      "library": "Bibliothek",
-      "collections": "Sammlungen"
-    },
     "playing": "Wiedergabe",
     "library": "Bibliothek",
     "view": {
@@ -246,6 +357,11 @@
     "addCollection": "Sammlung hinzufügen",
     "tags": "Tags",
     "manageTags": "Tags verwalten",
+    "tagSearch": "Tags durchsuchen",
+    "tagsEmpty": "Noch keine Tags.",
+    "tagsNoMatch": "Keine passenden Tags.",
+    "tagsError": "Tags konnten nicht geladen werden.",
+    "tagsMore": "{{shown}} angezeigt. Mit der Suche eingrenzen.",
     "collectionsEmpty": "Keine Sammlungen.",
     "folders": "Medienordner",
     "addFolder": "Medienordner hinzufügen",
@@ -377,6 +493,7 @@
       "delete": "Löschen",
       "move": "Verschieben",
       "ai": "KI-Analyse",
+      "subtitle": "Untertitel erstellen",
       "resumeClear": "Fortsetzen zurücksetzen"
     }
   },
@@ -479,6 +596,9 @@
     "frameNext": "Vor (angehalten: 1 Frame)",
     "rate": "Geschwindigkeit",
     "rateOption": "{{rate}}×",
+    "positionRemaining": "{{remaining}} verbleibend / {{total}}",
+    "timeToggle": "Klicken, um zwischen vergangener und verbleibender Zeit zu wechseln",
+    "settings": { "button": "Player-Einstellungen", "buttonRate": "Player-Einstellungen (Tempo {{rate}}×)", "rateNormal": "Normal", "subtitleOff": "Aus" },
     "withKey": "{{label}} [{{key}}]",
     "contentPrev": "Vorheriger Inhalt",
     "contentNext": "Nächster Inhalt",
@@ -498,6 +618,12 @@
     "subtitle": {
       "button": "Untertitel",
       "none": "Keine Untertitel",
+      "fileGroup": "Untertiteldatei",
+      "generatedGroup": "Erzeugte Untertitel",
+      "generatedLabel": "{{language}} (automatisch erzeugt)",
+      "noFile": "Keine Untertiteldatei",
+      "noGenerated": "Keine erzeugten Untertitel",
+      "toggleHint": "Untertitel ein-/ausschalten (Spur in den Player-Einstellungen wählen)",
       "off": "Untertitel aus",
       "unknown": "Unbekannt",
       "loadFailed": "Untertitel konnten nicht geladen werden.",
@@ -640,6 +766,8 @@
   "scene": {
     "toggle": "Szenen {{count}}",
     "toggleLabel": "Szenenwechsel anzeigen ({{count}})",
+    "current": "Szene {{n}}",
+    "currentLabel": "Aktuelle Szene {{n}} von {{count}}",
     "toggleHint": "Szenenwechsel auf der Zeitleiste ein- oder ausblenden. Vorheriger/nächster: Ctrl+←/→ · Hinzufügen: C · Löschen: Rechtsklick auf Markierung",
     "extract": "Szenen erkennen",
     "extractHint": "Sucht die Szenenwechsel in diesem Video. Die Verarbeitung läuft im Hintergrund und kann etwas dauern.",
@@ -734,8 +862,129 @@
     "analyze": "KI-Analyse",
     "reanalyze": "KI erneut analysieren",
     "analyzeMany": "KI-Analyse…",
+    "subtitle": "Untertitel erstellen",
+    "subtitleMany": "Untertitel erstellen ({{count}})",
     "sceneExtract": "Szenenwechsel erkennen",
     "resumeClear": "Fortsetzen zurücksetzen"
+  },
+  "series": {
+    "section": "Serien",
+    "label": "Serienliste",
+    "count": "{{count}} Serien",
+    "fileCount": "{{count}} Dateien",
+    "sidebarTitle": "{{series}} Serien · {{files}} Dateien",
+    "cardLabel": "{{title}}, {{count}} Dateien",
+    "mode": {
+      "label": "Ansicht",
+      "series": "Serien",
+      "files": "Alle Dateien"
+    },
+    "empty": {
+      "title": "Keine Serien in dieser Gruppe",
+      "description": "In dieser Gruppe wurde nichts zu einer Serie zusammengefasst. Möglicherweise ist das Strukturplugin deaktiviert oder die Dateien sind noch nicht klassifiziert.",
+      "action": "Alle Dateien anzeigen"
+    }
+  },
+  "libraryGroups": {
+    "title": "Gruppen",
+    "create": "Gruppe erstellen",
+    "menu": "Menü für {{name}}",
+    "expand": "{{name}} aufklappen",
+    "collapse": "{{name}} zuklappen",
+    "rename": "Umbenennen",
+    "editFolders": "Verknüpfte Ordner bearbeiten",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "delete": "Löschen",
+    "noFolders": "Es sind keine verwalteten Ordner verknüpft.",
+    "allHidden": "Alle verknüpften Ordner sind ausgeblendet.",
+    "noStructHint": "Aktivieren Sie ein Struktur-Plugin (z. B. Serien), um diese Ansicht zu gruppieren.",
+    "outOfScope": "{{count}} Ordner außerhalb des Bereichs von {{plugin}} werden nicht klassifiziert.",
+    "loadError": "Die Gruppen konnten nicht geladen werden.",
+    "breadcrumb": "Gruppenpfad",
+    "dialog": {
+      "createTitle": "Gruppe erstellen",
+      "editTitle": "Gruppe bearbeiten",
+      "description": "Vergeben Sie einen Namen und wählen Sie verwaltete Ordner aus. Ordner und Dateien bleiben unverändert.",
+      "nameLabel": "Name",
+      "namePlaceholder": "z. B. TV",
+      "foldersLabel": "Verwaltete Ordner",
+      "hiddenBadge": "Ausgeblendet",
+      "noManagedFolders": "Noch keine verwalteten Ordner.",
+      "submitCreate": "Erstellen",
+      "submitSave": "Speichern",
+      "error": {
+        "nameRequired": "Geben Sie einen Namen ein.",
+        "nameTooLong": "Verwenden Sie höchstens 64 Zeichen.",
+        "nameTaken": "Eine Gruppe mit diesem Namen existiert bereits.",
+        "folderGone": "Einige ausgewählte Ordner existieren nicht mehr. Aktualisieren Sie die Liste und versuchen Sie es erneut."
+      }
+    },
+    "deleteDialog": {
+      "title": "Gruppe löschen",
+      "description": "Nur die Gruppe „{{name}}“ wird gelöscht; Ordner und Dateien bleiben erhalten.",
+      "confirm": "Löschen"
+    }
+  },
+  "struct": {
+    "review": "Zu prüfen",
+    "unclassified": "Nicht eingeordnet",
+    "excludedNote": "Elemente, die in {{trees}} eingeordnet sind, werden hier nicht angezeigt.",
+    "collapse": "{{name}} einklappen",
+    "expand": "{{name}} ausklappen",
+    "loadError": "Die Struktur konnte nicht geladen werden.",
+    "loadMore": "Mehr anzeigen",
+    "nodeMenu": "Menü für {{name}}",
+    "merge": "In anderen Knoten zusammenführen…",
+    "mergesView": "Zusammengeführte Namen anzeigen / trennen",
+    "unprocessed": "{{count}} Dateien wurden noch nicht eingeordnet",
+    "runAll": "Alle im Bereich ausführen",
+    "searchDisabled": "In einer Strukturansicht ist keine Suche möglich. Es gelten nur die Filter für Typ, Offline und fehlende Dateien.",
+    "filtersLimited": "In einer Strukturansicht gelten nur die Filter für Typ, Offline und fehlende Dateien.",
+    "breadcrumb": "Strukturpfad",
+    "count": "{{count}} Elemente",
+    "cardSuggestion": "Vorschlag: {{path}} ?",
+    "cardOverridden": "Manuell verschoben",
+    "menu": {
+      "accept": "Vorschlag übernehmen",
+      "move": "In andere Serie verschieben…",
+      "exclude": "Aus der Struktur entfernen",
+      "reset": "Ursprüngliche Einordnung wiederherstellen"
+    },
+    "picker": {
+      "label": "Knoten suchen",
+      "placeholder": "Nach Namen suchen",
+      "empty": "Keine passenden Knoten.",
+      "results": "Suchergebnisse"
+    },
+    "move": {
+      "title": "In andere Serie verschieben",
+      "description": "{{count}} ausgewählte Dateien in einen anderen Knoten dieser Struktur verschieben. Die Änderung bleibt auch erhalten, wenn das Plugin erneut läuft.",
+      "confirm": "Verschieben"
+    },
+    "mergeDialog": {
+      "title": "„{{name}}“ zusammenführen",
+      "description": "Wählen Sie den Zielknoten. Es sind nur Knoten derselben Ebene wählbar. Gilt für alle Gruppen.",
+      "target": "Ziel: {{target}}",
+      "note": "Künftig werden Dateien mit demselben Namen ebenfalls in „{{target}}“ eingeordnet.",
+      "confirm": "Zusammenführen"
+    },
+    "merges": {
+      "title": "In „{{name}}“ zusammengeführte Namen",
+      "description": "Nach dem Trennen werden Dateien mit diesem Namen wieder getrennt angezeigt.",
+      "empty": "Keine zusammengeführten Namen.",
+      "list": "Zusammengeführte Namen",
+      "unmerge": "Trennen",
+      "unmergeLabel": "{{name}} trennen"
+    },
+    "toast": {
+      "moved": "{{count}} Elemente verschoben.",
+      "excluded": "{{count}} Elemente aus der Struktur entfernt.",
+      "reset": "{{count}} Elemente auf die ursprüngliche Einordnung zurückgesetzt.",
+      "accepted": "{{count}} Vorschläge übernommen.",
+      "merged": "„{{name}}“ wurde in „{{target}}“ zusammengeführt.",
+      "unmerged": "„{{name}}“ wurde getrennt."
+    }
   },
   "pluginCommands": {
     "done": "{{title}} wurde abgeschlossen.",
@@ -775,7 +1024,7 @@
       "meta": "Metadaten",
       "thumb": "Miniaturen",
       "hash": "Duplikatprüfung",
-      "ai": "KI-Analyse",
+      "ai": "KI-Analyse & Untertitel",
       "scene": "Szenenerkennung",
       "plugin": "Plugin"
     },
@@ -786,6 +1035,7 @@
       "running": "Aktiv",
       "failed": "Fehler",
       "action": "Anhalten/Fortsetzen",
+      "empty": "Keine ausstehenden Aufgaben.",
       "pauseKind": "{{name}} anhalten",
       "resumeKind": "{{name}} fortsetzen"
     },
@@ -944,12 +1194,61 @@
       "protection": "Kennwort, kennwortfreie Zeit und das Verschieben/Löschen von Originalen einstellen.",
       "data": "Automatisches Backup und Wiederherstellung, Speicherort und Zurücksetzen der App-Daten verwalten.",
       "ai": "Zustimmung zur Übertragung an externe KI, Anbieter und Anmeldung, automatische und Stapelanalyse sowie Nutzung einstellen.",
-      "ai-local": "Auf diesem PC verarbeitete semantische Suche, Spracherkennung, Modelle und Kriterien für ähnliche Medien einstellen.",
+      "people": "Gesichtserkennung und das Gruppieren derselben Person einstellen.",
+      "ai-local": "Auf diesem PC verarbeitete semantische Suche, Untertitel, Modelle und Kriterien für ähnliche Medien einstellen.",
       "licenses": "Hinweise und Lizenzen der von velio. verwendeten Open-Source-Komponenten. Die Lizenztexte liegen im englischen Original vor.",
       "resume": "Merkt sich die letzte Wiedergabeposition von Videos und Audio und setzt dort fort.",
       "plugins": "Plugins installieren, ihre Berechtigungen prüfen sowie ein- und ausschalten oder entfernen."
     },
     "plugins": {
+      "origin": {
+        "bundled": "Mitgeliefert",
+        "user": "Vom Benutzer installiert"
+      },
+      "order": "Reihenfolge {{order}}",
+      "extensions": {
+        "target": "Wird angehängt an: {{name}}",
+        "noTarget": "Das Plugin, das das Ziel erzeugt (Form: {{shape}}), ist ausgeschaltet."
+      },
+      "merged": {
+        "badge": "In {{name}} integriert",
+        "hint": "Die Funktionen dieses Plugins wurden in {{name}} integriert; es kann nicht erneut aktiviert werden. Entfernen Sie es, wenn Sie es nicht mehr brauchen.",
+        "notice": "Die TMDB-Verknüpfungen wurden in dieses Plugin integriert. Wenn Sie TMDB zustimmen, werden {{count}} vorhandene Verknüpfungen wiederhergestellt.",
+        "dismiss": "Hinweis schließen"
+      },
+      "menu": "Mehr für {{name}}",
+      "copySource": "Bearbeitbare Kopie erstellen…",
+      "revertBundled": "Mitgelieferte Version wiederherstellen",
+      "reinstalled": "Das Plugin {{name}} wurde installiert. Es ist ausgeschaltet – schalten Sie es bei Bedarf ein.",
+      "enableConsent": {
+        "title": "{{name}} einschalten",
+        "description": "Dieses Plugin kann nur eingeschaltet werden, wenn alle folgenden Berechtigungen erlaubt sind. Erlauben und einschalten?",
+        "confirm": "Erlauben und einschalten"
+      },
+      "copy": {
+        "title": "Bearbeitbare Kopie von {{name}}",
+        "description": "Kopiert den mitgelieferten Quellcode in einen von Ihnen gewählten Ordner. Nach dem Bearbeiten installieren Sie ihn über „Aus Ordner installieren“; er gilt dann als vom Benutzer installiert. Verwaltete Ordner und der App-Datenordner sind nicht wählbar.",
+        "pick": "Ordner wählen…",
+        "noFolder": "Kein Ordner gewählt.",
+        "confirm": "Kopie erstellen",
+        "done": "Kopie erstellt: {{path}}",
+        "error": {
+          "overlapManaged": "Dieser Ort überschneidet sich mit einem verwalteten Ordner. Wählen Sie einen anderen Ordner.",
+          "overlapAppData": "Dieser Ort überschneidet sich mit dem App-Datenordner. Wählen Sie einen anderen Ordner.",
+          "exists": "Ein Ordner oder eine Datei mit demselben Namen existiert bereits. Wählen Sie einen anderen Ordner.",
+          "notFolder": "Wählen Sie einen vorhandenen Ordner."
+        }
+      },
+      "revert": {
+        "title": "Mitgelieferte Version von {{name}} wiederherstellen?",
+        "description": "Ersetzt die von Ihnen installierte Version durch die mit der App mitgelieferte. Sie startet ausgeschaltet; gespeicherte Daten und manuelle Änderungen bleiben erhalten.",
+        "confirm": "Wiederherstellen"
+      },
+      "bundledBanner": {
+        "label": "Entfernte mitgelieferte Plugins",
+        "message": "Entfernte mitgelieferte Plugins: {{count}}",
+        "reinstall": "{{name}} erneut installieren"
+      },
       "install": "Aus Ordner installieren…",
       "listLabel": "Installierte Plugins",
       "loadError": "Die Plugin-Liste konnte nicht geladen werden.",
@@ -968,6 +1267,26 @@
       "retry": "Erneut versuchen",
       "runAll": "Für alle ausführen",
       "runAllNamed": "{{name}} für alle ausführen",
+      "runAllScoped": "Für alle im Bereich ausführen",
+      "runAllScopedNamed": "{{name}} für alle im Bereich ausführen",
+      "scope": {
+        "label": "Anwendungsbereich",
+        "all": "Alle Inhalte",
+        "folders": "Ausgewählte verwaltete Ordner",
+        "pick": "Ordner auswählen…",
+        "summary": "{{names}} · {{count}} Ordner",
+        "summaryOne": "{{names}} · 1 Ordner",
+        "emptyWarning": "Es sind keine Ordner ausgewählt, die automatische Verarbeitung wurde angehalten.",
+        "expandedHint": "Vorhandene Dateien in neu aufgenommenen Ordnern werden erst verarbeitet, wenn Sie „Für alle im Bereich ausführen“ drücken.",
+        "expandedHintAll": "Jetzt sind alle Ordner enthalten. Vorhandene Dateien werden erst verarbeitet, wenn Sie „Für alle ausführen“ drücken.",
+        "dialogTitle": "Verwaltete Ordner für die Anwendung",
+        "dialogDescription": "Läuft automatisch nur für Dateien in den ausgewählten Ordnern.",
+        "hidden": "Ausgeblendet",
+        "noFoldersTitle": "Keine verwalteten Ordner",
+        "noFoldersDescription": "Fügen Sie zuerst unter Einstellungen > Verwaltete Ordner einen Ordner hinzu.",
+        "save": "Speichern",
+        "cancel": "Abbrechen"
+      },
       "remove": "Entfernen",
       "installed": "Plugin {{name}} wurde installiert.",
       "uninstalled": "Plugin wurde entfernt.",
@@ -980,7 +1299,9 @@
         "kvRead": "Plugin-Daten lesen",
         "kvWrite": "Plugin-Daten speichern",
         "tagWrite": "Tags hinzufügen",
-        "exportWrite": "Exportdateien schreiben"
+        "exportWrite": "Exportdateien schreiben",
+        "assetReadLocation": "Speicherort (relativ zum verwalteten Ordner) und Dateiliste des Ordners lesen",
+        "metaTmdb": "TMDB-Metadaten abrufen (sendet Titel und Sprache)"
       },
       "consent": {
         "title": {
@@ -996,16 +1317,39 @@
         "kept": "Bestehende Berechtigungen",
         "noPermissions": "Dieses Plugin fordert keine Berechtigungen an.",
         "notProvided": "Berechtigungen zum Ändern von Originaldateien, für Netzwerkzugriff oder zum Ausführen von Programmen werden nicht gewährt.",
+        "notProvidedTmdb": "Berechtigungen zum Ändern von Originaldateien oder zum Ausführen von Programmen sowie beliebiger Netzwerkzugriff werden nicht gewährt. TMDB-Abfragen führt die App stellvertretend aus.",
+        "tmdbByConsent": "TMDB-Abfragen werden durch die TMDB-Zustimmung auf dieser Karte erlaubt. Zum Einschalten ist sie nicht nötig.",
         "overwrite": "Dies überschreibt das vorhandene Plugin mit derselben ID — das Paket kann von einem anderen Autor stammen und erhält Zugriff auf die vorhandenen Plugin-Daten.",
         "install": "Installieren"
       },
+      "settingsFile": {
+        "open": "Einstellungen öffnen",
+        "path": "Einstellungsdatei: {{path}}",
+        "notCreated": "Noch nicht vorhanden — mit [Einstellungen öffnen] wird sie erstellt",
+        "revealed": "Es ist kein Editor zugeordnet, daher wurde der Speicherort im Explorer geöffnet.",
+        "errorSyntax": "Fehler in der Einstellungsdatei: in der Nähe von Zeile {{line}} — es werden Standardwerte verwendet",
+        "errorTooLarge": "Die Einstellungsdatei ist größer als 64 KiB — es werden Standardwerte verwendet",
+        "errorNotObject": "Die oberste Ebene der Einstellungsdatei ist kein Objekt ({ … }) — es werden Standardwerte verwendet",
+        "errorNotUtf8": "Die Einstellungsdatei ist nicht UTF-8-codiert — es werden Standardwerte verwendet",
+        "errorUnreadable": "Die Einstellungsdatei kann nicht gelesen werden — es werden Standardwerte verwendet",
+        "changed": "Die Einstellungen wurden geändert",
+        "runAgain": "Alle erneut ausführen",
+        "unknownKeys": "{{count}} unbekannte(r) Eintrag/Einträge: {{list}}",
+        "invalidKeys": "Einträge mit falschem Format, für die Standardwerte gelten: {{list}}",
+        "secretsLabel": "Geheime Einträge",
+        "secretSet": "{{key}} ist gesetzt",
+        "secretEmpty": "{{key}} ist leer",
+        "plaintextNote": "Geheime Einträge werden in dieser Datei im Klartext gespeichert und nicht in DB-Backups aufgenommen."
+      },
       "uninstall": {
         "title": "Plugin entfernen: {{name}}",
+        "filesNote": "Zu den Plugin-Daten gehören die Einstellungsdatei und gespeicherte Bilder.",
         "lead": "Das Plugin wird entfernt. Originale Mediendateien bleiben unverändert.",
         "keepData": "Plugin-Daten behalten",
         "keepDataOn": "Vom Plugin gespeicherte Daten bleiben erhalten. Wenn Sie dasselbe Plugin erneut installieren, können Sie dort weitermachen.",
         "keepDataOff": "Vom Plugin gespeicherte Daten und ausstehende Aufgaben werden ebenfalls gelöscht.",
         "restoreNote": "Nach dem Entfernen behaltene Daten werden ebenfalls gelöscht, wenn Sie die Datenbank später aus einem Backup wiederherstellen.",
+        "bundledNote": "Ein mitgeliefertes Plugin kann nach dem Entfernen unter Einstellungen > Plugins erneut installiert werden.",
         "confirm": "Entfernen"
       }
     },
@@ -1026,6 +1370,7 @@
       "folders": "Medienordner",
       "metadata": "Metadatenfelder",
       "ai": "Externe KI",
+      "people": "Personen",
       "aiLocal": "Lokale KI & Suche",
       "protection": "Schutz",
       "data": "Daten & Backup",
@@ -1110,6 +1455,8 @@
       "playingStep": "Sprungweite bei Wiedergabe",
       "playingStepHint": "Während der Wiedergabe springen die Schaltflächen Zurück/Vor (Tasten , und .) um diese Zeit, die Wiedergabe läuft weiter. Im angehaltenen Zustand wird jeweils 1 Frame gesprungen.",
       "playingStepOption": "{{sec}} Sek.",
+      "controlsOverlay": "Steuerung über dem Video anzeigen",
+      "controlsOverlayHint": "Wenn aktiviert, liegt die Steuerung über dem unteren Videorand und wird ausgeblendet, wenn die Maus während der Wiedergabe 2,5 Sekunden still steht. Wenn deaktiviert, bleibt sie fest unter dem Video. Audio und der Startbildschirm verwenden immer die feste Leiste. Gleicher Wert wie im Einstellungsmenü des Players.",
       "viewerPlacement": "Position des Players",
       "viewerPlacementHint": "Der Detailbereich ist immer rechts.",
       "viewerPlacementRight": "Rechts der Galerie",
@@ -1601,7 +1948,7 @@
       "sendMeta": "Metadaten wie Dateiname, Aufnahmedatum, Typ und Dauer sowie Werte benutzerdefinierter Metadatenfelder (ohne absoluten Dateipfad)",
       "neverTitle": "Was nicht gesendet wird",
       "neverOriginal": "Vollständige Original-Bild- und -Videodateien",
-      "neverAudio": "Original-Audio (die Spracherkennung erfolgt nur auf diesem PC)",
+      "neverAudio": "Original-Audio (Untertitel werden nur auf diesem PC erstellt)",
       "revoke": "Sie können Ihre Zustimmung jederzeit unter Einstellungen > KI widerrufen. Dann werden ausstehende externe Analysen abgebrochen; bereits erhaltene Ergebnisse bleiben erhalten.",
       "decline": "Ablehnen",
       "agree": "Zustimmen und fortfahren",
@@ -1623,7 +1970,7 @@
       "describe": "Beschreibung",
       "keywords": "Stichwörter",
       "ocr": "OCR",
-      "stt": "Spracherkennung",
+      "subtitle": "Untertitel",
       "summary": "Zusammenfassung",
       "embedding": "Embedding"
     },
@@ -1658,14 +2005,61 @@
       "error": "Der Analyseverlauf konnte nicht geladen werden.",
       "empty": "Kein Analyseverlauf."
     },
-    "stt": {
-      "title": "Spracherkennung (STT)",
-      "titleLang": "Spracherkennung · {{lang}}",
-      "none": "Kein Spracherkennungsergebnis.",
-      "segments": "Spracherkennungsabschnitte",
+    "subtitle": {
+      "title": "Untertitel",
+      "titleLang": "Untertitel · {{lang}}",
+      "none": "Keine Untertitel vorhanden.",
+      "segments": "Untertitelsegmente",
       "seek": "{{time}} {{text}}",
       "showAll": "Alle anzeigen (Abschnitte: {{count}})",
-      "more": "Mehr anzeigen"
+      "more": "Mehr anzeigen",
+      "panel": {
+        "title": "Untertitelfeld",
+        "open": "Untertitelfeld öffnen",
+        "close": "Schließen",
+        "find": "In Untertiteln suchen",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Vorheriger Treffer",
+        "next": "Nächster Treffer",
+        "noMatch": "Keine Ergebnisse",
+        "followCurrent": "Zur aktuellen Stelle"
+      },
+      "export": {
+        "button": "Exportieren",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}}-Untertitel",
+        "done": "Untertitel gespeichert.",
+        "doneManaged": "Untertitel gespeichert. Sie werden ab dem nächsten Scan als Untertiteldatei angezeigt.",
+        "failed": "Die Untertitel konnten nicht gespeichert werden. Eine Datei mit diesem Namen existiert bereits oder der Name ist ungültig. Wählen Sie einen anderen Namen oder Ort.",
+        "existsManaged": "Im verwalteten Ordner existiert bereits eine Datei mit diesem Namen. Speichern Sie unter einem anderen Namen.",
+        "inAppData": "Im App-Datenordner (MAMData oder Sicherungen) kann nicht gespeichert werden. Wählen Sie einen anderen Ort."
+      },
+      "generate": "Untertitel erstellen",
+      "regenerate": "Neu erstellen",
+      "regenerateTitle": "Untertitel neu erstellen?",
+      "regenerateConfirm": "Neu erstellen",
+      "regenerateWarning": "Vorhandene Untertitel werden überschrieben.",
+      "busy": "Die Untertitel werden gerade erstellt und können nicht erneut angefordert werden.",
+      "queued": "{{queued}} für Untertitel eingereiht",
+      "nothingQueued": "Keine Elemente benötigen Untertitel.",
+      "queuedHint": "Elemente mit vorhandenen oder eingereihten Untertiteln sowie Bilder werden übersprungen.",
+      "disabledToast": "Untertitel sind ausgeschaltet. Schalten Sie sie unter Einstellungen > Lokale KI & Suche ein.",
+      "modelMissingToast": "Das Untertitelmodell ist nicht installiert. Installieren Sie es unter Einstellungen > Lokale KI & Suche.",
+      "openSettings": "Einstellungen öffnen",
+      "retry": "Erneut versuchen",
+      "skip": {
+        "unsupported": "Das Untertitel-Tool wurde nicht gefunden, daher wurden keine Untertitel erstellt.",
+        "model_missing": "Das Untertitelmodell ist nicht installiert, daher wurden keine Untertitel erstellt. Installieren Sie es unter Einstellungen > Lokale KI & Suche.",
+        "disabled": "Untertitel sind ausgeschaltet, daher wurden keine erstellt. Schalten Sie sie unter Einstellungen > Lokale KI & Suche ein.",
+        "asset_inactive": "Die Datei ist nicht verfügbar, daher wurden keine Untertitel erstellt.",
+        "unknown": "Die Untertitel konnten nicht erstellt werden."
+      },
+      "reason": {
+        "disabled": "Untertitel sind ausgeschaltet. Schalten Sie sie unter Einstellungen > Lokale KI & Suche ein.",
+        "modelMissing": "Das Untertitelmodell ist nicht installiert. Installieren Sie es unter Einstellungen > Lokale KI & Suche.",
+        "imagesOnly": "Für Bilder können keine Untertitel erstellt werden."
+      }
     },
     "empty": {
       "title": "Noch keine Analyseergebnisse",
@@ -1773,6 +2167,7 @@
       "section": "Automatische Analyse",
       "new": "Neue Assets automatisch analysieren",
       "newHint": "Neu registrierte Assets werden automatisch analysiert.",
+      "newSubtitleHint": "Untertitel folgen der Option „Untertitel für neue Dateien automatisch erstellen“ unter Lokale KI & Suche.",
       "needConsent": "Verfügbar, sobald Sie der Übertragung an externe KI zustimmen.",
       "background": "Nicht analysierte Assets im Hintergrund analysieren",
       "backgroundHint": "Nicht analysierte Assets werden bei freien Kapazitäten nach und nach analysiert.",
@@ -1808,9 +2203,19 @@
     },
     "local": {
       "section": "Lokale Verarbeitung",
-      "stt": "Lokale Spracherkennung (STT)",
-      "sttHint": "Audio wird nur auf diesem PC verarbeitet und nicht nach außen gesendet.",
-      "sttModel": "Spracherkennungsmodell",
+      "subtitle": "Untertitel",
+      "subtitleHint": "Erkennt Sprache auf diesem PC, um Untertitel zu erstellen, und sendet sie nicht nach außen.",
+      "subtitleModel": "Untertitelmodell",
+      "subtitleAutoNew": "Untertitel für neue Dateien automatisch erstellen",
+      "subtitleAutoNewHint": "Erstellt automatisch Untertitel für neue Videos und Audiodateien. Unabhängig von der Zustimmung zu externer KI.",
+      "subtitleBatch": "Untertitel gesammelt erstellen",
+      "subtitleBatchHint": "Erstellt Untertitel für alle vorhandenen Videos und Audiodateien ohne Untertitel. Den Fortschritt sehen Sie bei den Hintergrundaufgaben, dort können Sie auch pausieren.",
+      "subtitleBatchButton": "Für Elemente ohne Untertitel erstellen",
+      "subtitleBatchConfirmTitle": "Untertitel gesammelt erstellen?",
+      "subtitleBatchConfirmDescription": "Alle Videos und Audiodateien ohne Untertitel werden eingereiht. Je nach Dateianzahl kann das lange dauern.",
+      "subtitleBatchStart": "Starten",
+      "subtitleOffReason": "Schalten Sie zuerst die Untertitel ein.",
+      "subtitleModelMissingReason": "Installieren Sie das Untertitelmodell in der Liste der lokalen Modelle.",
       "semantic": "Semantische Suche",
       "semanticHint": "Findet Bilder anhand der Bedeutung von Sätzen. Die Verarbeitung erfolgt auf diesem PC.",
       "semanticNeedModels": "Laden Sie das Textsuchmodell (e5) herunter, um diese Funktion zu aktivieren. Das CLIP-Modell für die Bildähnlichkeitssuche ist dafür nicht erforderlich."
@@ -1821,8 +2226,8 @@
         "clip-image": "Bild-Embedding",
         "clip-text": "Text-Embedding",
         "e5": "Textsuche",
-        "whisper-base": "Spracherkennung",
-        "whisper-small": "Spracherkennung"
+        "whisper-base": "Untertitel",
+        "whisper-small": "Untertitel"
       },
       "state": { "missing": "Fehlt", "downloading": "Wird geladen", "ready": "Bereit", "failed": "Fehler" },
       "download": "Herunterladen",
@@ -1854,6 +2259,131 @@
         "auth": "Authentifizierung"
       },
       "authMode": { "subscription": "Abonnement", "apiKey": "API-Schlüssel" }
+    }
+  },
+  "people": {
+    "section": "Personen",
+    "unnamed": "Ohne Namen",
+    "unnamedNumbered": "Ohne Namen #{{id}}",
+    "panel": {
+      "search": "Nach Namen suchen",
+      "unassigned": "Nicht zugeordnete Gesichter",
+      "empty": "Noch keine Personen gruppiert. Sie erscheinen hier, sobald die Gesichtsverarbeitung abgeschlossen ist.",
+      "noMatch": "Keine passenden Personen",
+      "error": "Die Personenliste konnte nicht geladen werden",
+      "list": "Personenliste",
+      "more": "Mehr anzeigen"
+    },
+    "picker": {
+      "search": "Person nach Namen suchen",
+      "list": "Personenauswahl"
+    },
+    "row": {
+      "menu": "Menü für {{name}}",
+      "rename": "Namen festlegen",
+      "faces": "Gesichter ansehen",
+      "merge": "Mit anderer Person zusammenführen",
+      "delete": "Löschen"
+    },
+    "filter": {
+      "label": "Personen",
+      "chips": "Ausgewählte Personen",
+      "remove": "Personenfilter entfernen: {{name}}",
+      "search": "Personen im Filter suchen",
+      "limit": "Es können höchstens {{max}} Personen gewählt werden",
+      "dropped": "{{count}} nicht mehr vorhandene Personenfilter entfernt"
+    },
+    "detail": {
+      "title": "Personen",
+      "filter": "{{name}} anzeigen",
+      "more": "+{{count}}",
+      "unassigned": "{{count}} nicht zugeordnete Gesichter"
+    },
+    "name": {
+      "label": "Name",
+      "save": "Speichern",
+      "title": "Namen festlegen",
+      "description": "Personennamen werden nur auf diesem PC gespeichert und nicht in den Suchindex aufgenommen. Leer lassen, um den Namen zu löschen."
+    },
+    "merge": {
+      "title": "{{name}} zusammenführen",
+      "description": "Die Gesichter dieser Person werden zur gewählten Person verschoben, und diese Person verschwindet. Originaldateien bleiben unverändert.",
+      "pick": "Person zum Zusammenführen wählen",
+      "confirm": "Mit {{name}} zusammenführen",
+      "done": "{{count}} Gesichter zusammengeführt"
+    },
+    "delete": {
+      "title": "„{{name}}“ löschen?",
+      "titleUnnamed": "Diese Person löschen?",
+      "description": "Die Angaben zur Person werden entfernt. Ihre {{count}} Gesichter werden wieder nicht zugeordnet und können durch die automatische Gruppierung erneut gruppiert werden. Originaldateien bleiben unberührt.",
+      "confirm": "Löschen",
+      "done": "Person gelöscht"
+    },
+    "faces": {
+      "title": "{{name}} · {{count}} Gesichter",
+      "titleUnassigned": "Nicht zugeordnete Gesichter · {{count}}",
+      "description": "Wählen Sie Gesichter aus, um sie in eine neue Person abzutrennen, Gesichter zu entfernen, die nicht zu dieser Person gehören, oder sie einer anderen Person zuzuordnen.",
+      "descriptionUnassigned": "Diese Gesichter sind noch keiner Person zugeordnet. Wählen Sie sie aus, um sie zu einer neuen Person zu gruppieren oder einer vorhandenen zuzuweisen.",
+      "grid": "Gesichterliste",
+      "cell": "Gesicht {{id}}",
+      "error": "Die Gesichter konnten nicht geladen werden",
+      "empty": "Keine Gesichter",
+      "selected": "{{count}} ausgewählt",
+      "split": "Als neue Person abtrennen",
+      "newPerson": "Als neue Person gruppieren",
+      "reject": "Nicht diese Person",
+      "assign": "Person zuweisen",
+      "move": "Zu anderer Person verschieben",
+      "splitDone": "{{count}} Gesichter als neue Person abgetrennt",
+      "rejectDone": "{{count}} Gesichter aus dieser Person entfernt",
+      "moveDone": "{{count}} Gesichter verschoben"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "Gesichtserkennung",
+      "title": "Gesichtserkennung · Personengruppierung",
+      "hint": "Wird nur auf diesem PC verarbeitet und nie nach außen gesendet. Standardmäßig aus.",
+      "models": "Modelle der Gesichtserkennung",
+      "progress": "Fortschritt der Gesichtsverarbeitung",
+      "pause": "Pausieren",
+      "resume": "Fortsetzen",
+      "totals": "{{faces}} Gesichter · {{persons}} Personen",
+      "skipped": "{{count}} übersprungen — offline oder Modell fehlt; sie werden automatisch erneut verarbeitet, sobald die Bedingung wieder erfüllt ist.",
+      "failed": "{{count}} fehlgeschlagen",
+      "retry": "Erneut versuchen",
+      "retried": "{{count}} fehlgeschlagene Elemente erneut eingereiht",
+      "groupTitle": "Automatisches Gruppieren",
+      "thresholdLabel": "Gruppierungsschwelle",
+      "thresholdLoose": "Locker",
+      "thresholdStrict": "Streng",
+      "thresholdHint": "Je strenger die Schwelle, desto seltener werden verschiedene Personen vermischt, aber dieselbe Person kann in mehrere Gruppen aufgeteilt werden.",
+      "thresholdScope": "Eine geänderte Schwelle gilt nur für Gesichter, die ab jetzt gruppiert werden.",
+      "keptData": "Auch im ausgeschalteten Zustand bleiben {{faces}} Gesichter · {{persons}} Personen erhalten. Beim erneuten Einschalten wird die Verarbeitung fortgesetzt."
+    },
+    "notice": {
+      "title": "Gesichtserkennung einschalten?",
+      "description": "Findet Gesichter in Fotos und gruppiert dieselbe Person.",
+      "local": "Gesichtsdaten werden nur auf diesem PC gespeichert und nie nach außen gesendet",
+      "others": "Auch die Gesichter anderer Personen auf Ihren Fotos werden verarbeitet",
+      "delete": "Unter Einstellungen > Personen können Sie jederzeit alles löschen",
+      "model": "Beim ersten Einschalten werden die Gesichtsmodelle (etwa {{size}}) heruntergeladen",
+      "enable": "Einschalten"
+    },
+    "disable": {
+      "title": "Gesichtserkennung ausschalten?",
+      "description": "Stoppt die ausstehende Gesichtsverarbeitung und blendet das Personenmenü und den Personenfilter aus. Bereits erstellte Gesichts- und Personendaten bleiben erhalten.",
+      "deleteData": "Personendaten ebenfalls löschen",
+      "confirm": "Ausschalten"
+    },
+    "deleteAll": {
+      "title": "Alle Personendaten löschen",
+      "hint": "Löscht Gesichtspositionen, Gesichtsdaten und Personennamen und schaltet die Gesichtserkennung aus. Originaldateien bleiben unverändert; frühere Sicherungen können sie noch enthalten.",
+      "button": "Alle löschen",
+      "confirmTitle": "Alle Personendaten löschen?",
+      "confirmBody": "Gesichtspositionen, Gesichtsdaten, Personennamen und Gruppen werden gelöscht, und die Gesichtserkennung wird ausgeschaltet. Dies kann nicht rückgängig gemacht werden. Originalmedien sind nicht betroffen; früher erstellte Sicherungen können noch Gesichtsdaten enthalten.",
+      "confirm": "Alle löschen",
+      "done": "{{faces}} Gesichter · {{persons}} Personen gelöscht"
     }
   },
   "metadata": {
@@ -1992,6 +2522,113 @@
       "matchLabel": "Abgleich für {{name}}",
       "matchAny": "Mindestens eine",
       "matchAll": "Alle"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "TMDB ist nicht erreichbar. Prüfen Sie Ihre Internetverbindung.",
+      "unavailable": "Der TMDB-Dienst meldet einen Fehler. Versuchen Sie es später erneut."
+    },
+    "card": {
+      "section": "TMDB-Metadaten",
+      "sends": "Gesendet: aus Datei- und Ordnernamen gewonnene Titel, Sprache",
+      "notSends": "Nicht gesendet: Pfade, Dateinamen, Jahre, Dateiinhalte, Vorschaubilder",
+      "scope": "Es werden nur Einträge aus verwalteten Ordnern abgefragt, die einer Bibliotheksgruppe hinzugefügt wurden."
+    },
+    "consent": {
+      "label": "Zustimmung",
+      "given": "Zugestimmt am {{date}}",
+      "notGiven": "Nicht zugestimmt - bis zur Zustimmung wird nur die Serienstruktur ohne TMDB-Infos angezeigt",
+      "withdraw": "Zustimmung widerrufen",
+      "give": "Zustimmen…",
+      "dialog": {
+        "title": "{{name}} - sendet Informationen an TMDB",
+        "description": "Das Plugin {{name}} sendet aus Datei- und Ordnernamen gewonnene Titel an TMDB (themoviedb.org), um Poster, Inhaltsangaben und Besetzung abzurufen. Vor Ihrer Zustimmung wird nichts gesendet.",
+        "sendsHeading": "Gesendet",
+        "sends": "Aus Datei- und Ordnernamen gewonnene Titel, Sprache",
+        "notSendsHeading": "Nicht gesendet",
+        "notSends": "Pfade, Dateinamen, Jahre, Dateiinhalte, Vorschaubilder",
+        "scopeNote": "In Bibliotheksgruppen angezeigte Serien- und Filmtitel (auch einzelne Filme), die nicht von den Ausschlussmustern oder ausgeschlossenen Ordnern erfasst werden, werden gesendet. Schränken Sie sie über den Geltungsbereich und excludeFolders ein.",
+        "confirm": "Zustimmen"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} - TMDB-Zustimmung widerrufen?",
+        "description": "Beim Widerruf werden der TMDB-Antwortcache, Poster, ausstehende Anfragen und automatische Verknüpfungen gelöscht. Von Ihnen festgelegte Verknüpfungen sowie Staffel- und Folgennummern bleiben erhalten. Danach werden keine Anfragen mehr an TMDB gesendet.",
+        "confirm": "Zustimmung widerrufen"
+      }
+    },
+    "key": {
+      "label": "API-Schlüssel",
+      "set": "Gesetzt (Einstellungsdatei)",
+      "empty": "Kein API-Schlüssel - geben Sie tmdbApiKey über Einstellungen öffnen ein",
+      "invalidFormat": "Das Format des API-Schlüssels ist ungültig - prüfen Sie tmdbApiKey in der Einstellungsdatei",
+      "rejected": "TMDB hat den API-Schlüssel abgelehnt - prüfen Sie tmdbApiKey in der Einstellungsdatei"
+    },
+    "keyCheck": {
+      "button": "Schlüssel prüfen",
+      "needsConsent": "Nach Ihrer Zustimmung verfügbar",
+      "ok": "In Ordnung",
+      "rejected": "Abgelehnt",
+      "missing": "Kein Schlüssel",
+      "invalidFormat": "Ungültiges Format",
+      "offline": "Offline",
+      "unavailable": "TMDB nicht erreichbar"
+    },
+    "network": {
+      "label": "Netzwerk",
+      "ok": "In Ordnung",
+      "paused": "Pausiert",
+      "offline": "Offline - wartet",
+      "rateLimited": "Anfragen begrenzt (bis {{until}})",
+      "rateLimitedNoTime": "Anfragen begrenzt"
+    },
+    "budgetExceeded": "Das tägliche Anfragelimit wurde erreicht. Die Abfragen werden morgen fortgesetzt.",
+    "counts": {
+      "label": "Status",
+      "summary": "Verknüpft {{linked}} · TMDB-Prüfung nötig {{review}} · Nicht verknüpft {{unlinked}}",
+      "queue": "Wartende Abfragen {{waiting}} · Außerhalb von Gruppen zurückgestellt {{outOfScope}} · Fehlgeschlagen {{failed}}",
+      "retry": "Erneut versuchen"
+    },
+    "cache": {
+      "label": "Cache",
+      "summary": "Einträge {{entries}} · Poster {{images}} ({{size}})",
+      "clear": "Cache leeren",
+      "cleared": "Cache geleert (Einträge {{entries}}, Poster {{images}})"
+    },
+    "statusLoadError": "Der TMDB-Status konnte nicht geladen werden.",
+    "reviewBadge": "TMDB-Prüfung nötig",
+    "header": {
+      "section": "TMDB-Infos",
+      "none": "Noch nicht entschieden",
+      "unlinked": "Nicht verknüpft",
+      "review": "TMDB-Prüfung nötig - prüfen Sie, ob der Vorschlag stimmt",
+      "pending": "Wartet - wird bald abgefragt",
+      "fetching": "Details werden abgerufen",
+      "stale": "Veraltete Infos - werden aktualisiert",
+      "openPage": "Auf TMDB ansehen",
+      "confirm": "Diesen Titel bestätigen",
+      "change": "Verknüpfung ändern...",
+      "unlink": "Verknüpfung lösen",
+      "reset": "Auf automatisch zurücksetzen",
+      "configTitle": "(Struktur: {{title}})",
+      "expand": "Mehr anzeigen",
+      "collapse": "Weniger anzeigen",
+      "cast": "Besetzung: {{names}}",
+      "episodes": "Folgen",
+      "seasonCount": "Staffel {{season}} · {{count}} Folgen",
+      "notOwned": "(nicht vorhanden)"
+    },
+    "link": {
+      "title": "{{name}} - Verknüpfung ändern",
+      "description": "Suchen Sie bei TMDB einen Titel und verknüpfen Sie ihn mit diesem Knoten. Der eingegebene Suchtext wird an TMDB gesendet.",
+      "type_tv": "TV",
+      "type_movie": "Film",
+      "query": "Suchtext",
+      "search": "Suchen",
+      "empty": "Keine Ergebnisse",
+      "results": "Suchergebnisse",
+      "note": "{{count}} Folgen in diesem Knoten werden mit dem gewählten Titel verknüpft",
+      "confirm": "Verknüpfen"
     }
   }
 }

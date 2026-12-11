@@ -16,6 +16,7 @@ pub mod query;
 pub mod retry_dir;
 pub mod schema;
 pub mod search;
+pub mod segments;
 pub mod sync;
 pub mod userfield;
 pub mod userfield_filter;

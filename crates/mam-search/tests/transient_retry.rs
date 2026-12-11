@@ -2,7 +2,7 @@
 //! 분류: T-fts-23 External failure(일시 → 흡수) / T-fts-23b External failure(지속 → 오류+복구) /
 //!       T-fts-23c Boundary(비일시 오류는 재시도 안 함) / T-fts-23d atomic_write / T-fts-23e meta 생성
 
-mod common;
+use crate::common;
 
 use std::io;
 use std::path::{Path, PathBuf};

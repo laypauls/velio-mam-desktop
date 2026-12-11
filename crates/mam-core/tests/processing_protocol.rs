@@ -3,7 +3,7 @@
 //! 분류: Validation (잘못된 id·크기·경로 탈출 시도 -> 400/404) / Happy (200/206/304) / Boundary (Range 경계, 청크 상한) /
 //! Business rule (오프라인·파일 없음·비활성 자산 -> 404, 원본 불변).
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::atomic::AtomicBool;

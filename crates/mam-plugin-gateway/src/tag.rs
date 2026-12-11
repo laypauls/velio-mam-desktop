@@ -7,7 +7,7 @@ use mam_core::userdata::{PluginTagError, PluginTagLimits, clean_tag_name};
 use mam_plugin_host::CallCx;
 use serde_json::{Value, json};
 
-use crate::errors::GwError;
+use crate::errors::{GwError, NOT_FOUND_ASSET};
 use crate::gateway::Gateway;
 use crate::params::{MAX_TAGS_PER_CALL, TagAddParams, asset_id, parse};
 
@@ -41,7 +41,7 @@ impl Gateway {
                 Ok(json!({ "added": out.added }))
             }
             Err(PluginTagError::InvalidName) => Err(GwError::BadRequest("invalid tag name")),
-            Err(PluginTagError::NotFound) => Err(GwError::NotFound),
+            Err(PluginTagError::NotFound) => Err(GwError::NotFound(NOT_FOUND_ASSET)),
             Err(PluginTagError::AssetTagLimit) => Err(GwError::Quota("asset tag limit reached")),
             Err(PluginTagError::NewNameBudget) => Err(GwError::Quota("new tag budget exceeded")),
             Err(PluginTagError::Busy) => Err(GwError::Busy),

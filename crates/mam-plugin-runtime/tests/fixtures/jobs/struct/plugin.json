@@ -1,0 +1,17 @@
+{
+  "apiVersion": 1,
+  "id": "com.example.structfix",
+  "version": "1.0.0",
+  "engines": { "mam": ">=0.1.0" },
+  "main": "main.js",
+  "displayName": "structfix.name",
+  "permissions": ["asset.read.metadata", "asset.read.location"],
+  "contributes": {
+    "providers": {
+      "structure": [
+        { "id": "tv", "title": "structfix.tv", "assetKinds": ["image"], "maxDepth": 2, "usesSiblings": true },
+        { "id": "alt", "title": "structfix.alt", "assetKinds": ["image"], "maxDepth": 1 }
+      ]
+    }
+  }
+}

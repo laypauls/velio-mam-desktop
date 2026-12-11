@@ -7,15 +7,16 @@ use std::sync::Arc;
 use mam_core::jobs::{Job, JobContext, JobError, JobExecutor, JobOutcome, MAX_ATTEMPTS};
 use mam_db::PoolError;
 use mam_db::Priority;
+use mam_db::plugin_scope::in_scope;
 use mam_db::plugin_tasks::{
-    PendingTask, active_media_type, complete, delete_task, fail, mark_inactive_done,
-    pending_for_asset, retry_later, with_immediate_tx,
+    PendingTask, active_media_type, close_out_of_scope, complete, delete_task, fail,
+    mark_inactive_done, pending_for_asset, retry_later, with_immediate_tx,
 };
-use mam_plugin_gateway::{Completion, RecordError};
+use mam_plugin_gateway::{Completion, RecordError, StructOpts};
 use serde_json::{Value, json};
 
 use super::core::Core;
-use crate::api::{AssetKind, InvokeError, ProviderKind, RunError};
+use crate::api::{AssetKind, InvokeError, ProviderKind, ProviderSpec, RunError};
 
 /// 한 작업을 처리한 뒤의 흐름
 enum Step {
@@ -90,6 +91,32 @@ impl PluginExecutor {
         self.settle(r, &task.plugin_id)
     }
 
+    /// 자산이 플러그인의 적용 범위 밖이면 작업을 `done(out_of_scope)` 로 닫는다 (기존 플러그인 결과는 그대로).
+    /// 읽기로 먼저 거르고, 닫는 쓰기 트랜잭션에서 한 번 더 확인한다 (그 사이 범위가 넓어졌으면 닫지 않는다).
+    /// `Some(step)` = 이 작업은 여기서 끝, `None` = 범위 안이라 계속 실행한다.
+    fn close_if_out_of_scope(&self, asset: i64, task: &PendingTask) -> Option<Step> {
+        let plugin = task.plugin_id.clone();
+        match self.core.read(|c| Ok(in_scope(c, &plugin, asset)?)) {
+            Ok(true) => return None,
+            Ok(false) => {}
+            Err(e) => {
+                tracing::warn!(plugin = task.plugin_id.as_str(), error = %e, "cannot check plugin scope");
+                return Some(Step::Retry("db"));
+            }
+        }
+        let (id, plugin) = (task.task_id, task.plugin_id.clone());
+        let r = self.core.write_installed(&task.plugin_id, move |tx, now| {
+            if in_scope(tx, &plugin, asset)? {
+                return Ok(false);
+            }
+            Ok(close_out_of_scope(tx, id, now)?)
+        });
+        match r {
+            Ok(Some(false)) => None,
+            other => Some(self.settle(other, &task.plugin_id)),
+        }
+    }
+
     /// 일시 오류: 시도 +1, 대기 유지. 이 작업 행의 시도가 한도에 닿으면 `failed`
     fn retry(&self, job: &Job, task: &PendingTask, cause: &'static str) -> Step {
         let (id, last) = (task.task_id, job.attempts + 1 >= MAX_ATTEMPTS);
@@ -119,19 +146,40 @@ impl PluginExecutor {
         ctx: &JobContext<'_>,
         asset: i64,
         task: &PendingTask,
+        spec: &ProviderSpec,
         out: Value,
     ) -> Step {
         let done = Completion {
             task_id: task.task_id,
             processed_rev: task.target_revision,
         };
-        match self.core.gateway.record_provider_output(
-            &task.plugin_id,
-            asset,
-            out,
-            done,
-            self.core.deadline(),
-        ) {
+        // 구성 provider 는 반환값(트리 경로)을 구성 표에 기록한다 — 권한 오류는 이 경로에서 나오지 않는다
+        let result = match spec.structure {
+            Some(opts) => self.core.gateway.record_structure_output(
+                &task.plugin_id,
+                &task.provider,
+                asset,
+                out,
+                done,
+                StructOpts {
+                    max_depth: opts.max_depth,
+                    // manifest 가 선언한 shape — 있어야 결과의 `attrs` 를 기록한다 (`meta.tmdb` 권한과 무관)
+                    shape: spec.shape,
+                },
+                self.core.deadline(),
+            ),
+            None => self.core.gateway.record_provider_output(
+                &task.plugin_id,
+                asset,
+                out,
+                done,
+                self.core.deadline(),
+            ),
+        };
+        if result.is_ok() && spec.structure.is_some() {
+            self.core.notifier.notify(&task.plugin_id, &task.provider);
+        }
+        match result {
             Ok(_) | Err(RecordError::NotInstalled | RecordError::TaskGone) => Step::Continue,
             Err(RecordError::OutputInvalid(_)) => self.fail_task(task, "output_invalid"),
             Err(RecordError::PermissionDenied(_)) => self.fail_task(task, "permission_denied"),
@@ -218,8 +266,14 @@ impl PluginExecutor {
         let kind = match spec.kind {
             ProviderKind::Metadata => "metadata",
             ProviderKind::Analysis => "analysis",
+            ProviderKind::Structure => "structure",
             ProviderKind::Export => return self.delete(task), // 내보내기는 자동 실행하지 않는다
+            // 보강은 노드 단위 디스패처(후속 단계)가 실행한다 — 자산 작업이 있으면 잘못된 행이므로 지운다
+            ProviderKind::Enrichment => return self.delete(task),
         };
+        if let Some(step) = self.close_if_out_of_scope(asset, task) {
+            return step;
+        }
         if !spec.asset_kinds.is_empty() && !media.is_some_and(|m| spec.asset_kinds.contains(&m)) {
             return self.close_skipped(task);
         }
@@ -230,7 +284,7 @@ impl PluginExecutor {
             vec![asset],
             params,
         ) {
-            Ok(out) => self.record(job, ctx, asset, task, out),
+            Ok(out) => self.record(job, ctx, asset, task, &spec, out),
             Err(e) => self.on_error(job, ctx, task, e),
         }
     }

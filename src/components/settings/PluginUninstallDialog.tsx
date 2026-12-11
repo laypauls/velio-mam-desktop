@@ -17,7 +17,7 @@ import { useUninstallPlugin } from "@/hooks/usePlugins"
 import { errorKey } from "@/lib/errors"
 import type { PluginInfo } from "@/lib/ipc-plugin"
 
-function UninstallBody({ keepData, onKeepData, error }: { keepData: boolean; onKeepData: (v: boolean) => void; error: unknown }) {
+function UninstallBody({ keepData, onKeepData, bundled, error }: { keepData: boolean; onKeepData: (v: boolean) => void; bundled: boolean; error: unknown }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-3 text-sm text-foreground break-keep">
@@ -33,8 +33,18 @@ function UninstallBody({ keepData, onKeepData, error }: { keepData: boolean; onK
       </div>
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        {t("settings.plugins.uninstall.filesNote")}
+      </p>
+      <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+        <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
         {t("settings.plugins.uninstall.restoreNote")}
       </p>
+      {bundled && (
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <Info aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          {t("settings.plugins.uninstall.bundledNote")}
+        </p>
+      )}
       {error !== null && (
         <p role="alert" className="text-xs text-destructive">
           {t(errorKey(error))}
@@ -61,7 +71,7 @@ export function PluginUninstallDialog({ plugin, onClose }: { plugin: PluginInfo 
           <AlertDialogTitle>{t("settings.plugins.uninstall.title", { name: plugin?.displayName ?? "" })}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div>
-              <UninstallBody keepData={keepData} onKeepData={setKeepData} error={uninstall.isError ? uninstall.error : null} />
+              <UninstallBody keepData={keepData} onKeepData={setKeepData} bundled={plugin?.bundledAvailable === true} error={uninstall.isError ? uninstall.error : null} />
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>

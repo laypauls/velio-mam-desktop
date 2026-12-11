@@ -6,7 +6,7 @@
 //! 실제 SQLite + 임시 폴더 + 주입 시계. 파일 표본은 실제 파일시스템에서 읽고 시각만 시계로 정한다.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs::{self, OpenOptions};
 use std::io::Write;

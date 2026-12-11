@@ -3,8 +3,8 @@
 //! 분류: Business rule (숨김·사용자 컷 허용 오차, 제거·숨김 기억, 멱등) / Validation (add 범위·상한) /
 //! Concurrency (검출 결과 교체와 동시 사용자 편집) / 불변 (revision·search_outbox)
 
-mod common;
-mod scene_support;
+use crate::common;
+use crate::scene_support;
 
 use mam_db::open;
 use mam_db::scene_cuts::{

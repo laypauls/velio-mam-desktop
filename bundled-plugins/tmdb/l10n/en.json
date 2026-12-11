@@ -1,0 +1,5 @@
+{
+  "plugin.name": "TMDB",
+  "plugin.description": "Links the series and movie titles of a series structure to TMDB works and adds posters, overviews and cast info. Works only after you consent to TMDB in Settings > Plugins and provide an API key; the normalised title and language are then sent to TMDB (never file paths, names or years).",
+  "provider.tmdb": "TMDB linking"
+}

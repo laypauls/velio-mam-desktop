@@ -63,6 +63,7 @@ pub fn doc_from_row(r: &Row) -> rusqlite::Result<AssetDoc> {
         rating: 0,
         collection_ids: vec![],
         tag_ids: vec![],
+        person_ids: vec![],
         modified_at: 0,
         folder_id: None,
         dir_key: String::new(),

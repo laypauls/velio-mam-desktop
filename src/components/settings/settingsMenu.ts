@@ -1,4 +1,4 @@
-import { Brain, Clapperboard, Database, FolderOpen, History, Lock, MonitorCog, Puzzle, Scale, Settings, SlidersHorizontal, Sparkles, type LucideIcon } from "lucide-react"
+import { Brain, Clapperboard, Database, FolderOpen, History, Lock, MonitorCog, Puzzle, Scale, Settings, SlidersHorizontal, Sparkles, Users, type LucideIcon } from "lucide-react"
 import type { ComponentType } from "react"
 import type { Settings as SettingsData } from "@/lib/ipc-contract"
 import type { SettingsSection } from "@/stores"
@@ -9,6 +9,7 @@ import { FoldersTab } from "./FoldersTab"
 import { GeneralTab } from "./GeneralTab"
 import { LicensesPage } from "./LicensesTab"
 import { MetadataFieldsTab } from "./MetadataFieldsTab"
+import { PeopleTab } from "./PeopleTab"
 import { PlayerSection } from "./PlayerSection"
 import { PluginsTab } from "./PluginsTab"
 import { ProtectionTab } from "./ProtectionTab"
@@ -34,6 +35,7 @@ export const SETTINGS_MENU: readonly SettingsMenuItem[] = [
   { id: "metadata", labelKey: "settings.tab.metadata", icon: SlidersHorizontal, page: MetadataFieldsTab },
   { id: "ai", labelKey: "settings.tab.ai", icon: Sparkles, page: AiTab },
   { id: "ai-local", labelKey: "settings.tab.aiLocal", icon: Brain, page: AiLocalTab },
+  { id: "people", labelKey: "settings.tab.people", icon: Users, page: PeopleTab },
   { id: "protection", labelKey: "settings.tab.protection", icon: Lock, page: ProtectionTab },
   { id: "data", labelKey: "settings.tab.data", icon: Database, page: DataBackupTab },
   { id: "plugins", labelKey: "settings.tab.plugins", icon: Puzzle, page: PluginsTab },

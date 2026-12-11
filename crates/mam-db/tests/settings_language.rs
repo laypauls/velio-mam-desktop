@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (10 기본값 en, 11 en/ko/zh-TW 왕복·재로드, 14 저장된 ko 유지) / Validation (12 잘못된 패치 거부, 13 손상된 저장값 -> en + 경고).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

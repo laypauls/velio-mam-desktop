@@ -5,6 +5,7 @@
 
 mod collection_order;
 mod hydrate;
+mod moment_types;
 mod types;
 mod user_field_filter;
 
@@ -17,6 +18,7 @@ pub use hydrate::{
     MAX_DUPLICATES, NEWER_SQL, PAGE_SQL, PREVIOUS_SQL, RELATED_SQL, asset_detail, hydrate_page,
 };
 pub(crate) use hydrate::{availability_of, file_name_of, media_kind_of};
+pub use moment_types::*;
 pub use types::*;
 pub use user_field_filter::{MAX_USER_FIELD_FILTERS, UserFieldFilter, validate_user_field_filters};
 
@@ -122,6 +124,15 @@ impl QueryService {
     /// 검색·전체 보기에서 제외할 숨김 폴더 id (`hidden = 1`, 등록 해제 중 포함).
     pub fn hidden_folder_ids(&self) -> Result<Vec<u64>, IngestError> {
         self.read(crate::scan::hidden_folder_ids)
+    }
+
+    /// 그룹에 연결된 관리 폴더 id (숨김·제거 중 제외, 오름차순) — Tantivy `folder_any` 필터용.
+    /// 없는 그룹은 `NotFound`, 연결 0개·모두 숨김은 빈 목록(= 결과 없음, 오류 아님).
+    pub fn group_folder_ids(&self, group_id: i64) -> Result<Vec<u64>, IngestError> {
+        let ranges = self
+            .read(|c| crate::library_groups::ranges::ranges(c, group_id))?
+            .ok_or(IngestError::NotFound)?;
+        Ok(ranges.iter().map(|r| r.folder_id as u64).collect())
     }
 
     /// 폴더 범위 -> (관리 폴더 id, 폴더 루트 기준 `path_key`). 없는 폴더는 `NotFound`.

@@ -54,10 +54,22 @@ pub enum InstallError {
     PreviewMismatch,
     #[error("unknown or undeclared permission")]
     UnknownPermission,
+    /// 범위 설정 오류 - 빈 폴더 목록, 없는 폴더, 등록 해제 중인 폴더
+    #[error("invalid plugin scope")]
+    InvalidScope,
     #[error("plugin not installed")]
     NotInstalled,
     #[error("another plugin operation is in progress")]
     Busy,
+    /// 기본 제공(동봉) 플러그인은 선언한 권한을 모두 허용해야 켤 수 있다 (AI 외부 전송용 `consent_required` 와 구분)
+    #[error("all declared permissions must be granted to enable a bundled plugin")]
+    ConsentRequired,
+    /// 같은 `(targetShape, source)` 의 보강 provider 를 가진 다른 플러그인이 이미 켜져 있다 — 켜기를 거부한다 (Q6, 원천당 보강자 1개)
+    #[error("another enabled plugin already provides the same enrichment")]
+    EnrichmentConflict,
+    /// 동봉 소스 복사 대상이 거부됐다 — 값은 계약 메시지 상수(`bundled_copy::MSG_*`)
+    #[error("{0}")]
+    InvalidDest(&'static str),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
     #[error(transparent)]

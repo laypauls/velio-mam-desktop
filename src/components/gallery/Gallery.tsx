@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils"
 import { DEFAULT_FILTERS, usePlaybackStore, useSelectionStore, useViewStore } from "@/stores"
 import type { ClickMods } from "@/stores/selection"
 import { AssetContextMenu } from "./AssetContextMenu"
+import { GroupBreadcrumb } from "@/components/groups/GroupBreadcrumb"
+import { StructBreadcrumb } from "@/components/struct/StructBreadcrumb"
+import { TmdbNodeHeader } from "@/components/struct/TmdbNodeHeader"
 import { CollectionHeader } from "./CollectionHeader"
 import { DegradedNotice } from "./DegradedNotice"
 import { EmptyState } from "./EmptyState"
@@ -195,6 +198,9 @@ function GalleryBody({ paging, pageSize, indexRail, titleEditEnabled, capturedAt
         {/* 필름스트립 중에는 갤러리를 가리되(invisible — 크기·스크롤 유지) 포커스·접근성에서 뺀다. 설정 화면이 라이브러리를 가리는 방식과 같다 */}
         <div inert={filmstrip} aria-hidden={filmstrip || undefined} className={cn("flex min-h-0 min-w-0 flex-1 flex-col", filmstrip && "invisible")}>
           <CollectionHeader />
+          <GroupBreadcrumb />
+          <StructBreadcrumb />
+          <TmdbNodeHeader />
           <SelectionBar lookup={lookup} />
           {win.degraded && win.request.mode === "hybrid" && <DegradedNotice />}
           {win.isError && hasItems && <InlineError error={win.error} onRetry={win.retry} />}
@@ -263,7 +269,7 @@ export function Gallery({ renderRail }: { renderRail?: (controller: GalleryScrol
     <GalleryBody
       paging={settings.data?.galleryPaging ?? "infinite"}
       pageSize={settings.data?.galleryPageSize ?? 100}
-      indexRail={settings.data?.indexRail ?? "auto"}
+      indexRail={settings.data?.indexRail ?? "always"}
       titleEditEnabled={settings.data?.titleEditEnabled ?? false}
       capturedAtFallback={settings.data?.capturedAtFallback ?? DEFAULT_CAPTURED_AT_FALLBACK}
       renderRail={renderRail}

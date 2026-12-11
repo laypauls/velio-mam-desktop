@@ -4,7 +4,7 @@
 //! Validation (03 잘못된 저장값 -> 객체 전체 기본값 + 경고, 잘못된 패치 거부,
 //! 05 systemDark 로 gray 는 거부).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::settings;

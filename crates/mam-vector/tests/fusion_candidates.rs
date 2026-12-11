@@ -1,6 +1,6 @@
 //! T-fus-05: 필터 우선 벡터 후보 — 전수 비교 정답 대비 누락 없음. 분류: Business rule / Boundary.
 
-mod common;
+use crate::common;
 
 use common::Rng;
 use mam_vector::{

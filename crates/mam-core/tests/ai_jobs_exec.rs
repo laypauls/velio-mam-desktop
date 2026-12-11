@@ -1,9 +1,7 @@
 //! T-aij-06, 08, 10, 17, 21~25 - AI 작업 실행기: 단계 순서, 동의 게이트, 멱등, 일시정지 양보, 음성 처리, 원본 보호.
 //! 분류: Happy / Business rule / Concurrency(멱등) / Time(제한 시간 공식) / Boundary.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::StepKind;

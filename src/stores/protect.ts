@@ -1,7 +1,7 @@
 import { create } from "zustand"
 
 /** 설정 페이지의 메뉴(섹션) id — 메뉴 정의는 `components/settings/settingsMenu.ts`. */
-export type SettingsSection = "general" | "view" | "player" | "resume" | "folders" | "metadata" | "protection" | "data" | "ai" | "ai-local" | "plugins" | "licenses"
+export type SettingsSection = "general" | "view" | "player" | "resume" | "folders" | "metadata" | "protection" | "data" | "ai" | "ai-local" | "people" | "plugins" | "licenses"
 
 /** 원본 삭제·이동 확인 Dialog 대상. */
 export interface OriginalsOp {

@@ -1,9 +1,7 @@
 //! T-aij-01~05, 15~17 - AI 분석 저장·편집·재분석 덮어쓰기·이력·사용량 (실제 SQLite + 마이그레이션 + 제안 DDL).
 //! 분류: Happy / Business rule / Validation / External(없는 자산) / Time(일 경계) / Boundary.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_store::{

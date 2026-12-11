@@ -33,6 +33,15 @@ impl PluginRuntime {
         read_package(dir, Some(&self.deps.app_version))
     }
 
+    /// `plugin-data/<id>/`(설정 파일·이미지) 가 남아 있는가 — 같은 ID 의 다른 패키지가 이 설정(비밀 포함)을 이어받는다
+    fn plugin_data_dir_exists(&self, id: &str) -> bool {
+        self.gateway
+            .settings()
+            .layout()
+            .plugin_dir(id)
+            .is_ok_and(|dir| std::fs::symlink_metadata(dir).is_ok())
+    }
+
     fn preview_of(&self, pkg: &Package, locale: &str) -> Result<PluginPreview, InstallError> {
         let m = &pkg.manifest;
         let id = m.id.as_str().to_owned();
@@ -48,9 +57,14 @@ impl PluginRuntime {
                 _ => InstallChange::Upgrade,
             },
         };
-        let has_kept_data = previous.is_none() && self.db_read(|c| kept_data_exists(c, &id))?;
+        let has_kept_data = previous.is_none()
+            && (self.db_read(|c| kept_data_exists(c, &id))? || self.plugin_data_dir_exists(&id));
         let added_permissions = if previous.is_some() {
-            m.permissions.difference(&granted).copied().collect()
+            m.permissions
+                .difference(&granted)
+                .filter(|p| !p.is_consent_granted()) // 동의로만 허용되는 권한은 권한 Dialog 의 "추가" 로 묻지 않는다
+                .copied()
+                .collect()
         } else {
             Vec::new()
         };
@@ -77,9 +91,20 @@ impl PluginRuntime {
 
 /// 제거할 때 남긴 데이터(KV 행·대기/실패 작업)가 있는가 — 공개 조회 함수만 쓴다
 /// (done 뿐인 작업 행은 의도적으로 "남은 데이터"로 세지 않는다 — 사용자에게 보일 가치가 없는 완료 기록)
+/// 이미지 행(`plugin_images`)도 남은 데이터다(테이블이 없는 V36 이전 DB 는 건너뛴다)
 fn kept_data_exists(c: &rusqlite::Connection, id: &str) -> Result<bool, mam_db::DbError> {
-    use mam_db::{plugin_kv, plugin_tasks};
-    Ok(plugin_kv::sum_cost(c, id)? > 0
+    use mam_db::{plugin_images, plugin_kv, plugin_registry, plugin_tasks};
+    if plugin_kv::sum_cost(c, id)? > 0
         || plugin_tasks::pending_count(c, id)? > 0
-        || plugin_tasks::failed_count(c, id)? > 0)
+        || plugin_tasks::failed_count(c, id)? > 0
+    {
+        return Ok(true);
+    }
+    if !plugin_images::images_table_exists(c)? {
+        return Ok(false);
+    }
+    Ok(match plugin_registry::lookup(c, id)? {
+        Some(plugin_ref) => plugin_images::has_images(c, plugin_ref)?,
+        None => false,
+    })
 }

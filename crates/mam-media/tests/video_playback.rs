@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / External / Business rule. 실제 ffmpeg 가 필요한 테스트는 없으면 사유를 출력하고 건너뛴다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::{Arc, Mutex};

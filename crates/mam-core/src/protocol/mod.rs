@@ -2,11 +2,13 @@
 //!
 //! - `mamthumb`: 썸네일·프레임 스트립 파일을 그대로 응답한다 (base64 IPC 금지). 없으면 404
 //! - `mammedia`: 원본 미디어를 **읽기 전용**으로 열어 Range(206)로 응답한다. 오프라인·파일 없음·비활성 자산은 404
+//! - `mamplugin`: 플러그인 데이터 폴더의 이미지(`plugin_images` 행이 있는 파일만) (`serve_plugin_image`)
 //!
 //! 요청 경로의 id 는 숫자만 허용하고, 파일 경로는 DB(자산 위치) 또는 `asset_id` 로 계산한 캐시 경로에서만 만든다 -
 //! URL 의 어떤 문자열도 파일 경로가 되지 않으므로 경로 탈출이 구조적으로 불가능하다.
 
 mod media;
+mod plugin_image;
 
 use std::path::Path;
 use std::time::UNIX_EPOCH;
@@ -14,6 +16,7 @@ use std::time::UNIX_EPOCH;
 use mam_media::{ThumbSize, strip_path, thumbnail_path};
 
 pub use media::{MAX_RANGE_CHUNK, WHOLE_FILE_LIMIT, serve_media};
+pub use plugin_image::{PLUGIN_SCHEME, serve_plugin_image};
 
 pub const THUMB_SCHEME: &str = "mamthumb";
 pub const MEDIA_SCHEME: &str = "mammedia";
@@ -65,7 +68,7 @@ pub(crate) fn parse_asset_id(s: &str) -> Option<i64> {
     s.parse::<i64>().ok().filter(|id| *id > 0)
 }
 
-/// `/<asset_id>/<size>` (size = `320` | `1024` | `strip`). 잘못된 id·크기는 400, 파일이 없으면 404.
+/// `/<asset_id>/<size>` (size = `320` | `1024` | `strip` | `face-<face_id>` 얼굴 조각). 잘못된 id·크기는 400, 파일이 없으면 404.
 /// 응답은 `Cache-Control: private, max-age=300` + `ETag`(크기-수정시각) 이고 `If-None-Match` 가 같으면 304.
 pub fn serve_thumb(
     cache_root: &Path,
@@ -80,6 +83,10 @@ pub fn serve_thumb(
         return ProtoResponse::error(400);
     };
     let path = match size {
+        s if s.starts_with("face-") => match s["face-".len()..].parse::<i64>() {
+            Ok(face_id) if face_id > 0 => crate::faces::crop_path(cache_root, asset_id, face_id),
+            _ => return ProtoResponse::error(400),
+        },
         "320" => thumbnail_path(cache_root, asset_id, ThumbSize::Small),
         "1024" => thumbnail_path(cache_root, asset_id, ThumbSize::Large),
         "strip" => strip_path(cache_root, asset_id),

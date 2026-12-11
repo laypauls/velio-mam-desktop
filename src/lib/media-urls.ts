@@ -6,6 +6,8 @@
 
 export const THUMB_SCHEME = "mamthumb"
 export const MEDIA_SCHEME = "mammedia"
+/** 플러그인 데이터 폴더 이미지(`<img>` 전용). URL 은 `pluginImageUrl` 로 만든다 */
+export const PLUGIN_IMAGE_SCHEME = "mamplugin"
 
 /** 썸네일 긴 변(px). 계약 `ThumbSize` */
 export type ThumbSize = 320 | 1024
@@ -39,4 +41,17 @@ export function thumbUrl(assetId: number, size: ThumbSize | "strip", revision?: 
 export function mediaUrl(assetId: number): string {
   assertAssetId(assetId)
   return `${base(MEDIA_SCHEME)}/${assetId}`
+}
+
+const PLUGIN_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+const IMAGE_ID_RE = /^[0-9a-f]{32}$/
+
+/**
+ * 플러그인 이미지 URL (`<img src>` 전용) — `<scheme>/<pluginId>/<imageId>`. imageId 는 호스트가 준 32자리 소문자 hex.
+ * 형식이 다르면 예외 — 서버가 거부할 요청(경로 조작 포함)을 만들지 않는다.
+ */
+export function pluginImageUrl(pluginId: string, imageId: string): string {
+  if (!PLUGIN_ID_RE.test(pluginId)) throw new RangeError("invalid plugin id")
+  if (!IMAGE_ID_RE.test(imageId)) throw new RangeError("invalid image id")
+  return `${base(PLUGIN_IMAGE_SCHEME)}/${pluginId}/${imageId}`
 }

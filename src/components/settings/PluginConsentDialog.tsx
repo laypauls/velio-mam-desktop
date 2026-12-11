@@ -5,7 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import type { PluginInstallFlow } from "@/hooks/usePlugins"
 import { errorKey } from "@/lib/errors"
 import type { PluginPermission, PluginPreview } from "@/lib/ipc-plugin"
-import { usePermissionLabel } from "./pluginPermissions"
+import { dialogPermissions, useNotProvidedText, usePermissionLabel } from "./pluginPermissions"
+import { TmdbConsentPermissionNote } from "./TmdbConsentPermissionNote"
 
 function PermissionList({ title, permissions, highlight = false }: { title: string; permissions: PluginPermission[]; highlight?: boolean }) {
   const label = usePermissionLabel()
@@ -23,8 +24,10 @@ function PermissionList({ title, permissions, highlight = false }: { title: stri
 
 function ConsentBody({ preview }: { preview: PluginPreview }) {
   const { t } = useTranslation()
-  const added = preview.change === "upgrade" ? preview.addedPermissions : []
-  const kept = preview.permissions.filter((p) => !added.includes(p))
+  const notProvided = useNotProvidedText(preview.permissions)
+  const requested = dialogPermissions(preview.permissions)
+  const added = preview.change === "upgrade" ? dialogPermissions(preview.addedPermissions) : []
+  const kept = requested.filter((p) => !added.includes(p))
   // 같은 ID 의 설치본 또는 보존 데이터가 있으면 다른 작성자의 패키지가 기존 데이터에 접근할 수 있다
   const overwrites = preview.installed !== null || preview.hasKeptData
   return (
@@ -41,13 +44,14 @@ function ConsentBody({ preview }: { preview: PluginPreview }) {
       )}
       {preview.description && <p className="text-sm text-muted-foreground">{preview.description}</p>}
       {preview.permissions.length === 0 && <p className="text-sm">{t("settings.plugins.consent.noPermissions")}</p>}
+      {preview.permissions.includes("meta.tmdb") && <TmdbConsentPermissionNote />}
       {added.length > 0 && <PermissionList highlight title={t("settings.plugins.consent.added")} permissions={added} />}
       {kept.length > 0 && (
         <PermissionList title={t(added.length > 0 ? "settings.plugins.consent.kept" : "settings.plugins.consent.requested")} permissions={kept} />
       )}
       <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
         <ShieldAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
-        {t("settings.plugins.consent.notProvided")}
+        {notProvided}
       </p>
     </div>
   )

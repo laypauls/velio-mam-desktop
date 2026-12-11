@@ -2,7 +2,7 @@
 //!
 //! 분류: Business rule(정적 메시지) / Time(마감) / External(풀 고갈·종료)
 
-mod common;
+use crate::common;
 
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};

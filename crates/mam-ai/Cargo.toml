@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "MAM Desktop - local AI runtime: model manifest/download, ONNX embeddings (CLIP, e5), whisper.cpp STT sidecar"
 authors = []
 edition = "2024"
-
+autotests = false
 
 [dependencies]
 # ONNX Runtime — 빌드 시 pyke 가 미리 빌드한 onnxruntime 을 내려받아 정적 링크한다(기본 download-binaries). 결과는 보고서 참고.
@@ -30,3 +30,13 @@ mam-db = { path = "../mam-db" }
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"
+
+# 프로세스 격리 필요 — 별도 바이너리 유지
+[[test]]
+name = "stt_tree_kill"
+path = "tests/stt_tree_kill.rs"

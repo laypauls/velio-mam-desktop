@@ -27,6 +27,7 @@ pub fn doc(asset_id: u64, file_name: &str) -> AssetDoc {
         rating: 0,
         collection_ids: vec![],
         tag_ids: vec![],
+        person_ids: vec![],
         modified_at: 0,
         folder_id: None,
         dir_key: String::new(),

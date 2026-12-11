@@ -3,7 +3,7 @@
 //! 분류: Happy (01 왕복, 05 갱신) / Boundary (02 키 없음, 06 없는 키 제거·갱신) / Validation (03 깨진 JSON) /
 //! Business rule (04 중복 추가, 07 설정 계층에 비노출) / Concurrency (08 반복 갱신 멱등).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::ignored_volumes::{

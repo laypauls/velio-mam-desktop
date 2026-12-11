@@ -59,6 +59,7 @@ fn make_doc(id: u64, rng: &mut Rng) -> AssetDoc {
         rating: 0,
         collection_ids: vec![],
         tag_ids: vec![],
+        person_ids: vec![],
         modified_at: civil_ms(2010, 1, 1, 0, 0, 0) + rng.range(0, 16 * 365 * 86_400_000) as i64,
         folder_id: None,
         dir_key: String::new(),

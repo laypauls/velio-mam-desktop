@@ -146,6 +146,10 @@ pub fn finish_user_restore(paths: &DataPaths, kept: &KeptState) -> Result<(), St
         super::plugins::purge_uninstalled_data(&conn, &kept.plugins).map(drop)
     };
     apply().map_err(|e| e.to_string())?;
+    // 설정 파일·이미지 폴더 정리 — 실패해도 복원은 계속한다 (다음 이미지 저장·복원에서 다시 맞춘다)
+    if let Err(e) = super::plugins::reconcile_plugin_files(paths, &conn, &kept.plugins) {
+        tracing::warn!(kind = ?e.kind(), "cannot reconcile plugin data folders after restore");
+    }
     conn.close().map_err(|(_, e)| e.to_string())?;
     request_derived_rebuild(paths).map_err(|e| e.to_string())
 }

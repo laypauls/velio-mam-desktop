@@ -9,7 +9,9 @@ use mam_db::Priority;
 use mam_db::plugin_settings::{self, ENABLED, GRANTED, INSTALLED};
 use mam_plugin_host::{BreakerConfig, HostConfig, SystemClock};
 use mam_plugin_manifest::parse_manifest;
-use mam_plugin_runtime::{AssetKind, JobHooks, Permission, PluginId, ProviderKind, ProviderSpec};
+use mam_plugin_runtime::{
+    AssetKind, EnrichSpec, JobHooks, Permission, PluginId, ProviderKind, ProviderSpec,
+};
 
 use super::Env;
 
@@ -75,6 +77,10 @@ pub struct Plugin {
     pub breaker: Option<BreakerConfig>,
     /// 제품처럼 설치 훅(`installed(fresh=true)`)을 부른다
     pub install_hook: bool,
+    /// 구성 provider 가 선언한 `shape` (`None` = 형태 없음 — `attrs` 를 받지 않는다)
+    pub shape: Option<&'static str>,
+    /// 보강 provider `(id, targetShape, source)`
+    pub enrichment: Vec<(String, &'static str, &'static str)>,
 }
 
 impl Plugin {
@@ -88,7 +94,26 @@ impl Plugin {
             cpu_ms: None,
             breaker: None,
             install_hook: true,
+            shape: None,
+            enrichment: Vec::new(),
         }
+    }
+
+    /// 구성 provider 가 `shape` 를 선언한다 (`attrs` 를 기록한다)
+    pub fn shape(mut self, shape: &'static str) -> Self {
+        self.shape = Some(shape);
+        self
+    }
+
+    /// 보강 provider 를 선언한다 (노드 단위 — 자산 종류 없음)
+    pub fn enrichment(
+        mut self,
+        id: &str,
+        target_shape: &'static str,
+        source: &'static str,
+    ) -> Self {
+        self.enrichment.push((id.to_owned(), target_shape, source));
+        self
     }
 
     pub fn provider(mut self, id: &str, kind: ProviderKind, kinds: &[AssetKind]) -> Self {
@@ -149,7 +174,33 @@ impl Env {
                 kind: *kind,
                 asset_kinds: kinds.clone(),
                 file_extension: (*kind == ProviderKind::Export).then(|| "csv".to_owned()),
+                structure: (*kind == ProviderKind::Structure).then_some(
+                    mam_plugin_runtime::StructOpts {
+                        max_depth: 2,
+                        min_members: 1,
+                        min_confidence: 0.6,
+                        uses_siblings: true,
+                        shape: p.shape,
+                    },
+                ),
+                shape: (*kind == ProviderKind::Structure)
+                    .then_some(p.shape)
+                    .flatten(),
+                enrichment: None,
             })
+            .chain(p.enrichment.iter().map(|(id, shape, source)| ProviderSpec {
+                plugin: pid.clone(),
+                provider: id.clone(),
+                kind: ProviderKind::Enrichment,
+                asset_kinds: Vec::new(),
+                file_extension: None,
+                structure: None,
+                shape: None,
+                enrichment: Some(EnrichSpec {
+                    target_shape: shape,
+                    source,
+                }),
+            }))
             .collect();
         self.invoker.add(&p.id, host, specs);
         if p.install_hook {

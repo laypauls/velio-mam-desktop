@@ -69,6 +69,8 @@ pub struct AssetDoc {
     pub collection_ids: Vec<u64>,
     /// 태그 id — 태그 필터용 (이름은 `user_tags`)
     pub tag_ids: Vec<u64>,
+    /// 이 자산에서 인식된 인물 id (인물 필터용 — 이름은 색인하지 않는다)
+    pub person_ids: Vec<u64>,
     /// `media_assets.modified_at` (UTC ms) — 수정일 정렬용 (P2-5)
     pub modified_at: i64,
     /// 소속 관리 폴더 (없으면 폴더 범위 필터에 걸리지 않는다) (P2-5)
@@ -173,6 +175,9 @@ impl AssetDoc {
         for id in &self.tag_ids {
             d.add_u64(f.tag_id, *id);
         }
+        for id in &self.person_ids {
+            d.add_u64(f.person_id, *id);
+        }
         d.add_i64(f.modified_at, self.modified_at);
         let (hi, lo) = name_sort_key(&self.file_name);
         d.add_u64(f.name_hi, hi);
@@ -232,6 +237,7 @@ mod tests {
             rating: 0,
             collection_ids: vec![],
             tag_ids: vec![],
+            person_ids: vec![],
             modified_at: 0,
             folder_id: None,
             dir_key: String::new(),

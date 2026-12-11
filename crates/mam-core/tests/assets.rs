@@ -3,7 +3,7 @@
 //! 분류: Happy (exists·brief·same_content 기본) / Boundary (해시 없음, 사본 상한, 위치 없음) / Validation (없는 자산) /
 //! Business rule (비활성·삭제 자산, 경로는 파일 이름만) / Performance-plan (해시 인덱스). 실제 SQLite.
 
-mod common;
+use crate::common;
 
 use common::env::Env;
 use common::purge::{exec, insert_assets};

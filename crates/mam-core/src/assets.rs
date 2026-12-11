@@ -107,6 +107,8 @@ pub struct AssetDetail {
     /// 활성 위치의 `"present"` | `"missing"`. 활성 위치가 없으면 `None`
     pub presence: Option<String>,
     pub file_name: Option<String>,
+    /// 파일 크기(바이트) — `media_assets.file_size`
+    pub file_size: i64,
     pub captured_at: Option<i64>,
     pub duration_ms: Option<i64>,
     pub width: Option<i64>,
@@ -117,7 +119,7 @@ pub struct AssetDetail {
 pub fn detail(conn: &Connection, asset_id: i64) -> rusqlite::Result<Option<AssetDetail>> {
     conn.prepare_cached(
         "SELECT a.media_type, a.status, m.captured_at, m.duration_ms, m.width, m.height,
-                l.rel_path, l.presence, v.availability
+                l.rel_path, l.presence, v.availability, a.file_size
          FROM media_assets a
          LEFT JOIN media_metadata m ON m.asset_id = a.asset_id
          LEFT JOIN file_locations l ON l.location_id =
@@ -134,6 +136,7 @@ pub fn detail(conn: &Connection, asset_id: i64) -> rusqlite::Result<Option<Asset
             availability: availability.unwrap_or_else(|| "offline".to_owned()),
             presence: r.get(7)?,
             file_name: rel_path.as_deref().and_then(sanitize_file_name),
+            file_size: r.get(9)?,
             captured_at: r.get(2)?,
             duration_ms: r.get(3)?,
             width: r.get(4)?,

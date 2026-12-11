@@ -87,7 +87,7 @@ pub fn thumbnail_path(cache_root: &Path, asset_id: i64, size: ThumbSize) -> Path
         .join(format!("{asset_id}.webp"))
 }
 
-pub(crate) fn fit(img: &DynamicImage, edge: u32) -> DynamicImage {
+pub fn fit(img: &DynamicImage, edge: u32) -> DynamicImage {
     if img.width().max(img.height()) <= edge {
         img.clone()
     } else {
@@ -97,7 +97,7 @@ pub(crate) fn fit(img: &DynamicImage, edge: u32) -> DynamicImage {
 
 /// 손실 WebP (품질 `WEBP_QUALITY`). image crate 의 WebP 인코더는 무손실만 지원해 사진 썸네일이 수 배 커지므로
 /// libwebp 를 쓴다. 투명도가 있으면 알파 채널을 보존한다.
-pub(crate) fn encode_webp(img: &DynamicImage) -> Result<Vec<u8>> {
+pub fn encode_webp(img: &DynamicImage) -> Result<Vec<u8>> {
     let (w, h) = (img.width(), img.height());
     let mem = if img.color().has_alpha() {
         webp::Encoder::from_rgba(img.to_rgba8().as_raw(), w, h).encode(WEBP_QUALITY)
@@ -111,7 +111,7 @@ pub(crate) fn encode_webp(img: &DynamicImage) -> Result<Vec<u8>> {
 }
 
 /// 임시 파일에 쓰고 rename 으로 교체한다 (같은 asset 재생성 시 덮어쓰기, 중간 상태 노출 없음).
-pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let dir = path.parent().expect("thumbnail path has parent");
     fs::create_dir_all(dir).map_err(|e| MediaError::io(dir, e))?;
     let tmp = path.with_extension(format!("tmp{}", std::process::id()));
@@ -169,13 +169,23 @@ fn decode_source(
     path: &Path,
     opts: &ThumbnailOptions,
 ) -> Result<(DynamicImage, DecodeMethod, u8)> {
+    decode_source_edge(tools, path, opts, LARGE_EDGE)
+}
+
+/// [`decode_source`] — FFmpeg 로 디코딩하는 경로(영상·HEIC·큰 이미지)의 축소 한도를 `ffmpeg_edge` 로 정한다.
+pub(crate) fn decode_source_edge(
+    tools: &MediaTools,
+    path: &Path,
+    opts: &ThumbnailOptions,
+    ffmpeg_edge: u32,
+) -> Result<(DynamicImage, DecodeMethod, u8)> {
     let det = detect(path)?;
     match det.kind {
         Some(MediaKind::Image) => {
             let ffmpeg_image = |cause: Option<MediaError>| {
                 if tools.has_ffmpeg() {
                     tools
-                        .extract_frame(path, None, LARGE_EDGE)
+                        .extract_frame(path, None, ffmpeg_edge)
                         .map(|i| (i, DecodeMethod::FfmpegImage, 1))
                 } else {
                     Err(cause.unwrap_or(MediaError::ToolNotFound {
@@ -215,10 +225,10 @@ fn decode_source(
         Some(MediaKind::Video) => {
             let duration = tools.probe(path).ok().and_then(|p| p.duration_secs);
             let t = representative_positions(duration)[0];
-            let img = match tools.extract_frame(path, Some(t), LARGE_EDGE) {
+            let img = match tools.extract_frame(path, Some(t), ffmpeg_edge) {
                 // 짧거나 잘린 파일에서 탐색 지점에 프레임이 없으면 첫 프레임으로 재시도
                 Err(MediaError::InvalidOutput(_)) if t > 0.0 => {
-                    tools.extract_frame(path, Some(0.0), LARGE_EDGE)?
+                    tools.extract_frame(path, Some(0.0), ffmpeg_edge)?
                 }
                 other => other?,
             };

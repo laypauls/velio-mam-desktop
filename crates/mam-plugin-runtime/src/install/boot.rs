@@ -6,14 +6,17 @@ use std::fs;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use mam_db::plugin_settings::{ENABLED, GRANTED, INSTALLED, load_prefixed, parse_enabled};
+use mam_db::Priority;
+use mam_db::plugin_settings::{
+    ENABLED, GRANTED, INSTALLED, ORIGIN, PKG_HASH, load_prefixed, parse_enabled, put,
+};
 use semver::Version;
 
 use super::fsx::remove_confined;
 use super::package::read_package;
 use super::stage::{STAGING_DIR, TRASH_DIR};
 use super::store::{known_perms, parse_installed};
-use crate::api::PluginId;
+use crate::api::{Origin, PluginId};
 use crate::runtime::{Entry, PluginRuntime};
 
 const BOOT_DB_WAIT: Duration = Duration::from_secs(30);
@@ -24,9 +27,11 @@ pub(crate) fn load_all(rt: &PluginRuntime) {
             load_prefixed(c, INSTALLED)?,
             load_prefixed(c, ENABLED)?,
             load_prefixed(c, GRANTED)?,
+            load_prefixed(c, ORIGIN)?,
+            load_prefixed(c, PKG_HASH)?,
         ))
     });
-    let (installed, enabled, granted) = match rows {
+    let (installed, enabled, granted, origins, hashes) = match rows {
         Ok(rows) => rows,
         Err(e) => {
             tracing::error!(error = %e, "plugin settings unreadable at boot; no plugins loaded");
@@ -34,16 +39,37 @@ pub(crate) fn load_all(rt: &PluginRuntime) {
         }
     };
     let mut current: BTreeMap<String, Option<String>> = BTreeMap::new();
+    // 해시 도입 전에 설치된 패키지는 지금 디스크 내용으로 해시를 채운다(재처리 표지는 만들지 않는다 — 결과가 어떤 내용으로 만들어졌는지
+    // 알 수 없으므로 이후 설치부터 비교한다)
+    let mut backfill: Vec<(String, String)> = Vec::new();
     for (id, raw) in &installed {
-        let entry = load_one(
+        let (entry, hash) = load_one(
             rt,
             id,
             raw,
             enabled.get(id).map(String::as_str),
             granted.get(id).map(String::as_str),
+            Origin::parse(origins.get(id).map(String::as_str)),
         );
+        if let Some(hash) = hash.filter(|_| !hashes.contains_key(id)) {
+            backfill.push((id.clone(), hash));
+        }
         current.insert(id.clone(), parse_installed(raw).map(|(v, _)| v));
         rt.put_entry(entry);
+    }
+    if !backfill.is_empty() {
+        let written = rt.db_write(Priority::Low, move |c| {
+            let tx = c.transaction()?;
+            for (id, hash) in &backfill {
+                // 잘못된 id 는 `installed` 에서 이미 걸러졌다 — 실패해도 이 행만 건너뛴다
+                let _ = put(&tx, PKG_HASH, id, hash);
+            }
+            tx.commit()?;
+            Ok(())
+        });
+        if let Err(e) = written {
+            tracing::warn!(error = %e, "cannot backfill plugin package hashes at boot");
+        }
     }
     if let Err(e) = rt
         .gateway
@@ -53,6 +79,9 @@ pub(crate) fn load_all(rt: &PluginRuntime) {
         tracing::warn!(error = %e, "grant refresh failed at boot; affected plugins stay closed");
     }
     cleanup(&rt.deps.plugins_dir, &current);
+    if let Err(e) = rt.gateway.settings().layout().sweep_trash() {
+        tracing::warn!(kind = ?e.kind(), "plugin data trash sweep failed");
+    }
 }
 
 fn load_one(
@@ -61,9 +90,16 @@ fn load_one(
     raw: &str,
     enabled_raw: Option<&str>,
     granted_raw: Option<&str>,
-) -> Entry {
+    origin: Origin,
+) -> (Entry, Option<String>) {
     let (version, installed_at) = parse_installed(raw).unwrap_or_default();
-    let broken = || Entry::broken(id, &version, installed_at);
+    let broken = || {
+        let entry = Entry {
+            origin,
+            ..Entry::broken(id, &version, installed_at)
+        };
+        (entry, None)
+    };
     // 활성 값이 없거나 손상됐으면 꺼진 것으로 본다
     let enabled = enabled_raw.is_some_and(parse_enabled);
     let (Ok(pid), Ok(ver)) = (PluginId::try_from(id), Version::parse(&version)) else {
@@ -73,7 +109,10 @@ fn load_one(
     let dir = rt.deps.plugins_dir.join(pid.as_str()).join(ver.to_string());
     match read_package(&dir, None) {
         Ok(pkg) if pkg.manifest.id == pid && pkg.manifest.version == ver => {
-            rt.build_entry(pkg, enabled, known_perms(granted_raw), installed_at)
+            let hash = pkg.content_hash();
+            let entry =
+                rt.build_entry(pkg, enabled, known_perms(granted_raw), installed_at, origin);
+            (entry, Some(hash))
         }
         Ok(_) => {
             tracing::warn!(

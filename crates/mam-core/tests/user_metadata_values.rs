@@ -5,7 +5,7 @@
 //! 26 multi_enum 중복·빈 값) / Business rule (27 revision·outbox 같은 트랜잭션·no-op, 31 미지정 필드 보존,
 //! 32 지우기, 35 색인용 읽기) / Concurrency·멱등 (29 롤백, 36 재적용)
 
-mod common;
+use crate::common;
 
 use common::umeta::fixture;
 use mam_core::scan::IngestError;

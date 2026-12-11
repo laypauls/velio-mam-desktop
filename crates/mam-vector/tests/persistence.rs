@@ -1,7 +1,7 @@
 //! T-vec-07·08: 저장 -> load / view, 손상·메타 불일치.
 //! 분류: Happy / External failure / Validation.
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_vector::AnnIndex;

@@ -19,9 +19,12 @@ vi.mock("@/lib/ipc-plugin", () => ({
   pluginInspectDir: vi.fn(),
   pluginInstall: vi.fn(),
   pluginSetEnabled: vi.fn(),
+  pluginSetScope: vi.fn(),
   pluginUninstall: vi.fn(),
   pluginRunAll: vi.fn(),
   pluginRetryFailed: vi.fn(),
+  pluginSettingsStatus: vi.fn(() => Promise.resolve({ declared: false, path: null, exists: false, error: null, unknownKeys: [], invalidKeys: [], secrets: {}, modifiedAt: null, changedSinceLastRun: false })),
+  pluginOpenSettings: vi.fn(),
   onPluginChanged: vi.fn(),
 }))
 
@@ -29,7 +32,8 @@ vi.mock("@/lib/ipc-plugin", () => ({
 const fixture = fixtureJson as unknown as { pluginInfo: PluginInfo; pluginInfoBroken: PluginInfo; pluginPreview: PluginPreview; errorCodes: PluginErrorCode[] }
 const DIR = "D:\\plugins\\exif"
 
-const exif: PluginInfo = { ...fixture.pluginInfo, permissions: ["asset.read.metadata", "kv.write", "tag.write"], granted: ["asset.read.metadata", "kv.write"] }
+// 공유 픽스처의 pluginInfo 는 기본 제공(bundled)·구성 provider 를 포함한다 — 이 파일은 구성 provider 가 없는 사용자 설치본의 동작(전체 실행 한 개 라벨 등)을 시험한다
+const exif: PluginInfo = { ...fixture.pluginInfo, origin: "user", bundledAvailable: false, providers: fixture.pluginInfo.providers.filter((p) => p.kind !== "structure"), scope: { mode: "all" }, permissions: ["asset.read.metadata", "kv.write", "tag.write"], granted: ["asset.read.metadata", "kv.write"] }
 const installPreview: PluginPreview = {
   ...fixture.pluginPreview,
   version: "1.0.0",
@@ -95,7 +99,7 @@ describe("settings > plugins", () => {
     expect(within(card).getByRole("heading", { name: exif.displayName })).toBeInTheDocument()
     expect(within(card).getByText("v1.2.0")).toBeInTheDocument()
     expect(within(card).getByText("미서명")).toBeInTheDocument()
-    expect(within(card).getByText(exif.id)).toBeInTheDocument()
+    expect(within(card).getByText(`${exif.id} · 순서 ${exif.order}`)).toBeInTheDocument()
     // 부여된 권한만, 사용자 말로 (요청만 하고 받지 못한 tag.write 는 제외)
     expect(within(card).getByText("권한: 자산 메타데이터 읽기 · 플러그인 데이터 저장")).toBeInTheDocument()
     expect(await within(card).findByText("대기 12 · 실패 1")).toBeInTheDocument()
@@ -302,7 +306,7 @@ describe("settings > plugins", () => {
   })
 
   it("T-ui-plugin-12 [Business rule] a broken plugin shows its state, cannot be toggled or run, but can be removed", async () => {
-    plugins = [{ ...fixture.pluginInfoBroken, providers: [{ ...exif.providers[0] }] }]
+    plugins = [{ ...fixture.pluginInfoBroken, scope: { mode: "all" }, providers: [{ ...exif.providers[0] }] }]
     setup()
     const card = await screen.findByRole("listitem")
     expect(within(card).getByText("손상됨")).toBeInTheDocument()

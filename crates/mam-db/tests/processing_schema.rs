@@ -4,7 +4,7 @@
 //! Performance 계약 (33 EXPLAIN QUERY PLAN).
 //! 쿼리 모양은 `crates/mam-core/src/{processing,reconcile}` 의 실제 SQL 과 같게 고정한다 - 바꾸면 이 테스트도 같이 본다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, applied_versions, count, insert_asset, insert_location, insert_volume,

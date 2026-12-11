@@ -16,6 +16,7 @@
     "loading": "Loading...",
     "reload": "Reload",
     "comingSoon": "Coming soon",
+    "roadmap": "Roadmap",
     "cancel": "Cancel",
     "save": "Save",
     "close": "Close",
@@ -62,7 +63,11 @@
     "plugin_disabled": "The plugin is turned off. Turn it back on in Settings > Plugins.",
     "plugin_permission_denied": "This plugin isn't allowed to use that feature. Check its permissions in Settings > Plugins.",
     "plugin_timeout": "The plugin didn't finish within the time limit and was stopped.",
-    "plugin_error": "An error occurred while running the plugin."
+    "plugin_error": "An error occurred while running the plugin.",
+    "plugin_consent_required": "To turn on a built-in plugin, allow all of the permissions it requests.",
+    "enrichment_conflict": "Another extension of the same kind is already turned on for this target. Turn that one off first.",
+    "meta_consent_required": "You have not agreed to send information to TMDB. Agree on the plugin card, then try again.",
+    "meta_config": "The TMDB API key is missing or invalid. Check tmdbApiKey in the plugin settings file."
   },
   "startup": {
     "restored": "Restored from the backup ({{date}}). Rebuilding the search index.",
@@ -81,9 +86,119 @@
     "ai": { "done": "AI analysis complete", "failed": "AI analysis failed" }
   },
   "shell": {
-    "more": "More",
+    "more": "More"
+  },
+  "rail": {
+    "label": "Main menu",
     "toggleSidebar": "Show/hide sidebar",
-    "settings": "Settings"
+    "section": {
+      "library": "Library",
+      "rating": "Rating",
+      "folders": "Managed folders",
+      "tags": "Tags",
+      "collections": "Collections",
+      "people": "People"
+    },
+    "scenes": "Scene search",
+    "settings": "Settings",
+    "currentView": "Current view"
+  },
+  "scenes": {
+    "title": "Scene search",
+    "badge": "Scenes",
+    "searchLabel": "Scene search",
+    "placeholder": "Search scenes by what was said",
+    "notReady": "The scene search index is getting ready. Retrying automatically in a moment.",
+    "degraded": "Searched what was said (subtitles) only, without the visual channel.",
+    "shortcutHint": "Press Ctrl+Shift+F anywhere to open scene search.",
+    "scope": {
+      "title": "Scope",
+      "all": "All videos and audio",
+      "video": "Videos only",
+      "audio": "Audio only"
+    },
+    "folders": {
+      "title": "Managed folders",
+      "all": "No managed folders.",
+      "offline": "Offline"
+    },
+    "source": {
+      "title": "Search in",
+      "speech": "What was said (subtitles)",
+      "visual": "Visuals (scenes)",
+      "badge": {
+        "subtitle": "Speech",
+        "scene": "Visual",
+        "approx": "Visual · approx."
+      }
+    },
+    "recent": {
+      "title": "Recent scene searches",
+      "clear": "Clear",
+      "empty": "No recent searches."
+    },
+    "coverage": {
+      "title": "Searchable coverage",
+      "value": "{{subtitled}} of {{total}} have subtitles · {{missing}} without subtitles can't be found.",
+      "generate": "Generate missing subtitles",
+      "confirmScope": "This applies to all videos and audio in the whole library that have no subtitles, not just the current scope or filters. The number above may differ."
+    },
+    "start": {
+      "title": "Find scenes in videos and audio",
+      "desc": "Find a scene by what was said and play right from that moment.",
+      "example1": "budget cuts",
+      "example2": "meeting conclusion",
+      "example3": "product demo",
+      "example4": "next quarter plan",
+      "speechTitle": "What was said",
+      "speechDesc": "Searches sentence by sentence in videos and audio that have subtitles (speech recognition).",
+      "visualTitle": "Visuals",
+      "visualDesc": "Finds scenes by what appears on screen."
+    },
+    "results": {
+      "summary": "{{count}} scenes · {{files}} files",
+      "capped": "Showing the top 1,000 only",
+      "loadMore": "Load more"
+    },
+    "sort": {
+      "label": "Sort",
+      "relevance": "Relevance",
+      "fileName": "File name",
+      "capturedAt": "Recently captured"
+    },
+    "group": {
+      "meta": "{{duration}} · {{count}} scenes",
+      "positions": "{{count}} matches in this file",
+      "more": "Show {{count}} more scenes",
+      "less": "Collapse"
+    },
+    "row": {
+      "seek": "Play from {{time}}",
+      "audio": "Audio file"
+    },
+    "empty": {
+      "title": "No matching scenes",
+      "coverage": "Looked for ‘{{query}}’ in {{subtitled}} files with subtitles. {{missing}} videos and audio files without subtitles are not searched.",
+      "searchLibrary": "Search files in the library"
+    },
+    "preview": {
+      "empty": "Select a scene to preview it here.",
+      "openInLibrary": "Show in library",
+      "fullscreen": "Full screen",
+      "addToCollection": "Add to collection"
+    },
+    "filter": {
+      "momentLength": "Scene length",
+      "momentMin": "Minimum scene length (seconds)",
+      "momentMax": "Maximum scene length (seconds)"
+    }
+  },
+  "window": {
+    "controls": "Window controls",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore down",
+    "close": "Close"
   },
   "search": {
     "placeholder": "Search file names, tags, notes",
@@ -159,7 +274,8 @@
       "size": "Size",
       "duration": "Duration",
       "rating": "Rating",
-      "collectionOrder": "Collection order"
+      "collectionOrder": "Collection order",
+      "structOrder": "Structure order"
     }
   },
   "view": {
@@ -226,11 +342,6 @@
   },
   "sidebar": {
     "label": "Library navigation",
-    "tab": {
-      "label": "Sidebar view",
-      "library": "Library",
-      "collections": "Collections"
-    },
     "playing": "Now playing",
     "library": "Library",
     "view": {
@@ -246,6 +357,11 @@
     "addCollection": "Add collection",
     "tags": "Tags",
     "manageTags": "Manage tags",
+    "tagSearch": "Search tags",
+    "tagsEmpty": "No tags yet.",
+    "tagsNoMatch": "No matching tags.",
+    "tagsError": "Couldn't load tags.",
+    "tagsMore": "Showing {{shown}}. Narrow down with search.",
     "collectionsEmpty": "No collections.",
     "folders": "Managed folders",
     "addFolder": "Add managed folder",
@@ -377,6 +493,7 @@
       "delete": "Delete",
       "move": "Move",
       "ai": "AI analysis",
+      "subtitle": "Generate subtitles",
       "resumeClear": "Reset resume position"
     }
   },
@@ -479,6 +596,9 @@
     "frameNext": "Forward (1 frame when paused)",
     "rate": "Playback speed",
     "rateOption": "{{rate}}×",
+    "positionRemaining": "{{remaining}} left / {{total}}",
+    "timeToggle": "Click to switch between elapsed and remaining time",
+    "settings": { "button": "Player settings", "buttonRate": "Player settings (speed {{rate}}×)", "rateNormal": "Normal", "subtitleOff": "Off" },
     "withKey": "{{label}} [{{key}}]",
     "contentPrev": "Previous item",
     "contentNext": "Next item",
@@ -498,6 +618,12 @@
     "subtitle": {
       "button": "Subtitles",
       "none": "No subtitles",
+      "fileGroup": "Subtitle file",
+      "generatedGroup": "Generated subtitles",
+      "generatedLabel": "{{language}} (auto-generated)",
+      "noFile": "No subtitle file",
+      "noGenerated": "No generated subtitles",
+      "toggleHint": "Turn subtitles on/off (choose a track in player settings)",
       "off": "Subtitles off",
       "unknown": "Unknown",
       "loadFailed": "Couldn't load subtitles.",
@@ -640,6 +766,8 @@
   "scene": {
     "toggle": "Scenes {{count}}",
     "toggleLabel": "Show scene cuts ({{count}})",
+    "current": "Scene {{n}}",
+    "currentLabel": "Current scene {{n}} of {{count}}",
     "toggleHint": "Shows or hides scene cuts on the seek bar. Previous/next Ctrl+←/→ · Add C · Right-click a tick to delete",
     "extract": "Extract scenes",
     "extractHint": "Finds the scene cuts in this video. Runs in the background and may take a while.",
@@ -734,8 +862,129 @@
     "analyze": "AI analysis",
     "reanalyze": "Reanalyze with AI",
     "analyzeMany": "AI analysis…",
+    "subtitle": "Generate subtitles",
+    "subtitleMany": "Generate subtitles ({{count}})",
     "sceneExtract": "Extract scene cuts",
     "resumeClear": "Reset resume position"
+  },
+  "series": {
+    "section": "Series",
+    "label": "Series list",
+    "count": "{{count}} series",
+    "fileCount": "{{count}} files",
+    "sidebarTitle": "{{series}} series · {{files}} files",
+    "cardLabel": "{{title}}, {{count}} files",
+    "mode": {
+      "label": "View",
+      "series": "Series",
+      "files": "All files"
+    },
+    "empty": {
+      "title": "No series in this group",
+      "description": "Nothing in this group has been grouped into a series. The structure plugin may be off, or files may not be classified yet.",
+      "action": "View all files"
+    }
+  },
+  "libraryGroups": {
+    "title": "Groups",
+    "create": "Create group",
+    "menu": "{{name}} menu",
+    "expand": "Expand {{name}}",
+    "collapse": "Collapse {{name}}",
+    "rename": "Rename",
+    "editFolders": "Edit linked folders",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "noFolders": "No managed folders are linked.",
+    "allHidden": "All linked folders are hidden.",
+    "noStructHint": "Turn on a structure plugin (such as Series) to group this view.",
+    "outOfScope": "{{count}} folder(s) outside the {{plugin}} scope are not classified.",
+    "loadError": "Could not load groups.",
+    "breadcrumb": "Group path",
+    "dialog": {
+      "createTitle": "Create group",
+      "editTitle": "Edit group",
+      "description": "Name the group and pick managed folders. Folders and files are not changed.",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. TV",
+      "foldersLabel": "Managed folders",
+      "hiddenBadge": "Hidden",
+      "noManagedFolders": "No managed folders yet.",
+      "submitCreate": "Create",
+      "submitSave": "Save",
+      "error": {
+        "nameRequired": "Enter a name.",
+        "nameTooLong": "Use 64 characters or fewer.",
+        "nameTaken": "A group with this name already exists.",
+        "folderGone": "Some selected folders no longer exist. Refresh and try again."
+      }
+    },
+    "deleteDialog": {
+      "title": "Delete group",
+      "description": "Only the group '{{name}}' is deleted; folders and files stay.",
+      "confirm": "Delete"
+    }
+  },
+  "struct": {
+    "review": "Needs review",
+    "unclassified": "Unclassified",
+    "excludedNote": "Items classified in {{trees}} are not shown here.",
+    "collapse": "Collapse {{name}}",
+    "expand": "Expand {{name}}",
+    "loadError": "Couldn't load the structure.",
+    "loadMore": "Show more",
+    "nodeMenu": "{{name}} menu",
+    "merge": "Merge into another node…",
+    "mergesView": "View merged names / Unmerge",
+    "unprocessed": "{{count}} files haven't been classified yet",
+    "runAll": "Run all in scope",
+    "searchDisabled": "Search isn't available in a structure view. Only the type, offline and missing-file filters apply.",
+    "filtersLimited": "In a structure view only the type, offline and missing-file filters apply.",
+    "breadcrumb": "Structure path",
+    "count": "{{count}} items",
+    "cardSuggestion": "Suggested: {{path}} ?",
+    "cardOverridden": "Moved manually",
+    "menu": {
+      "accept": "Accept suggestion",
+      "move": "Move to another series…",
+      "exclude": "Remove from structure",
+      "reset": "Restore original classification"
+    },
+    "picker": {
+      "label": "Search nodes",
+      "placeholder": "Find by name",
+      "empty": "No matching nodes.",
+      "results": "Search results"
+    },
+    "move": {
+      "title": "Move to another series",
+      "description": "Move {{count}} selected files to another node in this structure. The move is kept even if the plugin runs again.",
+      "confirm": "Move"
+    },
+    "mergeDialog": {
+      "title": "Merge '{{name}}'",
+      "description": "Choose the node to merge into. Only nodes at the same depth can be chosen. It applies to all groups.",
+      "target": "Target: {{target}}",
+      "note": "From now on, files with the same name will also go into '{{target}}'.",
+      "confirm": "Merge"
+    },
+    "merges": {
+      "title": "Names merged into '{{name}}'",
+      "description": "After unmerging, files with that name are shown separately again.",
+      "empty": "No merged names.",
+      "list": "Merged names",
+      "unmerge": "Unmerge",
+      "unmergeLabel": "Unmerge {{name}}"
+    },
+    "toast": {
+      "moved": "Moved {{count}} items.",
+      "excluded": "Removed {{count}} items from the structure.",
+      "reset": "Restored {{count}} items to their original classification.",
+      "accepted": "Accepted {{count}} suggestions.",
+      "merged": "Merged '{{name}}' into '{{target}}'.",
+      "unmerged": "Unmerged '{{name}}'."
+    }
   },
   "pluginCommands": {
     "done": "{{title}} finished.",
@@ -775,7 +1024,7 @@
       "meta": "Metadata",
       "thumb": "Thumbnails",
       "hash": "Duplicate check",
-      "ai": "AI analysis",
+      "ai": "AI analysis & subtitles",
       "scene": "Scene detection",
       "plugin": "Plugin"
     },
@@ -786,6 +1035,7 @@
       "running": "Running",
       "failed": "Failed",
       "action": "Pause/resume",
+      "empty": "No pending tasks.",
       "pauseKind": "Pause {{name}}",
       "resumeKind": "Resume {{name}}"
     },
@@ -944,12 +1194,61 @@
       "protection": "Password, authentication grace period, and whether moving/deleting originals is allowed.",
       "data": "Automatic backup and restore, app data location, and reset.",
       "ai": "Consent to external AI, providers and authentication, automatic and batch analysis, and usage.",
-      "ai-local": "Semantic search, speech recognition, models, and similar-media criteria processed on this PC.",
+      "people": "Configure finding faces and grouping the same person together.",
+      "ai-local": "Semantic search, subtitles, models, and similar-media criteria processed on this PC.",
       "licenses": "Notices and licenses for the open-source components used by velio. License texts are in English.",
       "resume": "Remember the last playback position of videos and audio and resume from there.",
       "plugins": "Install plugins, review their permissions, and turn them on, off, or remove them."
     },
     "plugins": {
+      "origin": {
+        "bundled": "Built-in",
+        "user": "User-installed"
+      },
+      "order": "Order {{order}}",
+      "extensions": {
+        "target": "Attaches to: {{name}}",
+        "noTarget": "The plugin that builds the target (shape: {{shape}}) is turned off."
+      },
+      "merged": {
+        "badge": "Merged into {{name}}",
+        "hint": "This plugin's features were merged into {{name}} and it cannot be turned on again. Remove it if you no longer need it.",
+        "notice": "TMDB links were merged into this plugin. If you consent to TMDB, {{count}} existing links will be restored.",
+        "dismiss": "Dismiss notice"
+      },
+      "menu": "More for {{name}}",
+      "copySource": "Make an editable copy…",
+      "revertBundled": "Restore the built-in version",
+      "reinstalled": "Installed the {{name}} plugin. It is off — turn it on if you need it.",
+      "enableConsent": {
+        "title": "Turn on {{name}}",
+        "description": "This plugin can only be turned on once all of the permissions below are allowed. Allow them and turn it on?",
+        "confirm": "Allow and turn on"
+      },
+      "copy": {
+        "title": "Editable copy of {{name}}",
+        "description": "Copies the bundled source into a folder you choose. After editing, install it with \"Install from folder\" and it becomes a user-installed plugin. You can't choose a managed folder or the app data folder.",
+        "pick": "Choose folder…",
+        "noFolder": "No folder chosen.",
+        "confirm": "Make copy",
+        "done": "Copy created: {{path}}",
+        "error": {
+          "overlapManaged": "That location overlaps a managed folder. Choose another folder.",
+          "overlapAppData": "That location overlaps the app data folder. Choose another folder.",
+          "exists": "A folder or file with the same name already exists. Choose another folder.",
+          "notFolder": "Choose an existing folder."
+        }
+      },
+      "revert": {
+        "title": "Restore the built-in version of {{name}}?",
+        "description": "Replaces the version you installed with the built-in version bundled with the app. It starts off; stored data and your manual edits are kept.",
+        "confirm": "Restore"
+      },
+      "bundledBanner": {
+        "label": "Removed built-in plugins",
+        "message": "Removed built-in plugins: {{count}}",
+        "reinstall": "Reinstall {{name}}"
+      },
       "install": "Install from folder…",
       "listLabel": "Installed plugins",
       "loadError": "Couldn't load the plugin list.",
@@ -968,6 +1267,26 @@
       "retry": "Retry",
       "runAll": "Run on all",
       "runAllNamed": "Run {{name}} on all",
+      "runAllScoped": "Run on all in scope",
+      "runAllScopedNamed": "Run {{name}} on all in scope",
+      "scope": {
+        "label": "Scope",
+        "all": "All content",
+        "folders": "Selected managed folders",
+        "pick": "Choose folders…",
+        "summary": "{{names}} · {{count}} folders",
+        "summaryOne": "{{names}} · 1 folder",
+        "emptyWarning": "No folders are selected, so automatic processing has stopped.",
+        "expandedHint": "Existing files in newly included folders are processed only after you press \"Run on all in scope\".",
+        "expandedHintAll": "All folders are now included. Existing files are processed only after you press \"Run on all\".",
+        "dialogTitle": "Managed folders to apply to",
+        "dialogDescription": "Runs automatically only on files inside the selected folders.",
+        "hidden": "Hidden",
+        "noFoldersTitle": "No managed folders",
+        "noFoldersDescription": "Add a folder in Settings > Managed folders first.",
+        "save": "Save",
+        "cancel": "Cancel"
+      },
       "remove": "Remove",
       "installed": "{{name}} plugin installed.",
       "uninstalled": "Plugin removed.",
@@ -980,7 +1299,9 @@
         "kvRead": "Read plugin data",
         "kvWrite": "Save plugin data",
         "tagWrite": "Add tags",
-        "exportWrite": "Write export files"
+        "exportWrite": "Write export files",
+        "assetReadLocation": "Read location (path relative to the managed folder) and sibling file list",
+        "metaTmdb": "Look up TMDB metadata (sends titles and language)"
       },
       "consent": {
         "title": {
@@ -996,16 +1317,39 @@
         "kept": "Existing permissions",
         "noPermissions": "This plugin doesn't request any permissions.",
         "notProvided": "Permissions to modify original files, access the network, or run programs are not provided.",
+        "notProvidedTmdb": "Permissions to modify original files or run programs, and arbitrary network access, are not provided. The app performs TMDB lookups on the plugin's behalf.",
+        "tmdbByConsent": "TMDB lookups are allowed by the TMDB consent on this card. It is not required to turn the plugin on.",
         "overwrite": "This overwrites the existing plugin with the same ID — the package may come from a different author, and it will have access to the existing plugin data.",
         "install": "Install"
       },
+      "settingsFile": {
+        "open": "Open settings",
+        "path": "Settings file: {{path}}",
+        "notCreated": "Not created yet — click [Open settings] to create it",
+        "revealed": "No editor is associated with this file, so its location was opened in File Explorer.",
+        "errorSyntax": "Settings file error: near line {{line}} — running with default values",
+        "errorTooLarge": "The settings file is larger than 64 KiB — running with default values",
+        "errorNotObject": "The top level of the settings file is not an object ({ … }) — running with default values",
+        "errorNotUtf8": "The settings file is not UTF-8 — running with default values",
+        "errorUnreadable": "The settings file could not be read — running with default values",
+        "changed": "Settings have changed",
+        "runAgain": "Run all again",
+        "unknownKeys": "{{count}} unknown item(s): {{list}}",
+        "invalidKeys": "Items using default values because their format is wrong: {{list}}",
+        "secretsLabel": "Secret items",
+        "secretSet": "{{key}} is set",
+        "secretEmpty": "{{key}} is empty",
+        "plaintextNote": "Secret items are stored in plain text in this file and are not included in DB backups."
+      },
       "uninstall": {
         "title": "Remove plugin: {{name}}",
+        "filesNote": "Plugin data includes the settings file and saved images.",
         "lead": "Removes the plugin. Original media files are not changed.",
         "keepData": "Keep plugin data",
         "keepDataOn": "Data saved by the plugin is kept. If you reinstall the same plugin, you can pick up where you left off.",
         "keepDataOff": "Data saved by the plugin and its pending tasks are deleted too.",
         "restoreNote": "Data kept after removal is also deleted if you later restore the database from a backup.",
+        "bundledNote": "A built-in plugin can be reinstalled from Settings > Plugins after you remove it.",
         "confirm": "Remove"
       }
     },
@@ -1026,6 +1370,7 @@
       "folders": "Managed folders",
       "metadata": "Metadata fields",
       "ai": "External AI",
+      "people": "People",
       "aiLocal": "Local AI & search",
       "protection": "Protection",
       "data": "Data & backup",
@@ -1110,6 +1455,8 @@
       "playingStep": "Skip step during playback",
       "playingStepHint": "Pressing the back/forward buttons (, and . keys) during playback skips by this amount and keeps playing. When paused, it moves one frame at a time.",
       "playingStepOption": "{{sec}} sec",
+      "controlsOverlay": "Show controls over the video",
+      "controlsOverlayHint": "When on, controls overlay the bottom of the video and hide after the mouse is still for 2.5 seconds during playback. When off, they stay fixed below the video. Audio and the pre-play screen always use the fixed bar. Same value as the player's settings menu.",
       "viewerPlacement": "Player panel position",
       "viewerPlacementHint": "The details panel is always on the right.",
       "viewerPlacementRight": "Right of gallery",
@@ -1601,7 +1948,7 @@
       "sendMeta": "Metadata such as file name, date taken, type, and duration, plus custom metadata field values (absolute file paths excluded)",
       "neverTitle": "What is never sent",
       "neverOriginal": "Complete original image and video files",
-      "neverAudio": "Original audio (speech recognition is processed only on this PC)",
+      "neverAudio": "Original audio (subtitles are generated only on this PC)",
       "revoke": "You can withdraw consent at any time in Settings > AI. Withdrawing cancels pending external analyses; results already received are kept.",
       "decline": "Don't agree",
       "agree": "Agree and continue",
@@ -1623,7 +1970,7 @@
       "describe": "Description",
       "keywords": "Keywords",
       "ocr": "OCR",
-      "stt": "Speech recognition",
+      "subtitle": "Subtitles",
       "summary": "Summary",
       "embedding": "Embedding"
     },
@@ -1658,14 +2005,61 @@
       "error": "Couldn't load analysis history.",
       "empty": "No analysis history."
     },
-    "stt": {
-      "title": "Speech recognition (STT)",
-      "titleLang": "Speech recognition · {{lang}}",
-      "none": "No speech recognition results.",
-      "segments": "Speech recognition segments",
+    "subtitle": {
+      "title": "Subtitles",
+      "titleLang": "Subtitles · {{lang}}",
+      "none": "No subtitles.",
+      "segments": "Subtitle segments",
       "seek": "{{time}} {{text}}",
       "showAll": "Show all (segments: {{count}})",
-      "more": "Show more"
+      "more": "Show more",
+      "panel": {
+        "title": "Subtitle panel",
+        "open": "Open subtitle panel",
+        "close": "Close",
+        "find": "Find in subtitles",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "Previous match",
+        "next": "Next match",
+        "noMatch": "No results",
+        "followCurrent": "Jump to current"
+      },
+      "export": {
+        "button": "Export",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}} subtitles",
+        "done": "Subtitles saved.",
+        "doneManaged": "Subtitles saved. They will be shown as a subtitle file from the next scan.",
+        "failed": "Couldn't save the subtitles. A file with the same name already exists or the name is invalid. Choose another name or location.",
+        "existsManaged": "A file with the same name already exists in the managed folder. Save it under another name.",
+        "inAppData": "Can't save inside the app data folder (MAMData or backups). Choose another location."
+      },
+      "generate": "Generate subtitles",
+      "regenerate": "Regenerate",
+      "regenerateTitle": "Regenerate subtitles?",
+      "regenerateConfirm": "Regenerate",
+      "regenerateWarning": "Existing subtitles will be overwritten.",
+      "busy": "Subtitles are being generated, so you cannot request them again.",
+      "queued": "{{queued}} queued for subtitles",
+      "nothingQueued": "No items need subtitles.",
+      "queuedHint": "Items that already have subtitles or are queued, and images, are skipped.",
+      "disabledToast": "Subtitles are turned off. Turn them on in Settings > Local AI & search.",
+      "modelMissingToast": "The subtitle model is not installed. Install it in Settings > Local AI & search.",
+      "openSettings": "Open settings",
+      "retry": "Try again",
+      "skip": {
+        "unsupported": "The subtitle tool could not be found, so subtitles were not created.",
+        "model_missing": "The subtitle model is not installed, so subtitles were not created. Install it in Settings > Local AI & search.",
+        "disabled": "Subtitles are turned off, so they were not created. Turn them on in Settings > Local AI & search.",
+        "asset_inactive": "The file is unavailable, so subtitles were not created.",
+        "unknown": "Subtitles could not be created."
+      },
+      "reason": {
+        "disabled": "Subtitles are turned off. Turn them on in Settings > Local AI & search.",
+        "modelMissing": "The subtitle model is not installed. Install it in Settings > Local AI & search.",
+        "imagesOnly": "Subtitles cannot be generated for images."
+      }
     },
     "empty": {
       "title": "No analysis results yet",
@@ -1773,6 +2167,7 @@
       "section": "Automatic analysis",
       "new": "Auto-analyze new assets",
       "newHint": "Automatically analyzes newly added assets.",
+      "newSubtitleHint": "Subtitles follow \"Auto-generate subtitles for new files\" in Local AI & search.",
       "needConsent": "Available after you consent to sending data to external AI.",
       "background": "Background analysis of unanalyzed assets",
       "backgroundHint": "Slowly analyzes unanalyzed assets when the system is idle.",
@@ -1808,9 +2203,19 @@
     },
     "local": {
       "section": "Local processing",
-      "stt": "Local speech recognition (STT)",
-      "sttHint": "Audio is processed only on this PC and never sent externally.",
-      "sttModel": "Speech recognition model",
+      "subtitle": "Subtitles",
+      "subtitleHint": "Recognizes speech on this PC to create subtitles and never sends it externally.",
+      "subtitleModel": "Subtitle model",
+      "subtitleAutoNew": "Auto-generate subtitles for new files",
+      "subtitleAutoNewHint": "Automatically creates subtitles for new videos and audio. Independent of external AI consent.",
+      "subtitleBatch": "Generate subtitles in bulk",
+      "subtitleBatchHint": "Creates subtitles for all existing videos and audio without them. Track progress in background tasks, where you can also pause.",
+      "subtitleBatchButton": "Generate for items without subtitles",
+      "subtitleBatchConfirmTitle": "Generate subtitles in bulk?",
+      "subtitleBatchConfirmDescription": "All videos and audio without subtitles will be queued. This can take a long time depending on the number of files.",
+      "subtitleBatchStart": "Start",
+      "subtitleOffReason": "Turn subtitles on first.",
+      "subtitleModelMissingReason": "Install the subtitle model in the local models list.",
       "semantic": "Semantic search",
       "semanticHint": "Finds images by the meaning of a sentence. Processed on this PC.",
       "semanticNeedModels": "Can be turned on after downloading the text search model (e5). The CLIP models for image similarity search are not required."
@@ -1821,8 +2226,8 @@
         "clip-image": "Image embedding",
         "clip-text": "Text embedding",
         "e5": "Text search",
-        "whisper-base": "Speech recognition",
-        "whisper-small": "Speech recognition"
+        "whisper-base": "Subtitles",
+        "whisper-small": "Subtitles"
       },
       "state": { "missing": "Not installed", "downloading": "Downloading", "ready": "Ready", "failed": "Failed" },
       "download": "Download",
@@ -1854,6 +2259,131 @@
         "auth": "Auth"
       },
       "authMode": { "subscription": "Subscription", "apiKey": "API key" }
+    }
+  },
+  "people": {
+    "section": "People",
+    "unnamed": "Unnamed",
+    "unnamedNumbered": "Unnamed #{{id}}",
+    "panel": {
+      "search": "Find by name",
+      "unassigned": "Unassigned faces",
+      "empty": "No people grouped yet. They will appear here once face processing finishes.",
+      "noMatch": "No matching people",
+      "error": "Couldn't load the people list",
+      "list": "People list",
+      "more": "Show more"
+    },
+    "picker": {
+      "search": "Find a person by name",
+      "list": "Person choices"
+    },
+    "row": {
+      "menu": "{{name}} menu",
+      "rename": "Set name",
+      "faces": "View faces",
+      "merge": "Merge with another person",
+      "delete": "Delete"
+    },
+    "filter": {
+      "label": "People",
+      "chips": "Selected people",
+      "remove": "Remove person filter: {{name}}",
+      "search": "Find people in filter",
+      "limit": "You can pick up to {{max}} people",
+      "dropped": "Removed {{count}} person filter(s) that no longer exist"
+    },
+    "detail": {
+      "title": "People",
+      "filter": "Show {{name}}",
+      "more": "+{{count}}",
+      "unassigned": "{{count}} unassigned face(s)"
+    },
+    "name": {
+      "label": "Name",
+      "save": "Save",
+      "title": "Set name",
+      "description": "Person names are stored only on this PC and are not added to the search index. Leave empty to clear the name."
+    },
+    "merge": {
+      "title": "Merge {{name}}",
+      "description": "The faces of this person move to the person you pick, and this person disappears. Original files are untouched.",
+      "pick": "Pick a person to merge into",
+      "confirm": "Merge into {{name}}",
+      "done": "Merged {{count}} face(s)"
+    },
+    "delete": {
+      "title": "Delete \"{{name}}\"?",
+      "titleUnnamed": "Delete this person?",
+      "description": "The person's information is removed. Its {{count}} face(s) return to unassigned and may be grouped again by automatic grouping. Original files are not affected.",
+      "confirm": "Delete",
+      "done": "Person deleted"
+    },
+    "faces": {
+      "title": "{{name}} · {{count}} faces",
+      "titleUnassigned": "Unassigned faces · {{count}}",
+      "description": "Select faces to split them into a new person, remove faces that are not this person, or move them to another person.",
+      "descriptionUnassigned": "These faces are not grouped into any person yet. Select them to group into a new person or assign to an existing one.",
+      "grid": "Face list",
+      "cell": "Face {{id}}",
+      "error": "Couldn't load the faces",
+      "empty": "No faces",
+      "selected": "{{count}} selected",
+      "split": "Split into new person",
+      "newPerson": "Group as new person",
+      "reject": "Not this person",
+      "assign": "Assign to person",
+      "move": "Move to another person",
+      "splitDone": "Split {{count}} face(s) into a new person",
+      "rejectDone": "Removed {{count}} face(s) from this person",
+      "moveDone": "Moved {{count}} face(s)"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "Face recognition",
+      "title": "Face recognition · People grouping",
+      "hint": "Processed only on this PC and never sent outside. Off by default.",
+      "models": "Face recognition models",
+      "progress": "Face processing progress",
+      "pause": "Pause",
+      "resume": "Resume",
+      "totals": "{{faces}} faces · {{persons}} people",
+      "skipped": "{{count}} skipped — offline or model missing; they are retried automatically when the condition clears.",
+      "failed": "{{count}} failed",
+      "retry": "Retry",
+      "retried": "Queued {{count}} failed item(s) again",
+      "groupTitle": "Auto-grouping",
+      "thresholdLabel": "Grouping threshold",
+      "thresholdLoose": "Loose",
+      "thresholdStrict": "Strict",
+      "thresholdHint": "A stricter threshold mixes fewer different people, but the same person may be split into several groups.",
+      "thresholdScope": "A changed threshold applies only to faces grouped from now on.",
+      "keptData": "Even while off, {{faces}} faces · {{persons}} people are kept. Turning it on again resumes processing."
+    },
+    "notice": {
+      "title": "Turn on face recognition?",
+      "description": "Finds faces in photos and groups the same person together.",
+      "local": "Face data is stored only on this PC and is never sent outside",
+      "others": "Faces of other people in your photos are processed too",
+      "delete": "You can delete everything at any time in Settings > People",
+      "model": "The face models (about {{size}}) are downloaded the first time you turn it on",
+      "enable": "Turn on"
+    },
+    "disable": {
+      "title": "Turn off face recognition?",
+      "description": "Stops pending face processing and hides the People menu and person filter. Face and person data you already have is kept.",
+      "deleteData": "Also delete people data",
+      "confirm": "Turn off"
+    },
+    "deleteAll": {
+      "title": "Delete all people data",
+      "hint": "Deletes face locations, face data and person names, and turns face recognition off. Original files are untouched; earlier backups may still contain them.",
+      "button": "Delete all",
+      "confirmTitle": "Delete all people data?",
+      "confirmBody": "Face locations, face data, person names and groups will be deleted and face recognition will be turned off. This cannot be undone. Original media is not affected, and backups made earlier may still contain face data.",
+      "confirm": "Delete all",
+      "done": "Deleted {{faces}} faces · {{persons}} people"
     }
   },
   "metadata": {
@@ -1992,6 +2522,113 @@
       "matchLabel": "{{name}} match mode",
       "matchAny": "Contains any",
       "matchAll": "Contains all"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "Cannot reach TMDB. Check your internet connection.",
+      "unavailable": "The TMDB service returned an error. Try again later."
+    },
+    "card": {
+      "section": "TMDB metadata",
+      "sends": "Sent: titles taken from file and folder names, language",
+      "notSends": "Not sent: paths, file names, years, file contents, thumbnails",
+      "scope": "Only items in managed folders added to a library group are looked up."
+    },
+    "consent": {
+      "label": "Consent",
+      "given": "Agreed on {{date}}",
+      "notGiven": "Not agreed - until you agree, only the series tree is shown without TMDB info",
+      "withdraw": "Withdraw consent",
+      "give": "Agree…",
+      "dialog": {
+        "title": "{{name}} - sends information to TMDB",
+        "description": "The {{name}} plugin sends titles taken from file and folder names to TMDB (themoviedb.org) to fetch posters, synopses and cast. Nothing is sent before you agree.",
+        "sendsHeading": "Sent",
+        "sends": "Titles taken from file and folder names, language",
+        "notSendsHeading": "Not sent",
+        "notSends": "Paths, file names, years, file contents, thumbnails",
+        "scopeNote": "Series and movie titles shown in library groups (including standalone movies) that are not caught by the exclude patterns or excluded folders will be sent. Narrow them with the scope and excludeFolders.",
+        "confirm": "Agree"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} - withdraw TMDB consent?",
+        "description": "Withdrawing deletes the TMDB response cache, posters, pending requests and automatic links. Links you pinned and season and episode numbers are kept. No further requests are sent to TMDB.",
+        "confirm": "Withdraw consent"
+      }
+    },
+    "key": {
+      "label": "API key",
+      "set": "Set (settings file)",
+      "empty": "No API key - enter tmdbApiKey via Open settings",
+      "invalidFormat": "The API key format is invalid - check tmdbApiKey in the settings file",
+      "rejected": "TMDB rejected the API key - check tmdbApiKey in the settings file"
+    },
+    "keyCheck": {
+      "button": "Check key",
+      "needsConsent": "Available after you agree",
+      "ok": "OK",
+      "rejected": "Rejected",
+      "missing": "No key",
+      "invalidFormat": "Invalid format",
+      "offline": "Offline",
+      "unavailable": "Cannot reach TMDB"
+    },
+    "network": {
+      "label": "Network",
+      "ok": "OK",
+      "paused": "Paused",
+      "offline": "Offline - waiting",
+      "rateLimited": "Rate limited (until {{until}})",
+      "rateLimitedNoTime": "Rate limited"
+    },
+    "budgetExceeded": "The daily request limit was reached. Lookups continue tomorrow.",
+    "counts": {
+      "label": "Status",
+      "summary": "Linked {{linked}} · Needs TMDB review {{review}} · Unlinked {{unlinked}}",
+      "queue": "Waiting lookups {{waiting}} · Held outside groups {{outOfScope}} · Failed {{failed}}",
+      "retry": "Retry"
+    },
+    "cache": {
+      "label": "Cache",
+      "summary": "Entries {{entries}} · Posters {{images}} ({{size}})",
+      "clear": "Clear cache",
+      "cleared": "Cache cleared (entries {{entries}}, posters {{images}})"
+    },
+    "statusLoadError": "Could not load the TMDB status.",
+    "reviewBadge": "Needs TMDB review",
+    "header": {
+      "section": "TMDB info",
+      "none": "Not decided yet",
+      "unlinked": "Not linked",
+      "review": "Needs TMDB review - check that the candidate is correct",
+      "pending": "Waiting - will be looked up soon",
+      "fetching": "Fetching details",
+      "stale": "Outdated info - refreshing",
+      "openPage": "View on TMDB",
+      "confirm": "Confirm this title",
+      "change": "Change link...",
+      "unlink": "Unlink",
+      "reset": "Revert to automatic",
+      "configTitle": "(structure: {{title}})",
+      "expand": "Show more",
+      "collapse": "Show less",
+      "cast": "Cast: {{names}}",
+      "episodes": "Episodes",
+      "seasonCount": "Season {{season}} · {{count}} episodes",
+      "notOwned": "(not in library)"
+    },
+    "link": {
+      "title": "{{name}} - change link",
+      "description": "Search TMDB and link a title to this node. The search text you enter is sent to TMDB.",
+      "type_tv": "TV",
+      "type_movie": "Movie",
+      "query": "Search text",
+      "search": "Search",
+      "empty": "No results",
+      "results": "Search results",
+      "note": "{{count}} episodes in this node will be linked to the selected title",
+      "confirm": "Link"
     }
   }
 }

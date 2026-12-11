@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기존 행 NULL, 재실행 no-op) / Validation (검증은 앱 몫 — 임의 텍스트 허용) / Business rule (구 컬럼 목록 호환)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, insert_volume, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};
@@ -47,7 +47,12 @@ fn t_detect_db_01_upgrade_from_v20_leaves_existing_folder_null() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![21, 22, 23, 24, 25, 26, 27]);
+    assert_eq!(
+        report.applied,
+        vec![
+            21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
+        ]
+    );
     let row: (Option<String>, Option<String>, Option<String>) = db
         .conn
         .query_row(

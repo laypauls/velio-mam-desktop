@@ -3,9 +3,7 @@
 //! 분류: Happy (08 기본값·갱신·재시작 유지, 10 백업·보관) / Validation (09 잘못된 값·모르는 키) /
 //! External (11 쓰기 실패) / Boundary (목록 필터).
 
-#![recursion_limit = "256"] // 계약 JSON 리터럴이 커서 json! 기본 재귀 한도(128)를 넘는다
-
-mod common;
+use crate::common;
 
 use std::path::{Path, PathBuf};
 
@@ -78,7 +76,7 @@ fn t_store_08b_serializes_to_the_frontend_contract_shape() {
             "similarMinSimilarity": 0.75,
             "galleryPaging": "infinite",
             "galleryPageSize": 100,
-            "indexRail": "auto",
+            "indexRail": "always",
             "theme": {"mode": "system", "systemDark": "dim"},
             "capturedAtFallback": "modified",
             "sidebarRatingMenu": true,
@@ -93,14 +91,17 @@ fn t_store_08b_serializes_to_the_frontend_contract_shape() {
             "playRangesOnly": false,
             "collectionPlayRangesOnly": false,
             "subtitleVisible": true,
+            "generatedSubtitleVisible": true,
             "subtitleDefaultLanguage": "ko",
             "sceneCutsVisible": true,
             "sceneDetectAuto": false,
             "sceneDetectSensitivity": "medium",
+            "sceneRecentSearches": [],
             "playerPlayingStepSec": 5,
+            "playerControlsOverlay": false,
             "resumeEnabled": true,
             "resumeMinDurationSec": 180,
-            "layout": {"detailOpen": true, "sidebarOpen": true, "viewerWidth": 520, "detailTab": "info", "filmstripHeight": 104},
+            "layout": {"detailOpen": true, "sidebarOpen": true, "viewerWidth": 520, "detailTab": "info", "filmstripHeight": 104, "sidebarSection": "library"},
             "playerVolume": {"level": 100, "muted": false},
             "galleryCardDisplay": {
                 "info": {"typeIcon": true, "name": true, "ext": true, "resolution": true, "size": true, "date": true},

@@ -3,10 +3,10 @@
 
 use mam_db::Priority;
 use mam_db::plugin_data::{BATCH, delete_plugin_batch};
-use mam_db::plugin_settings::{INSTALLED, get, valid_id};
+use mam_db::plugin_settings::{BUNDLED_REMOVED, INSTALLED, get, valid_id};
 
 use super::fsx::remove_confined;
-use super::store::delete_all_rows;
+use super::store::{delete_all_rows, put_row};
 use crate::api::{ChangeReason, InstallError, PluginId};
 use crate::runtime::PluginRuntime;
 
@@ -24,7 +24,8 @@ impl PluginRuntime {
         Ok(())
     }
 
-    fn uninstall_locked(&self, id: &str, keep_data: bool) -> Result<(), InstallError> {
+    /// lifecycle 락을 쥐고 부른다 — `uninstall` 과 시작 시 은퇴 플러그인 제거(`retired.rs`)가 쓴다
+    pub(super) fn uninstall_locked(&self, id: &str, keep_data: bool) -> Result<(), InstallError> {
         // 2. 새 호출은 NotInstalled
         let entry = self.take_entry(id);
         if entry.is_none() {
@@ -43,9 +44,14 @@ impl PluginRuntime {
         }
         // 4. 설정 행 삭제 — 1 트랜잭션
         let key = id.to_owned();
+        // 동봉 목록에 있는 id 면 "제거함" 기록을 같은 트랜잭션에 남긴다 — 다음 시작의 reconcile 이 되살리지 않는다 (B3)
+        let mark_removed = self.is_bundled_id(id);
         let deleted = self.db_write(Priority::High, move |c| {
             let tx = c.transaction()?;
             delete_all_rows(&tx, &key)?;
+            if mark_removed {
+                put_row(&tx, BUNDLED_REMOVED, &key, "true")?;
+            }
             tx.commit()?;
             Ok(())
         });
@@ -60,6 +66,8 @@ impl PluginRuntime {
             }
             return Err(e.into());
         }
+        // 커밋됨 — 설정 저장소에서 내린다 (롤백 경로에는 넣지 않는다)
+        self.gateway.settings().unregister(id);
         // 5. 호스트 종료 — 진행 중 호출이 끝나길 기다린다 (워커가 남지 않는다)
         if let Some(host) = entry.as_ref().and_then(|e| e.host.as_ref()) {
             host.shutdown();
@@ -73,6 +81,15 @@ impl PluginRuntime {
         }
         // 7. 데이터
         if !keep_data {
+            // 플러그인 데이터 폴더(설정 파일·이미지 파일)를 DB 배치보다 먼저 지운다 — 중간 종료 시 "파일 없는 행"이 남는 쪽이 무해하다.
+            // 실패해도 제거는 계속한다(휴지통 rename 뒤 삭제 실패는 부팅 정리가 지운다)
+            if let Err(e) = self.gateway.settings().layout().remove_plugin_dir(id) {
+                tracing::warn!(
+                    plugin = id,
+                    kind = ?e.kind(),
+                    "plugin data folder not removed; boot cleanup may retry"
+                );
+            }
             let batch = self
                 .knobs
                 .read()

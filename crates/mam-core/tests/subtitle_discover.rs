@@ -1,7 +1,7 @@
 //! 자막 탐색 테스트.
 //! 분류: T-sub-01 Happy / 02 Validation / 03 Boundary / 11 Boundary / 12 Business rule / 15 External
 
-mod subtitle_support;
+use crate::subtitle_support;
 use std::fs;
 use std::path::Path;
 

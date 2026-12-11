@@ -1,7 +1,6 @@
 //! 외부 AI 클라이언트 공통 동작 — 분류: Business rule / External / Boundary / Validation. 실제 네트워크 호출 없음(스텁 전송).
 
-#[path = "external_support.rs"]
-mod support;
+use crate::support;
 
 use std::time::Duration;
 

@@ -1,9 +1,8 @@
 //! P2-9 원본 이동 시험 (T-prot-08*). 임시 디렉터리 픽스처만 사용한다.
 //! 분류: Happy / Business rule / External
 
-mod common;
-#[path = "common/protect_env.rs"]
-mod protect_env;
+use crate::common;
+use crate::protect_env;
 
 use std::fs;
 use std::path::Path;

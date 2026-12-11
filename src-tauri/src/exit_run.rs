@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use mam_core::ai_jobs::InFlight;
 use mam_core::ingest::Ingest;
+use mam_core::tmdb::TmdbWorker;
 use mam_plugin_runtime::{PluginJobs, PluginRuntime};
 use tauri::{AppHandle, Manager};
 
@@ -47,10 +48,13 @@ pub struct ExitServices {
     pub scheduler: Arc<BackupScheduler>,
     pub search: Arc<SearchService>,
     pub ai_runner: Arc<AiRunner>,
+    pub face_runner: Arc<crate::faces::FaceRunner>,
     pub ingest: Arc<Ingest>,
     pub ai_requests: InFlight,
     pub ai_service: Arc<AiService>,
     pub plugin_jobs: Arc<PluginJobs>,
+    /// TMDB 워커 — 없으면(시작 실패) `None`. `plugin_jobs` 보다 먼저 멈춘다 (재대기 요청이 멈춘 작업 대기열로 가지 않게)
+    pub tmdb_worker: Option<Arc<TmdbWorker>>,
     pub plugin_runtime: Arc<PluginRuntime>,
     pub storage: Arc<Storage>,
     pub once: RunOnce,
@@ -72,6 +76,10 @@ impl ExitServices {
             self.scheduler.request_stop();
             self.search.request_stop();
             self.ai_runner.request_stop();
+            self.face_runner.request_stop();
+            if let Some(w) = &self.tmdb_worker {
+                w.request_stop();
+            }
             self.ingest.request_shutdown();
         });
         // 플레이어 워커를 먼저 종료한다 (영상 출력 창이 없으므로 UI 스레드 정리는 필요 없다)
@@ -98,8 +106,17 @@ impl ExitServices {
         shutdown::timed("ai-runner", || {
             self.ai_runner.stop_within(deadline.remaining())
         });
+        shutdown::timed("face-runner", || {
+            self.face_runner.stop_within(deadline.remaining())
+        });
         shutdown::timed("ingest", || {
             self.ingest.shutdown_within(deadline.remaining())
+        });
+        // TMDB 워커: 조회 중인 스레드는 기한까지만 기다린다 (남은 요청은 임대가 풀려 다음 실행이 이어 받는다)
+        shutdown::timed("tmdb-worker", || {
+            if let Some(w) = &self.tmdb_worker {
+                w.stop_within(deadline.remaining());
+            }
         });
         // 플러그인: 피드·전체 실행 스레드를 멈춘 뒤 워커 프로세스를 PID 로 종료한다 (JobRunner 는 위에서 이미 멈췄다)
         shutdown::timed("plugin-feed", || self.plugin_jobs.stop());

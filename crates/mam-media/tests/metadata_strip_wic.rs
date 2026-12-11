@@ -4,7 +4,7 @@
 //! FFmpeg 는 스텁 실행기로 대체한다 (결정적). WIC 는 Windows 내장 PNG/JPEG 코덱으로 연결 자체를 검증하고,
 //! HEIF 코덱이 설치된 PC 에서만 실제 HEIC 를 디코딩한다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::atomic::{AtomicUsize, Ordering};

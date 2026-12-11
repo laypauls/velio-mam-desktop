@@ -4,7 +4,7 @@
 //! Business rule (04 같은 디스크 다른 폴더, 05 경로 변경으로 옮겨진 자산, 06 컬렉션·태그 이름, 11 busy) /
 //! External (07 오프라인, 10 백업 실패). 실제 SQLite + 임시 디렉터리 볼륨. 원본 보호: 내용·수정 시각 스냅샷 비교.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::atomic::AtomicBool;

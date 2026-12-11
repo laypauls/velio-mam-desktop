@@ -13,6 +13,15 @@ pub const LOOKUP_SQL: &str = "SELECT plugin_ref FROM plugins WHERE plugin_id = ?
 pub const LOOKUP_PROVIDER_SQL: &str =
     "SELECT provider_ref FROM plugin_providers WHERE plugin_ref = ?1 AND name = ?2";
 pub const ALL_SQL: &str = "SELECT plugin_ref, plugin_id FROM plugins ORDER BY plugin_id";
+pub const PROVIDERS_SQL: &str =
+    "SELECT provider_ref, name FROM plugin_providers WHERE plugin_ref = ?1 ORDER BY provider_ref";
+
+/// 플러그인의 provider 전부 `(provider_ref, name)` — 한 번이라도 데이터를 쓴 provider 만 있다 (읽기 전용)
+pub fn providers(conn: &Connection, plugin_ref: i64) -> rusqlite::Result<Vec<(i64, String)>> {
+    conn.prepare_cached(PROVIDERS_SQL)?
+        .query_map([plugin_ref], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect()
+}
 
 /// 플러그인의 정수 키 (없으면 `None` — 아직 데이터를 쓴 적 없다)
 pub fn lookup(conn: &Connection, plugin_id: &str) -> rusqlite::Result<Option<i64>> {

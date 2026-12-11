@@ -3,7 +3,7 @@
 //! 분류: Happy (기존 행 순번 채움) / Boundary (빈 컬렉션·컬렉션 간 독립) / Business rule (구버전 INSERT 는 NULL 허용·재실행 no-op) /
 //! Performance 계약 (이웃 조회가 `idx_collection_assets_position` 사용)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};
@@ -88,7 +88,8 @@ fn t_cpos_db_01_v12_ranks_existing_rows_per_collection_by_added_at_then_asset_id
     assert_eq!(
         report.applied,
         vec![
-            12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
+            12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+            34, 35, 36, 37, 38, 39
         ]
     );
     assert!(report.backup.is_some_and(|b| b.is_file()));

@@ -341,6 +341,8 @@ SHA-256) into the user's data folder (`MAMData\models`).
 | `clip-b32-multilingual-text` (clip-ViT-B-32-multilingual-v1 text encoder, ONNX uint8 + Dense) | <https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1> | Apache-2.0 |
 | `multilingual-e5-small` (ONNX) | <https://huggingface.co/intfloat/multilingual-e5-small> | MIT |
 | `whisper-base`, `whisper-small` (ggml) | <https://huggingface.co/ggerganov/whisper.cpp> (OpenAI Whisper weights) | MIT |
+| `yunet-2026may` (YuNet face detector, `face_detection_yunet_2026may.onnx`) | <https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet> | MIT |
+| `sface-2021dec` (SFace face recognition, `face_recognition_sface_2021dec.onnx`) | <https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface> | Apache-2.0 (as stated by opencv_zoo) |
 
 The model licenses above are the values recorded in the model list; they were not independently audited against the
 upstream model cards for every revision.

@@ -3,7 +3,7 @@
 //! 분류: Happy (ensure 멱등·provider 키) / Validation (빈·`:` ID, UNIQUE, FK) / Business rule (삭제 후 같은 키 재사용, 레지스트리 행 유지) /
 //! Boundary (레지스트리에 없는 플러그인을 읽는 경로). 실제 SQLite 에 마이그레이션을 적용해 쓴다.
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 
@@ -285,5 +285,45 @@ fn t_pref_02_feed_with_an_invalid_plugin_id_is_rejected_without_creating_rows() 
         count(&db.conn, "SELECT COUNT(*) FROM plugins")
             + count(&db.conn, "SELECT COUNT(*) FROM plugin_tasks"),
         0
+    );
+}
+
+#[test]
+fn t_pref_14_providers_lists_one_plugins_providers_in_ref_order_and_never_creates_rows() {
+    // Arrange
+    let db = migrated_db();
+    let c = &db.conn;
+    let a = ensure(c, A).unwrap();
+    let b = ensure(c, B).unwrap();
+    let (a1, a2) = (
+        ensure_provider(c, a, "series").unwrap(),
+        ensure_provider(c, a, "meta").unwrap(),
+    );
+    ensure_provider(c, b, "other").unwrap();
+
+    // Act
+    let listed = mam_db::plugin_registry::providers(c, a).unwrap();
+    let none = mam_db::plugin_registry::providers(c, 9_999).unwrap();
+    let plan: Vec<String> = c
+        .prepare(&format!(
+            "EXPLAIN QUERY PLAN {}",
+            mam_db::plugin_registry::PROVIDERS_SQL
+        ))
+        .unwrap()
+        .query_map([a], |r| r.get::<_, String>(3))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+
+    // Assert
+    assert_eq!(
+        listed,
+        vec![(a1, "series".to_owned()), (a2, "meta".to_owned())]
+    );
+    assert!(none.is_empty());
+    assert_eq!(count(c, "SELECT COUNT(*) FROM plugin_providers"), 3);
+    assert!(
+        plan.iter().all(|d| !d.contains("SCAN plugin_providers")),
+        "{plan:?}"
     );
 }

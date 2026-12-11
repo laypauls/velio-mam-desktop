@@ -2,9 +2,7 @@
 //! 분류: Happy / Boundary(예산 0·대기 초과·배치 상한) / Business rule(동의 무관·외부 단계 미등록·기존 행·비활성 제외) /
 //! Concurrency(멱등·커서) / Validation(쿼리 계획).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use std::sync::Arc;
 

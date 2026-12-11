@@ -3,7 +3,7 @@
 //! 분류: Business rule (전부) / Boundary (id 재사용, detach 후 재삽입).
 //! 실제 SQLite 임시 파일에 마이그레이션을 적용해 사용한다.
 
-mod common;
+use crate::common;
 
 use common::{T0, count, insert_asset, insert_location, insert_volume, migrated_db};
 

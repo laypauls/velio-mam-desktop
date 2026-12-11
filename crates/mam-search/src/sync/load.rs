@@ -26,7 +26,9 @@ macro_rules! doc_select {
         l.path_key, f.folder_id, f.path_key, a.modified_at,
         ai.description, ai.ocr_text, ai.summary,
         (SELECT group_concat(je.value, char(31)) FROM json_each(ai.keywords) je),
-        substr(tr.text, 1, 200000), u.title, u.rating
+        substr(tr.text, 1, 200000), u.title, u.rating,
+        (SELECT group_concat(pf.person_id) FROM faces pf
+           WHERE pf.asset_id = a.asset_id AND pf.person_id IS NOT NULL)
  FROM ",
             $from,
             "
@@ -121,6 +123,7 @@ pub fn doc_from_row(r: &Row) -> rusqlite::Result<AssetDoc> {
         rating: r.get::<_, Option<i64>>(24)?.unwrap_or(0).clamp(0, 5) as u8,
         collection_ids: parse_ids(r.get(13)?),
         tag_ids: parse_ids(r.get(10)?),
+        person_ids: distinct(parse_ids(r.get(25)?)),
         modified_at: r.get(17)?,
         folder_id: r.get::<_, Option<i64>>(15)?.map(|v| v as u64),
         dir_key: dir_key_of(
@@ -142,6 +145,13 @@ fn dir_key_of(path_key: &str, root_key: Option<&str>) -> String {
         _ => path_key,
     };
     rel.rsplit_once('/').map_or("", |(dir, _)| dir).to_string()
+}
+
+/// 정렬 + 중복 제거 (DISTINCT 집계는 임시 B-tree 를 만든다 — 질의에서는 쓰지 않고 여기서 한다)
+fn distinct(mut v: Vec<u64>) -> Vec<u64> {
+    v.sort_unstable();
+    v.dedup();
+    v
 }
 
 /// `group_concat(id, ',')` 결과 -> id 목록 (숫자가 아닌 조각은 버린다)

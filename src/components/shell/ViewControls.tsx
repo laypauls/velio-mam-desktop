@@ -11,7 +11,7 @@ import { useSortModel } from "./useSortModel"
 
 export function SortControl() {
   const { t } = useTranslation()
-  const { fields, sort, semantic, orderPinned, desc, onField, toggleDirection } = useSortModel(true)
+  const { fields, sort, semantic, locked, orderPinned, desc, onField, toggleDirection } = useSortModel(true)
   return (
     <div className="flex items-center gap-1" title={semantic ? t("sort.semanticOnly") : undefined}>
       {semantic && (
@@ -21,13 +21,13 @@ export function SortControl() {
       )}
       <Select
         value={sort.field}
-        disabled={semantic}
+        disabled={semantic || locked}
         onValueChange={onField}
       >
         <SelectTrigger
           aria-label={t("sort.label")}
           aria-describedby={semantic ? "sort-semantic-note" : undefined}
-          className="w-36 @max-[640px]:hidden"
+          className="w-36 @max-[706px]:hidden"
         >
           <SelectValue />
         </SelectTrigger>
@@ -48,8 +48,8 @@ export function SortControl() {
             aria-label={t("sort.label")}
             aria-describedby={semantic ? "sort-semantic-note" : undefined}
             title={`${t("sort.label")}: ${t(`sort.field.${sort.field}`)}`}
-            disabled={semantic}
-            className="hidden @max-[640px]:inline-flex"
+            disabled={semantic || locked}
+            className="hidden @max-[706px]:inline-flex"
           >
             <ArrowUpDown aria-hidden="true" />
           </Button>
@@ -68,7 +68,7 @@ export function SortControl() {
         variant="outline"
         size="icon"
         aria-label={t("sort.direction", { dir: t(desc ? "sort.desc" : "sort.asc") })}
-        disabled={semantic || orderPinned}
+        disabled={semantic || locked || orderPinned}
         onClick={toggleDirection}
       >
         {desc ? <ArrowDownWideNarrow aria-hidden="true" /> : <ArrowUpNarrowWide aria-hidden="true" />}

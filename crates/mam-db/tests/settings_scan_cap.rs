@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기본값 3·경계 1/8 왕복) / Validation (범위·타입 위반 거부, 상태 불변) / External (손상 저장값은 기본값 + 경고)
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

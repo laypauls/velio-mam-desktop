@@ -78,6 +78,15 @@ pub struct KeptPlugins {
     /// 현재 허용된 권한 문자열
     #[serde(default)]
     pub granted: BTreeMap<String, BTreeSet<String>>,
+    /// `plugin_origin:<id>` 원문 (구 복원 표지에는 없다 -> 모두 user)
+    #[serde(default)]
+    pub origin: BTreeMap<String, String>,
+    /// `plugin_pkg_hash:<id>` 원문 (구 복원 표지에는 없다 -> 없음)
+    #[serde(default)]
+    pub pkg_hash: BTreeMap<String, String>,
+    /// `plugin_bundled_removed:<id>` 가 있는 id — 설치 여부와 무관하게 현재 값을 유지한다
+    #[serde(default)]
+    pub bundled_removed: BTreeSet<String>,
 }
 
 /// 해시·키 암호문이 로그에 새지 않도록 값은 가리고 개수만 보인다.
@@ -99,6 +108,9 @@ impl std::fmt::Debug for KeptPlugins {
             .field("installed", &self.installed.len())
             .field("enabled", &self.enabled.len())
             .field("granted", &self.granted.len())
+            .field("origin", &self.origin.len())
+            .field("pkg_hash", &self.pkg_hash.len())
+            .field("bundled_removed", &self.bundled_removed.len())
             .finish()
     }
 }

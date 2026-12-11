@@ -3,7 +3,7 @@
 //! 분류: Happy (01) / Business rule (02) / Concurrency (03, 05) / External (04) / Time (06) / End-to-end (07).
 //! 실제 SQLite 풀 + 수동 시계. 스레드 시험은 상한(최대 동시 실행 수)만 단언하고 시간 경과로 판정하지 않는다.
 
-mod common;
+use crate::common;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};

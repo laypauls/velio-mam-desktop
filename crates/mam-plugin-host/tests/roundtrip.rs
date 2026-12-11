@@ -1,5 +1,5 @@
 //! 정상 경로·오류 전달 시험. 분류: Happy / Validation(미등록·async) / Business rule(플러그인 id 는 호스트가 정함)
-mod common;
+use crate::common;
 
 use common::*;
 use mam_plugin_host::{HostState, InvokeError, InvokeKind, InvokeScope, LogLevel};
@@ -146,13 +146,15 @@ fn t_phost_scope_01_scope_is_sorted_deduped_and_deadline_stamped_by_supervisor()
         std::time::Duration::from_secs(7),
     )
     .unwrap();
-    // Assert
+    let after = std::time::Instant::now();
+    // Assert: 마감은 호출 시점 + 제한시간 — worker 기동이 느려도(부하) `before..=after` 구간 안에서 찍힌다
     let seen = api.scopes.lock().unwrap();
     assert_eq!(seen[0].0, vec![3, 5, 9]);
-    let remain = seen[0].1.duration_since(before);
+    let limit = std::time::Duration::from_secs(7);
+    let deadline = seen[0].1;
     assert!(
-        remain >= std::time::Duration::from_secs(7) && remain < std::time::Duration::from_secs(9),
-        "{remain:?}"
+        before + limit <= deadline && deadline <= after + limit,
+        "deadline must be stamped in [before+7s, after+7s]: before={before:?} after={after:?} deadline={deadline:?}"
     );
 }
 

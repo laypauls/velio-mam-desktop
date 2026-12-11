@@ -1,10 +1,16 @@
 // Categories: Happy (T-ui-ranges-35) / Business rule (T-ui-ranges-36, 37) / Boundary (T-ui-ranges-38 rounding) / External (T-ui-ranges-39 open failure)
-import { fireEvent, screen, waitFor } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { mountMpv } from "@/test/mpv"
+import { toggleRangesOnly } from "@/test/playerMenu"
 import { toWireRanges } from "./useMpvSession"
 
+beforeEach(() => {
+  Element.prototype.hasPointerCapture ??= () => false
+  Element.prototype.scrollIntoView ??= () => undefined
+})
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -32,11 +38,12 @@ describe("built-in player open with ranges (player_open { ranges })", () => {
     await t.ready()
     expect(t.setPlayerRanges).not.toHaveBeenCalled()
     // Act 1: 끔
-    fireEvent.click(await screen.findByRole("button", { name: "구간만" }))
+    const user = userEvent.setup()
+    await toggleRangesOnly(user)
     // Assert 1
     await waitFor(() => expect(t.setPlayerRanges).toHaveBeenLastCalledWith(1, null))
     // Act 2: 다시 켬
-    fireEvent.click(screen.getByRole("button", { name: "구간만" }))
+    await toggleRangesOnly(user)
     // Assert 2
     await waitFor(() => expect(t.setPlayerRanges).toHaveBeenLastCalledWith(1, RANGES))
     expect(t.setPlayerRanges).toHaveBeenCalledTimes(2)

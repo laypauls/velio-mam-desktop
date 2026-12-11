@@ -42,6 +42,9 @@ const NAVIGATION_KEYS = new Set(["Space", "Enter", "ArrowLeft", "ArrowRight", "A
 /** 수정자 없이 쓰이는 키 — 플레이어(, . M · 장면전환점 추가 C) · 별점(0~5). 장면 추가는 물리 키(KeyC)로 판정하므로 한글 입력 상태의 "ㅊ" 도 예약한다 */
 const PLAIN_KEYS = new Set([",", ".", "M", "C", "ㅊ", "0", "1", "2", "3", "4", "5"])
 
+/** 장면 검색 열기 단축키 — 예약(사용자 지정 불가), 이미 저장된 사용자 단축키가 있으면 그쪽이 이긴다 */
+export const SCENE_SHORTCUT = "Ctrl+Shift+F"
+
 /** 이미 앱의 다른 기능에 쓰이는 조합이면 true — 지정하면 그 기능이 사라지므로 거부한다 */
 export function isReservedShortcut(s: string): boolean {
   const parts = s.split("+")
@@ -51,6 +54,8 @@ export function isReservedShortcut(s: string): boolean {
   if (s === "Ctrl+A") return true
   // 연속 재생 다음/이전
   if (s === "Shift+N" || s === "Shift+P") return true
+  // 장면 검색 화면 열기·검색 상자 포커스 (`useSceneShortcut`)
+  if (s === SCENE_SHORTCUT) return true
   const onlyCtrlShift = [...mods].every((m) => m === "Ctrl" || m === "Shift")
   if (NAVIGATION_KEYS.has(key) && onlyCtrlShift) return true
   return mods.size === 0 && PLAIN_KEYS.has(key)

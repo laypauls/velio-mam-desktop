@@ -19,6 +19,9 @@
 pub mod load;
 mod outbox;
 mod rebuild;
+mod segment_batch;
+pub mod segment_load;
+mod segment_sync;
 pub mod user_values;
 mod worker;
 
@@ -26,6 +29,9 @@ pub use outbox::SELECT_PENDING_SQL;
 pub use rebuild::{
     RebuildProgress, RebuildReason, RebuildReport, WriteProgress, rebuild_request_path,
     request_rebuild, write_progress_on,
+};
+pub use segment_sync::{
+    SegmentRebuildReason, SegmentRebuildReport, SegmentSync, request_segments_rebuild,
 };
 pub use worker::{BatchReport, OpenOutcome, SyncConfig, SyncWorker};
 

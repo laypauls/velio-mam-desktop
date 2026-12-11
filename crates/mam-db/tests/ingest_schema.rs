@@ -4,7 +4,7 @@
 //! Business rule (22 V1 -> V2 적용: 기존 데이터 보존).
 //! 쿼리 모양은 `crates/mam-core/src/{scan,jobs,reconcile}` 의 실제 SQL 과 같게 고정한다 — 바꾸면 이 테스트도 같이 본다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, applied_versions, count, insert_asset, insert_location, insert_volume,

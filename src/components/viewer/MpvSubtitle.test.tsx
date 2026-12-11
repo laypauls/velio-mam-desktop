@@ -11,6 +11,7 @@ import { createMockApi } from "@/lib/api/mock"
 import { usePlaybackStore } from "@/stores"
 import { subEntry, subTrack } from "@/test/subtitles"
 import { mountMpv, mpvQueueItem } from "@/test/mpv"
+import { openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { useMpvSubtitle } from "./useMpvSession"
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), warning: vi.fn(), info: vi.fn(), success: vi.fn() } }))
@@ -38,14 +39,12 @@ describe("built-in player external subtitles", () => {
     await waitFor(() => expect(t.setSubtitle).toHaveBeenCalledTimes(1))
     expect(t.setSubtitle).toHaveBeenLastCalledWith(1, "ko1")
     // Act: 영어
-    await user.click(await screen.findByRole("button", { name: "자막" }))
-    await user.click(await screen.findByRole("menuitemradio", { name: "영어 (SRT)" }))
+    pickSubItem(within(await openPlayerSub(user, /^자막/)).getByRole("menuitemradio", { name: "영어 (SRT)" }))
     // Assert
     await waitFor(() => expect(t.setSubtitle).toHaveBeenLastCalledWith(1, "en1"))
     expect(t.setSubtitle).toHaveBeenCalledTimes(2)
-    // Act: 끄기
+    // Act: 끄기 — CC 버튼 한 번 클릭
     await user.click(screen.getByRole("button", { name: "자막" }))
-    await user.click(await screen.findByRole("menuitemradio", { name: "자막 끄기" }))
     // Assert
     await waitFor(() => expect(t.setSubtitle).toHaveBeenLastCalledWith(1, null))
     expect(t.setSubtitle).toHaveBeenCalledTimes(3)
@@ -152,8 +151,7 @@ describe("built-in player external subtitles", () => {
     })
     await waitFor(() => expect(t.setSubtitle).toHaveBeenCalledWith(1, "ko1"))
     // Act: 1번에서 영어 선택
-    await user.click(await screen.findByRole("button", { name: "자막" }))
-    await user.click(await screen.findByRole("menuitemradio", { name: "영어 (SRT)" }))
+    pickSubItem(within(await openPlayerSub(user, /^자막/)).getByRole("menuitemradio", { name: "영어 (SRT)" }))
     await waitFor(() => expect(t.setSubtitle).toHaveBeenLastCalledWith(1, "en1"))
     // Act: 2번으로
     act(() => usePlaybackStore.getState().next())

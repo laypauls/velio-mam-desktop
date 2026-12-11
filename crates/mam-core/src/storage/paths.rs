@@ -28,6 +28,10 @@ impl DataPaths {
     pub fn tantivy(&self) -> PathBuf {
         self.root.join("indexes").join("tantivy")
     }
+    /// 장면 검색용 자막 구간 색인 - 자산 색인(`tantivy`)의 형제 폴더 (자산 색인 재구축의 폴더 교체에 휩쓸리지 않는다)
+    pub fn segments(&self) -> PathBuf {
+        self.root.join("indexes").join("segments")
+    }
     pub fn vectors_visual(&self) -> PathBuf {
         self.root.join("indexes").join("vectors").join("visual")
     }
@@ -47,8 +51,18 @@ impl DataPaths {
         self.root.join("models")
     }
     /// 설치된 플러그인 패키지 (`plugins/<id>/<version>/`) — 사용자 폴더에서 복사한 사본이며 MAM 산출물이다
+    /// 얼굴 벡터 (`faces/<model_id>/raw.f16`) — 얼굴 인식을 켠 뒤에만 생긴다 (초기화·모두 삭제 대상, 원본 아님)
+    pub fn faces(&self) -> PathBuf {
+        self.root.join("faces")
+    }
+
     pub fn plugins(&self) -> PathBuf {
         self.root.join("plugins")
+    }
+    /// 플러그인 데이터 폴더 (`plugin-data/<plugin_id>/` — 설정 파일·이미지). `directories()` 에 넣지 않는다(지연 생성).
+    /// 경로는 `plugin_files::PluginDataLayout` 한 곳에서만 만든다
+    pub fn plugin_data(&self) -> PathBuf {
+        self.root.join("plugin-data")
     }
     pub fn backups(&self) -> PathBuf {
         self.root.join("backups")

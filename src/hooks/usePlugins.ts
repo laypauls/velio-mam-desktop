@@ -3,19 +3,27 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { useApi } from "@/lib/api"
-import { errorKey } from "@/lib/errors"
+import { errorKey, isCommandError } from "@/lib/errors"
 import {
   onPluginChanged,
+  pluginGrantPermissions,
   pluginInspectDir,
   pluginInstall,
+  pluginDismissMergeNotice,
   pluginList,
+  pluginListBundled,
+  pluginReinstallBundled,
   pluginRetryFailed,
   pluginRunAll,
   pluginSetEnabled,
+  pluginSetScope,
   pluginTaskCounts,
   pluginUninstall,
+  type PluginInfo,
   type PluginPreview,
+  type PluginScope,
 } from "@/lib/ipc-plugin"
+import { TMDB_PERMISSION } from "@/lib/ipc-contract-tmdb"
 import { useJobSummary } from "./useJobSummary"
 import { qk } from "./keys"
 
@@ -28,6 +36,7 @@ export function usePluginList() {
     onPluginChanged(() => {
       void qc.invalidateQueries({ queryKey: qk.plugins })
       void qc.invalidateQueries({ queryKey: qk.pluginCounts })
+      void qc.invalidateQueries({ queryKey: qk.bundledPlugins })
     })
       .then((fn) => {
         if (disposed) fn()
@@ -58,6 +67,7 @@ function useRefreshPlugins() {
       qc.invalidateQueries({ queryKey: qk.plugins }),
       qc.invalidateQueries({ queryKey: qk.pluginCounts }),
       qc.invalidateQueries({ queryKey: qk.jobs }),
+      qc.invalidateQueries({ queryKey: qk.bundledPlugins }),
     ])
 }
 
@@ -66,6 +76,16 @@ export function useSetPluginEnabled() {
   return useMutation({
     mutationFn: (v: { pluginId: string; enabled: boolean }) => pluginSetEnabled(v.pluginId, v.enabled),
     onSuccess: () => refresh(),
+  })
+}
+
+export function useSetPluginScope() {
+  const refresh = useRefreshPlugins()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { pluginId: string; scope: PluginScope }) => pluginSetScope(v.pluginId, v.scope),
+    // 적용 범위가 바뀌면 구성 트리의 건수·노드가 바뀐다
+    onSuccess: () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: qk.struct.all })]),
   })
 }
 
@@ -175,3 +195,80 @@ export function usePluginInstall() {
 }
 
 export type PluginInstallFlow = ReturnType<typeof usePluginInstall>
+
+/** 앱에 동봉된 플러그인 목록(설치 여부·제거 기록) — 제거된 기본 플러그인 안내 배너가 쓴다 */
+export function useBundledPlugins() {
+  return useQuery({ queryKey: qk.bundledPlugins, queryFn: () => pluginListBundled(), retry: false })
+}
+
+/** 기본 제공본 (다시) 설치 — 제거한 기본 플러그인 복구, 사용자 설치본을 기본 제공본으로 되돌리기에 같이 쓴다 */
+export function useReinstallBundled() {
+  const { t } = useTranslation()
+  const refresh = useRefreshPlugins()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (pluginId: string) => pluginReinstallBundled(pluginId),
+    onSuccess: (info) => {
+      toast.success(t("settings.plugins.reinstalled", { name: info.displayName }))
+      void qc.invalidateQueries({ queryKey: qk.struct.all })
+      return refresh()
+    },
+    onError: (e) => void toast.error(t(errorKey(e))),
+  })
+}
+
+/** 이관 안내 닫기 — 닫은 사실은 호스트가 저장하므로 목록을 다시 받으면 안내가 사라진다. 실패는 호출한 쪽이 인라인으로 보인다 */
+export function useDismissMergeNotice() {
+  const refresh = useRefreshPlugins()
+  return useMutation({
+    mutationFn: (pluginId: string) => pluginDismissMergeNotice(pluginId),
+    onSuccess: () => refresh(),
+  })
+}
+
+/** 권한 Dialog 로 허용하는 권한 — `meta.tmdb` 는 카드의 TMDB 동의로만 허용되므로 켜기를 막지도, 요청에 싣지도 않는다 */
+const dialogGrantable = (plugin: PluginInfo) => plugin.permissions.filter((p) => p !== TMDB_PERMISSION)
+
+/**
+ * 켜기 흐름 — 기본 제공 플러그인은 선언한 권한을 **모두** 허용해야 켤 수 있다(O3).
+ * 켜기 요청 → (허용되지 않은 권한이 있으면) 동의 Dialog → 전부 허용 → 켜기. 동의를 취소하면 꺼진 채로 남는다.
+ * 사용자 설치본은 일부 권한만 허용해도 켤 수 있어 바로 켠다. 서버가 `plugin_consent_required` 를 돌려줘도 같은 Dialog 를 연다(화면 값이 낡았을 때).
+ */
+export function usePluginEnable(plugin: PluginInfo, onError: (e: unknown) => void) {
+  const refresh = useRefreshPlugins()
+  const [consent, setConsent] = useState(false)
+  const enable = useMutation({
+    mutationFn: (v: { enabled: boolean }) => pluginSetEnabled(plugin.id, v.enabled),
+    onSuccess: () => refresh(),
+    onError: (e) => {
+      if (isCommandError(e) && e.code === "plugin_consent_required") setConsent(true)
+      else onError(e)
+    },
+  })
+  const grantAndEnable = useMutation({
+    mutationFn: async () => {
+      await pluginGrantPermissions(plugin.id, dialogGrantable(plugin))
+      return pluginSetEnabled(plugin.id, true)
+    },
+    onSuccess: () => {
+      setConsent(false)
+      return refresh()
+    },
+  })
+  const needsConsent = plugin.origin === "bundled" && dialogGrantable(plugin).some((p) => !plugin.granted.includes(p))
+  return {
+    consentOpen: consent,
+    pending: enable.isPending || grantAndEnable.isPending,
+    consentPending: grantAndEnable.isPending,
+    consentError: grantAndEnable.isError ? grantAndEnable.error : null,
+    request: (enabled: boolean) => {
+      if (enabled && needsConsent) setConsent(true)
+      else enable.mutate({ enabled })
+    },
+    confirm: () => grantAndEnable.mutate(),
+    cancel: () => {
+      grantAndEnable.reset()
+      setConsent(false)
+    },
+  }
+}

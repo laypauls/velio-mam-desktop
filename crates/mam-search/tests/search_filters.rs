@@ -1,7 +1,7 @@
 //! 필터·정렬·페이지네이션·랭킹 테스트.
 //! 분류: T-fts-08 Business rule / T-fts-10 Happy / 그 외 Boundary
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_search::FilenameStrategy::A;

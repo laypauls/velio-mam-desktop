@@ -1,9 +1,8 @@
 //! T-aij-07, 09, 18~20 - AI 작업 실패 경로: 오프라인 재시도, 인증 실패(영구), 429 Retry-After, 시도 한도, 원본 오프라인.
 //! 분류: External / Business rule / Time / Concurrency(재실행 시 완료 단계 보존).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use std::time::Duration;
 

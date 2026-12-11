@@ -9,7 +9,9 @@ use rusqlite::Connection;
 use super::rebuild::{
     RebuildReason, RebuildReport, WriteProgress, clear_rebuild_request, rebuild_requested,
 };
-use super::{FULLTEXT_INDEX, PRIORITY_USER_EDIT, Result, SyncError, load, outbox};
+use super::segment_batch::SegmentBatch;
+use super::segment_sync::SegmentSync;
+use super::{FULLTEXT_INDEX, PRIORITY_USER_EDIT, Result, SyncError, load, outbox, segment_load};
 use crate::coordinator::SearchHandle;
 use crate::error::SearchError;
 use crate::index::{IndexOptions, SearchIndex, UpsertOutcome};
@@ -87,6 +89,8 @@ pub struct SyncWorker {
     pub(super) options: IndexOptions,
     pub(super) config: SyncConfig,
     pub(super) handle: SearchHandle,
+    /// 장면 검색용 구간 색인 (붙이지 않으면 `None` - 기존 동작 그대로)
+    pub(super) segments: Option<SegmentSync>,
 }
 
 impl SyncWorker {
@@ -110,6 +114,7 @@ impl SyncWorker {
             options,
             config,
             handle,
+            segments: None,
         }
     }
 
@@ -170,6 +175,7 @@ impl SyncWorker {
                     options,
                     config,
                     handle,
+                    segments: None,
                 };
                 if usable_now {
                     w.handle.publish(w.index.as_ref());
@@ -212,6 +218,7 @@ impl SyncWorker {
                     options,
                     config,
                     handle,
+                    segments: None,
                 };
                 let report = w.rebuild_split(conn, reason, &mut |_| {}, write_progress)?;
                 clear_rebuild_request(dir);
@@ -292,12 +299,18 @@ impl SyncWorker {
             .collect();
         let docs = load::load_docs(&snapshot, &candidates)?;
         let revisions = load::load_revisions(&snapshot, &candidates)?;
+        // 구간 색인(장면 검색)용 전사 구간 — 같은 스냅샷에서 질의 1회
+        let seg_rows = match &self.segments {
+            Some(_) => segment_load::load_segments(&snapshot, &candidates)?,
+            None => HashMap::new(),
+        };
         snapshot.commit()?;
         report.skipped_stale = order.len() - candidates.len();
 
         // 인덱스 반영 — 이벤트 종류가 아니라 읽은 시점의 자산 상태가 기준
         let mut progress: Vec<(u64, u64)> = Vec::new();
         let mut failure: Option<String> = None;
+        let mut seg = SegmentBatch::new(self.segments.as_ref());
         for id in &candidates {
             let applied_rev = applied.get(id).copied().unwrap_or(0);
             let result = match docs.get(id) {
@@ -305,6 +318,7 @@ impl SyncWorker {
                 Some(doc) => index.upsert(doc).map(|outcome| match outcome {
                     UpsertOutcome::Applied => {
                         report.upserted += 1;
+                        seg.replace(*id, doc.revision, seg_rows.get(id));
                         Some(doc.revision)
                     }
                     UpsertOutcome::Stale { indexed_revision } => {
@@ -320,6 +334,7 @@ impl SyncWorker {
                     } else {
                         index.delete(*id).map(|()| {
                             report.deleted += 1;
+                            seg.delete(*id);
                             Some(target)
                         })
                     }
@@ -328,7 +343,10 @@ impl SyncWorker {
             match result {
                 Ok(Some(rev)) => progress.push((*id, rev)),
                 Ok(None) => report.skipped_stale += 1,
-                Err(SearchError::WriterPoisoned) => return Err(SearchError::WriterPoisoned.into()),
+                Err(SearchError::WriterPoisoned) => {
+                    seg.abandon();
+                    return Err(SearchError::WriterPoisoned.into());
+                }
                 Err(e) => {
                     failure = Some(e.to_string());
                     break;
@@ -338,10 +356,15 @@ impl SyncWorker {
         if failure.is_none() && report.upserted + report.deleted > 0 {
             match index.commit() {
                 Ok(()) => {}
-                Err(SearchError::WriterPoisoned) => return Err(SearchError::WriterPoisoned.into()),
+                Err(SearchError::WriterPoisoned) => {
+                    seg.abandon();
+                    return Err(SearchError::WriterPoisoned.into());
+                }
                 Err(e) => failure = Some(e.to_string()),
             }
         }
+        // 구간 색인은 자산 색인 commit 뒤에 commit 한다 (원자적이지 않지만 재처리가 멱등이라 수렴). 구간 쪽 실패는 배치를 실패시키지 않는다.
+        seg.finish(failure.is_none());
 
         let tx = conn.unchecked_transaction()?;
         if let Some(message) = failure {

@@ -8,8 +8,8 @@ export function spanStyle(startMs: number, endMs: number, durationMs: number): C
   return { left: `${(startMs / durationMs) * 100}%`, width: `${((endMs - startMs) / durationMs) * 100}%` }
 }
 
-/** 구간 박스 세로 자리 — 36px 트랙 가운데 22px */
-const BOX_Y = "absolute top-1/2 h-[22px] -translate-y-1/2"
+/** 구간 박스 세로 자리 — 36px 트랙 가운데 12px, 트랙에 hover 하면 레일과 함께 18px 로 커진다 */
+const BOX_Y = "absolute top-1/2 h-3 -translate-y-1/2 transition-[height] group-hover/track:h-[18px]"
 
 interface BoxProps {
   index: number
@@ -57,6 +57,18 @@ export function PendingSpan({ from, to, durationMs }: { from: number; to: number
       data-testid="range-pending"
       className={cn(BOX_Y, "pointer-events-none min-w-0.5 rounded-sm border border-dashed border-primary bg-primary/10")}
       style={spanStyle(from, from + Math.max(to - from, 0), durationMs)}
+    />
+  )
+}
+
+/** 장면 검색에서 고른 구간 — 트랙 위의 반투명 막대(포인터 없음). 구간 박스·핸들 아래에 깔린다 */
+export function MarkSpan({ startMs, endMs, durationMs }: { startMs: number; endMs: number; durationMs: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="scene-mark"
+      className={cn(BOX_Y, "pointer-events-none min-w-1 rounded-sm bg-primary/30 ring-1 ring-primary/60")}
+      style={spanStyle(Math.min(startMs, durationMs), Math.min(endMs, durationMs), durationMs)}
     />
   )
 }

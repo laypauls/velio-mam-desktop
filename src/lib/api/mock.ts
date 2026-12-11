@@ -11,6 +11,10 @@ import { isValidShortcut } from "@/lib/shortcut"
 import type { MockCtx, MockOptions } from "./mock-ctx"
 import { createMockAi } from "./mock-ai"
 import { generateDb, toSummary, touch, type MockDb, type Rec } from "./mock-data"
+import { createMockFaces } from "./mock-faces"
+import { createMockMoments } from "./mock-moments"
+import { createMockGroups } from "./mock-groups"
+import { createMockStruct } from "./mock-struct"
 import { createMockOps, folderViewOf } from "./mock-ops"
 import { createMockRemote } from "./mock-remote"
 import { createMockWatch } from "./mock-watch"
@@ -74,7 +78,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     similarMinSimilarity: 0.75,
     galleryPaging: "infinite",
     galleryPageSize: 100,
-    indexRail: "auto",
+    indexRail: "always",
     theme: { mode: "system", systemDark: "dim" },
     language: "ko", // 테스트 환경 표시 언어(src/test/setup.ts)와 맞춘다 — 앱 기본값은 en (Rust DEFAULT_LANGUAGE)
     mediaOpenAutoplay: false,
@@ -82,13 +86,16 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     playRangesOnly: false,
     collectionPlayRangesOnly: false,
     subtitleVisible: true,
+    generatedSubtitleVisible: true,
+    sceneRecentSearches: [],
     subtitleDefaultLanguage: "ko",
     sceneCutsVisible: true,
     sceneDetectAuto: false,
     sceneDetectSensitivity: "medium",
     playerPlayingStepSec: 5,
+    playerControlsOverlay: false,
     viewerPlacement: "left",
-    layout: { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104 },
+    layout: { detailOpen: true, sidebarOpen: true, viewerWidth: 520, detailTab: "info", filmstripHeight: 104, sidebarSection: "library" },
     playerVolume: { level: 100, muted: false },
     resumeEnabled: true,
     resumeMinDurationSec: 180,
@@ -151,11 +158,21 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
   const { requireAuth, ...protect } = createMockProtect(ctx, onReset, backups)
 
   const remote = createMockRemote(ctx)
+  const ops = createMockOps(ctx)
+  const faces = createMockFaces(ctx, async () => {
+    const s = await ops.jobSummary()
+    return s.paused || s.pausedKinds.includes("ai")
+  })
   return {
     thumbUrl: (assetId: number, _size: ThumbSize) => mockThumbDataUrl(assetId),
     mediaUrl: (assetId: number) => mockThumbDataUrl(assetId),
+    faceUrl: (assetId: number, faceId: number) => mockThumbDataUrl(assetId * 31 + faceId),
     ...users,
-    ...createMockOps(ctx),
+    ...ops,
+    ...faces,
+    ...createMockMoments(ctx),
+    ...createMockStruct(ctx),
+    ...createMockGroups(ctx),
     ...createMockWatch(ctx, folderViewOf(ctx), remote),
     ...remote,
     ...createMockReuse(ctx),
@@ -229,8 +246,14 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       if (rest.sceneDetectSensitivity !== undefined && !SCENE_SENSITIVITIES.includes(rest.sceneDetectSensitivity)) {
         throw cmdError("invalid_input", "sceneDetectSensitivity must be low|medium|high")
       }
-      for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "sceneCutsVisible", "sceneDetectAuto", "resumeEnabled"] as const) {
+      for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "generatedSubtitleVisible", "sceneCutsVisible", "sceneDetectAuto", "resumeEnabled", "playerControlsOverlay"] as const) {
         if (rest[k] !== undefined && typeof rest[k] !== "boolean") throw cmdError("invalid_input", k + " must be a boolean")
+      }
+      if (rest.sceneRecentSearches !== undefined) {
+        const r = rest.sceneRecentSearches as unknown
+        if (!Array.isArray(r) || r.length > 8 || r.some((q) => typeof q !== "string" || q.trim() === "" || [...q.trim()].length > 500 || q.includes(String.fromCharCode(0)))) {
+          throw cmdError("invalid_input", "sceneRecentSearches must be up to 8 trimmed non-empty strings (<= 500 chars, no NUL)")
+        }
       }
       if (rest.resumeMinDurationSec !== undefined && !(RESUME_MIN_DURATION_CHOICES as readonly number[]).includes(rest.resumeMinDurationSec)) {
         throw cmdError("invalid_input", "resumeMinDurationSec must be one of 0|60|180|300|600")

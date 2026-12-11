@@ -1,7 +1,7 @@
 //! 검증된 식별자 뉴타입. 생성 시 검증하고 문자열로 직렬화한다.
 
 use crate::error::ManifestError;
-use crate::limits::{MAX_COMMAND_ID_LEN, MAX_ID_LEN, MAX_TITLE_KEY_LEN};
+use crate::limits::{MAX_COMMAND_ID_LEN, MAX_ID_LEN, MAX_SETTING_KEY_LEN, MAX_TITLE_KEY_LEN};
 
 macro_rules! string_newtype {
     ($name:ident) => {
@@ -34,6 +34,27 @@ string_newtype!(PluginId);
 string_newtype!(CommandId);
 string_newtype!(ProviderId);
 string_newtype!(TitleKey);
+string_newtype!(SettingKey);
+
+/// 설정 키 문법 `^[A-Za-z][A-Za-z0-9_]{0,63}$`.
+pub(crate) fn setting_key_ok(s: &str) -> bool {
+    let b = s.as_bytes();
+    !b.is_empty()
+        && b.len() <= MAX_SETTING_KEY_LEN
+        && b[0].is_ascii_alphabetic()
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'_')
+}
+
+impl SettingKey {
+    /// `path` 는 오류 보고용 위치(예: `secrets[0]`).
+    pub fn parse(v: &str, path: &str) -> Result<Self, ManifestError> {
+        if setting_key_ok(v) {
+            Ok(Self(v.to_owned()))
+        } else {
+            Err(invalid_id(path, v))
+        }
+    }
+}
 
 /// Windows 예약 장치 이름(확장자 제외 stem, 대소문자 무시, 끝 공백 무시) —
 /// `CON PRN AUX NUL CONIN$ CONOUT$`, `COM1..9`·`LPT1..9` 와 위 첨자 `COM¹²³`·`LPT¹²³`.
@@ -161,3 +182,4 @@ try_from_str!(PluginId);
 try_from_str!(CommandId);
 try_from_str!(ProviderId);
 try_from_str!(TitleKey);
+try_from_str!(SettingKey);

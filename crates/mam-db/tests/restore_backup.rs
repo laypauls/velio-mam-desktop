@@ -3,7 +3,7 @@
 //! 분류: Happy (01) / External (02 없는·손상된 백업) / Business rule (03 롤백 후 구 러너가 연다).
 //! 실제 SQLite 임시 파일을 쓰고, 실패 경로는 "대상 DB 파일이 바이트 단위로 무변경"을 단언한다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, applied_versions, count, dir_entries, future_migration, insert_asset,

@@ -4,12 +4,14 @@ version = "0.1.0"
 description = "MAM Desktop - Tantivy full-text index, Korean/filename analyzers, search, Outbox sync worker"
 authors = []
 edition = "2024"
+autotests = false
 
 [dependencies]
 tantivy = "0.27"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 lindera = { version = "6.2", features = ["embed-ko-dic"] }
 thiserror = "2"
+tracing = "0.1"
 unicode-normalization = "0.1"
 # sync 모듈(Outbox 워커) — SQLite 가 원천이다. rusqlite 는 mam-db 와 같은 버전이어야 연결 타입이 일치한다.
 mam-db = { path = "../mam-db" }
@@ -20,3 +22,8 @@ tempfile = "3"
 
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+# 통합 테스트는 tests/it.rs 하나로 링크한다(새 파일은 it.rs 에 mod 등록 — T-testreg-01 가드)
+[[test]]
+name = "it"
+path = "tests/it.rs"

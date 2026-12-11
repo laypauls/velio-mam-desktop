@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "velio",
   "mainBinaryName": "velio",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "identifier": "com.mam.desktop",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -18,12 +18,13 @@
         "height": 800,
         "minWidth": 960,
         "minHeight": 600,
+        "decorations": false,
         "dragDropEnabled": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
-      "devCsp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
+      "csp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia: http://mamplugin.localhost mamplugin:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:",
+      "devCsp": "default-src 'self'; img-src 'self' data: http://mamthumb.localhost mamthumb: http://mammedia.localhost mammedia: http://mamplugin.localhost mamplugin:; media-src 'self' http://mammedia.localhost mammedia:; connect-src 'self' ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {
@@ -33,7 +34,19 @@
     "resources": {
       "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
       "../THIRD_PARTY_LICENSES.md": "THIRD_PARTY_LICENSES.md",
-      "locales/*.json": "locales/"
+      "locales/*.json": "locales/",
+      "../bundled-plugins/series-mapper/plugin.json": "bundled-plugins/series-mapper/plugin.json",
+      "../bundled-plugins/series-mapper/main.js": "bundled-plugins/series-mapper/main.js",
+      "../bundled-plugins/series-mapper/settings.json": "bundled-plugins/series-mapper/settings.json",
+      "../bundled-plugins/series-mapper/README.md": "bundled-plugins/series-mapper/README.md",
+      "../bundled-plugins/series-mapper/plugin-api.d.ts": "bundled-plugins/series-mapper/plugin-api.d.ts",
+      "../bundled-plugins/series-mapper/l10n/*.json": "bundled-plugins/series-mapper/l10n/",
+      "../bundled-plugins/tmdb/plugin.json": "bundled-plugins/tmdb/plugin.json",
+      "../bundled-plugins/tmdb/main.js": "bundled-plugins/tmdb/main.js",
+      "../bundled-plugins/tmdb/settings.json": "bundled-plugins/tmdb/settings.json",
+      "../bundled-plugins/tmdb/README.md": "bundled-plugins/tmdb/README.md",
+      "../bundled-plugins/tmdb/plugin-api.d.ts": "bundled-plugins/tmdb/plugin-api.d.ts",
+      "../bundled-plugins/tmdb/l10n/*.json": "bundled-plugins/tmdb/l10n/"
     },
     "icon": [
       "icons/32x32.png",

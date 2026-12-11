@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (V12 에서 업그레이드, 기존 행 보존, 재실행 no-op) / Validation (CHECK·FK·PK 제약) / Business rule (CASCADE)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};
@@ -64,7 +64,10 @@ fn t_ranges_14_upgrade_from_v12_adds_table_and_keeps_existing_rows() {
     // Assert
     assert_eq!(
         report.applied,
-        vec![13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
+        vec![
+            13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34,
+            35, 36, 37, 38, 39
+        ]
     );
     assert!(report.backup.is_some_and(|b| b.is_file()));
     let assets: i64 = db

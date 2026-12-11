@@ -3,7 +3,7 @@
 //! 분류: Happy (01 목록 반영·직렬화) / Business rule (02 스캔 계속, 05 제외 목록) / Validation (03 없는 폴더·등록 해제 중) /
 //! Concurrency (04 멱등) / Business rule (06~09 사이드바 개수가 갤러리 기본 보기와 같은 기준). 실제 SQLite + 임시 디렉터리 볼륨.
 
-mod common;
+use crate::common;
 
 use std::sync::atomic::AtomicBool;
 

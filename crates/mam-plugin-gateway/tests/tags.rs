@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Concurrency(반복·멱등) / Validation / Boundary(상한) / External(강제 실패)
 
-mod common;
+use crate::common;
 
 use common::*;
 use mam_plugin_host::InvokeScope;

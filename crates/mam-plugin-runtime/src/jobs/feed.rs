@@ -15,6 +15,7 @@ use mam_db::plugin_tasks::{
 };
 
 use super::core::{Core, JobsTuning, put_err};
+use super::{housekeeping, reprocess, siblings};
 use crate::api::{AssetKind, ProviderKind, ProviderSpec};
 
 pub(super) fn spawn(core: Arc<Core>) -> io::Result<JoinHandle<()>> {
@@ -44,7 +45,7 @@ fn run(core: &Core) {
 pub(super) const SCAN_FAMILY: [JobKind; 4] =
     [JobKind::Scan, JobKind::Meta, JobKind::Thumb, JobKind::Hash];
 
-fn scan_family_busy(core: &Core) -> bool {
+pub(super) fn scan_family_busy(core: &Core) -> bool {
     SCAN_FAMILY.iter().any(|k| {
         !core.queue.is_paused(*k)
             && core
@@ -73,7 +74,8 @@ pub(super) fn tick(core: &Core, t: &JobsTuning) -> bool {
     }
     let mut by_plugin: BTreeMap<String, Vec<ProviderSpec>> = BTreeMap::new();
     for spec in core.invoker.auto_providers() {
-        if spec.kind != ProviderKind::Export {
+        // 내보내기·보강은 자산 단위 작업 대상이 아니다(보강은 노드 단위 대기열 — 자산마다 plugin_tasks 가 생기면 안 된다)
+        if !matches!(spec.kind, ProviderKind::Export | ProviderKind::Enrichment) {
             by_plugin
                 .entry(spec.plugin.as_str().to_owned())
                 .or_default()
@@ -86,6 +88,8 @@ pub(super) fn tick(core: &Core, t: &JobsTuning) -> bool {
             break;
         }
         more |= feed_plugin(core, t, plugin, specs);
+        more |= reprocess::run(core, t, plugin);
+        housekeeping::run(core, t, plugin, specs);
     }
     more
 }
@@ -127,6 +131,19 @@ fn feed_plugin(core: &Core, t: &JobsTuning, plugin: &str, specs: &[ProviderSpec]
             )
         })
         .collect();
+    // 형제 재처리 대상 — `usesSiblings` 인 구성 provider 와 그 종류 필터(JSON)
+    let sibling_targets: Vec<(String, String)> = specs
+        .iter()
+        .filter(|s| s.structure.is_some_and(|o| o.uses_siblings))
+        .map(|s| {
+            let kinds: Vec<&str> = if s.asset_kinds.is_empty() {
+                vec!["image", "video", "audio"]
+            } else {
+                s.asset_kinds.iter().map(|k| media_type(*k)).collect()
+            };
+            (s.provider.clone(), serde_json::json!(kinds).to_string())
+        })
+        .collect();
     let priority = JobKind::Plugin.default_priority();
     let id = plugin.to_owned();
     let done = core.write_installed(plugin, move |tx, now| {
@@ -140,8 +157,14 @@ fn feed_plugin(core: &Core, t: &JobsTuning, plugin: &str, specs: &[ProviderSpec]
             .collect();
         let ids = feed_batch(tx, &id, &providers, cursor, upto, now)?;
         enqueue_jobs_tx(tx, &ids, priority, now)?;
+        // 같은 트랜잭션 — 구간의 폴더 변경을 형제 재대기로 바꾼 뒤에만 커서를 올린다
+        let mut requeued = 0;
+        for (provider, kinds_json) in &sibling_targets {
+            requeued +=
+                siblings::requeue_for_batch(tx, &id, provider, kinds_json, cursor, upto, now)?;
+        }
         set_feed_cursor(tx, &id, upto).map_err(put_err)?;
-        Ok(ids.len())
+        Ok(ids.len() + requeued)
     });
     match done {
         Ok(Some(queued)) => {

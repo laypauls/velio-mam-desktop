@@ -2,19 +2,25 @@ mod ai;
 mod ai_commands;
 mod allowed_cache;
 mod backup_scheduler;
+mod bundled_plugins;
 mod commands;
 #[cfg(debug_assertions)]
 mod dev_seed;
 mod error;
 mod exit_run;
+mod faces;
+mod faces_commands;
 mod folder_detection_commands;
 mod ingest_commands;
+mod library_group_commands;
 #[cfg(test)]
 mod load_soak;
 mod locale;
 mod logging;
 mod metadata_commands;
 mod metadata_types;
+mod moment_commands;
+mod moment_merge;
 mod native;
 mod pick_save;
 mod play_range_commands;
@@ -24,6 +30,9 @@ mod player_surface;
 mod plugin_commands;
 mod plugin_errors;
 mod plugin_job_commands;
+mod plugin_settings_commands;
+mod plugin_settings_dto;
+mod plugin_settings_open;
 mod progress;
 mod protect_commands;
 mod protection;
@@ -38,15 +47,38 @@ mod scene_commands;
 mod search_collection_order;
 mod search_commands;
 mod search_hybrid;
+mod search_moments;
 mod search_service;
+mod search_struct;
 mod search_user_fields;
 mod session_end;
 mod shutdown;
 mod startup;
 mod storage_commands;
 mod storage_open;
+mod struct_api;
+mod struct_commands;
+mod struct_dto;
+mod struct_enrich;
+#[cfg(test)]
+mod struct_enrich_tests;
+mod struct_series;
+#[cfg(test)]
+mod struct_test_env;
 mod subtitle_commands;
+mod subtitle_export;
 mod system_volume;
+mod tmdb_api;
+mod tmdb_commands;
+#[cfg(test)]
+mod tmdb_commands_tests;
+mod tmdb_dto;
+mod tmdb_http;
+mod tmdb_notify;
+mod tmdb_scope;
+#[cfg(test)]
+mod tmdb_test_env;
+mod tmdb_wiring;
 mod tray;
 mod update;
 mod update_guard;
@@ -249,7 +281,7 @@ pub fn run() {
     let proc_env = ProcessingEnv::new(
         Arc::clone(&storage.pool),
         Arc::new(SystemClock),
-        media_tools,
+        Arc::clone(&media_tools),
         Arc::new(Blake3Hasher),
         paths.cache(),
     );
@@ -301,7 +333,28 @@ pub fn run() {
         fatal(native::STARTUP_FAILED, &paths.logs())
     });
     ai.load_persisted_keys();
-    ingest.register_executor(JobKind::Ai, Arc::new(ai.make_executor()));
+    // 7c-2. 얼굴 인식(기본 꺼짐): AI 실행기를 감싸 AI 단계 뒤에 얼굴 단계를 처리한다 (jobs.kind 는 'ai' 그대로 — 스키마 재생성 없음).
+    //       꺼져 있으면 단계가 아무 일도 하지 않고 모델도 받지 않는다
+    let faces = faces::FaceService::new(faces::FaceServiceDeps {
+        pool: Arc::clone(&storage.pool),
+        clock: Arc::new(SystemClock),
+        queue: Arc::clone(ingest.jobs()),
+        models: Arc::clone(&ai.models),
+        analyzer: faces::LocalFaceAnalyzer::new(
+            Arc::clone(&media_tools),
+            Arc::clone(ai.models.store()),
+        ),
+        sink: Arc::clone(&ai_sink) as _,
+        data_root: paths.root().to_path_buf(),
+        cache_root: paths.cache(),
+    });
+    ingest.register_executor(
+        JobKind::Ai,
+        Arc::new(mam_core::faces::FaceJobExecutor::new(
+            Arc::new(ai.make_executor()),
+            faces.step(),
+        )),
+    );
     // 7d. 장면전환점 검출 — 커밋 뒤 `scene://updated { assetId }` (setup 전 이벤트는 LateSink 가 버린다)
     let scene_sink = Arc::clone(&ai_sink);
     ingest.register_executor(
@@ -320,6 +373,7 @@ pub fn run() {
     // 7d-2. 플러그인 런타임(P6)·작업(P5): 부팅은 실패하지 않는다(깨진 플러그인은 목록에 `broken`). 실행기는 `Ingest::start` 전에,
     //       변경 피드 스레드는 그 뒤에 시작한다. `plugin://changed` 는 LateSink 로 보낸다(setup 전 이벤트는 버려진다)
     let plugin_sink = Arc::clone(&ai_sink);
+    let struct_sink = Arc::clone(&ai_sink);
     let plugin_runtime = PluginRuntime::boot(RuntimeDeps {
         pool: Arc::clone(&storage.pool),
         clock: Arc::new(SystemClock),
@@ -329,7 +383,11 @@ pub fn run() {
         worker_exe: mam_plugin_runtime::locate_worker_default(),
         app_version: semver::Version::parse(&version)
             .unwrap_or_else(|_| semver::Version::new(0, 0, 0)),
-        gateway: GatewayConfig::new(paths.cache()),
+        gateway: {
+            let mut cfg = GatewayConfig::new(paths.cache());
+            cfg.plugin_data_root = paths.plugin_data();
+            cfg
+        },
         on_change: Arc::new(move |change| match serde_json::to_value(&change) {
             Ok(v) => plugin_sink.emit(mam_plugin_runtime::PLUGIN_CHANGED_EVENT, v),
             Err(e) => tracing::debug!(%e, "cannot serialize plugin event"),
@@ -342,6 +400,11 @@ pub fn run() {
         invoker: Arc::clone(&plugin_runtime) as _,
         gateway: plugin_runtime.gateway(),
         protected: vec![paths.root().to_path_buf(), backups_dir.clone()],
+        // 구성 데이터 기록 알림 — 스로틀(구성당 1회/초, 마지막 변경은 반드시 1회)은 PluginJobs 안에서 한다
+        on_struct_change: Arc::new(move |changed| match serde_json::to_value(&changed) {
+            Ok(v) => struct_sink.emit(mam_plugin_runtime::STRUCT_CHANGED_EVENT, v),
+            Err(e) => tracing::debug!(%e, "cannot serialize struct event"),
+        }),
     });
     // 백업 폴더는 실행 중 설정으로 바뀔 수 있다 — 내보내기마다 현재 설정으로 다시 계산한다(고정 목록은 부팅 시점 값)
     plugin_jobs.set_protected_source(plugin_job_commands::plugin_protected_source(
@@ -374,11 +437,13 @@ pub fn run() {
     volume_commands::wire_removal_events(&ingest, Arc::clone(&ai_sink) as _);
     let protocol_cache = paths.cache();
     let protocol_pool = Arc::clone(&storage.pool);
+    let protocol_plugin_data = paths.plugin_data();
     if let Err(e) = ingest.start() {
         tracing::error!(%e, "cannot start ingest service");
         fatal(native::STARTUP_FAILED, &paths.logs())
     }
     plugin_jobs.start_feed();
+    plugin_jobs.start_enrich();
     #[cfg(debug_assertions)]
     dev_seed::spawn_from_env(&ingest);
     // 8. 사용자 데이터(P2-7)·재활용(P2-8). 내보내기 대상으로는 관리 폴더, MAMData, 백업 폴더를 금지한다
@@ -419,7 +484,59 @@ pub fn run() {
         paths.tantivy(),
         Arc::clone(&query),
     );
+    // 8b-2. 플러그인 구성 보기: 집계 서비스 1개를 command(`struct_commands`)와 갤러리 검색 분기(`search_struct`)가 공유한다.
+    //       manifest 값은 플러그인 런타임에서 — 활성·Ok·구성 provider 가 아니면 None(= not_found)
+    let struct_service = Arc::new(mam_core::plugin_struct::StructService::new(
+        Arc::clone(&storage.pool),
+        Arc::new(SystemClock),
+    ));
+    // 8b-3. 라이브러리 그룹: 서비스 1개를 그룹 command 와 구성 command(`struct_api` 의 그룹 존재 확인)가 공유한다 (폴더별 건수 캐시 공유)
+    let library_groups = Arc::new(mam_core::library_groups::LibraryGroups::new(
+        Arc::clone(&storage.pool),
+        Arc::new(SystemClock),
+    ));
+    let struct_api = Arc::new(struct_api::StructApi::new(
+        Arc::clone(&plugin_runtime),
+        Arc::clone(&struct_service),
+        Arc::clone(&library_groups),
+        Arc::clone(&ai_sink) as _,
+    ));
+    // 8b-4. TMDB 메타데이터: 서비스·워커·IPC 본문. 동의·키·권한이 모두 있어야 요청이 나가고, 전송 범위는 라이브러리 그룹 판정이 정한다.
+    //       게이트웨이(`meta.*`)에 서비스를 연결하고(`PluginRuntime::boot` 뒤), 워커는 `PluginJobs` 뒤에 시작한다
+    let tmdb = {
+        let (language_storage, pause_queue) = (Arc::clone(&storage), Arc::clone(ingest.jobs()));
+        tmdb_wiring::build(
+            tmdb_wiring::TmdbDeps {
+                pool: Arc::clone(&storage.pool),
+                clock: Arc::new(SystemClock),
+                plugin_data_root: paths.plugin_data(),
+                runtime: Arc::clone(&plugin_runtime),
+                jobs: Arc::clone(&plugin_jobs),
+                structs: Arc::clone(&struct_service),
+                sink: Arc::clone(&ai_sink) as _,
+                http: Arc::new(tmdb_http::UreqTmdbHttp::new()),
+                fetcher: Arc::new(tmdb_http::UreqImageFetcher::new()),
+                opener: Arc::new(ai::ShellUrlOpener),
+                keys: Arc::new(tmdb_wiring::CachedKeys::from_runtime(&plugin_runtime)),
+                app_language: tmdb_wiring::cached_language(move || {
+                    plugin_commands::language(&language_storage)
+                }),
+                paused: Arc::new(move || pause_queue.is_paused(JobKind::Plugin)),
+                tuning: mam_core::tmdb::WorkerTuning::default(),
+                notify_gap: tmdb_notify::NOTIFY_GAP,
+            },
+            true,
+        )
+    };
+    let struct_runtime = Arc::clone(&plugin_runtime);
+    search.set_struct_view(
+        Arc::clone(&struct_service),
+        Arc::new(move |plugin, provider| {
+            struct_dto::resolve_params(&struct_runtime, plugin, provider)
+        }),
+    );
     let ai_runner = AiRunner::start(Arc::clone(&ai));
+    let face_runner = faces::FaceRunner::start(Arc::clone(&faces));
     let query_embedder = Arc::new(ai::LocalQueryEmbedder::new(
         Arc::clone(&ai.embedders),
         Arc::clone(&ai.models),
@@ -474,10 +591,12 @@ pub fn run() {
         scheduler: Arc::clone(&scheduler),
         search: Arc::clone(&search),
         ai_runner: Arc::clone(&ai_runner),
+        face_runner: Arc::clone(&face_runner),
         ingest: Arc::clone(&ingest),
         ai_requests: ai.in_flight(),
         ai_service: Arc::clone(&ai),
         plugin_jobs: Arc::clone(&plugin_jobs),
+        tmdb_worker: tmdb.worker.clone(),
         plugin_runtime: Arc::clone(&plugin_runtime),
         storage: Arc::clone(&storage),
         once: exit_run::RunOnce::default(),
@@ -489,8 +608,14 @@ pub fn run() {
     let eject_ingest = Arc::clone(&ingest);
     let window_storage = Arc::clone(&storage);
     let setup_stop = Arc::clone(&progress_stop);
+    let setup_plugin_runtime = Arc::clone(&plugin_runtime);
     let player_cache = protocol_cache.clone();
-    let built = protocols::register(tauri::Builder::default(), protocol_cache, protocol_pool)
+    let built = protocols::register(
+        tauri::Builder::default(),
+        protocol_cache,
+        protocol_plugin_data,
+        protocol_pool,
+    )
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
@@ -503,9 +628,15 @@ pub fn run() {
         .manage(query)
         .manage(search)
         .manage(ai)
+        .manage(faces)
         .manage(protection)
         .manage(plugin_runtime)
         .manage(plugin_jobs)
+        .manage(struct_service)
+        .manage(struct_api)
+        .manage(library_groups)
+        .manage(tmdb.api)
+        .manage(tmdb.scope)
         .setup(move |app| {
             // 동봉 언어팩 첫 실행 복사 — 없는 파일만, 실패해도 시작을 막지 않는다 (검증 모드는 setup 에 오지 않는다)
             match app.path().resource_dir() {
@@ -517,6 +648,8 @@ pub fn run() {
                 }
                 Err(e) => tracing::warn!(%e, "cannot resolve the resource dir; skipping bundled language packs"),
             }
+            // 동봉(기본 제공) 플러그인 — 변경 피드가 이미 돌고 있다. 별도 스레드에서 설치·업그레이드하고 변경마다 `plugin://changed` 를 보낸다
+            bundled_plugins::spawn_reconcile(app.handle(), Arc::clone(&setup_plugin_runtime));
             progress::spawn(app.handle().clone(), setup_ingest, setup_stop);
             // Windows 종료·재시작·로그오프: 트레이에 상주한 채 세션이 끝나도 종료 정리(표식 삭제)를 실행한다
             #[cfg(windows)]
@@ -662,6 +795,25 @@ pub fn run() {
             search_commands::list_recent_searches,
             search_commands::record_recent_search,
             search_commands::clear_recent_searches,
+            moment_commands::search_moments,
+            moment_commands::moment_coverage,
+            moment_commands::export_subtitle,
+            faces_commands::faces_get_status,
+            faces_commands::faces_set_enabled,
+            faces_commands::faces_set_group_threshold,
+            faces_commands::faces_set_notice_accepted,
+            faces_commands::faces_retry_failed,
+            faces_commands::persons_list,
+            faces_commands::persons_get,
+            faces_commands::person_faces,
+            faces_commands::asset_faces,
+            faces_commands::person_rename,
+            faces_commands::persons_merge,
+            faces_commands::person_delete,
+            faces_commands::faces_split,
+            faces_commands::faces_move,
+            faces_commands::face_reject,
+            faces_commands::faces_delete_all,
             ai_commands::get_ai_settings,
             ai_commands::update_ai_settings,
             ai_commands::give_ai_consent,
@@ -682,6 +834,7 @@ pub fn run() {
             ai_commands::download_model,
             ai_commands::analyze_assets,
             ai_commands::analyze_all,
+            ai_commands::generate_subtitles_all,
             ai_commands::retry_failed_analysis,
             ai_commands::get_asset_ai,
             ai_commands::update_analysis,
@@ -702,10 +855,45 @@ pub fn run() {
             plugin_commands::plugin_inspect_dir,
             plugin_commands::plugin_install,
             plugin_commands::plugin_set_enabled,
+            plugin_commands::plugin_set_scope,
             plugin_commands::plugin_grant_permissions,
             plugin_commands::plugin_uninstall,
+            plugin_commands::plugin_list_bundled,
+            plugin_commands::plugin_reinstall_bundled,
+            plugin_commands::plugin_dismiss_merge_notice,
+            plugin_commands::plugin_copy_bundled_source,
             plugin_commands::plugin_run_command,
             plugin_commands::plugin_contributions,
+            struct_commands::struct_trees,
+            struct_commands::struct_children,
+            struct_commands::struct_node_path,
+            struct_commands::struct_find_nodes,
+            struct_commands::struct_asset_info,
+            struct_commands::struct_move_asset,
+            struct_commands::struct_accept_suggestion,
+            struct_commands::struct_merge_node,
+            struct_commands::struct_unmerge_node,
+            struct_commands::struct_node_merges,
+            struct_commands::struct_group_series,
+            struct_commands::struct_group_series_index,
+            library_group_commands::library_groups_list,
+            library_group_commands::library_group_create,
+            library_group_commands::library_group_update,
+            library_group_commands::library_group_delete,
+            library_group_commands::library_group_reorder,
+            tmdb_commands::tmdb_status,
+            tmdb_commands::tmdb_set_consent,
+            tmdb_commands::tmdb_check_key,
+            tmdb_commands::tmdb_node_meta,
+            tmdb_commands::tmdb_node_detail,
+            tmdb_commands::tmdb_search,
+            tmdb_commands::tmdb_set_link,
+            tmdb_commands::tmdb_reset_link,
+            tmdb_commands::tmdb_clear_cache,
+            tmdb_commands::tmdb_retry_failed,
+            tmdb_commands::tmdb_open_page,
+            plugin_settings_commands::plugin_settings_status,
+            plugin_settings_commands::plugin_open_settings,
             plugin_job_commands::plugin_run_all,
             plugin_job_commands::plugin_export,
             plugin_job_commands::plugin_task_counts,

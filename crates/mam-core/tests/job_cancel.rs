@@ -4,7 +4,7 @@
 //! Business rule (04 종료 요청도 같은 플래그). 실제 SQLite + 수동 시계.
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

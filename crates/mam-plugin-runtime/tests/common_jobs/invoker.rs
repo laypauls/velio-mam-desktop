@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use mam_plugin_gateway::Gateway;
 use mam_plugin_host::{
     CallCx, HostApi, HostError, HostState, InvokeError, InvokeKind, InvokeScope, LogLevel,
-    PluginHost,
+    NodeScope, PluginHost,
 };
 use mam_plugin_runtime::{Permission, ProviderInvoker, ProviderKind, ProviderSpec, RunError};
 use serde_json::{Value, json};
@@ -74,6 +74,18 @@ pub struct Call {
 
 pub type Hook = Arc<dyn Fn(&Call) + Send + Sync>;
 
+/// 기록된 보강 호출 1건 (노드 범위)
+#[derive(Debug, Clone)]
+pub struct EnrichCall {
+    pub plugin: String,
+    pub provider: String,
+    pub node: NodeScope,
+    pub params: Value,
+}
+
+/// 보강 호출의 대역 — 실제 워커 대신 이 클로저가 반환값을 정한다 (게이트웨이를 부르려면 `InvokeScope::for_node(call.node.clone())` 로 `CallCx` 를 만든다)
+pub type EnrichHandler = Arc<dyn Fn(&EnrichCall) -> Result<Value, RunError> + Send + Sync>;
+
 struct Entry {
     host: Arc<PluginHost>,
     specs: Vec<ProviderSpec>,
@@ -91,6 +103,8 @@ pub struct TestInvoker {
     after: Mutex<Option<Hook>>,
     export_in_auto: AtomicBool,
     seq: AtomicUsize,
+    enrich_calls: Mutex<Vec<EnrichCall>>,
+    enrich_handler: Mutex<Option<EnrichHandler>>,
 }
 
 impl TestInvoker {
@@ -105,7 +119,21 @@ impl TestInvoker {
             after: Mutex::new(None),
             export_in_auto: AtomicBool::new(false),
             seq: AtomicUsize::new(0),
+            enrich_calls: Mutex::new(Vec::new()),
+            enrich_handler: Mutex::new(None),
         }
+    }
+
+    /// 보강 호출의 반환값을 정하는 클로저 (없으면 `{}` = 판단 보류)
+    pub fn set_enrich(
+        &self,
+        f: impl Fn(&EnrichCall) -> Result<Value, RunError> + Send + Sync + 'static,
+    ) {
+        *self.enrich_handler.lock().unwrap() = Some(Arc::new(f));
+    }
+
+    pub fn enrich_calls(&self) -> Vec<EnrichCall> {
+        self.enrich_calls.lock().unwrap().clone()
     }
 
     pub fn add(&self, id: &str, host: Arc<PluginHost>, specs: Vec<ProviderSpec>) {
@@ -288,6 +316,37 @@ impl ProviderInvoker for TestInvoker {
                 Err(RunError::Disabled)
             }
             Err(e) => Err(RunError::Invoke(e)),
+        }
+    }
+
+    fn invoke_enrichment(
+        &self,
+        plugin: &str,
+        provider: &str,
+        node: NodeScope,
+        params: Value,
+    ) -> Result<Value, RunError> {
+        {
+            let g = self.entries.lock().unwrap();
+            let e = g
+                .get(plugin)
+                .filter(|e| e.installed)
+                .ok_or(RunError::NotInstalled)?;
+            if !e.enabled {
+                return Err(RunError::Disabled);
+            }
+        }
+        let call = EnrichCall {
+            plugin: plugin.to_owned(),
+            provider: provider.to_owned(),
+            node,
+            params,
+        };
+        self.enrich_calls.lock().unwrap().push(call.clone());
+        let handler = self.enrich_handler.lock().unwrap().clone();
+        match handler {
+            Some(h) => h(&call),
+            None => Ok(serde_json::json!({})),
         }
     }
 }

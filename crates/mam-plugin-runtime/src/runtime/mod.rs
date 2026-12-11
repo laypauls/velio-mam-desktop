@@ -5,16 +5,22 @@
 
 mod autodisable;
 mod contrib;
+mod declared;
+mod enrich_sync;
 mod entry;
 mod invoke;
 pub(crate) mod l10n;
 mod load;
 mod locate;
 mod manage;
+mod settings;
+mod struct_view;
 
 pub(crate) use entry::{Entry, Pkg};
 pub use locate::{WORKER_ENV, WORKER_EXE, locate_worker, locate_worker_default};
-pub(crate) use manage::parse_granted_perms;
+pub(crate) use manage::{keep_consent_granted, parse_granted_perms};
+pub use settings::{SettingsCmdError, SettingsStatus};
+pub use struct_view::{StructExcludeSpec, StructViewSpec};
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -65,7 +71,11 @@ pub struct PluginRuntime {
     pub(crate) lifecycle: Mutex<()>,
     pub(crate) hooks: RwLock<Arc<dyn JobHooks>>,
     pub(crate) knobs: RwLock<TestKnobs>,
+    /// 동봉 플러그인 목록 — `set_bundled_root` 가 채운다 (비어 있으면 동봉본 없음)
+    pub(crate) bundled: RwLock<crate::install::bundled::BundledCatalog>,
     pub(crate) worker_available: bool,
+    /// 같은 `(shape, source)` 보강을 두고 밀려난 플러그인(`id/provider`) — 같은 상태에서 경고를 되풀이하지 않으려고 마지막 목록을 기억한다
+    pub(crate) enrich_losers: Mutex<Vec<String>>,
 }
 
 impl PluginRuntime {
@@ -87,7 +97,9 @@ impl PluginRuntime {
             lifecycle: Mutex::new(()),
             hooks: RwLock::new(Arc::new(NoopHooks)),
             knobs: RwLock::new(TestKnobs::default()),
+            bundled: RwLock::new(Default::default()),
             worker_available,
+            enrich_losers: Mutex::new(Vec::new()),
         });
         crate::install::boot::load_all(&rt);
         rt
@@ -138,17 +150,23 @@ impl PluginRuntime {
     }
 
     pub(crate) fn put_entry(&self, entry: Entry) -> Option<Arc<Entry>> {
-        self.registry
+        let old = self
+            .registry
             .write()
             .unwrap_or_else(|p| p.into_inner())
-            .insert(entry.id.clone(), Arc::new(entry))
+            .insert(entry.id.clone(), Arc::new(entry));
+        self.sync_enrich_targets(); // 보강 대상 레지스트리 — 설치·활성·권한·업그레이드가 모두 이 경로다
+        old
     }
 
     pub(crate) fn take_entry(&self, id: &str) -> Option<Arc<Entry>> {
-        self.registry
+        let old = self
+            .registry
             .write()
             .unwrap_or_else(|p| p.into_inner())
-            .remove(id)
+            .remove(id);
+        self.sync_enrich_targets();
+        old
     }
 
     pub(crate) fn emit(&self, id: &str, reason: ChangeReason) {
@@ -196,5 +214,7 @@ impl PluginRuntime {
         {
             tracing::warn!(plugin = id.as_str(), error = %e, "grant refresh failed; plugin stays closed");
         }
+        // 허용은 TMDB 보수 패스의 게이트 입력 — 항목 교체(`put_entry`)가 먼저 알린 경우를 위해 갱신 뒤에 한 번 더 알린다
+        self.gateway.enrich_targets().notify_changed();
     }
 }

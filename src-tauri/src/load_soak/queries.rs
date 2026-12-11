@@ -51,9 +51,12 @@ fn base_filters() -> SearchFilters {
         favorites_only: false,
         collection_id: None,
         tag_ids: vec![],
+        person_ids: vec![],
         rating_min: None,
         rating_max: None,
         user_fields: vec![],
+        struct_node: None,
+        group_id: None,
     }
 }
 

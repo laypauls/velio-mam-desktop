@@ -27,6 +27,8 @@ pub enum SortField {
     Rating,
     /// 컬렉션 안 순서 — `filters.collection_id` 가 있을 때만 유효
     CollectionOrder,
+    /// 플러그인 구성 안 순서(소속 정렬 키) — `filters.struct_node` 가 있을 때만 유효 (Tantivy 를 거치지 않는 SQLite 경로)
+    StructOrder,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +70,9 @@ pub struct SearchFilters {
     pub favorites_only: bool,
     pub collection_id: Option<i64>,
     pub tag_ids: Vec<i64>,
+    /// 모든 인물이 나온 자산 (AND) — 인물 id 만 담는다 (이름 아님). 저장한 검색 JSON 에 없으면 빈 목록, 비어 있으면 직렬화하지 않아 기존 기록과 같은 JSON 이다
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub person_ids: Vec<i64>,
     /// 별점 범위 (포함, 0 = 미평가). 저장한 검색 JSON 에 없으면 `None`
     #[serde(default)]
     pub rating_min: Option<u8>,
@@ -76,6 +81,36 @@ pub struct SearchFilters {
     /// 사용자 정의 필드 조건 (AND). 저장한 검색 JSON 에 없으면 빈 목록, 비어 있으면 직렬화하지 않아 기존 기록과 같은 JSON 이다
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub user_fields: Vec<UserFieldFilter>,
+    /// 플러그인 구성 노드 보기 — 있으면 SQLite 경로로 분기한다 (질의 없음·`structOrder` 정렬만). 저장한 검색 JSON 에 없으면 `None`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub struct_node: Option<StructNodeFilter>,
+    /// 라이브러리 그룹 보기 — 그룹에 연결된 관리 폴더 안의 자산만 (Tantivy `folder_any`, 구성 분기에서는 SQL 그룹 거름). 저장한 검색 JSON 에 없으면 `None`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_id: Option<i64>,
+}
+
+/// 구성 노드 필터 — 문자열 ID 만 쓴다 (`plugin_ref`·`provider_ref` 는 IPC 로 보내지 않는다)
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StructNodeFilter {
+    pub plugin_id: String,
+    pub provider_id: String,
+    pub node: StructNodeSel,
+}
+
+/// 선택한 노드: 노드 id(DB 로컬 정수 — UI 상태에만 둔다) 또는 가상 노드
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum StructNodeSel {
+    Node(i64),
+    Virtual(StructVirtualNode),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StructVirtualNode {
+    Unclassified,
+    Review,
 }
 
 impl SearchFilters {
@@ -96,9 +131,12 @@ impl SearchFilters {
                 favorites_only: false,
                 collection_id: None,
                 tag_ids: vec![],
+                person_ids: vec![],
                 rating_min: None,
                 rating_max: None,
                 user_fields: vec![],
+                struct_node: None,
+                group_id: None,
             }
     }
 }

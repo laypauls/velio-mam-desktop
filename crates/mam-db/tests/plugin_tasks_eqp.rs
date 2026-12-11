@@ -3,7 +3,7 @@
 //! 분류: Performance 계약 (EXPLAIN QUERY PLAN — 100만 건 실측은 M1) / Validation (V26 적용 목록·부분 인덱스) / Happy (집계).
 //! 질의 형태가 계약이다: 부분 인덱스는 리터럴 상태값이 있어야 쓰인다. 실제 SQLite 에 마이그레이션을 적용해 쓴다.
 
-mod common;
+use crate::common;
 
 use common::{
     FixedClock, T0, TestDb, count, insert_asset, migrated_db, norm_sql, seed_task,
@@ -64,6 +64,7 @@ fn t_pjob_21_every_plugin_tasks_query_uses_its_index_without_full_scans() {
         (FAILED_COUNT_SQL, "idx_plugin_tasks_failed"),
         (RETRY_FAILED_SQL, "idx_plugin_tasks_failed"),
         (MARK_INACTIVE_SQL, "idx_plugin_tasks_asset"),
+        (CLOSE_OUT_OF_SCOPE_SQL, pk),
         (COMPLETE_SQL, pk),
         (RETRY_LATER_SQL, pk),
         (FAIL_SQL, pk),
@@ -176,7 +177,7 @@ fn t_pref_11_empty_db_is_at_v26_with_the_failed_partial_index() {
     let mut db = migrated_db();
 
     // Assert
-    assert_eq!(latest_version(), 27);
+    assert_eq!(latest_version(), 39);
     let sql: String = db
         .conn
         .query_row(
@@ -229,7 +230,10 @@ fn t_pref_11_v25_db_upgrades_to_v26_with_a_backup_and_empty_plugin_tables() {
     let report = migrate(&mut conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![26, 27]);
+    assert_eq!(
+        report.applied,
+        vec![26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+    );
     assert!(report.backup.is_some_and(|b| b.is_file()));
     assert_eq!(
         count(&conn, "SELECT COUNT(*) FROM plugin_tasks")

@@ -122,6 +122,11 @@ pub fn create_backup_with(
         let _ = std::fs::remove_file(&partial);
         return Err(e);
     }
+    // Q5: 백업은 TMDB 캐시(약관 6개월 한도)보다 오래 남을 수 있다 — rename 전에 사본에서 파생 데이터를 지운다 (실패하면 백업을 만들지 않는다)
+    if let Err(e) = crate::tmdb::scrub_backup_copy(&partial) {
+        let _ = std::fs::remove_file(&partial);
+        return Err(e.into());
+    }
     if let Err(e) = std::fs::rename(&partial, &final_path) {
         let _ = std::fs::remove_file(&partial);
         return Err(e.into());

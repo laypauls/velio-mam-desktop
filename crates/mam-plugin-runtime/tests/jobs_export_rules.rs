@@ -4,7 +4,7 @@
 //! External(provider 출력이 계약 밖 -> `BadOutput` = 명령에서 `plugin_error`). 경로 검증 위반은 provider 호출 전에 거부된다(호출 수 0).
 //! 실제 SQLite·실제 워커·임시 폴더.
 
-mod common_jobs;
+use crate::common_jobs;
 
 use std::fs;
 use std::path::Path;
@@ -247,4 +247,35 @@ fn t_pjob_24_regression_base64_at_the_documented_limit_fits_one_worker_line() {
     );
     assert!(matches!(over, Err(ExportError::BadOutput(_))), "{over:?}");
     assert_eq!(no_files(&env.out_dir()), 1);
+}
+
+#[test]
+fn t_pstruct_49_structure_provider_is_not_an_export_provider_but_run_all_accepts_it() {
+    // Arrange — 구성 provider 를 가진 플러그인
+    let env = Env::new();
+    env.install(
+        common_jobs::Plugin::new(EXPORTER, "exporter")
+            .provider(
+                "exp.step",
+                mam_plugin_runtime::ProviderKind::Export,
+                &[mam_plugin_runtime::AssetKind::Image],
+            )
+            .provider(
+                "struct.run",
+                mam_plugin_runtime::ProviderKind::Structure,
+                &[mam_plugin_runtime::AssetKind::Image],
+            ),
+    );
+    let a = vec![env.add_asset("image", "a.jpg")];
+    let dest = env.out_dir().join("s.csv");
+
+    // Act / Assert — 내보내기는 거부 (provider 호출 전)
+    invalid(
+        env.export(EXPORTER, "struct.run", &a, &dest),
+        "not an export provider",
+    );
+    assert_eq!(no_files(&env.out_dir()), 0);
+    // 전체 실행은 구성 provider 를 받는다 (내보내기만 거부)
+    assert!(env.jobs.run_all(EXPORTER, "struct.run").unwrap().started);
+    env.jobs.stop();
 }

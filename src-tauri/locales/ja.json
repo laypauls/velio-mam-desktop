@@ -16,6 +16,7 @@
     "loading": "読み込み中...",
     "reload": "再読み込み",
     "comingSoon": "準備中です",
+    "roadmap": "ロードマップ",
     "cancel": "キャンセル",
     "save": "保存",
     "close": "閉じる",
@@ -62,7 +63,11 @@
     "plugin_disabled": "プラグインがオフになっています。設定 > プラグインで再度オンにしてください。",
     "plugin_permission_denied": "このプラグインには許可されていない機能です。設定 > プラグインで権限を確認してください。",
     "plugin_timeout": "プラグインが制限時間内に終了しなかったため中断しました。",
-    "plugin_error": "プラグインの実行中にエラーが発生しました。"
+    "plugin_error": "プラグインの実行中にエラーが発生しました。",
+    "plugin_consent_required": "標準搭載プラグインをオンにするには、要求されたすべての権限を許可する必要があります。",
+    "enrichment_conflict": "同じ対象に同じ種類の拡張がすでにオンになっています。先に、もう一方をオフにしてください。",
+    "meta_consent_required": "TMDB への情報送信に同意していません。プラグインのカードで同意してから、もう一度お試しください。",
+    "meta_config": "TMDB の API キーがないか、正しくありません。プラグインの設定ファイルの tmdbApiKey を確認してください。"
   },
   "startup": {
     "restored": "バックアップ ({{date}}) から復元しました。検索インデックスを再作成しています。",
@@ -81,9 +86,119 @@
     "ai": { "done": "AI 分析完了", "failed": "AI 分析失敗" }
   },
   "shell": {
-    "more": "その他",
+    "more": "その他"
+  },
+  "rail": {
+    "label": "メインメニュー",
     "toggleSidebar": "サイドバーの表示/非表示",
-    "settings": "設定"
+    "section": {
+      "library": "ライブラリ",
+      "rating": "評価",
+      "folders": "管理フォルダー",
+      "tags": "タグ",
+      "collections": "コレクション",
+      "people": "人物"
+    },
+    "scenes": "シーン検索",
+    "settings": "設定",
+    "currentView": "現在の表示"
+  },
+  "scenes": {
+    "title": "シーン検索",
+    "badge": "シーン",
+    "searchLabel": "シーン検索",
+    "placeholder": "話した内容でシーンを検索",
+    "notReady": "シーン検索のインデックスを準備しています。しばらくすると自動で再試行します。",
+    "degraded": "画面チャンネルなしで、話した内容(字幕)のみを検索しました。",
+    "shortcutHint": "Ctrl+Shift+F でどこからでもシーン検索を開けます。",
+    "scope": {
+      "title": "検索範囲",
+      "all": "すべての動画・音声",
+      "video": "動画のみ",
+      "audio": "音声のみ"
+    },
+    "folders": {
+      "title": "管理フォルダー",
+      "all": "管理フォルダーがありません。",
+      "offline": "オフライン"
+    },
+    "source": {
+      "title": "検索対象",
+      "speech": "話した内容(字幕)",
+      "visual": "画面(シーン)",
+      "badge": {
+        "subtitle": "音声",
+        "scene": "画面",
+        "approx": "画面・近似"
+      }
+    },
+    "recent": {
+      "title": "最近のシーン検索",
+      "clear": "クリア",
+      "empty": "最近の検索はありません。"
+    },
+    "coverage": {
+      "title": "検索可能な範囲",
+      "value": "字幕あり {{subtitled}} / {{total}} 件・字幕のない {{missing}} 件は検索できません。",
+      "generate": "字幕のない項目を作成",
+      "confirmScope": "対象は現在の範囲・フィルターではなく、ライブラリ全体の字幕のない動画・音声です。上の数字と異なる場合があります。"
+    },
+    "start": {
+      "title": "動画・音声の中のシーンを探す",
+      "desc": "話した内容でシーンを探し、その時点からすぐに再生します。",
+      "example1": "予算削減",
+      "example2": "会議の結論",
+      "example3": "製品デモ",
+      "example4": "来四半期の計画",
+      "speechTitle": "話した内容",
+      "speechDesc": "字幕(音声認識)のある動画・音声を文単位で検索します。",
+      "visualTitle": "画面",
+      "visualDesc": "画面に映った内容でシーンを探します。"
+    },
+    "results": {
+      "summary": "シーン {{count}} 件・ファイル {{files}} 件",
+      "capped": "上位 1,000 件まで表示",
+      "loadMore": "さらに読み込む"
+    },
+    "sort": {
+      "label": "並べ替え",
+      "relevance": "関連度",
+      "fileName": "ファイル名順",
+      "capturedAt": "最近の撮影"
+    },
+    "group": {
+      "meta": "{{duration}}・シーン {{count}} 件",
+      "positions": "このファイル内の一致位置 {{count}} 件",
+      "more": "シーンをあと {{count}} 件表示",
+      "less": "折りたたむ"
+    },
+    "row": {
+      "seek": "{{time}} から再生",
+      "audio": "音声ファイル"
+    },
+    "empty": {
+      "title": "一致するシーンがありません",
+      "coverage": "字幕のある {{subtitled}} 件から「{{query}}」を探しましたが見つかりませんでした。字幕のない動画・音声 {{missing}} 件は検索されません。",
+      "searchLibrary": "ライブラリでファイルを検索"
+    },
+    "preview": {
+      "empty": "シーンを選択するとここでプレビューします。",
+      "openInLibrary": "ライブラリで表示",
+      "fullscreen": "全画面",
+      "addToCollection": "コレクションに追加"
+    },
+    "filter": {
+      "momentLength": "シーンの長さ",
+      "momentMin": "シーンの最小の長さ(秒)",
+      "momentMax": "シーンの最大の長さ(秒)"
+    }
+  },
+  "window": {
+    "controls": "ウィンドウ操作",
+    "minimize": "最小化",
+    "maximize": "最大化",
+    "restore": "元に戻す",
+    "close": "閉じる"
   },
   "search": {
     "placeholder": "ファイル名・タグ・メモを検索",
@@ -159,7 +274,8 @@
       "size": "サイズ",
       "duration": "長さ",
       "rating": "評価",
-      "collectionOrder": "コレクション順"
+      "collectionOrder": "コレクション順",
+      "structOrder": "構成順"
     }
   },
   "view": {
@@ -226,11 +342,6 @@
   },
   "sidebar": {
     "label": "ライブラリの参照",
-    "tab": {
-      "label": "サイドバー表示",
-      "library": "ライブラリ",
-      "collections": "コレクション"
-    },
     "playing": "再生中",
     "library": "ライブラリ",
     "view": {
@@ -246,6 +357,11 @@
     "addCollection": "コレクションを追加",
     "tags": "タグ",
     "manageTags": "タグの管理",
+    "tagSearch": "タグを検索",
+    "tagsEmpty": "タグがありません。",
+    "tagsNoMatch": "一致するタグがありません。",
+    "tagsError": "タグを読み込めませんでした。",
+    "tagsMore": "{{shown}} 件を表示しています。検索で絞り込んでください。",
     "collectionsEmpty": "コレクションがありません。",
     "folders": "管理フォルダー",
     "addFolder": "管理フォルダーを追加",
@@ -377,6 +493,7 @@
       "delete": "削除",
       "move": "移動",
       "ai": "AI 分析",
+      "subtitle": "字幕を作成",
       "resumeClear": "続きから再生をリセット"
     }
   },
@@ -479,6 +596,9 @@
     "frameNext": "進む (停止中は 1 フレーム)",
     "rate": "再生速度",
     "rateOption": "{{rate}}×",
+    "positionRemaining": "残り {{remaining}} / {{total}}",
+    "timeToggle": "クリックで経過時間と残り時間を切り替え",
+    "settings": { "button": "プレーヤー設定", "buttonRate": "プレーヤー設定 (再生速度 {{rate}}×)", "rateNormal": "標準", "subtitleOff": "オフ" },
     "withKey": "{{label}} [{{key}}]",
     "contentPrev": "前のコンテンツ",
     "contentNext": "次のコンテンツ",
@@ -498,6 +618,12 @@
     "subtitle": {
       "button": "字幕",
       "none": "字幕なし",
+      "fileGroup": "字幕ファイル",
+      "generatedGroup": "生成された字幕",
+      "generatedLabel": "{{language}}(自動生成)",
+      "noFile": "字幕ファイルなし",
+      "noGenerated": "生成された字幕なし",
+      "toggleHint": "字幕のオン/オフ (トラックはプレーヤー設定で選択)",
       "off": "字幕オフ",
       "unknown": "不明",
       "loadFailed": "字幕を読み込めませんでした。",
@@ -640,6 +766,8 @@
   "scene": {
     "toggle": "シーン {{count}}",
     "toggleLabel": "シーン切替点を表示 ({{count}} 件)",
+    "current": "シーン {{n}}",
+    "currentLabel": "現在のシーン {{n}} / {{count}}",
     "toggleHint": "シークバーにシーン切替点を表示または非表示にします。前/次 Ctrl+←/→ · 追加 C · 削除は目盛りを右クリック",
     "extract": "シーン抽出",
     "extractHint": "この動画のシーン切替点を検出します。バックグラウンドで処理され、時間がかかる場合があります。",
@@ -734,8 +862,129 @@
     "analyze": "AI 分析",
     "reanalyze": "AI 再分析",
     "analyzeMany": "AI 分析…",
+    "subtitle": "字幕を作成",
+    "subtitleMany": "字幕を作成 ({{count}} 件)",
     "sceneExtract": "シーン切替点を抽出",
     "resumeClear": "続きから再生をリセット"
+  },
+  "series": {
+    "section": "シリーズ",
+    "label": "シリーズ一覧",
+    "count": "シリーズ {{count}} 件",
+    "fileCount": "ファイル {{count}} 件",
+    "sidebarTitle": "シリーズ {{series}} 件 · ファイル {{files}} 件",
+    "cardLabel": "{{title}}、ファイル {{count}} 件",
+    "mode": {
+      "label": "表示",
+      "series": "シリーズ",
+      "files": "すべてのファイル"
+    },
+    "empty": {
+      "title": "このグループにシリーズはありません",
+      "description": "このグループにはシリーズにまとめられた項目がありません。構成プラグインがオフか、ファイルがまだ分類されていない可能性があります。",
+      "action": "すべてのファイルを表示"
+    }
+  },
+  "libraryGroups": {
+    "title": "グループ",
+    "create": "グループを作成",
+    "menu": "{{name}} のメニュー",
+    "expand": "{{name}} を展開",
+    "collapse": "{{name}} を折りたたむ",
+    "rename": "名前を変更",
+    "editFolders": "リンクするフォルダーを編集",
+    "moveUp": "上へ",
+    "moveDown": "下へ",
+    "delete": "削除",
+    "noFolders": "リンクされた管理フォルダーがありません。",
+    "allHidden": "リンクしたフォルダーはすべて非表示です。",
+    "noStructHint": "シリーズなどの構成プラグインを有効にすると、このグループをまとめて表示します。",
+    "outOfScope": "{{plugin}} の適用範囲外のフォルダー {{count}} 件は分類されません。",
+    "loadError": "グループを読み込めませんでした。",
+    "breadcrumb": "グループのパス",
+    "dialog": {
+      "createTitle": "グループを作成",
+      "editTitle": "グループを編集",
+      "description": "名前を付けて、リンクする管理フォルダーを選びます。フォルダーとファイルは変更されません。",
+      "nameLabel": "名前",
+      "namePlaceholder": "例: TV",
+      "foldersLabel": "リンクする管理フォルダー",
+      "hiddenBadge": "非表示",
+      "noManagedFolders": "管理フォルダーがありません。",
+      "submitCreate": "作成",
+      "submitSave": "保存",
+      "error": {
+        "nameRequired": "名前を入力してください。",
+        "nameTooLong": "名前は 64 文字以内で入力してください。",
+        "nameTaken": "同じ名前のグループが既にあります。",
+        "folderGone": "選択したフォルダーの一部が存在しません。一覧を更新して、もう一度お試しください。"
+      }
+    },
+    "deleteDialog": {
+      "title": "グループを削除",
+      "description": "グループ「{{name}}」のみ削除されます。フォルダーとファイルはそのまま残ります。",
+      "confirm": "削除"
+    }
+  },
+  "struct": {
+    "review": "要確認",
+    "unclassified": "未分類",
+    "excludedNote": "{{trees}}に分類された項目はここに表示されません。",
+    "collapse": "{{name}}を折りたたむ",
+    "expand": "{{name}}を展開",
+    "loadError": "構成を読み込めませんでした。",
+    "loadMore": "さらに表示",
+    "nodeMenu": "{{name}}のメニュー",
+    "merge": "別のノードに統合…",
+    "mergesView": "統合した名前を表示 / 分離",
+    "unprocessed": "まだ分類されていないファイルが{{count}}件あります",
+    "runAll": "範囲内をすべて実行",
+    "searchDisabled": "構成表示では検索を使えません。種類・オフライン・ファイルなしのフィルターのみ適用されます。",
+    "filtersLimited": "構成表示では、種類・オフライン・ファイルなしのフィルターのみ適用されます。",
+    "breadcrumb": "構成のパス",
+    "count": "{{count}}件",
+    "cardSuggestion": "候補: {{path}} ?",
+    "cardOverridden": "手動で移動",
+    "menu": {
+      "accept": "候補を採用",
+      "move": "別のシリーズへ移動…",
+      "exclude": "構成から除外",
+      "reset": "元の分類に戻す"
+    },
+    "picker": {
+      "label": "ノードを検索",
+      "placeholder": "名前で探す",
+      "empty": "一致するノードがありません。",
+      "results": "検索結果"
+    },
+    "move": {
+      "title": "別のシリーズへ移動",
+      "description": "選択した{{count}}件のファイルをこの構成の別のノードへ移動します。プラグインを再実行しても維持されます。",
+      "confirm": "移動"
+    },
+    "mergeDialog": {
+      "title": "「{{name}}」を統合",
+      "description": "統合先を選んでください。同じ階層のノードのみ選べます。すべてのグループに適用されます。",
+      "target": "統合先：{{target}}",
+      "note": "今後、同じ名前のファイルも「{{target}}」に入ります。",
+      "confirm": "統合"
+    },
+    "merges": {
+      "title": "「{{name}}」に統合された名前",
+      "description": "分離すると、その名前のファイルは再び別々に表示されます。",
+      "empty": "統合された名前はありません。",
+      "list": "統合された名前",
+      "unmerge": "分離",
+      "unmergeLabel": "{{name}}を分離"
+    },
+    "toast": {
+      "moved": "{{count}}件を移動しました。",
+      "excluded": "{{count}}件を構成から除外しました。",
+      "reset": "{{count}}件を元の分類に戻しました。",
+      "accepted": "{{count}}件の候補を採用しました。",
+      "merged": "「{{name}}」を「{{target}}」に統合しました。",
+      "unmerged": "「{{name}}」を分離しました。"
+    }
   },
   "pluginCommands": {
     "done": "{{title}} の実行が完了しました。",
@@ -775,7 +1024,7 @@
       "meta": "メタデータ",
       "thumb": "サムネイル",
       "hash": "重複チェック",
-      "ai": "AI 分析",
+      "ai": "AI 分析・字幕",
       "scene": "シーン検出",
       "plugin": "プラグイン"
     },
@@ -786,6 +1035,7 @@
       "running": "実行中",
       "failed": "失敗",
       "action": "一時停止/再開",
+      "empty": "待機中の作業はありません。",
       "pauseKind": "{{name}} を一時停止",
       "resumeKind": "{{name}} を再開"
     },
@@ -944,12 +1194,61 @@
       "protection": "パスワードと認証免除時間、元ファイルの移動・削除の使用可否を設定します。",
       "data": "自動バックアップと復元、管理データの場所と初期化を管理します。",
       "ai": "外部 AI 送信への同意、プロバイダー・認証、自動・一括分析と使用量を設定します。",
-      "ai-local": "この PC で処理する意味検索、音声認識、モデルと類似メディアの基準を設定します。",
+      "people": "顔を見つけて同じ人物ごとにまとめる機能を設定します。",
+      "ai-local": "この PC で処理する意味検索、字幕、モデルと類似メディアの基準を設定します。",
       "licenses": "velio. が使用しているオープンソースコンポーネントの告知とライセンスを確認します。ライセンス原文は英語です。",
       "resume": "動画・音声の最後の再生位置を記憶し、続きから再生します。",
       "plugins": "プラグインのインストール、権限の確認、オン/オフの切り替え、削除を行います。"
     },
     "plugins": {
+      "origin": {
+        "bundled": "標準搭載",
+        "user": "ユーザーがインストール"
+      },
+      "order": "順序 {{order}}",
+      "extensions": {
+        "target": "追加先: {{name}}",
+        "noTarget": "追加先（形式: {{shape}}）を作るプラグインがオフになっています。"
+      },
+      "merged": {
+        "badge": "{{name}}に統合済み",
+        "hint": "このプラグインの機能は{{name}}に統合されたため、再度有効にはできません。不要な場合は削除してください。",
+        "notice": "TMDB の連携がこのプラグインに統合されました。TMDB に同意すると、既存の連携 {{count}} 件が復元されます。",
+        "dismiss": "お知らせを閉じる"
+      },
+      "menu": "{{name}}のその他の操作",
+      "copySource": "編集用コピーを作成…",
+      "revertBundled": "標準搭載版に戻す",
+      "reinstalled": "プラグイン「{{name}}」をインストールしました。オフの状態なので、必要に応じてオンにしてください。",
+      "enableConsent": {
+        "title": "{{name}}をオンにする",
+        "description": "このプラグインは、以下の権限をすべて許可しないとオンにできません。許可してオンにしますか？",
+        "confirm": "許可してオンにする"
+      },
+      "copy": {
+        "title": "{{name}}の編集用コピー",
+        "description": "同梱されたソースを選んだフォルダーの下にコピーします。編集後に「フォルダーからインストール」でインストールすると、ユーザーがインストールしたものになります。管理フォルダーとアプリのデータフォルダーは選べません。",
+        "pick": "フォルダーを選択…",
+        "noFolder": "フォルダーが選択されていません。",
+        "confirm": "コピーを作成",
+        "done": "コピーを作成しました: {{path}}",
+        "error": {
+          "overlapManaged": "管理フォルダーと重なる場所です。別のフォルダーを選んでください。",
+          "overlapAppData": "アプリのデータフォルダーと重なる場所です。別のフォルダーを選んでください。",
+          "exists": "同じ名前のフォルダーまたはファイルがすでにあります。別のフォルダーを選んでください。",
+          "notFolder": "存在するフォルダーを選んでください。"
+        }
+      },
+      "revert": {
+        "title": "{{name}}を標準搭載版に戻しますか？",
+        "description": "ユーザーがインストールしたバージョンを、アプリに同梱された標準搭載版に置き換えます。オフの状態で始まり、保存済みのデータと手動の修正は維持されます。",
+        "confirm": "戻す"
+      },
+      "bundledBanner": {
+        "label": "削除された標準搭載プラグイン",
+        "message": "標準搭載プラグイン{{count}}件が削除されています。",
+        "reinstall": "{{name}}を再インストール"
+      },
       "install": "フォルダーからインストール…",
       "listLabel": "インストール済みのプラグイン",
       "loadError": "プラグイン一覧を読み込めませんでした。",
@@ -968,6 +1267,26 @@
       "retry": "再試行",
       "runAll": "すべてに実行",
       "runAllNamed": "{{name}} をすべてに実行",
+      "runAllScoped": "範囲内のすべてに実行",
+      "runAllScopedNamed": "{{name}} を範囲内のすべてに実行",
+      "scope": {
+        "label": "適用範囲",
+        "all": "コンテンツ全体",
+        "folders": "選択した管理フォルダー",
+        "pick": "フォルダーを選択…",
+        "summary": "{{names}} · {{count}} 個のフォルダー",
+        "summaryOne": "{{names}} · 1 個のフォルダー",
+        "emptyWarning": "選択したフォルダーがないため、自動処理が停止しました。",
+        "expandedHint": "新しく含めたフォルダー内の既存ファイルは、「範囲内のすべてに実行」を押すと処理されます。",
+        "expandedHintAll": "すべてのフォルダーが対象になりました。既存ファイルは「すべてに実行」を押すと処理されます。",
+        "dialogTitle": "適用する管理フォルダー",
+        "dialogDescription": "選択したフォルダー内のファイルにのみ自動で実行されます。",
+        "hidden": "非表示",
+        "noFoldersTitle": "管理フォルダーがありません",
+        "noFoldersDescription": "先に 設定 > 管理フォルダー でフォルダーを追加してください。",
+        "save": "保存",
+        "cancel": "キャンセル"
+      },
       "remove": "削除",
       "installed": "プラグイン {{name}} をインストールしました。",
       "uninstalled": "プラグインを削除しました。",
@@ -980,7 +1299,9 @@
         "kvRead": "プラグインデータの読み取り",
         "kvWrite": "プラグインデータの保存",
         "tagWrite": "タグの追加",
-        "exportWrite": "エクスポートファイルの書き込み"
+        "exportWrite": "エクスポートファイルの書き込み",
+        "assetReadLocation": "場所（管理フォルダからの相対パス）と同じフォルダのファイル一覧の読み取り",
+        "metaTmdb": "TMDB メタデータの取得(タイトルと言語を送信)"
       },
       "consent": {
         "title": {
@@ -996,16 +1317,39 @@
         "kept": "既存の権限",
         "noPermissions": "このプラグインは権限を要求していません。",
         "notProvided": "元ファイルの変更、ネットワークアクセス、プログラム実行の権限は付与されません。",
+        "notProvidedTmdb": "元ファイルの変更・プログラム実行の権限と任意のネットワークアクセスは付与されません。TMDB の検索はアプリが代わりに行います。",
+        "tmdbByConsent": "TMDB の検索はこのカードの TMDB 同意で許可されます。オンにするために必要ではありません。",
         "overwrite": "同じ ID の既存プラグインを上書きします。別の作成者のパッケージである可能性があり、既存のプラグインデータにアクセスします。",
         "install": "インストール"
       },
+      "settingsFile": {
+        "open": "設定を開く",
+        "path": "設定ファイル: {{path}}",
+        "notCreated": "まだありません — [設定を開く]を押すと作成されます",
+        "revealed": "関連付けられたエディターがないため、エクスプローラーでファイルの場所を開きました。",
+        "errorSyntax": "設定ファイルのエラー: {{line}}行目付近 — 既定値で動作中",
+        "errorTooLarge": "設定ファイルが 64 KiB を超えています — 既定値で動作中",
+        "errorNotObject": "設定ファイルの最上位がオブジェクト({ … })ではありません — 既定値で動作中",
+        "errorNotUtf8": "設定ファイルが UTF-8 ではありません — 既定値で動作中",
+        "errorUnreadable": "設定ファイルを読み込めません — 既定値で動作中",
+        "changed": "設定が変更されました",
+        "runAgain": "すべて再実行",
+        "unknownKeys": "不明な項目 {{count}} 件: {{list}}",
+        "invalidKeys": "形式が正しくないため既定値を使う項目: {{list}}",
+        "secretsLabel": "シークレット項目",
+        "secretSet": "{{key}} 設定済み",
+        "secretEmpty": "{{key}} 未設定",
+        "plaintextNote": "シークレット項目はこのファイルに平文で保存され、DB バックアップには含まれません。"
+      },
       "uninstall": {
         "title": "プラグインの削除: {{name}}",
+        "filesNote": "プラグインデータには設定ファイルと保存された画像が含まれます。",
         "lead": "プラグインを削除します。元のメディアファイルは変更されません。",
         "keepData": "プラグインデータを保持",
         "keepDataOn": "プラグインが保存したデータを残します。同じプラグインを再インストールすると、続きから使えます。",
         "keepDataOff": "プラグインが保存したデータと待機中のタスクもあわせて削除します。",
         "restoreNote": "削除後に残したデータも、のちにバックアップからデータベースを復元すると削除されます。",
+        "bundledNote": "標準搭載プラグインは、削除しても「設定 > プラグイン」から再インストールできます。",
         "confirm": "削除"
       }
     },
@@ -1026,6 +1370,7 @@
       "folders": "管理フォルダー",
       "metadata": "メタデータフィールド",
       "ai": "外部 AI",
+      "people": "人物",
       "aiLocal": "ローカル AI・検索",
       "protection": "保護",
       "data": "データ・バックアップ",
@@ -1110,6 +1455,8 @@
       "playingStep": "再生中の移動幅",
       "playingStepHint": "再生中に戻る・進むボタン (, . キー) を押すと、この時間だけ移動して再生を続けます。停止中は 1 フレームずつ移動します。",
       "playingStepOption": "{{sec}} 秒",
+      "controlsOverlay": "映像の上にコントロールを表示",
+      "controlsOverlayHint": "オンにすると、コントロールが映像の下部に重なって表示され、再生中にマウスが2.5秒止まると隠れます。オフでは映像の下に固定されます。音声と再生開始前の画面は常に固定バーです。プレーヤーの設定メニューと同じ値です。",
       "viewerPlacement": "プレーヤーパネルの位置",
       "viewerPlacementHint": "詳細パネルは常に右側にあります。",
       "viewerPlacementRight": "ギャラリーの右",
@@ -1601,7 +1948,7 @@
       "sendMeta": "ファイル名・撮影日・種類・長さなどのメタデータと、ユーザーメタデータフィールドの値 (ファイルの絶対パスは除く)",
       "neverTitle": "送信しないもの",
       "neverOriginal": "元の画像・動画ファイル全体",
-      "neverAudio": "元の音声 (音声認識はこの PC でのみ処理します)",
+      "neverAudio": "元の音声 (字幕はこの PC でのみ作成します)",
       "revoke": "同意は 設定 > AI でいつでも撤回できます。撤回すると待機中の外部分析はキャンセルされ、受信済みの結果はそのまま残ります。",
       "decline": "同意しない",
       "agree": "同意して続行",
@@ -1623,7 +1970,7 @@
       "describe": "説明",
       "keywords": "キーワード",
       "ocr": "OCR",
-      "stt": "音声認識",
+      "subtitle": "字幕",
       "summary": "要約",
       "embedding": "埋め込み"
     },
@@ -1658,14 +2005,61 @@
       "error": "分析履歴を読み込めませんでした。",
       "empty": "分析履歴はありません。"
     },
-    "stt": {
-      "title": "音声認識 (STT)",
-      "titleLang": "音声認識 · {{lang}}",
-      "none": "音声認識の結果がありません。",
-      "segments": "音声認識の区間",
+    "subtitle": {
+      "title": "字幕",
+      "titleLang": "字幕 · {{lang}}",
+      "none": "字幕がありません。",
+      "segments": "字幕の区間",
       "seek": "{{time}} {{text}}",
       "showAll": "すべて表示 ({{count}} 区間)",
-      "more": "さらに表示"
+      "more": "さらに表示",
+      "panel": {
+        "title": "字幕パネル",
+        "open": "字幕パネルを開く",
+        "close": "閉じる",
+        "find": "字幕内を検索",
+        "findCount": "{{current}}/{{count}}",
+        "prev": "前の一致",
+        "next": "次の一致",
+        "noMatch": "結果なし",
+        "followCurrent": "現在位置へ"
+      },
+      "export": {
+        "button": "エクスポート",
+        "srt": "SubRip (.srt)",
+        "vtt": "WebVTT (.vtt)",
+        "filterName": "{{format}} 字幕",
+        "done": "字幕を保存しました。",
+        "doneManaged": "字幕を保存しました。次回のスキャンから字幕ファイルとして一緒に表示されます。",
+        "failed": "字幕を保存できませんでした。同じ名前のファイルが既にあるか、名前が正しくありません。別の名前または場所を選んでください。",
+        "existsManaged": "管理フォルダーに同じ名前のファイルがあります。別の名前で保存してください。",
+        "inAppData": "アプリのデータフォルダー(MAMData・バックアップ)内には保存できません。別の場所を選んでください。"
+      },
+      "generate": "字幕を作成",
+      "regenerate": "再作成",
+      "regenerateTitle": "字幕を再作成しますか?",
+      "regenerateConfirm": "再作成",
+      "regenerateWarning": "既存の字幕を上書きします。",
+      "busy": "字幕を作成中のため、再度リクエストできません。",
+      "queued": "字幕作成の待機 {{queued}} 件",
+      "nothingQueued": "字幕を作成する項目がありません。",
+      "queuedHint": "すでに字幕がある項目、待機中の項目、画像はスキップされます。",
+      "disabledToast": "字幕がオフです。設定 > ローカル AI・検索 でオンにしてください。",
+      "modelMissingToast": "字幕モデルがインストールされていません。設定 > ローカル AI・検索 でインストールしてください。",
+      "openSettings": "設定を開く",
+      "retry": "再試行",
+      "skip": {
+        "unsupported": "字幕ツールが見つからないため、字幕を作成できませんでした。",
+        "model_missing": "字幕モデルがインストールされていないため、字幕を作成できませんでした。設定 > ローカル AI・検索 でインストールしてください。",
+        "disabled": "字幕がオフのため、字幕を作成できませんでした。設定 > ローカル AI・検索 でオンにしてください。",
+        "asset_inactive": "ファイルを利用できない状態のため、字幕を作成できませんでした。",
+        "unknown": "字幕を作成できませんでした。"
+      },
+      "reason": {
+        "disabled": "字幕がオフです。設定 > ローカル AI・検索 でオンにしてください。",
+        "modelMissing": "字幕モデルがインストールされていません。設定 > ローカル AI・検索 でインストールしてください。",
+        "imagesOnly": "画像には字幕を作成できません。"
+      }
     },
     "empty": {
       "title": "まだ分析結果がありません",
@@ -1773,6 +2167,7 @@
       "section": "自動分析",
       "new": "新しいアセットを自動分析",
       "newHint": "新たに登録されたアセットを自動的に分析します。",
+      "newSubtitleHint": "字幕は ローカル AI・検索 の「新しいファイルの字幕を自動作成」に従います。",
       "needConsent": "外部 AI への送信に同意すると使用できます。",
       "background": "未分析アセットのバックグラウンド分析",
       "backgroundHint": "余裕があるときに未分析のアセットを少しずつ分析します。",
@@ -1808,9 +2203,19 @@
     },
     "local": {
       "section": "ローカル処理",
-      "stt": "ローカル音声認識 (STT)",
-      "sttHint": "音声はこの PC でのみ処理し、外部には送信しません。",
-      "sttModel": "音声認識モデル",
+      "subtitle": "字幕",
+      "subtitleHint": "この PC で音声を認識して字幕を作成し、外部には送信しません。",
+      "subtitleModel": "字幕モデル",
+      "subtitleAutoNew": "新しいファイルの字幕を自動作成",
+      "subtitleAutoNewHint": "新しく入った動画・音声の字幕を自動で作成します。外部 AI への同意とは無関係です。",
+      "subtitleBatch": "字幕を一括作成",
+      "subtitleBatchHint": "字幕のない既存の動画・音声すべてに字幕を作成します。進行状況はバックグラウンド作業で確認でき、一時停止もできます。",
+      "subtitleBatchButton": "字幕のない項目を作成",
+      "subtitleBatchConfirmTitle": "字幕を一括作成しますか?",
+      "subtitleBatchConfirmDescription": "字幕のない動画・音声すべてを待機キューに追加します。ファイル数によっては時間がかかります。",
+      "subtitleBatchStart": "作成開始",
+      "subtitleOffReason": "先に字幕をオンにしてください。",
+      "subtitleModelMissingReason": "ローカルモデルで字幕モデルをインストールしてください。",
       "semantic": "意味検索",
       "semanticHint": "文の意味で画像を探します。この PC で処理します。",
       "semanticNeedModels": "テキスト検索モデル (e5) をダウンロードするとオンにできます。画像の類似検索用の CLIP モデルは別途必要ありません。"
@@ -1821,8 +2226,8 @@
         "clip-image": "画像埋め込み",
         "clip-text": "テキスト埋め込み",
         "e5": "テキスト検索",
-        "whisper-base": "音声認識",
-        "whisper-small": "音声認識"
+        "whisper-base": "字幕",
+        "whisper-small": "字幕"
       },
       "state": { "missing": "なし", "downloading": "ダウンロード中", "ready": "準備完了", "failed": "失敗" },
       "download": "ダウンロード",
@@ -1854,6 +2259,131 @@
         "auth": "認証"
       },
       "authMode": { "subscription": "サブスクリプション", "apiKey": "API キー" }
+    }
+  },
+  "people": {
+    "section": "人物",
+    "unnamed": "名前なし",
+    "unnamedNumbered": "名前なし #{{id}}",
+    "panel": {
+      "search": "名前で探す",
+      "unassigned": "未分類の顔",
+      "empty": "まとめられた人物はまだありません。顔の処理が終わるとここに表示されます。",
+      "noMatch": "一致する人物がありません",
+      "error": "人物リストを読み込めませんでした",
+      "list": "人物リスト",
+      "more": "もっと見る"
+    },
+    "picker": {
+      "search": "人物を名前で探す",
+      "list": "人物の選択リスト"
+    },
+    "row": {
+      "menu": "{{name}} のメニュー",
+      "rename": "名前を付ける",
+      "faces": "顔を見る",
+      "merge": "ほかの人物と統合",
+      "delete": "削除"
+    },
+    "filter": {
+      "label": "人物",
+      "chips": "選択した人物",
+      "remove": "人物条件を解除: {{name}}",
+      "search": "フィルターで人物を探す",
+      "limit": "人物条件は最大 {{max}} 人まで選べます",
+      "dropped": "存在しなくなった人物条件 {{count}} 件を外しました"
+    },
+    "detail": {
+      "title": "人物",
+      "filter": "{{name}} を表示",
+      "more": "+{{count}}",
+      "unassigned": "未分類の顔 {{count}} 件"
+    },
+    "name": {
+      "label": "名前",
+      "save": "保存",
+      "title": "名前を付ける",
+      "description": "人物の名前はこの PC にだけ保存され、検索インデックスには入りません。空にすると名前を消します。"
+    },
+    "merge": {
+      "title": "{{name}} を統合",
+      "description": "この人物の顔を選んだ人物に移し、この人物は消えます。元のファイルは変更されません。",
+      "pick": "統合先の人物を選んでください",
+      "confirm": "{{name}} に統合",
+      "done": "顔 {{count}} 件を統合しました"
+    },
+    "delete": {
+      "title": "「{{name}}」を削除しますか?",
+      "titleUnnamed": "この人物を削除しますか?",
+      "description": "人物の情報が削除されます。この人物の顔 {{count}} 件は未分類に戻り、自動グループ化で再びまとめられることがあります。元ファイルには影響しません。",
+      "confirm": "削除",
+      "done": "人物を削除しました"
+    },
+    "faces": {
+      "title": "{{name}} · 顔 {{count}}",
+      "titleUnassigned": "未分類の顔 · {{count}}",
+      "description": "顔を選んで新しい人物に分離したり、この人物ではない顔を外したり、ほかの人物に移したりできます。",
+      "descriptionUnassigned": "まだどの人物にもまとめられていない顔です。選んで新しい人物にまとめるか、既存の人物に割り当てられます。",
+      "grid": "顔リスト",
+      "cell": "顔 {{id}}",
+      "error": "顔を読み込めませんでした",
+      "empty": "顔がありません",
+      "selected": "{{count}} 件選択",
+      "split": "新しい人物に分離",
+      "newPerson": "新しい人物にまとめる",
+      "reject": "この人ではない",
+      "assign": "人物に割り当て",
+      "move": "ほかの人物へ移動",
+      "splitDone": "顔 {{count}} 件を新しい人物に分離しました",
+      "rejectDone": "顔 {{count}} 件をこの人物から外しました",
+      "moveDone": "顔 {{count}} 件を移動しました"
+    }
+  },
+  "faces": {
+    "settings": {
+      "section": "顔認識",
+      "title": "顔認識 · 人物のグループ化",
+      "hint": "この PC の中だけで処理し、外部には送信しません。初期値はオフです。",
+      "models": "顔認識モデル",
+      "progress": "顔の処理の進行状況",
+      "pause": "一時停止",
+      "resume": "再開",
+      "totals": "顔 {{faces}} 件 · 人物 {{persons}} 人",
+      "skipped": "スキップ {{count}} 件 — オフラインまたはモデルがない場合で、条件が戻ると自動的に再処理します。",
+      "failed": "失敗 {{count}} 件",
+      "retry": "再試行",
+      "retried": "失敗した {{count}} 件を再度待機させました",
+      "groupTitle": "自動グループ化",
+      "thresholdLabel": "グループ化の基準",
+      "thresholdLoose": "ゆるい",
+      "thresholdStrict": "厳しい",
+      "thresholdHint": "厳しくするほど別の人が混ざることは減りますが、同じ人が複数のグループに分かれることがあります。",
+      "thresholdScope": "変更した基準は、今後グループ化する顔にのみ適用されます。",
+      "keptData": "オフでも顔 {{faces}} 件 · 人物 {{persons}} 人は保管されます。再びオンにすると続きから処理します。"
+    },
+    "notice": {
+      "title": "顔認識をオンにしますか？",
+      "description": "写真の中の顔を見つけ、同じ人物ごとにまとめます。",
+      "local": "顔の情報はこの PC にだけ保存され、外部には送信されません",
+      "others": "写真に写っているほかの人の顔も処理されます",
+      "delete": "設定 > 人物でいつでもすべて削除できます",
+      "model": "初めてオンにするとき、顔モデル (約 {{size}}) をダウンロードします",
+      "enable": "オンにする"
+    },
+    "disable": {
+      "title": "顔認識をオフにしますか？",
+      "description": "待機中の顔の処理を止め、人物メニューと人物フィルターを隠します。すでに作成した顔・人物のデータは保管されます。",
+      "deleteData": "人物データも削除",
+      "confirm": "オフにする"
+    },
+    "deleteAll": {
+      "title": "人物データをすべて削除",
+      "hint": "顔の位置・顔の情報・人物名を削除し、顔認識をオフにします。元のファイルは変更されません。以前のバックアップには残っている場合があります。",
+      "button": "すべて削除",
+      "confirmTitle": "人物データをすべて削除しますか？",
+      "confirmBody": "顔の位置、顔の情報、人物名、グループがすべて削除され、顔認識がオフになります。元に戻せません。元のメディアには影響せず、以前に作成したバックアップには顔のデータが残っている場合があります。",
+      "confirm": "すべて削除",
+      "done": "顔 {{faces}} 件 · 人物 {{persons}} 人を削除しました"
     }
   },
   "metadata": {
@@ -1992,6 +2522,113 @@
       "matchLabel": "{{name}} の一致方式",
       "matchAny": "いずれかを含む",
       "matchAll": "すべてを含む"
+    }
+  },
+  "tmdb": {
+    "error": {
+      "offline": "TMDB に接続できません。インターネット接続を確認してください。",
+      "unavailable": "TMDB サービスでエラーが発生しました。しばらくしてからもう一度お試しください。"
+    },
+    "card": {
+      "section": "TMDB メタデータ",
+      "sends": "送信する情報: ファイル名・フォルダー名から取り出したタイトル、言語",
+      "notSends": "送信しない情報: パス、ファイル名、年、ファイルの内容、サムネイル",
+      "scope": "ライブラリグループに追加した管理フォルダーの項目だけを取得します。"
+    },
+    "consent": {
+      "label": "同意",
+      "given": "{{date}} に同意済み",
+      "notGiven": "未同意 - 同意するまでは TMDB 情報なしでシリーズのツリーのみ表示します",
+      "withdraw": "同意を撤回",
+      "give": "同意…",
+      "dialog": {
+        "title": "{{name}} - TMDB に情報を送信します",
+        "description": "プラグイン {{name}} は、ファイル名・フォルダー名から取り出したタイトルを TMDB (themoviedb.org) に送り、ポスター・あらすじ・出演者を取得します。同意するまでは何も送信しません。",
+        "sendsHeading": "送信する情報",
+        "sends": "ファイル名・フォルダー名から取り出したタイトル、言語",
+        "notSendsHeading": "送信しない情報",
+        "notSends": "パス、ファイル名、年、ファイルの内容、サムネイル",
+        "scopeNote": "ライブラリグループに表示されるシリーズ・映画のタイトル(単独の映画を含む)のうち、除外パターンや除外フォルダーに該当しないものが送信されます。適用範囲と excludeFolders で絞り込んでください。",
+        "confirm": "同意する"
+      },
+      "withdrawDialog": {
+        "title": "{{name}} - TMDB への同意を撤回しますか?",
+        "description": "撤回すると、TMDB の応答キャッシュ、ポスター、待機中のリクエスト、自動リンクが削除されます。固定したリンクとシーズン・エピソード番号は残ります。以後 TMDB へのリクエストは送信されません。",
+        "confirm": "同意を撤回"
+      }
+    },
+    "key": {
+      "label": "API キー",
+      "set": "設定済み (設定ファイル)",
+      "empty": "API キーがありません - [設定を開く]から tmdbApiKey を入力してください",
+      "invalidFormat": "API キーの形式が正しくありません - 設定ファイルの tmdbApiKey を確認してください",
+      "rejected": "TMDB が API キーを拒否しました - 設定ファイルの tmdbApiKey を確認してください"
+    },
+    "keyCheck": {
+      "button": "キーを確認",
+      "needsConsent": "同意すると確認できます",
+      "ok": "正常",
+      "rejected": "拒否されました",
+      "missing": "キーがありません",
+      "invalidFormat": "形式エラー",
+      "offline": "オフライン",
+      "unavailable": "TMDB に接続できません"
+    },
+    "network": {
+      "label": "ネットワーク",
+      "ok": "正常",
+      "paused": "一時停止中",
+      "offline": "オフライン - 待機中",
+      "rateLimited": "リクエスト制限中 ({{until}} まで)",
+      "rateLimitedNoTime": "リクエスト制限中"
+    },
+    "budgetExceeded": "1日のリクエスト上限に達しました。明日続きを取得します。",
+    "counts": {
+      "label": "状態",
+      "summary": "リンク済み {{linked}} · TMDB 要確認 {{review}} · 未リンク {{unlinked}}",
+      "queue": "待機中の取得 {{waiting}} · グループ外で保留 {{outOfScope}} · 失敗 {{failed}}",
+      "retry": "再試行"
+    },
+    "cache": {
+      "label": "キャッシュ",
+      "summary": "項目 {{entries}} · ポスター {{images}} ({{size}})",
+      "clear": "キャッシュを消去",
+      "cleared": "キャッシュを消去しました (項目 {{entries}}、ポスター {{images}})"
+    },
+    "statusLoadError": "TMDB の状態を読み込めませんでした。",
+    "reviewBadge": "TMDB 要確認",
+    "header": {
+      "section": "TMDB 情報",
+      "none": "未判定",
+      "unlinked": "リンクなし",
+      "review": "TMDB 要確認 - 候補が正しいか確認してください",
+      "pending": "待機中 - まもなく取得します",
+      "fetching": "詳細を取得中",
+      "stale": "古い情報 - 更新中",
+      "openPage": "TMDB で見る",
+      "confirm": "この作品で確定",
+      "change": "リンクを変更...",
+      "unlink": "リンクを解除",
+      "reset": "自動に戻す",
+      "configTitle": "(構成: {{title}})",
+      "expand": "もっと見る",
+      "collapse": "閉じる",
+      "cast": "出演: {{names}}",
+      "episodes": "エピソード",
+      "seasonCount": "シーズン {{season}} · {{count}} 話",
+      "notOwned": "(ライブラリにありません)"
+    },
+    "link": {
+      "title": "{{name}} - リンクを変更",
+      "description": "TMDB で作品を検索し、このノードにリンクします。入力した検索語は TMDB に送信されます。",
+      "type_tv": "TV",
+      "type_movie": "映画",
+      "query": "検索語",
+      "search": "検索",
+      "empty": "検索結果がありません",
+      "results": "検索結果",
+      "note": "このノードの {{count}} 話が選択した作品にリンクされます",
+      "confirm": "リンク"
     }
   }
 }

@@ -3,7 +3,7 @@
 //! 분류: Happy (01 병합 목록, 03 지우기) / Validation (06 빈 키·모르는 키) / Business rule (02 폴더 수, 04 폴더 있으면 거부,
 //! 05 묻지 않음만 있는 항목, 07 옛 보관 자산, 08 다시 묻기) / Boundary (09 직렬화). 실제 SQLite + 가짜 볼륨 + 수동 시계.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::sync::{Arc, Mutex};

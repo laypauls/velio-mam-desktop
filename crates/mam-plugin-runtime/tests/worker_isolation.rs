@@ -1,5 +1,5 @@
 //! 워커 격리 시험 — 분류: Business rule(워커 없음 = 절대 띄우지 않음) / External(MAMData 에 심은 실행 파일).
-mod common_rt;
+use crate::common_rt;
 
 use std::fs;
 

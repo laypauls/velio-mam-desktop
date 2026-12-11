@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (기본값·왕복) / Boundary (허용 값 0·60·180·300·600) / Validation (그 밖의 값·타입 거부).
 
-mod common;
+use crate::common;
 
 use common::migrated_db;
 use mam_db::SettingsError;

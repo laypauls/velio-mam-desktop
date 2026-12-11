@@ -5,7 +5,7 @@
 //! 실제 SQLite + 가짜 볼륨 + 수동 시계. 스레드 대기는 채널 `recv_timeout` (폴링 없음).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::any::Any;
 use std::fs;

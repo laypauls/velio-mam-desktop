@@ -1,9 +1,7 @@
 //! T-aij-11~14, 26~28 - 등록 함수(신규 자동·백그라운드 스윕·일괄·재시도·동의 철회), 시간대, 설정, 쿼리 계획.
 //! 분류: Business rule / Time / Boundary / Happy / Concurrency(배압).
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::*;
@@ -41,6 +39,7 @@ fn t_aij_11_new_asset_is_queued_only_with_auto_analyze_and_consent() {
 
     e.set(|s| {
         s.auto_analyze_new = true;
+        s.auto_subtitle_new = true; // 자막은 별도 옵션 (실효값) - 음성의 stt 가 등록되는지 본다
         s.consent_given = true;
     });
     let r = e.sched.enqueue_new_asset(img, &snap(&e)).unwrap();

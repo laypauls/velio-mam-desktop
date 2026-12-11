@@ -4,9 +4,7 @@
 //! 여기서는 reconcile 이 남기는 SQLite 상태 변화(revision 증가 + outbox)를 같은 규칙으로 재현한다).
 //! 원본 보호: 시나리오 끝에 픽스처 원본 불변 단언.
 
-mod common;
-#[path = "common/resilience.rs"]
-mod res;
+use crate::res;
 
 use mam_search::sync::SyncConfig;
 use mam_search::{Filters, Presence, SearchRequest};

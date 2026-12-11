@@ -1,4 +1,4 @@
-// Categories: Happy (T-ui-aistate-10, 11) / Business rule (T-ui-aistate-12, 13) / Time (T-ui-aistate-14)
+// Categories: Happy (T-ui-aistate-10, 11, T-ui-moment-13) / Business rule (T-ui-aistate-12, 13) / Time (T-ui-aistate-14)
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -31,7 +31,8 @@ function setup() {
     await act(async () => void vi.advanceTimersByTime(SEARCH_INVALIDATE_MS))
   }
   const searchCalls = () => spy.mock.calls.filter(([f]) => f?.queryKey === qk.search).length
-  return { emit, searchCalls }
+  const keyCalls = (key: readonly unknown[]) => spy.mock.calls.filter(([f]) => f?.queryKey === key).length
+  return { emit, searchCalls, keyCalls }
 }
 
 beforeEach(() => vi.useFakeTimers())
@@ -71,5 +72,15 @@ describe("analysis events -> gallery refresh", () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
     await emit(...Array.from({ length: 20 }, (_, i) => change("stt", "done", i + 1)))
     expect(searchCalls()).toBe(1)
+  })
+
+  it("T-ui-moment-13 [Business rule] a finished subtitle also refreshes the scene search results and coverage; embedding alone does not", async () => {
+    const { emit, keyCalls } = setup()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    await emit(change("embedding", "done"))
+    expect(keyCalls(qk.momentsAll)).toBe(0)
+    await emit(change("stt", "done"))
+    expect(keyCalls(qk.momentsAll)).toBe(1)
+    expect(keyCalls(qk.momentCoverageAll)).toBe(1)
   })
 })

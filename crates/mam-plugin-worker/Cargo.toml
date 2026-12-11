@@ -15,3 +15,7 @@ rquickjs = "=0.14.0"
 serde_json = "1"
 # 프로토콜 타입만 쓴다 (워커가 호스트의 감독 코드를 호출하지 않는다)
 mam-plugin-host = { path = "../mam-plugin-host" }
+
+[target.'cfg(windows)'.dependencies]
+# 호출당 CPU 시간 = 스레드 CPU 시간(GetThreadTimes)
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy / Validation (빈·`:` 포함 ID, 손상 원문) / Boundary (범위 질의 경계, 배치 크기) / Business rule (설치된 것만 유지)
 
-mod common;
+use crate::common;
 
 use std::collections::BTreeSet;
 

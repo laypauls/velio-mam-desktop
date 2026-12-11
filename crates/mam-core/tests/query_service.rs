@@ -300,9 +300,12 @@ fn filters(query_tag: i64) -> SearchFilters {
         favorites_only: false,
         collection_id: None,
         tag_ids: vec![query_tag],
+        person_ids: vec![],
         rating_min: None,
         rating_max: None,
         user_fields: vec![],
+        struct_node: None,
+        group_id: None,
     }
 }
 
@@ -310,9 +313,12 @@ fn default_filters() -> SearchFilters {
     SearchFilters {
         media_types: vec![],
         tag_ids: vec![],
+        person_ids: vec![],
         rating_min: None,
         rating_max: None,
         user_fields: vec![],
+        struct_node: None,
+        group_id: None,
         folder: None,
         ..filters(0)
     }

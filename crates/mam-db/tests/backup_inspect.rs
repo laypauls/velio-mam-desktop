@@ -3,7 +3,7 @@
 //! 분류: Happy (13 정상 백업 메타, 16 pre_restore 이름·분류) / Validation (14 빈 파일·없는 파일·쓰레기 바이트·이력 없는 DB) /
 //! Business rule (15 quick_check 가 손상 감지). 검사는 읽기 전용이다 — 파일이 바이트 단위로 바뀌지 않는다.
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, insert_asset, migrated_db};
 use mam_db::{

@@ -3,7 +3,7 @@
 //! 분류: Happy (01, 09) / Business rule (02, 05, 06, 08, 10) / Concurrency-재개 (03) / External (04, 11) / Validation (07, 12).
 //! 실제 SQLite + 임시 디렉터리 볼륨. 원본 보호: 스캔·제거 후 픽스처의 내용·수정 시각·목록이 변하지 않았음을 단언한다.
 
-mod common;
+use crate::common;
 
 use std::cell::Cell;
 use std::fs;

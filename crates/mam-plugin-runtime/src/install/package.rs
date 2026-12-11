@@ -4,12 +4,14 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use mam_core::storage::is_same_or_inside;
-use mam_plugin_manifest::limits::{MAX_LOCALE_BYTES, MAX_MANIFEST_BYTES};
+use mam_plugin_manifest::limits::{MAX_LOCALE_BYTES, MAX_MANIFEST_BYTES, MAX_SETTINGS_BYTES};
 use mam_plugin_manifest::{
-    L10N_DIR, LocaleBundle, LocaleError, MANIFEST_FILE_NAME, Manifest, ManifestError, check_engine,
-    parse_locale_file, parse_manifest,
+    L10N_DIR, LocaleBundle, LocaleError, MANIFEST_FILE_NAME, MainPathError, Manifest,
+    ManifestError, SettingsTemplate, SettingsTemplateError, check_engine, parse_locale_file,
+    parse_manifest,
 };
 use semver::Version;
 
@@ -29,6 +31,43 @@ pub(crate) struct Package {
     pub locales: LocaleBundle,
     pub main_rel: PathBuf,
     pub main_source: String,
+    /// manifest `settings` 를 선언했을 때만 — 템플릿 원문과 검증된 값
+    pub settings: Option<PackagedSettings>,
+}
+
+/// 패키지 안 설정 템플릿 — 설치본에 그대로 복사한다(검증한 것과 설치되는 것이 같다)
+pub(crate) struct PackagedSettings {
+    pub rel: PathBuf,
+    pub text: String,
+    pub template: Arc<SettingsTemplate>,
+}
+
+impl Package {
+    /// 설치되는 파일(`plugin.json`·`main`·`l10n/*`)의 내용 해시(hex). 같은 버전이어도 내용이 바뀐 재설치를 알아보는 데 쓴다
+    /// (`plugin_pkg_hash`). 필드마다 이름·길이를 앞에 붙여 경계가 모호하지 않게 하고, 줄바꿈은 `\n` 으로 맞춰 CRLF 체크아웃이
+    /// 같은 내용을 다른 패키지로 보이게 하지 않는다. 로케일은 읽기 단계에서 코드 순으로 정렬돼 있어 순서가 안정적이다.
+    pub(crate) fn content_hash(&self) -> String {
+        let mut h = blake3::Hasher::new();
+        let mut field = |tag: &str, text: &str| {
+            let text = text.replace("\r\n", "\n");
+            h.update(tag.as_bytes());
+            h.update(&(text.len() as u64).to_le_bytes());
+            h.update(text.as_bytes());
+        };
+        field("manifest", &self.manifest_text);
+        field("main-path", &self.main_rel.to_string_lossy());
+        field("main", &self.main_source);
+        for (stem, text) in &self.locale_files {
+            field("l10n-name", stem);
+            field("l10n", text);
+        }
+        // 템플릿이 있을 때만 필드를 더한다 — 선언하지 않은 기존 플러그인의 해시는 그대로(불필요한 재처리 없음)
+        if let Some(s) = &self.settings {
+            field("settings-path", &s.rel.to_string_lossy());
+            field("settings", &s.text);
+        }
+        h.finalize().to_hex().to_string()
+    }
 }
 
 fn short(s: &str) -> String {
@@ -53,6 +92,7 @@ pub(crate) fn read_package(dir: &Path, app: Option<&Version>) -> Result<Package,
     }
     let (locale_files, locales) = read_locales(dir, &canon_dir)?;
     let (main_rel, main_source) = read_main(dir, &canon_dir, &manifest)?;
+    let settings = read_settings(dir, &canon_dir, &manifest)?;
     Ok(Package {
         manifest,
         manifest_text,
@@ -60,6 +100,7 @@ pub(crate) fn read_package(dir: &Path, app: Option<&Version>) -> Result<Package,
         locales,
         main_rel,
         main_source,
+        settings,
     })
 }
 
@@ -166,6 +207,54 @@ fn read_main(
     let bytes = read_bounded(&real, MAX_MAIN_BYTES)?.ok_or(InstallError::MainTooLarge)?;
     let source = String::from_utf8(bytes).map_err(|_| InstallError::MainNotUtf8)?;
     Ok((rel, source))
+}
+
+/// manifest `settings` 템플릿을 읽는다 — 선언하지 않았으면 `None`. 실패는 모두 `ManifestError::SettingsTemplate` (호스트 경로·값 미포함).
+/// 템플릿이 `plugin.json`·`l10n/`·`main` 과 같은 위치를 가리키면 설치본 복사가 그 파일을 덮어쓰므로 거부한다
+fn read_settings(
+    dir: &Path,
+    canon_dir: &Path,
+    manifest: &Manifest,
+) -> Result<Option<PackagedSettings>, InstallError> {
+    let Some(path) = &manifest.settings else {
+        return Ok(None);
+    };
+    let rel = path.to_relative_path();
+    let lower = path.as_str().to_ascii_lowercase();
+    if lower == MANIFEST_FILE_NAME
+        || lower.starts_with(&format!("{}/", L10N_DIR))
+        || rel == manifest.main.to_relative_path()
+    {
+        return Err(ManifestError::InvalidSettingsPath {
+            value: path.as_str().to_owned(),
+            reason: MainPathError::ReservedName,
+        }
+        .into());
+    }
+    let fail = |error: SettingsTemplateError| -> InstallError {
+        ManifestError::SettingsTemplate { error }.into()
+    };
+    let full = dir.join(&rel);
+    let meta =
+        regular_inside(&full, canon_dir).ok_or_else(|| fail(SettingsTemplateError::Missing))?;
+    let too_large = |len: usize| {
+        fail(SettingsTemplateError::TooLarge {
+            len,
+            max: MAX_SETTINGS_BYTES,
+        })
+    };
+    if meta.len() > MAX_SETTINGS_BYTES as u64 {
+        return Err(too_large(usize::try_from(meta.len()).unwrap_or(usize::MAX)));
+    }
+    let bytes = read_bounded(&full, MAX_SETTINGS_BYTES as u64)?
+        .ok_or_else(|| too_large(MAX_SETTINGS_BYTES + 1))?;
+    let text = String::from_utf8(bytes).map_err(|_| fail(SettingsTemplateError::NotUtf8))?;
+    let template = SettingsTemplate::parse(&text, &manifest.secrets).map_err(&fail)?;
+    Ok(Some(PackagedSettings {
+        rel,
+        text,
+        template: Arc::new(template),
+    }))
 }
 
 /// 최대 `max` 바이트만 읽는다 — 메타데이터 검사 뒤 파일이 커져도(TOCTOU) 메모리를 무제한 쓰지 않는다. `max` 를 넘으면 `None`

@@ -18,7 +18,9 @@ use crate::error::DbError;
 use crate::gallery_display::GalleryCardDisplay;
 use crate::layout::LayoutSetting;
 use crate::locale_code::{DEFAULT_LANGUAGE, is_valid_locale_code};
+use crate::migrate::{Clock, SystemClock};
 use crate::player_volume::PlayerVolumeSetting;
+use crate::scene_cuts;
 use crate::theme::ThemeSetting;
 use crate::view_options::{
     CapturedAtFallback, DoubleClickAction, GALLERY_PAGE_SIZES, GalleryPaging, IndexRailMode,
@@ -94,6 +96,8 @@ pub struct Settings {
     pub collection_play_ranges_only: bool,
     /// 동영상 외부 자막 표시 (꺼짐 = 자막 끔)
     pub subtitle_visible: bool,
+    /// 플레이어에 AI 생성 자막(로컬 음성 인식 결과) 오버레이 표시
+    pub generated_subtitle_visible: bool,
     /// 자막 기본 언어 `ko|en|ja|zh` (`None` = 기본 언어 없음)
     pub subtitle_default_language: Option<String>,
     /// 탐색 바에 장면전환점 표시
@@ -102,8 +106,12 @@ pub struct Settings {
     pub scene_detect_auto: bool,
     /// 장면전환점 검출 민감도
     pub scene_detect_sensitivity: SceneSensitivity,
+    /// 장면 검색 최근 검색어 (최근 것이 앞, 최대 `SCENE_RECENT_MAX`개 - 재시작 뒤에도 유지)
+    pub scene_recent_searches: Vec<String>,
     /// 재생 중 `<` `>` 이동 폭(초) 1..=60 (정지 중에는 1프레임 이동)
     pub player_playing_step_sec: u32,
+    /// 플레이어 컨트롤을 영상 위에 오버레이로 표시 (꺼짐 = 영상 아래 고정 바)
+    pub player_controls_overlay: bool,
     /// 이어보기 사용 (끄면 저장·복원 중단, 기존 기록은 유지)
     pub resume_enabled: bool,
     /// 이어보기 최소 콘텐츠 길이(초) 0|60|180|300|600 — 이보다 짧으면 기억하지 않는다 (0 = 제한 없음)
@@ -164,6 +172,27 @@ fn subtitle_language_ok(v: &Value) -> bool {
         Value::String(s) => ["ko", "en", "ja", "zh"].contains(&s.as_str()),
         _ => false,
     }
+}
+
+/// 장면 검색 최근 검색어 최대 개수.
+pub const SCENE_RECENT_MAX: usize = 8;
+/// 최근 검색어 한 개의 최대 글자 수 - `mam_core::query::MAX_QUERY_CHARS` 와 같은 값이다 (앱 쪽 시험이 같음을 단언한다).
+pub const SCENE_RECENT_MAX_CHARS: usize = 500;
+
+/// 장면 검색 최근 검색어: 문자열 배열, 최대 8개, 각 항목은 trim 된 상태로 비어 있지 않고 500자 이하 (NUL 불가).
+fn scene_recent_ok(v: &Value) -> bool {
+    let Some(items) = v.as_array() else {
+        return false;
+    };
+    items.len() <= SCENE_RECENT_MAX
+        && items.iter().all(|i| {
+            i.as_str().is_some_and(|s| {
+                s.trim() == s
+                    && !s.is_empty()
+                    && s.chars().count() <= SCENE_RECENT_MAX_CHARS
+                    && !s.contains('\0')
+            })
+        })
 }
 
 /// 모든 설정 키의 단일 정의.
@@ -334,6 +363,12 @@ const DEFS: &[Def] = &[
         valid: Value::is_boolean,
     },
     Def {
+        key: "scene_recent_searches",
+        field: "sceneRecentSearches",
+        default: || json!([]),
+        valid: scene_recent_ok,
+    },
+    Def {
         key: "play_range_keys",
         field: "playRangeKeys",
         default: || json!(PlayRangeKeys::default()),
@@ -354,6 +389,12 @@ const DEFS: &[Def] = &[
     Def {
         key: "subtitle_visible",
         field: "subtitleVisible",
+        default: || json!(true),
+        valid: Value::is_boolean,
+    },
+    Def {
+        key: "generated_subtitle_visible",
+        field: "generatedSubtitleVisible",
         default: || json!(true),
         valid: Value::is_boolean,
     },
@@ -386,6 +427,12 @@ const DEFS: &[Def] = &[
         field: "playerPlayingStepSec",
         default: || json!(5),
         valid: |v| uint_in(v, 1, 60),
+    },
+    Def {
+        key: "player_controls_overlay",
+        field: "playerControlsOverlay",
+        default: || json!(false),
+        valid: Value::is_boolean,
     },
     Def {
         key: "resume_enabled",
@@ -514,6 +561,10 @@ impl Settings {
                 .get("subtitleVisible")
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
+            generated_subtitle_visible: values
+                .get("generatedSubtitleVisible")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
             subtitle_default_language: values
                 .get("subtitleDefaultLanguage")
                 .and_then(Value::as_str)
@@ -527,7 +578,17 @@ impl Settings {
                 .get("sceneDetectSensitivity")
                 .and_then(SceneSensitivity::parse)
                 .unwrap_or_default(),
+            scene_recent_searches: values
+                .get("sceneRecentSearches")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(str::to_owned))
+                        .collect()
+                })
+                .unwrap_or_default(),
             player_playing_step_sec: num("playerPlayingStepSec"),
+            player_controls_overlay: flag("playerControlsOverlay"),
             resume_enabled: values
                 .get("resumeEnabled")
                 .and_then(Value::as_bool)
@@ -679,13 +740,25 @@ pub fn update(
         }
         changes.push((def.key, value));
     }
+    let turns_off_scene_auto = changes.iter().any(|(key, value)| {
+        *key == scene_cuts::SETTING_DETECT_AUTO && **value == Value::Bool(false)
+    });
     let tx = conn.transaction()?;
+    // 장면 자동 추출을 끄는 변경이면 자동 등록분의 대기 행·작업을 같은 트랜잭션에서 정리한다 (true -> false 전이만)
+    let was_on = turns_off_scene_auto && scene_cuts::load_scene_detect_auto(&tx)?;
     for (key, value) in changes {
         tx.execute(
             "INSERT INTO settings (key, value) VALUES (?1, ?2)
              ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             params![key, value.to_string()],
         )?;
+    }
+    if was_on {
+        let now = SystemClock.now_ms();
+        scene_cuts::drop_auto_pending_tx(&tx, None, now).map_err(|e| match e {
+            scene_cuts::SceneError::Sqlite(e) => SettingsError::from(e),
+            scene_cuts::SceneError::InvalidInput(f) => SettingsError::Invalid(f.into()),
+        })?;
     }
     tx.commit()?;
     Ok(load(conn)?.0)

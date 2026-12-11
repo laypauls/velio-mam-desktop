@@ -5,7 +5,7 @@
 //! 실제 SQLite(마이그레이션 적용) + 임시 디렉터리 + 주입 시계. 스캔 판정만 본다 (작업 실행기 없음).
 #![cfg(windows)]
 
-mod common;
+use crate::common;
 
 use std::fs;
 

@@ -1,10 +1,11 @@
 // T-ui-vlcset-13, -14: aria-busy 상태 노출(상태 줄 제거) / 설정 ON 통합 (ID 는 이관 전과 같다)
 // Categories: Business rule (T-ui-viewer-40..43, -45, -52, -53, -59, -62, -63; -64 Boundary) / External failure (T-ui-viewer-44, -48, -57)
 //             Happy (T-ui-viewer-54, -56, T-ui-mpv-time-01) / Boundary (T-ui-viewer-58, T-ui-mpv-time-02) / Validation (T-ui-viewer-55 keyboard scoping)
-import { act, screen, waitFor } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
+import { openPlayerSub, pickSubItem } from "@/test/playerMenu"
 import { CONTAIN_1080P, mountMpv } from "@/test/mpv"
 import { useViewStore } from "@/stores"
 
@@ -209,8 +210,7 @@ describe("MpvPlayer — controls", () => {
     await user.click(screen.getByRole("button", { name: "뒤로 (정지 시 1프레임)" }))
     expect(t.control).toHaveBeenLastCalledWith("stepBack")
     // 속도
-    await user.click(screen.getByRole("combobox", { name: "재생 속도" }))
-    await user.click(await screen.findByRole("option", { name: "1.5×" }))
+    pickSubItem(within(await openPlayerSub(user, /재생 속도/)).getByRole("menuitemradio", { name: "1.5×" }))
     expect(t.setRate).toHaveBeenLastCalledWith(1.5)
     // 음소거: 음량은 유지하고 muted 만 바뀐다
     await user.click(screen.getByRole("button", { name: "음소거" }))

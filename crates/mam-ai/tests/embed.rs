@@ -1,7 +1,7 @@
 //! T-ai-05~08, 14 - 임베딩. 분류: Happy / Business rule / Validation / Boundary.
 //! 실제 모델이 필요한 시험은 `MAM_AI_TEST_MODELS`(제품 배치 `models/<id>/model.onnx`)가 없으면 사유를 출력하고 건너뛴다.
 
-mod common;
+use crate::common;
 
 use std::path::Path;
 

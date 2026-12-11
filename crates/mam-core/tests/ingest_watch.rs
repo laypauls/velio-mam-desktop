@@ -4,7 +4,7 @@
 //! 결정적 시험은 `handle_watch_now` 로 이벤트를 직접 주입하고(디바운스 단위 시험은 `watch::Debouncer`),
 //! 실제 `notify` 경로는 폴링 대기(상한 시간)로 한 건만 확인한다.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::time::Duration;

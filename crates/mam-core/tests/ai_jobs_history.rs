@@ -1,9 +1,8 @@
 //! T-aij-04, 05, 15, 16 - 없는 자산·사용량 집계(일 경계)·파일별 이력·CASCADE (실제 SQLite + 제안 DDL).
 //! 분류: Time / Boundary / Validation / Business rule.
 
-#[path = "common/ai_env.rs"]
-mod ai_env;
-mod common;
+use crate::ai_env;
+use crate::common;
 
 use ai_env::AiEnv;
 use mam_core::ai_store::{

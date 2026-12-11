@@ -2,7 +2,7 @@
 //!
 //! 분류: Happy (01 최신 스키마) / Boundary (02 행이 있는 V19 DB 에서 적용) / Concurrency·멱등 (03 재실행 no-op)
 
-mod common;
+use crate::common;
 
 use common::{FixedClock, T0, TestDb, applied_versions, shipped_migrations};
 use mam_db::{migrate, migrate_with, open};
@@ -46,7 +46,12 @@ fn t_mig_01_latest_schema_has_no_saved_searches_but_keeps_recent_searches() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![20, 21, 22, 23, 24, 25, 26, 27]);
+    assert_eq!(
+        report.applied,
+        vec![
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
+        ]
+    );
     assert!(!table_exists(&db.conn, "saved_searches"));
     assert!(table_exists(&db.conn, "recent_searches"));
 }
@@ -74,7 +79,12 @@ fn t_mig_02_v20_applies_to_a_v19_db_with_saved_rows_and_keeps_recent_rows() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert
-    assert_eq!(report.applied, vec![20, 21, 22, 23, 24, 25, 26, 27]);
+    assert_eq!(
+        report.applied,
+        vec![
+            20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39
+        ]
+    );
     assert!(report.backup.is_some_and(|b| b.is_file()));
     assert!(!table_exists(&db.conn, "saved_searches"));
     let recent: i64 = db
@@ -95,5 +105,5 @@ fn t_mig_03_rerunning_after_v20_is_a_noop() {
 
     // Assert
     assert!(again.applied.is_empty());
-    assert_eq!(applied_versions(&db.conn).last(), Some(&27));
+    assert_eq!(applied_versions(&db.conn).last(), Some(&39));
 }
