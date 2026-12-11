@@ -25,6 +25,10 @@ jobs:
     name: signed updater build
     runs-on: windows-latest
     timeout-minutes: 120
+    # Job-level permissions replace the workflow-level ones: keep contents, add actions (read CI runs for the gate).
+    permissions:
+      contents: read
+      actions: read
     env:
       # Secrets reach steps only through env; values are never echoed.
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -41,6 +45,37 @@ jobs:
       version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+
+      # Tests are not re-run here. Instead require a successful ci.yml run for the same content. Compared by tree SHA:
+      # a merge commit on main has a different commit SHA than the develop commit CI ran on, but the same tree = same files.
+      - name: Require a successful CI run for this content
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tree = (git rev-parse 'HEAD^{tree}').Trim()
+          if ($LASTEXITCODE -ne 0 -or -not $tree) {
+            Write-Host "::error::Cannot resolve the tree of the checked-out commit."
+            exit 1
+          }
+          $out = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=50" --jq '.workflow_runs[].head_sha'
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::Failed to list CI runs via the GitHub API (exit $LASTEXITCODE). Not treating this as 'no runs'; refusing to release."
+            exit 1
+          }
+          $shas = @($out | Where-Object { $_ } | ForEach-Object { $_.Trim() } | Select-Object -Unique)
+          foreach ($sha in $shas) {
+            if ($sha -eq $env:GITHUB_SHA) {
+              Write-Host "CI passed for this exact commit: $sha"
+              exit 0
+            }
+            $t = gh api "repos/$env:GITHUB_REPOSITORY/git/commits/$sha" --jq '.tree.sha'
+            if ($LASTEXITCODE -eq 0 -and "$t".Trim() -eq $tree) {
+              Write-Host "CI passed on commit $sha with the same tree ($tree) as this commit."
+              exit 0
+            }
+          }
+          Write-Host "::error::No successful CI run exists for tree $tree (commit $env:GITHUB_SHA). The tag must point at content CI has passed; wait for CI to go green (or re-run it) before tagging."
+          exit 1
 
       - name: Verify signing inputs
         run: |
@@ -86,18 +121,6 @@ jobs:
         with:
           cache-key: rust-release
       - run: pnpm install --frozen-lockfile
-
-      # Quality gate before shipping (same checks as CI).
-      - run: pnpm typecheck
-      - run: pnpm test
-      # dist is gitignored; tauri::generate_context! needs it to exist while cargo test compiles src-tauri.
-      - name: Placeholder dist for cargo test (tauri beforeBuildCommand builds the real one)
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Set-Content -Path dist/index.html -Value '<!doctype html><title>ci placeholder</title>'
-      # nextest, full profile = slow group included (.config/nextest.toml). Doc-tests are 0 in every crate, so nothing is lost vs `cargo test`.
-      - uses: taiki-e/install-action@nextest
-      - run: cargo nextest run --workspace --profile full
 
       # OPTIONAL / NOT CONFIGURED: imports a code-signing certificate so tauri signs exe + installer
       # (bundle.windows.certificateThumbprint) BEFORE the updater .sig is computed.
