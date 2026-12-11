@@ -271,7 +271,7 @@ pnpm tauri build --config src-tauri/tauri.sidecars.conf.json   # 사이드카를
 - `.github/workflows/ci.yml` (push / PR / 수동): `frontend`(`install --frozen-lockfile` → `typecheck` → `test`), `rust`(`cargo fmt --all --check` → clippy → `cargo nextest run --workspace --profile full`, `--all-features` 없음), `build`(서명 없는 NSIS 설치기). cargo 잡은 gitignore 된 `dist/` 대신 빈 `dist/index.html` 자리표시자를 만든다
 - CI 설치기: `./scripts/fetch-sidecars.ps1` 후 `pnpm tauri build --config .github/tauri.ci.conf.json --config src-tauri/tauri.sidecars.conf.json`
 - 캐시: `LINDERA_BUILD_DICTIONARY_CACHE_DIR`(= `$RUNNER_TEMP/lindera-dict-cache`), `%LOCALAPPDATA%\ort.pyke.io`, `Swatinem/rust-cache`, pnpm store
-- `.github/workflows/release.yml` (태그 `v*` / 수동): 서명 입력이 없거나 태그≠`tauri.conf.json` 버전이면 실패. 설치기 + `.sig` + `latest.json` 스텁, 태그면 초안 릴리스
+- `.github/workflows/release.yml` (태그 `v*` / 수동): 서명 입력이 없거나 태그≠`tauri.conf.json` 버전이면 실패. 테스트는 다시 돌리지 않고, 같은 tree 의 커밋에서 성공한 `ci.yml` 실행이 없으면 실패(태그 전에 CI 통과 필수). 설치기 + `.sig` + `latest.json` 스텁, 태그면 초안 릴리스
 - 시크릿/변수: `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, (선택) `WINDOWS_CERT_PFX_BASE64`, `WINDOWS_CERT_PASSWORD`; variable `UPDATER_PUBKEY`, `UPDATER_ENDPOINT`, (선택) `UPDATER_DOWNLOAD_BASE_URL`
 
 ## 도구
