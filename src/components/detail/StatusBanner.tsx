@@ -1,4 +1,4 @@
-import { History, TriangleAlert, Unplug, type LucideIcon } from "lucide-react"
+import { Ban, History, TriangleAlert, Unplug, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
@@ -51,6 +51,22 @@ function ProcessingFailureBanner({ detail }: { detail: AssetDetail }) {
   )
 }
 
+/** 사용자가 처리 대기를 삭제한 자산(D9b) — 해제하고 다시 대기열에 올리는 [다시 처리] (`processing_retry_asset`) */
+function ProcessingCancelledBanner({ detail }: { detail: AssetDetail }) {
+  const { t } = useTranslation()
+  const retry = useProcessingRetry(detail.assetId)
+  const kinds = detail.processingCancelled.map((k) => t(`status.kind.${k}`)).join(", ")
+  return (
+    <Banner role="status" icon={Ban} title={t("detail.processingFailure.cancelled.title")} body={t("detail.processingFailure.cancelled.body", { kinds })}>
+      {detail.availability === "online" && detail.status === "active" && (
+        <Button size="xs" variant="outline" className="self-end" disabled={retry.isPending} onClick={() => retry.mutate()}>
+          {t("detail.processingFailure.cancelled.retry")}
+        </Button>
+      )}
+    </Banner>
+  )
+}
+
 /**
  * 정상(online·active)이면 아무것도 그리지 않는다. 문제 상태(오프라인·파일 없음·이전 버전)만 원인과 대처를 배너로 보여 준다.
  * "이전 버전" 안내(PL6)는 새 버전으로 이동하는 버튼을 포함한다.
@@ -90,6 +106,7 @@ export function StatusBanner({ detail }: { detail: AssetDetail }) {
         </Banner>
       )}
       {detail.processingFailures.length > 0 && <ProcessingFailureBanner detail={detail} />}
+      {detail.processingCancelled.length > 0 && <ProcessingCancelledBanner detail={detail} />}
     </>
   )
 }

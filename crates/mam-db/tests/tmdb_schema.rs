@@ -51,8 +51,8 @@ fn t_tmdb_db_01_v38_upgrades_v37_data_db_keeping_rows_and_empty_db_matches() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert: V38 만 적용, 기존 행 불변, 여섯 표는 STRICT·WITHOUT ROWID·빈 표, FK 위반 0
-    assert_eq!(report.applied, vec![38, 39, 40]);
-    assert_eq!(latest_version(), 40);
+    assert_eq!(report.applied, vec![38, 39, 40, 41]);
+    assert_eq!(latest_version(), 41);
     let after: Vec<_> = [
         "plugin_kv",
         "plugins",

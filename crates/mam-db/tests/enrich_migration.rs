@@ -64,8 +64,8 @@ fn t_penrich_schema_01_v39_upgrades_a_v38_db_with_links_keeping_rows_and_leaving
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert: V39 만 적용, 기존 행 불변, 작성자 열은 모두 NULL, 새 표는 빈 표, FK 위반 0
-    assert_eq!(report.applied, vec![39, 40]);
-    assert_eq!(latest_version(), 40);
+    assert_eq!(report.applied, vec![39, 40, 41]);
+    assert_eq!(latest_version(), 41);
     assert_eq!(links_dump(&db.conn), before);
     assert_eq!(
         n(

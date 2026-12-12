@@ -5,9 +5,11 @@
 //! 독립 열이라 재추출이 사용자 편집을 지우지 않는다. 모든 `*_tx` 함수는 호출자가 연 트랜잭션 안에서 실행한다.
 //! 원본 미디어와 무관한 MAM 메타데이터라 원본 파일은 읽지도 쓰지도 않는다.
 
+mod cancel;
 mod codec;
 mod jobs;
 
+pub use cancel::cancel_pending_assets_tx;
 pub use codec::{
     CODEC_MAX_CUTS, CODEC_VERSION, DecodeError, EDGE_MARGIN_MS, MAX_AUTO_CUTS, MAX_SUPPRESSED,
     MAX_USER_CUTS, MIN_GAP_MS, decode, encode, half_frame_ms, select_auto, tolerance_ms,

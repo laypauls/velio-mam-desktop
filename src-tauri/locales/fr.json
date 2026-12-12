@@ -533,7 +533,12 @@
       },
       "reason": "Motif : {{reason}}",
       "retry": "Réessayer",
-      "retried": "Remis en file d'attente pour un nouveau traitement."
+      "retried": "Remis en file d'attente pour un nouveau traitement.",
+      "cancelled": {
+        "title": "Le traitement en attente a été supprimé",
+        "body": "Tâches en attente supprimées : {{kinds}}",
+        "retry": "Retraiter"
+      }
     },
     "banner": {
       "offlineTitle": "Le périphérique de stockage n'est pas connecté",
@@ -1063,7 +1068,42 @@
       "retryAll": "Réessayer tous les échecs ({{count}})",
       "retried": "{{count}} tâches en échec ont été remises en file d'attente.",
       "retriedNone": "Aucune tâche en échec à réessayer.",
-      "retriedPaused": "Les tâches sont en pause. Elles s'exécuteront à la reprise."
+      "retriedPaused": "Les tâches sont en pause. Elles s'exécuteront à la reprise.",
+      "deletePending": "Supprimer {{count}} tâches en attente ({{name}})",
+      "viewFailed": "Voir {{count}} tâches en échec ({{name}})",
+      "cancel": {
+        "title": "Supprimer les tâches en attente : {{name}}",
+        "description": "{{count}} tâches en attente vont être supprimées. Les tâches en cours et les résultats terminés sont conservés.",
+        "hashWarning": "Les médias supprimés sont exclus de la détection de doublons. Retraitez-les depuis les détails pour les y remettre.",
+        "confirm": "Supprimer",
+        "done": "{{count}} tâches en attente supprimées.",
+        "doneNone": "Aucune tâche en attente à supprimer."
+      },
+      "failedList": {
+        "title": "{{count}} tâches en échec : {{name}}",
+        "description": "Consultez la cause, puis réessayez ou supprimez les informations d'échec.",
+        "list": "Tâches en échec",
+        "colFile": "Nom du fichier",
+        "colCause": "Cause",
+        "colTime": "Heure de l'échec",
+        "select": "Sélectionner {{name}}",
+        "unknownFile": "(nom de fichier absent)",
+        "offline": "Hors ligne",
+        "emptyTitle": "Aucune tâche en échec",
+        "emptyDescription": "Les informations d'échec ont été supprimées ou tout a été retraité.",
+        "loadError": "Impossible de charger les tâches en échec.",
+        "selected": "{{count}} sélectionnées",
+        "retrySelected": "Réessayer la sélection",
+        "dismissSelected": "Supprimer la sélection",
+        "dismissAll": "Tout supprimer",
+        "dismissTitleSelected": "Supprimer les informations d'échec de {{count}} sélectionnées",
+        "dismissTitleAll": "Supprimer les {{count}} tâches en échec ({{name}})",
+        "dismissDescription": "Seules les informations d'échec sont supprimées. Les fichiers restent intacts et ces tâches ne sont plus comptées ni relancées par « Tout réessayer ». Vous pouvez les réessayer depuis les détails.",
+        "dismissConfirm": "Supprimer",
+        "dismissed": "{{count}} informations d'échec supprimées.",
+        "dismissedSkipped": "{{count}} ignorées car elles n'étaient plus en échec.",
+        "retrySkipped": "{{count}} ignorées car hors ligne ou introuvables."
+      }
     },
     "errors": "Erreurs de scan : {{count}}",
     "showErrors": "Afficher",
@@ -2145,7 +2185,9 @@
       "cli_not_logged_in": "Vous n'êtes pas connecté à un compte d'abonnement Claude.",
       "subscription_limit": "Limite d'utilisation de l'abonnement atteinte. Réessayez après sa réinitialisation.",
       "ai_busy": "Une analyse IA est en cours ; impossible de traiter la demande pour l'instant.",
-      "login_no_url": "Adresse de connexion non reçue. Réessayez ou connectez-vous depuis un terminal."
+      "login_no_url": "Adresse de connexion non reçue. Réessayez ou connectez-vous depuis un terminal.",
+      "user_cancelled": "Ignorée car la tâche en attente a été supprimée.",
+      "user_dismissed": "L'information d'échec a été supprimée."
     },
     "lang": { "ko": "Coréen", "en": "Anglais", "ja": "Japonais", "zh": "Chinois" },
     "provider": {

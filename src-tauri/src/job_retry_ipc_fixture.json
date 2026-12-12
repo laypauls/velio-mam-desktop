@@ -1,6 +1,7 @@
 {
   "retryFailedResult": {
     "reset": { "meta": 0, "thumb": 4, "index": 27 },
+    "skipped": 2,
     "summary": {
       "paused": false,
       "pausedKinds": ["thumb"],

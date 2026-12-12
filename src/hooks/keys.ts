@@ -7,6 +7,8 @@ export const qk = {
   folders: ["folders"] as const,
   subfolders: (folderId: number, relPath: string | null) => ["subfolders", folderId, relPath] as const,
   jobs: ["jobs"] as const,
+  /** 실패 목록 (종류별 무한 조회) — 접두 `["jobsFailed"]` 로 전체 무효화 */
+  jobsFailed: (kind: string) => ["jobsFailed", kind] as const,
   tags: ["tags"] as const,
   collections: ["collections"] as const,
   /** 선택 자산들의 컬렉션 소속 — `collections` 접두 아래라 컬렉션 구성이 바뀌면 함께 무효화된다 */

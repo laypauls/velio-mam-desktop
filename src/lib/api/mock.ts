@@ -144,6 +144,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       previousVersions: (d.olderOf.get(id) ?? []).filter(alive).map((x) => toSummary(d.recs[x - 1])),
       newerVersion: r.supersededBy && alive(r.supersededBy) ? toSummary(d.recs[r.supersededBy - 1]) : null,
       processingFailures: r.thumb === "failed" ? [{ kind: "thumb", code: "corrupt" }] : [],
+      processingCancelled: [],
     }
   }
 

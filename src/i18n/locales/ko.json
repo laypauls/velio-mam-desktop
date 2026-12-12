@@ -532,7 +532,12 @@
       },
       "reason": "사유: {{reason}}",
       "retry": "다시 시도",
-      "retried": "다시 처리하도록 대기열에 올렸습니다."
+      "retried": "다시 처리하도록 대기열에 올렸습니다.",
+      "cancelled": {
+        "title": "처리 대기를 삭제했습니다",
+        "body": "삭제한 대기 작업: {{kinds}}",
+        "retry": "다시 처리"
+      }
     },
     "banner": {
       "offlineTitle": "저장 장치가 연결되어 있지 않습니다",
@@ -1062,7 +1067,42 @@
       "retryAll": "실패 모두 재시도 {{count}}",
       "retried": "실패한 작업 {{count}}건을 다시 대기열에 올렸습니다.",
       "retriedNone": "다시 시도할 실패 작업이 없습니다.",
-      "retriedPaused": "작업이 일시정지되어 있습니다. 재개하면 처리됩니다."
+      "retriedPaused": "작업이 일시정지되어 있습니다. 재개하면 처리됩니다.",
+      "deletePending": "{{name}} 대기 {{count}}건 삭제",
+      "viewFailed": "{{name}} 실패 {{count}}건 보기",
+      "cancel": {
+        "title": "{{name}} 대기 작업 삭제",
+        "description": "대기 중인 {{count}}건을 삭제합니다. 실행 중인 작업과 완료된 결과는 유지됩니다.",
+        "hashWarning": "삭제한 자산은 중복 검사 대상에서 빠집니다. 자산 상세에서 다시 처리하면 돌아옵니다.",
+        "confirm": "삭제",
+        "done": "대기 작업 {{count}}건을 삭제했습니다.",
+        "doneNone": "삭제할 대기 작업이 없습니다."
+      },
+      "failedList": {
+        "title": "{{name}} 실패 {{count}}건",
+        "description": "실패 원인을 확인하고 다시 시도하거나 정보를 삭제합니다.",
+        "list": "실패 목록",
+        "colFile": "파일명",
+        "colCause": "원인",
+        "colTime": "실패 시각",
+        "select": "{{name}} 선택",
+        "unknownFile": "(파일명 없음)",
+        "offline": "오프라인",
+        "emptyTitle": "실패한 작업이 없습니다",
+        "emptyDescription": "실패 정보를 삭제했거나 모두 다시 처리되었습니다.",
+        "loadError": "실패 목록을 불러오지 못했습니다.",
+        "selected": "{{count}}건 선택",
+        "retrySelected": "선택 다시 시도",
+        "dismissSelected": "선택 삭제",
+        "dismissAll": "모두 삭제",
+        "dismissTitleSelected": "선택한 {{count}}건의 실패 정보 삭제",
+        "dismissTitleAll": "{{name}} 실패 {{count}}건 모두 삭제",
+        "dismissDescription": "실패 정보만 지웁니다. 파일은 그대로이며, 실패 수와 일괄 재시도 대상에서 빠집니다. 자산 상세에서 다시 시도할 수 있습니다.",
+        "dismissConfirm": "삭제",
+        "dismissed": "실패 정보 {{count}}건을 삭제했습니다.",
+        "dismissedSkipped": "{{count}}건은 이미 실패 상태가 아니어서 건너뛰었습니다.",
+        "retrySkipped": "{{count}}건은 오프라인이거나 없는 자산이라 건너뛰었습니다."
+      }
     },
     "errors": "스캔 오류 {{count}}",
     "showErrors": "보기",
@@ -2144,7 +2184,9 @@
       "cli_not_logged_in": "Claude 구독 계정에 로그인되어 있지 않습니다.",
       "subscription_limit": "구독 사용 한도에 도달했습니다. 한도가 초기화된 뒤 다시 시도하세요.",
       "ai_busy": "진행 중인 AI 분석이 있어 지금은 처리할 수 없습니다.",
-      "login_no_url": "로그인 주소를 받지 못했습니다. 다시 시도하거나 터미널에서 로그인하세요."
+      "login_no_url": "로그인 주소를 받지 못했습니다. 다시 시도하거나 터미널에서 로그인하세요.",
+      "user_cancelled": "대기 중인 작업을 삭제해 건너뛰었습니다.",
+      "user_dismissed": "실패 정보를 삭제했습니다."
     },
     "lang": { "ko": "한국어", "en": "영어", "ja": "일본어", "zh": "중국어" },
     "provider": {

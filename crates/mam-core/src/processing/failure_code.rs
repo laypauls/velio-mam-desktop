@@ -21,6 +21,22 @@ pub enum ProcessingFailureCode {
     Other,
 }
 
+impl ProcessingFailureCode {
+    /// 직렬화와 같은 snake_case 문자열 (`serde(rename_all = "snake_case")` 와 일치 — 시험이 잠근다)
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ToolMissing => "tool_missing",
+            Self::Timeout => "timeout",
+            Self::Unreadable => "unreadable",
+            Self::Corrupt => "corrupt",
+            Self::TooLarge => "too_large",
+            Self::Unsupported => "unsupported",
+            Self::EncodeFailed => "encode_failed",
+            Self::Other => "other",
+        }
+    }
+}
+
 /// 메타 작업이 `Verdict::Unsupported(why)` 를 `failed` 로 기록할 때 쓰는 정적 문구 (`MediaError::Unsupported` 생성 지점 전수).
 /// Display 가 아니라 `why` 그대로 저장된다.
 pub const UNSUPPORTED_WHY: [&str; 5] = [

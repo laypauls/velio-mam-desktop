@@ -533,7 +533,12 @@
       },
       "reason": "Reason: {{reason}}",
       "retry": "Try again",
-      "retried": "Queued for processing again."
+      "retried": "Queued for processing again.",
+      "cancelled": {
+        "title": "Pending processing was deleted",
+        "body": "Deleted pending jobs: {{kinds}}",
+        "retry": "Process again"
+      }
     },
     "banner": {
       "offlineTitle": "The storage device is not connected",
@@ -1063,7 +1068,42 @@
       "retryAll": "Retry all failed {{count}}",
       "retried": "Re-queued {{count}} failed items.",
       "retriedNone": "There are no failed items to retry.",
-      "retriedPaused": "Jobs are paused. They will run when resumed."
+      "retriedPaused": "Jobs are paused. They will run when resumed.",
+      "deletePending": "Delete {{count}} pending {{name}} jobs",
+      "viewFailed": "View {{count}} failed {{name}} jobs",
+      "cancel": {
+        "title": "Delete pending {{name}} jobs",
+        "description": "This deletes {{count}} pending jobs. Running jobs and finished results are kept.",
+        "hashWarning": "Deleted assets are left out of duplicate checks. Reprocess them from the asset details to bring them back.",
+        "confirm": "Delete",
+        "done": "Deleted {{count}} pending jobs.",
+        "doneNone": "There are no pending jobs to delete."
+      },
+      "failedList": {
+        "title": "{{count}} failed {{name}} jobs",
+        "description": "Check why they failed, then retry them or delete the failure records.",
+        "list": "Failed jobs",
+        "colFile": "File name",
+        "colCause": "Cause",
+        "colTime": "Failed at",
+        "select": "Select {{name}}",
+        "unknownFile": "(no file name)",
+        "offline": "Offline",
+        "emptyTitle": "No failed jobs",
+        "emptyDescription": "The failure records were deleted or everything has been reprocessed.",
+        "loadError": "Could not load the failed jobs.",
+        "selected": "{{count}} selected",
+        "retrySelected": "Retry selected",
+        "dismissSelected": "Delete selected",
+        "dismissAll": "Delete all",
+        "dismissTitleSelected": "Delete failure records for {{count}} selected",
+        "dismissTitleAll": "Delete all {{count}} failed {{name}} jobs",
+        "dismissDescription": "Only the failure records are removed. Files stay as they are, and these jobs leave the failure count and bulk retry. You can retry them from the asset details.",
+        "dismissConfirm": "Delete",
+        "dismissed": "Deleted {{count}} failure records.",
+        "dismissedSkipped": "{{count}} were skipped because they were no longer failed.",
+        "retrySkipped": "{{count}} were skipped because they are offline or missing."
+      }
     },
     "errors": "Scan errors {{count}}",
     "showErrors": "View",
@@ -2145,7 +2185,9 @@
       "cli_not_logged_in": "Not signed in to a Claude subscription account.",
       "subscription_limit": "Subscription usage limit reached. Try again after the limit resets.",
       "ai_busy": "An AI analysis is in progress, so this can't be done right now.",
-      "login_no_url": "No sign-in URL was received. Try again or sign in from a terminal."
+      "login_no_url": "No sign-in URL was received. Try again or sign in from a terminal.",
+      "user_cancelled": "Skipped because the pending job was deleted.",
+      "user_dismissed": "The failure record was deleted."
     },
     "lang": { "ko": "Korean", "en": "English", "ja": "Japanese", "zh": "Chinese" },
     "provider": {

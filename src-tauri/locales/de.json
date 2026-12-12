@@ -533,7 +533,12 @@
       },
       "reason": "Grund: {{reason}}",
       "retry": "Erneut versuchen",
-      "retried": "Zur erneuten Verarbeitung eingereiht."
+      "retried": "Zur erneuten Verarbeitung eingereiht.",
+      "cancelled": {
+        "title": "Ausstehende Verarbeitung wurde gelöscht",
+        "body": "Gelöschte ausstehende Aufgaben: {{kinds}}",
+        "retry": "Erneut verarbeiten"
+      }
     },
     "banner": {
       "offlineTitle": "Laufwerk nicht verbunden",
@@ -1063,7 +1068,42 @@
       "retryAll": "Alle Fehlgeschlagenen wiederholen ({{count}})",
       "retried": "{{count}} fehlgeschlagene Aufgaben wurden erneut eingereiht.",
       "retriedNone": "Es gibt keine fehlgeschlagenen Aufgaben zum Wiederholen.",
-      "retriedPaused": "Die Aufgaben sind angehalten. Sie laufen nach dem Fortsetzen."
+      "retriedPaused": "Die Aufgaben sind angehalten. Sie laufen nach dem Fortsetzen.",
+      "deletePending": "{{count}} ausstehende Aufgaben ({{name}}) löschen",
+      "viewFailed": "{{count}} fehlgeschlagene Aufgaben ({{name}}) anzeigen",
+      "cancel": {
+        "title": "Ausstehende Aufgaben löschen: {{name}}",
+        "description": "{{count}} ausstehende Aufgaben werden gelöscht. Laufende Aufgaben und fertige Ergebnisse bleiben erhalten.",
+        "hashWarning": "Gelöschte Medien werden bei der Duplikatprüfung übersprungen. In den Details können Sie sie erneut verarbeiten.",
+        "confirm": "Löschen",
+        "done": "{{count}} ausstehende Aufgaben gelöscht.",
+        "doneNone": "Es gibt keine ausstehenden Aufgaben zum Löschen."
+      },
+      "failedList": {
+        "title": "{{count}} fehlgeschlagene Aufgaben: {{name}}",
+        "description": "Prüfen Sie die Ursache und wiederholen Sie die Aufgaben oder löschen Sie die Fehlerinformationen.",
+        "list": "Fehlgeschlagene Aufgaben",
+        "colFile": "Dateiname",
+        "colCause": "Ursache",
+        "colTime": "Fehlgeschlagen am",
+        "select": "{{name}} auswählen",
+        "unknownFile": "(kein Dateiname)",
+        "offline": "Offline",
+        "emptyTitle": "Keine fehlgeschlagenen Aufgaben",
+        "emptyDescription": "Die Fehlerinformationen wurden gelöscht oder alles wurde erneut verarbeitet.",
+        "loadError": "Die fehlgeschlagenen Aufgaben konnten nicht geladen werden.",
+        "selected": "{{count}} ausgewählt",
+        "retrySelected": "Auswahl wiederholen",
+        "dismissSelected": "Auswahl löschen",
+        "dismissAll": "Alle löschen",
+        "dismissTitleSelected": "Fehlerinformationen für {{count}} ausgewählte löschen",
+        "dismissTitleAll": "Alle {{count}} fehlgeschlagenen Aufgaben ({{name}}) löschen",
+        "dismissDescription": "Es werden nur die Fehlerinformationen entfernt. Dateien bleiben unverändert; die Aufgaben zählen nicht mehr als fehlgeschlagen und werden bei „Alle wiederholen“ ausgelassen. In den Details können Sie sie erneut versuchen.",
+        "dismissConfirm": "Löschen",
+        "dismissed": "{{count}} Fehlerinformationen gelöscht.",
+        "dismissedSkipped": "{{count}} übersprungen, da nicht mehr fehlgeschlagen.",
+        "retrySkipped": "{{count}} übersprungen, da offline oder nicht vorhanden."
+      }
     },
     "errors": "Scanfehler: {{count}}",
     "showErrors": "Anzeigen",
@@ -2145,7 +2185,9 @@
       "cli_not_logged_in": "Sie sind nicht bei Ihrem Claude-Abonnement angemeldet.",
       "subscription_limit": "Das Nutzungslimit des Abonnements ist erreicht. Versuchen Sie es nach dem Zurücksetzen des Limits erneut.",
       "ai_busy": "Eine KI-Analyse läuft gerade, daher ist dies jetzt nicht möglich.",
-      "login_no_url": "Es wurde keine Anmeldeadresse empfangen. Versuchen Sie es erneut oder melden Sie sich im Terminal an."
+      "login_no_url": "Es wurde keine Anmeldeadresse empfangen. Versuchen Sie es erneut oder melden Sie sich im Terminal an.",
+      "user_cancelled": "Übersprungen, da die ausstehende Aufgabe gelöscht wurde.",
+      "user_dismissed": "Die Fehlerinformation wurde gelöscht."
     },
     "lang": { "ko": "Koreanisch", "en": "Englisch", "ja": "Japanisch", "zh": "Chinesisch" },
     "provider": {

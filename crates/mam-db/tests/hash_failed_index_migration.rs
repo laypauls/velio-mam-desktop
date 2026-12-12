@@ -58,9 +58,9 @@ fn t_jobretry_17_v40_adds_only_the_failed_hash_index_and_keeps_rows() {
     // Act
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
-    // Assert: V40 만 적용, 기존 행 불변, 스키마는 인덱스 1개만 늘었다 (삭제·rename 없음)
-    assert_eq!(report.applied, vec![40]);
-    assert_eq!(latest_version(), 40);
+    // Assert: V40·V41 적용, 기존 행 불변, 스키마는 V40 인덱스 1개 + V41(job_dismissals 표·인덱스)만 늘었다 (삭제·rename 없음)
+    assert_eq!(report.applied, vec![40, 41]);
+    assert_eq!(latest_version(), 41);
     let after_rows: Vec<(i64, String)> = db
         .conn
         .prepare("SELECT asset_id, hash_state FROM media_assets ORDER BY asset_id")
@@ -72,6 +72,8 @@ fn t_jobretry_17_v40_adds_only_the_failed_hash_index_and_keeps_rows() {
     assert_eq!(after_rows, before_rows);
     let mut expected = before_schema;
     expected.push("index:idx_media_assets_hash_failed".to_string());
+    expected.push("table:job_dismissals".to_string());
+    expected.push("index:idx_job_dismissals_asset".to_string());
     expected.sort();
     assert_eq!(schema_names(&db.conn), expected);
     assert_eq!(

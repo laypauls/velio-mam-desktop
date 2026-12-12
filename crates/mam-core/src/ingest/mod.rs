@@ -4,6 +4,7 @@
 mod api;
 mod detection;
 mod device;
+mod dismiss;
 mod eject;
 mod failures;
 mod known;
@@ -45,6 +46,7 @@ use mam_db::DbPool;
 
 pub use eject::{EjectHook, EjectPrepared, EjectScope};
 pub use failures::failure_queries;
+pub(crate) use failures::{count_sql, not_dismissed};
 pub use known::KnownVolume;
 pub use newvol::{PENDING_CHANGED_EVENT, PendingChangedPayload, PendingListener, PendingVolume};
 pub use pending::{

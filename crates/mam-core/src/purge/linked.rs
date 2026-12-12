@@ -36,6 +36,8 @@ pub const LINKED_TABLES: &[&str] = &[
     "tmdb_waiters",
     "plugin_tasks",
     "jobs",
+    // 지운 처리 대기·정리한 처리 실패 표시(V41) — 소프트 삭제라 CASCADE 가 안 돌므로 직접 지운다
+    "job_dismissals",
 ];
 
 /// `asset_ids` 의 연결 데이터 행을 지우고, 활성 자산은 `deleted` 로 바꿔 revision 을 올리며 `delete` 이벤트를 남긴다.

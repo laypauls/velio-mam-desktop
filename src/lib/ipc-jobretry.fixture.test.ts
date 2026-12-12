@@ -56,7 +56,9 @@ describe("job retry shared fixture", () => {
 
     // RetryFailedResult — reset 은 JobKind 키만, scan 키 없음 (scan 은 재시도 대상이 아니다)
     const r = fx.retryFailedResult
-    expect(Object.keys(r).sort()).toEqual(["reset", "summary"])
+    // skipped 는 assetIds 지정 재시도에서만 오는 선택 필드 — 있으면 건수여야 한다
+    expect(Object.keys(r).filter((k) => k !== "skipped").sort()).toEqual(["reset", "summary"])
+    if (r.skipped !== undefined) expectCount(r.skipped)
     expect(Object.keys(r.reset).length).toBeGreaterThan(0)
     for (const [k, n] of Object.entries(r.reset)) {
       expect(k in JOB_KINDS && k !== "scan").toBe(true)

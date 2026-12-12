@@ -533,7 +533,12 @@
       },
       "reason": "Motivo: {{reason}}",
       "retry": "Reintentar",
-      "retried": "Se puso en cola para procesarse de nuevo."
+      "retried": "Se puso en cola para procesarse de nuevo.",
+      "cancelled": {
+        "title": "Se eliminó el procesamiento pendiente",
+        "body": "Tareas pendientes eliminadas: {{kinds}}",
+        "retry": "Procesar de nuevo"
+      }
     },
     "banner": {
       "offlineTitle": "El dispositivo de almacenamiento no está conectado",
@@ -1063,7 +1068,42 @@
       "retryAll": "Reintentar todos los fallos ({{count}})",
       "retried": "Se volvieron a poner en cola {{count}} tareas fallidas.",
       "retriedNone": "No hay tareas fallidas que reintentar.",
-      "retriedPaused": "Las tareas están en pausa. Se ejecutarán al reanudar."
+      "retriedPaused": "Las tareas están en pausa. Se ejecutarán al reanudar.",
+      "deletePending": "Eliminar {{count}} tareas pendientes de {{name}}",
+      "viewFailed": "Ver {{count}} tareas fallidas de {{name}}",
+      "cancel": {
+        "title": "Eliminar tareas pendientes de {{name}}",
+        "description": "Se eliminarán {{count}} tareas pendientes. Las tareas en curso y los resultados terminados se conservan.",
+        "hashWarning": "Los elementos eliminados quedan fuera de la detección de duplicados. Vuelva a procesarlos desde los detalles para incluirlos.",
+        "confirm": "Eliminar",
+        "done": "Se eliminaron {{count}} tareas pendientes.",
+        "doneNone": "No hay tareas pendientes que eliminar."
+      },
+      "failedList": {
+        "title": "{{count}} tareas fallidas de {{name}}",
+        "description": "Consulte la causa y reintente o elimine la información del fallo.",
+        "list": "Tareas fallidas",
+        "colFile": "Nombre de archivo",
+        "colCause": "Causa",
+        "colTime": "Hora del fallo",
+        "select": "Seleccionar {{name}}",
+        "unknownFile": "(sin nombre de archivo)",
+        "offline": "Sin conexión",
+        "emptyTitle": "No hay tareas fallidas",
+        "emptyDescription": "Se eliminó la información de los fallos o todo se volvió a procesar.",
+        "loadError": "No se pudo cargar la lista de tareas fallidas.",
+        "selected": "{{count}} seleccionadas",
+        "retrySelected": "Reintentar selección",
+        "dismissSelected": "Eliminar selección",
+        "dismissAll": "Eliminar todo",
+        "dismissTitleSelected": "Eliminar la información de fallo de {{count}} seleccionadas",
+        "dismissTitleAll": "Eliminar las {{count}} tareas fallidas de {{name}}",
+        "dismissDescription": "Solo se elimina la información del fallo. Los archivos no cambian y las tareas dejan de contarse como fallidas y de incluirse en el reintento masivo. Puede reintentarlas desde los detalles.",
+        "dismissConfirm": "Eliminar",
+        "dismissed": "Se eliminó la información de {{count}} fallos.",
+        "dismissedSkipped": "{{count}} omitidas porque ya no estaban fallidas.",
+        "retrySkipped": "{{count}} omitidas porque están sin conexión o no existen."
+      }
     },
     "errors": "Errores de escaneo: {{count}}",
     "showErrors": "Ver",
@@ -2145,7 +2185,9 @@
       "cli_not_logged_in": "No ha iniciado sesión con una cuenta de suscripción de Claude.",
       "subscription_limit": "Se alcanzó el límite de uso de la suscripción. Vuelva a intentarlo cuando se restablezca el límite.",
       "ai_busy": "Hay un análisis de IA en curso y no se puede procesar ahora.",
-      "login_no_url": "No se recibió la dirección de inicio de sesión. Vuelva a intentarlo o inicie sesión desde un terminal."
+      "login_no_url": "No se recibió la dirección de inicio de sesión. Vuelva a intentarlo o inicie sesión desde un terminal.",
+      "user_cancelled": "Omitida porque se eliminó la tarea pendiente.",
+      "user_dismissed": "Se eliminó la información del fallo."
     },
     "lang": { "ko": "Coreano", "en": "Inglés", "ja": "Japonés", "zh": "Chino" },
     "provider": {

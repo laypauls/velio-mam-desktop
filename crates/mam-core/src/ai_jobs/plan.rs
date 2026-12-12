@@ -23,12 +23,13 @@ pub const EMBEDDING_BACKFILL_SQL: &str = "SELECT a.asset_id FROM media_assets a
 /// 자막 일괄 생성 대상: 자막(`stt`) 단계가 done·queued·running 이 아닌(= 행 없음·skipped·failed) 활성 동영상·음성,
 /// `?1` 초과 id 부터 `?2` 개. 유형은 `<> 'image'` (IN 은 임시 B-tree 를 만든다 - 위 주석).
 /// 사용자가 직접 지운 자막(`skipped` + `user_deleted`)은 제외한다 - 일괄 생성이 되살리지 않는다.
+/// 사용자가 실패를 정리한 자막(`skipped` + `user_dismissed`)도 제외한다 (D11). 대기를 지운 것(`user_cancelled`)은 다시 대상이다.
 pub const MISSING_SUBTITLE_SQL: &str = "SELECT a.asset_id FROM media_assets a
      WHERE a.asset_id > ?1 AND a.status = 'active' AND a.media_type <> 'image'
        AND NOT EXISTS (SELECT 1 FROM ai_task_state s
                        WHERE s.asset_id = a.asset_id AND s.kind = 'stt'
                          AND (s.state IN ('done', 'queued', 'running')
-                              OR (s.state = 'skipped' AND s.error_code = 'user_deleted')))
+                              OR (s.state = 'skipped' AND s.error_code IN ('user_deleted', 'user_dismissed'))))
      ORDER BY a.asset_id LIMIT ?2";
 /// 전체 재분석용 활성 자산 keyset.
 pub const ACTIVE_SQL: &str = "SELECT asset_id FROM media_assets

@@ -1,0 +1,42 @@
+{
+  "cancelPendingResult": {
+    "removed": 120,
+    "summary": {
+      "paused": false,
+      "pausedKinds": ["thumb"],
+      "counts": {
+        "meta": { "pending": 80, "running": 2, "failed": 0 },
+        "thumb": { "pending": 0, "running": 2, "failed": 0 }
+      },
+      "scan": null,
+      "totalAssets": 1200,
+      "scanErrors": 2,
+      "retryable": { "meta": 1, "thumb": 4, "hash": 0, "index": 27, "ai": 3, "scene": 0, "plugin": 0 }
+    }
+  },
+  "failedListPage": {
+    "items": [
+      { "assetId": 12, "fileName": "clip_001.mov", "code": "unsupported", "failedAt": 1796000000000, "offline": false },
+      { "assetId": 31, "fileName": "IMG_2231.heic", "code": "corrupt", "failedAt": 1796000060000, "offline": false },
+      { "assetId": 57, "fileName": null, "code": "unreadable", "failedAt": 1796000120000, "offline": true }
+    ],
+    "nextCursor": 57,
+    "total": 51
+  },
+  "dismissFailedResult": {
+    "dismissed": 2,
+    "skipped": 1,
+    "summary": {
+      "paused": false,
+      "pausedKinds": [],
+      "counts": {
+        "meta": { "pending": 80, "running": 2, "failed": 0 },
+        "thumb": { "pending": 120, "running": 2, "failed": 0 }
+      },
+      "scan": null,
+      "totalAssets": 1200,
+      "scanErrors": 2,
+      "retryable": { "meta": 1, "thumb": 2, "hash": 0, "index": 27, "ai": 3, "scene": 0, "plugin": 0 }
+    }
+  }
+}

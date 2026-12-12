@@ -12,6 +12,8 @@ mod faces;
 mod faces_commands;
 mod folder_detection_commands;
 mod ingest_commands;
+mod job_dismiss;
+mod job_dismiss_commands;
 mod job_retry;
 mod job_retry_commands;
 mod library_group_commands;
@@ -727,6 +729,9 @@ pub fn run() {
             ingest_commands::pause_jobs,
             ingest_commands::resume_jobs,
             job_retry_commands::jobs_retry_failed,
+            job_dismiss_commands::jobs_cancel_pending,
+            job_dismiss_commands::jobs_failed_list,
+            job_dismiss_commands::jobs_dismiss_failed,
             job_retry_commands::processing_retry_asset,
             ingest_commands::list_scan_errors,
             ingest_commands::retry_scan_errors,

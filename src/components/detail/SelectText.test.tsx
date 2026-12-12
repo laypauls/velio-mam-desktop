@@ -48,6 +48,7 @@ async function renderInfo() {
     previousVersions: [],
     newerVersion: null,
     processingFailures: [],
+    processingCancelled: [],
     codec: null,
     audioCodec: null,
     fps: null,

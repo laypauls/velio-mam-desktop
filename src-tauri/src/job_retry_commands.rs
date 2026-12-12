@@ -14,7 +14,7 @@ use crate::error::{CommandError, ErrorCode};
 use crate::job_retry::{LiveRetry, ProcessingRetryResult, RetryFailedResult, retry_failed};
 use crate::search_service::SearchService;
 
-async fn blocking<T, F>(f: F) -> Result<T, CommandError>
+pub(crate) async fn blocking<T, F>(f: F) -> Result<T, CommandError>
 where
     T: Send + 'static,
     F: FnOnce() -> Result<T, CommandError> + Send + 'static,
@@ -26,6 +26,7 @@ where
 }
 
 /// `kind = null` 은 재시도 대상 종류 전부, `scan` 은 `invalid_input` (스캔 오류는 `retry_scan_errors`).
+/// `assetIds` 가 있으면 그 자산만 (meta·thumb·hash·ai, 1~10,000 개) — 결과의 `skipped` 에 건너뛴 수.
 #[tauri::command]
 pub async fn jobs_retry_failed(
     ingest: State<'_, Arc<Ingest>>,
@@ -33,6 +34,7 @@ pub async fn jobs_retry_failed(
     plugins: State<'_, Arc<PluginJobs>>,
     search: State<'_, Arc<SearchService>>,
     kind: Option<JobKind>,
+    asset_ids: Option<Vec<i64>>,
 ) -> Result<RetryFailedResult, CommandError> {
     let live = LiveRetry {
         ingest: Arc::clone(&ingest),
@@ -40,7 +42,7 @@ pub async fn jobs_retry_failed(
         plugins: Arc::clone(&plugins),
         search: Arc::clone(&search),
     };
-    blocking(move || retry_failed(&live, kind)).await
+    blocking(move || retry_failed(&live, kind, asset_ids.as_deref())).await
 }
 
 /// 한 자산의 처리 실패(메타·썸네일·해시)를 모두 되돌린다. 실패가 없으면 전부 `false` (오류 아님 — 더블클릭 멱등).

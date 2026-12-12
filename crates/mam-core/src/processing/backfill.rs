@@ -6,6 +6,7 @@
 //! - `hash` 는 앞뒤 4K 체크섬(`edge_sig`)이 없는 자산, 또는 전체 해시가 없는데 같은 크기·같은 sig 상대가 있는 자산만 등록한다.
 //!   sig 가 있고 상대가 없는 `pending` 자산은 "전체 해시 불필요" 라 다시 등록하지 않는다
 //! - 멱등: 같은 (kind, asset) 대기 작업은 중복 등록되지 않는다
+//! - 사용자가 대기를 지웠거나(`cancelled`) 실패를 정리한(`dismissed`) 자산은 `job_dismissals` 표시로 건너뛴다 (재시작 때 되살아나지 않게)
 
 use mam_db::{DbPool, Priority};
 use rusqlite::{Connection, params};
@@ -24,18 +25,31 @@ pub struct BackfillReport {
     pub hash: usize,
 }
 
+/// 메타·썸네일 백필 한 묶음 질의 — 파생물 행이 없고 지운·정리한 표시(`job_dismissals`)도 없는 활성 자산 (`?1` 초과 id, `?3` 개).
+pub const MISSING_BATCH_SQL: &str = "SELECT a.asset_id, a.media_type FROM media_assets a
+         WHERE a.asset_id > ?1 AND a.status = 'active'
+           AND NOT EXISTS (SELECT 1 FROM asset_derivatives d WHERE d.asset_id = a.asset_id AND d.kind = ?2)
+           AND NOT EXISTS (SELECT 1 FROM job_dismissals x WHERE x.kind = ?2 AND x.asset_id = a.asset_id)
+         ORDER BY a.asset_id LIMIT ?3";
+
+/// 해시 백필 질의 (`?1` 우선순위, `?2` 시각) — 표시가 있는 자산은 등록하지 않는다.
+pub const HASH_BACKFILL_SQL: &str = "INSERT OR IGNORE INTO jobs (kind, asset_id, priority, created_at, updated_at)
+                 SELECT 'hash', a.asset_id, ?1, ?2, ?2 FROM media_assets a
+                 WHERE a.status = 'active' AND a.hash_state <> 'failed'
+                   AND NOT EXISTS (SELECT 1 FROM job_dismissals x WHERE x.kind = 'hash' AND x.asset_id = a.asset_id)
+                   AND (a.edge_sig IS NULL
+                        OR (a.hash_state = 'pending' AND EXISTS (
+                              SELECT 1 FROM media_assets b
+                              WHERE b.status = 'active' AND b.file_size = a.file_size
+                                AND b.edge_sig = a.edge_sig AND b.asset_id <> a.asset_id)))";
+
 /// `kind` 파생물 행이 없는 활성 자산 한 묶음 (asset_id 순, `after` 이후).
 fn missing_batch(
     conn: &Connection,
     kind: DerivKind,
     after: i64,
 ) -> Result<Vec<(i64, String)>, ProcError> {
-    let mut stmt = conn.prepare_cached(
-        "SELECT a.asset_id, a.media_type FROM media_assets a
-         WHERE a.asset_id > ?1 AND a.status = 'active'
-           AND NOT EXISTS (SELECT 1 FROM asset_derivatives d WHERE d.asset_id = a.asset_id AND d.kind = ?2)
-         ORDER BY a.asset_id LIMIT ?3",
-    )?;
+    let mut stmt = conn.prepare_cached(MISSING_BATCH_SQL)?;
     let rows = stmt.query_map(params![after, kind.as_str(), BATCH], |r| {
         Ok((r.get(0)?, r.get(1)?))
     })?;
@@ -95,14 +109,7 @@ pub fn backfill_jobs(pool: &DbPool, now_ms: impl Fn() -> i64) -> Result<Backfill
     report.hash = pool.write(Priority::Low, move |c| {
         Ok((|| -> Result<usize, ProcError> {
             Ok(c.execute(
-                "INSERT OR IGNORE INTO jobs (kind, asset_id, priority, created_at, updated_at)
-                 SELECT 'hash', a.asset_id, ?1, ?2, ?2 FROM media_assets a
-                 WHERE a.status = 'active' AND a.hash_state <> 'failed'
-                   AND (a.edge_sig IS NULL
-                        OR (a.hash_state = 'pending' AND EXISTS (
-                              SELECT 1 FROM media_assets b
-                              WHERE b.status = 'active' AND b.file_size = a.file_size
-                                AND b.edge_sig = a.edge_sig AND b.asset_id <> a.asset_id)))",
+                HASH_BACKFILL_SQL,
                 params![JobKind::Hash.default_priority(), now],
             )?)
         })())

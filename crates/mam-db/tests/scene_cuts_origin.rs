@@ -89,7 +89,7 @@ fn t_scoff_01_v30_backfills_only_pending_rows_as_auto_and_rejects_unknown_origin
     // Assert
     assert_eq!(
         report.applied,
-        vec![30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+        vec![30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]
     );
     assert_eq!(origin(&db, 1).as_deref(), Some("auto"));
     for id in 2..=4 {

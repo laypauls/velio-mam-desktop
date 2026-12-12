@@ -242,6 +242,8 @@ pub fn asset_detail(conn: &Connection, asset_id: i64) -> Result<AssetDetail, Ing
 
     let processing_failures =
         super::processing_failures::processing_failures(conn, asset_id, &hash_state)?;
+    let processing_cancelled =
+        super::processing_failures::processing_cancelled(conn, asset_id, &hash_state)?;
     let path = match (&mount, &rel_path) {
         (Some(m), Some(rel)) => format!(
             "{}\\{}",
@@ -272,6 +274,7 @@ pub fn asset_detail(conn: &Connection, asset_id: i64) -> Result<AssetDetail, Ing
         previous_versions: related(conn, &previous_ids)?,
         newer_version: related(conn, &newer_ids)?.into_iter().next(),
         processing_failures,
+        processing_cancelled,
     })
 }
 

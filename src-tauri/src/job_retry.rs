@@ -9,7 +9,9 @@ use std::sync::Arc;
 
 use mam_core::ingest::{Ingest, JobSummary};
 use mam_core::jobs::JobKind;
+use mam_core::jobs::dismiss::{DismissError, check_asset_ids, check_failure_kind};
 use mam_core::processing::RetryReport;
+use mam_core::scan::IngestError;
 use mam_plugin_runtime::PluginJobs;
 use mam_plugin_runtime::jobs::PluginJobsError;
 use serde::Serialize;
@@ -25,6 +27,9 @@ use crate::search_service::SearchService;
 pub struct RetryFailedResult {
     /// 종류별 되돌린 건수 (요청한 종류는 0 이어도 키로 싣는다 — `scan` 은 없다)
     pub reset: BTreeMap<JobKind, u64>,
+    /// 자산 지정 재시도(`assetIds`)에서 건너뛴 수 — 실패가 아니거나 오프라인·없는 자산. 종류 전체 재시도에서는 싣지 않는다
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skipped: Option<u64>,
     /// 재시도 직후 요약 — UI 가 `qk.jobs` 에 바로 넣는다 (`pause_jobs` 와 같은 관례)
     pub summary: JobSummary,
 }
@@ -71,16 +76,26 @@ pub trait RetryOps {
     fn scene(&self) -> Result<u64, CommandError>;
     /// 플러그인 — 설치된 플러그인의 `plugin_tasks` 실패 + `jobs` 실패 행
     fn plugin(&self) -> Result<u64, CommandError>;
+    /// 자산 지정 — meta·thumb·hash: (되돌린 자산 수, 건너뛴 수). 오프라인·없는 자산은 건너뛴다
+    fn processing_assets(&self, kind: JobKind, ids: &[i64]) -> Result<(u64, u64), CommandError>;
+    /// 자산 지정 — AI: (되돌린 수, 건너뛴 수)
+    fn ai_assets(&self, ids: &[i64]) -> Result<(u64, u64), CommandError>;
     /// 되돌린 뒤 요약 (대기열을 깨워 상태 번호를 올린 다음 만든다)
     fn summary(&self) -> Result<JobSummary, CommandError>;
 }
 
 /// 라우팅 — `kind = None` 은 [`ORDER`] 전부. **첫 오류에서 중단**하고 그 오류를 돌려준다 (이미 되돌린 종류는 그대로 — 모든 경로가
 /// 멱등이라 다시 누르면 수렴한다). `scan` 은 `invalid_input`.
+/// `asset_ids` 가 있으면 그 자산만 되돌린다 — 종류가 meta·thumb·hash·ai 중 하나여야 하고(없으면 `invalid_input`),
+/// id 는 1~10,000 개·양수. 정리한 실패도 되돌린다 (일괄 재시도와 달리, D10).
 pub fn retry_failed(
     ops: &dyn RetryOps,
     kind: Option<JobKind>,
+    asset_ids: Option<&[i64]>,
 ) -> Result<RetryFailedResult, CommandError> {
+    if let Some(ids) = asset_ids {
+        return retry_assets(ops, kind, ids);
+    }
     let kinds: Vec<JobKind> = match kind {
         Some(JobKind::Scan) => {
             return Err(CommandError::new(
@@ -105,6 +120,29 @@ pub fn retry_failed(
     }
     Ok(RetryFailedResult {
         reset,
+        skipped: None,
+        summary: ops.summary()?,
+    })
+}
+
+fn retry_assets(
+    ops: &dyn RetryOps,
+    kind: Option<JobKind>,
+    ids: &[i64],
+) -> Result<RetryFailedResult, CommandError> {
+    let invalid = |e: DismissError| CommandError::from(IngestError::from(e));
+    let Some(kind) = kind else {
+        return Err(invalid(DismissError::InvalidInput("kind")));
+    };
+    check_failure_kind(kind).map_err(invalid)?;
+    let ids = check_asset_ids(ids).map_err(invalid)?;
+    let (reset, skipped) = match kind {
+        JobKind::Ai => ops.ai_assets(&ids)?,
+        _ => ops.processing_assets(kind, &ids)?,
+    };
+    Ok(RetryFailedResult {
+        reset: BTreeMap::from([(kind, reset)]),
+        skipped: Some(skipped),
         summary: ops.summary()?,
     })
 }
@@ -166,6 +204,40 @@ impl RetryOps for LiveRetry {
             }
         }
         Ok(n + self.job_rows(JobKind::Plugin)?)
+    }
+
+    fn processing_assets(&self, kind: JobKind, ids: &[i64]) -> Result<(u64, u64), CommandError> {
+        let (mut reset, mut skipped) = (0, 0);
+        for id in ids {
+            match self.ingest.retry_processing(Some(kind), Some(*id)) {
+                Ok(r) => {
+                    let n = match kind {
+                        JobKind::Meta => r.meta,
+                        JobKind::Thumb => r.thumb,
+                        _ => r.hash,
+                    };
+                    if n > 0 {
+                        reset += 1;
+                    } else {
+                        skipped += 1;
+                    }
+                }
+                // 오프라인·없는 자산은 건너뛴다 (되돌려도 처리되지 않는다)
+                Err(IngestError::NotFound | IngestError::Offline) => skipped += 1,
+                Err(e) => return Err(e.into()),
+            }
+        }
+        Ok((reset, skipped))
+    }
+
+    fn ai_assets(&self, ids: &[i64]) -> Result<(u64, u64), CommandError> {
+        let queued = self.ai.retry_failed(Some(ids))?.queued;
+        let rows = self
+            .ingest
+            .retry_failed_job_rows(JobKind::Ai, ids)
+            .map_err(CommandError::from)? as u64;
+        let reset = queued + rows;
+        Ok((reset, (ids.len() as u64).saturating_sub(reset)))
     }
 
     fn summary(&self) -> Result<JobSummary, CommandError> {

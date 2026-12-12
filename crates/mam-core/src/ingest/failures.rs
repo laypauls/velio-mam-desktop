@@ -6,6 +6,7 @@
 
 use super::{Ingest, lock};
 use crate::ai_jobs::FAILED_SQL;
+use crate::jobs::JobKind;
 use crate::scan::{IngestError, OPEN_COUNT_SQL};
 
 /// 집계 캐시 수명 (자산 수 집계와 같다)
@@ -21,18 +22,33 @@ pub(super) struct FailureCounts {
     pub index: u64,
 }
 
-/// 파생물 한 종류의 실패 자산 수 (파생물 실패 ∪ `jobs` 실패, 자산 중복 제거). `kind` 는 정적 문자열이다.
-fn deriv_sql(kind: &str) -> String {
+/// "정리함(dismissed)" 표시가 있는 자산은 실패 수에서 뺀다 (`job_dismissals`, V41 — PK `(kind, asset_id)` 탐색). `cancelled` 는 빼지 않는다.
+/// `alias.asset_id` 는 정적 별칭, `kind` 는 정적 문자열이다.
+pub(crate) fn not_dismissed(kind: &str, alias: &str) -> String {
     format!(
-        "SELECT COUNT(*) FROM (
-           SELECT asset_id FROM asset_derivatives WHERE kind = '{kind}' AND state = 'failed'
-           UNION SELECT asset_id FROM jobs WHERE kind = '{kind}' AND status = 'failed')"
+        "NOT EXISTS (SELECT 1 FROM job_dismissals x
+                     WHERE x.kind = '{kind}' AND x.asset_id = {alias}.asset_id AND x.reason = 'dismissed')"
     )
 }
 
-const HASH_SQL: &str = "SELECT COUNT(*) FROM (
-       SELECT asset_id FROM media_assets WHERE hash_state = 'failed'
-       UNION SELECT asset_id FROM jobs WHERE kind = 'hash' AND status = 'failed')";
+/// 파생물 한 종류의 실패 자산 수 (파생물 실패 ∪ `jobs` 실패, 자산 중복 제거, 정리한 자산 제외). `kind` 는 정적 문자열이다.
+fn deriv_sql(kind: &str) -> String {
+    let (d, j) = (not_dismissed(kind, "d"), not_dismissed(kind, "j"));
+    format!(
+        "SELECT COUNT(*) FROM (
+           SELECT d.asset_id FROM asset_derivatives d WHERE d.kind = '{kind}' AND d.state = 'failed' AND {d}
+           UNION SELECT j.asset_id FROM jobs j WHERE j.kind = '{kind}' AND j.status = 'failed' AND {j})"
+    )
+}
+
+fn hash_sql() -> String {
+    let (m, j) = (not_dismissed("hash", "m"), not_dismissed("hash", "j"));
+    format!(
+        "SELECT COUNT(*) FROM (
+           SELECT m.asset_id FROM media_assets m WHERE m.hash_state = 'failed' AND {m}
+           UNION SELECT j.asset_id FROM jobs j WHERE j.kind = 'hash' AND j.status = 'failed' AND {j})"
+    )
+}
 
 fn ai_sql() -> String {
     format!(
@@ -45,13 +61,24 @@ fn ai_sql() -> String {
 const INDEX_SQL: &str =
     "SELECT COUNT(DISTINCT asset_id) FROM search_outbox WHERE status = 'failed'";
 
+/// 종류별 실패 집계 SQL (`summary.retryable[kind]` 와 같은 집합) — 실패 목록의 `total` 이 쓴다. meta·thumb·hash·ai 만.
+pub(crate) fn count_sql(kind: JobKind) -> Option<String> {
+    match kind {
+        JobKind::Meta => Some(deriv_sql("meta")),
+        JobKind::Thumb => Some(deriv_sql("thumb")),
+        JobKind::Hash => Some(hash_sql()),
+        JobKind::Ai => Some(ai_sql()),
+        _ => None,
+    }
+}
+
 /// 집계 질의 전체 (이름, SQL) — `EXPLAIN QUERY PLAN` 시험이 같은 문장을 쓴다.
 pub fn failure_queries() -> Vec<(&'static str, String)> {
     vec![
         ("scanErrors", OPEN_COUNT_SQL.to_string()),
         ("meta", deriv_sql("meta")),
         ("thumb", deriv_sql("thumb")),
-        ("hash", HASH_SQL.to_string()),
+        ("hash", hash_sql()),
         ("ai", ai_sql()),
         ("index", INDEX_SQL.to_string()),
     ]
@@ -83,7 +110,7 @@ impl Ingest {
                     scan_errors: c.query_row(OPEN_COUNT_SQL, [], |r| r.get(0))?,
                     meta: n(&deriv_sql("meta"))?,
                     thumb: n(&deriv_sql("thumb"))?,
-                    hash: n(HASH_SQL)?,
+                    hash: n(&hash_sql())?,
                     ai: n(&ai_sql())?,
                     index: n(INDEX_SQL)?,
                 })

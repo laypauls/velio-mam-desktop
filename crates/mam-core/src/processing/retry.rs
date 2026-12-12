@@ -9,11 +9,12 @@ use mam_db::{DbPool, Priority};
 use rusqlite::{Connection, params};
 
 use super::ProcError;
+use super::marks::{clear_asset_mark, clear_marks, still_unprocessed};
 use crate::jobs::JobKind;
 use crate::jobs::reset::reset_failed;
 
 /// `json_each` 로 한 문장에 넣는 자산 수 (SQL 변수 상한과 무관하게 문자열 하나로 전달)
-const CHUNK: usize = 10_000;
+pub(super) const CHUNK: usize = 10_000;
 
 /// 종류별로 되돌린 자산 수 (중복 제거).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -57,11 +58,16 @@ fn check_asset(conn: &Connection, asset_id: i64) -> Result<(), ProcError> {
 
 // 실패 행만 담은 부분 인덱스(`idx_asset_derivatives_failed`·`idx_media_assets_hash_failed`)로 탐색한다 — 자산 지정 판은 PK 탐색이다.
 // `?2 IS NULL` 판은 모든 실패 자산 (자리표시자 번호를 맞추려는 항등 조건).
-pub(crate) const DELETE_DERIVS_SQL: &str = "DELETE FROM asset_derivatives WHERE kind = ?1 AND state = 'failed' AND ?2 IS NULL RETURNING asset_id";
+// 일괄 판은 "정리함(dismissed)" 자산을 건너뛴다 (D10 — `job_dismissals` PK 탐색). 자산 지정 판은 정리한 실패도 되돌린다.
+pub(crate) const DELETE_DERIVS_SQL: &str = "DELETE FROM asset_derivatives WHERE kind = ?1 AND state = 'failed' AND ?2 IS NULL
+       AND NOT EXISTS (SELECT 1 FROM job_dismissals x WHERE x.kind = ?1 AND x.asset_id = asset_derivatives.asset_id AND x.reason = 'dismissed')
+     RETURNING asset_id";
 pub(crate) const DELETE_DERIVS_ASSET_SQL: &str = "DELETE FROM asset_derivatives WHERE kind = ?1 AND state = 'failed' AND asset_id = ?2 RETURNING asset_id";
 pub(crate) const RESET_HASH_SQL: &str =
     "UPDATE media_assets SET hash_state = 'pending', updated_at = ?1
-     WHERE hash_state = 'failed' AND ?2 IS NULL RETURNING asset_id";
+     WHERE hash_state = 'failed' AND ?2 IS NULL
+       AND NOT EXISTS (SELECT 1 FROM job_dismissals x WHERE x.kind = 'hash' AND x.asset_id = media_assets.asset_id AND x.reason = 'dismissed')
+     RETURNING asset_id";
 pub(crate) const RESET_HASH_ASSET_SQL: &str =
     "UPDATE media_assets SET hash_state = 'pending', updated_at = ?1
      WHERE hash_state = 'failed' AND asset_id = ?2 RETURNING asset_id";
@@ -97,7 +103,7 @@ fn reset_failed_hashes(
     Ok(rows.collect::<Result<_, _>>()?)
 }
 
-fn json_ids(ids: &[i64]) -> String {
+pub(super) fn json_ids(ids: &[i64]) -> String {
     let mut s = String::with_capacity(ids.len() * 8 + 2);
     s.push('[');
     for (i, id) in ids.iter().enumerate() {
@@ -171,11 +177,27 @@ pub fn retry_failed(
                 if !on {
                     continue;
                 }
-                let reset: Vec<i64> = match job {
+                // 자산 지정: 이 자산의 표시를 풀고, 대기를 지웠던(`cancelled`) 자산은 아직 처리 전이면 다시 등록한다 (D9b)
+                let mark = match asset {
+                    Some(id) => clear_asset_mark(&tx, deriv, id)?,
+                    None => None,
+                };
+                let mut reset: Vec<i64> = match job {
                     JobKind::Hash => reset_failed_hashes(&tx, now, asset)?,
                     _ => delete_failed_derivs(&tx, deriv, asset)?,
                 };
                 let jobs = reset_failed(&tx, now, job, asset)?;
+                if let (Some(id), Some("cancelled")) = (asset, mark.as_deref())
+                    && !reset.contains(&id)
+                    && still_unprocessed(&tx, deriv, id)?
+                {
+                    reset.push(id);
+                }
+                if asset.is_none() {
+                    let mut done = reset.clone();
+                    done.extend(jobs.iter().flatten().copied());
+                    clear_marks(&tx, deriv, &done)?;
+                }
                 enqueue(&tx, now, job, &reset)?;
                 let n = distinct(&reset, &jobs);
                 match job {
@@ -233,6 +255,14 @@ mod tests {
             let lines = plan(&conn, sql, asset);
             let joined = lines.join("\n");
             assert!(joined.contains(index), "{sql}\n{joined}");
+            // 일괄 판의 정리함(dismissed) 제외 확인은 `job_dismissals` PK 탐색이어야 한다 (V41)
+            if asset == "NULL" {
+                assert!(
+                    lines.iter().any(|l| l.starts_with("SEARCH x USING")),
+                    "dismissal probe must be a PK SEARCH\n{joined}"
+                );
+                assert!(lines.iter().all(|l| !l.starts_with("SCAN x")), "{joined}");
+            }
             // 쌍둥이 확인 서브쿼리(별칭 p)는 실패 행마다 대기 행 전체를 훑으면 안 된다 — (kind, asset_id|folder_id) 부분 UNIQUE 탐색
             if sql == DELETE_TWINS_SQL {
                 assert!(

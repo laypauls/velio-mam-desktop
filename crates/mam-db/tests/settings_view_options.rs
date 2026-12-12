@@ -578,7 +578,7 @@ fn t_vlcset_05_old_false_row_is_carried_to_video_player_builtin_by_v27() {
     // Assert
     assert_eq!(
         report.applied,
-        vec![27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
+        vec![27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]
     );
     assert!(!s.video_player_builtin);
     assert_eq!(

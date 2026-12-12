@@ -22,7 +22,7 @@ const JOB_KINDS: JobKind[] = ["scan", "meta", "thumb", "hash", "index", "ai", "s
 type OpsApi = Pick<
   UiApi,
   | "listFolders" | "addFolder" | "relocateFolder" | "removeFolder" | "rescanFolder" | "setFolderHidden" | "setFolderAlias" | "setFolderMediaTypes" | "countFolderAssetsByType" | "listSubfolders" | "jobSummary"
-  | "pauseJobs" | "resumeJobs" | "listScanErrors" | "retryScanErrors" | "jobsRetryFailed" | "processingRetryAsset" | "onJobsProgress"
+  | "pauseJobs" | "resumeJobs" | "listScanErrors" | "retryScanErrors" | "jobsRetryFailed" | "jobsCancelPending" | "jobsFailedList" | "jobsDismissFailed" | "processingRetryAsset" | "onJobsProgress"
 >
 
 /** P2-2 관리 폴더·작업 요약 mock. */
@@ -49,6 +49,8 @@ export function folderViewOf({ db, settings, now }: Pick<MockCtx, "db" | "settin
 export function createMockOps({ db, wait, opts, count, settings, now }: MockCtx): OpsApi {
   const jobPaused = { global: false, kinds: new Set<JobKind>() }
   const jobHandlers = new Set<(s: JobSummary) => void>()
+  // mock 은 썸네일 실패만 모델링한다 — 정리한(dismissed) 자산은 실패 집계·목록에서 빠진다
+  const dismissed = new Set<number>()
   const scanErrors: ScanError[] = [1, 2, 3].map((i) => ({
     errorId: i, folderId: 3, path: `\\\\NAS\\Archive\\raw\\bad_${i}.mov`, errorCode: "io",
     message: "read failed", attempts: i, lastAt: Date.UTC(2026, 9, 20, 12, i),
@@ -61,7 +63,7 @@ export function createMockOps({ db, wait, opts, count, settings, now }: MockCtx)
     for (const r of d.recs) {
       if (r.status !== "active") continue
       if (r.thumb === "pending") pending++
-      else if (r.thumb === "failed") failed++
+      else if (r.thumb === "failed" && !dismissed.has(r.id)) failed++
     }
     const counts = Object.fromEntries(
       JOB_KINDS.map((k) => [k, { pending: 0, running: 0, failed: 0 }]),
@@ -217,20 +219,72 @@ export function createMockOps({ db, wait, opts, count, settings, now }: MockCtx)
       return { items, total: scanErrors.length, nextCursor: start + limit < scanErrors.length ? String(start + limit) : null }
     },
     retryScanErrors: async (ids) => (ids === null ? scanErrors.length : ids.length),
-    jobsRetryFailed: async (kind: RetryKind | null) => {
+    jobsRetryFailed: async (kind: RetryKind | null, assetIds?: number[] | null) => {
       await wait()
-      // mock 은 썸네일 실패만 모델링한다 — 되돌리면 대기로 돌아간다
+      // 되돌리면 대기로 돌아간다. 일괄(assetIds 없음)은 정리한 자산을 제외하고, 자산 지정은 정리 표시를 푼다
       let reset = 0
+      let skipped = 0
       if (kind === null || kind === "thumb") {
+        const only = assetIds ? new Set(assetIds) : null
         for (const r of db().recs) {
-          if (r.status === "active" && r.thumb === "failed") {
-            r.thumb = "pending"
-            reset++
+          if (r.status !== "active" || r.thumb !== "failed") continue
+          if (only ? !only.has(r.id) : dismissed.has(r.id)) continue
+          dismissed.delete(r.id)
+          r.thumb = "pending"
+          reset++
+        }
+        if (only) skipped = only.size - reset
+      }
+      emitJobs()
+      const base = { reset: { [kind ?? "thumb"]: reset }, summary: jobSummary() }
+      return assetIds ? { ...base, skipped } : base
+    },
+    jobsCancelPending: async (kind) => {
+      await wait()
+      const raw: string = kind // 런타임 입력은 타입 밖일 수 있다
+      if (!JOB_KINDS.includes(kind) || raw === "scan" || raw === "index") throw cmdError("invalid_input", "bad kind")
+      let removed = 0
+      if (kind === "thumb") {
+        for (const r of db().recs) {
+          if (r.status === "active" && r.thumb === "pending") {
+            r.thumb = "unsupported"
+            removed++
           }
         }
       }
       emitJobs()
-      return { reset: { [kind ?? "thumb"]: reset }, summary: jobSummary() }
+      return { removed, summary: jobSummary() }
+    },
+    jobsFailedList: async (kind, cursor, limit) => {
+      await wait()
+      if (limit < 1 || limit > 500 || (cursor !== null && cursor <= 0)) throw cmdError("invalid_input", "bad paging")
+      const all = kind === "thumb" ? db().recs.filter((r) => r.status === "active" && r.thumb === "failed" && !dismissed.has(r.id)) : []
+      const failed = all.filter((r) => r.id > (cursor ?? 0))
+      const page = failed.slice(0, limit)
+      return {
+        items: page.map((r) => ({ assetId: r.id, fileName: r.name, code: "corrupt", failedAt: Date.UTC(2026, 11, 12, 14, 3), offline: r.avail !== "online" })),
+        nextCursor: failed.length > limit ? page[page.length - 1].id : null,
+        total: all.length,
+      }
+    },
+    jobsDismissFailed: async (kind, assetIds) => {
+      await wait()
+      if (assetIds !== null && (assetIds.length === 0 || assetIds.some((id) => id <= 0))) throw cmdError("invalid_input", "bad ids")
+      let done = 0
+      let skipped = 0
+      if (kind === "thumb") {
+        const targets = assetIds ?? db().recs.filter((r) => r.status === "active" && r.thumb === "failed").map((r) => r.id)
+        for (const id of targets) {
+          const r = db().recs[id - 1]
+          if (!r) throw cmdError("not_found", "asset not found")
+          if (r.thumb === "failed" && !dismissed.has(id)) {
+            dismissed.add(id)
+            done++
+          } else skipped++
+        }
+      } else if (assetIds) skipped = assetIds.length
+      emitJobs()
+      return { dismissed: done, skipped, summary: jobSummary() }
     },
     processingRetryAsset: async (assetId) => {
       await wait()

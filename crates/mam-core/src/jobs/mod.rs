@@ -9,6 +9,7 @@
 //! 스레드 모델: 디스패처 스레드 1개 + 작업당 실행 스레드(종류별 동시성 상한 이내). 일시정지는 새 작업의 시작을
 //! 막고, 실행 중인 작업에는 [`JobContext::should_stop`] 로 알린다 (체크포인트에서 `Yielded` 반환).
 
+pub mod dismiss;
 mod queue;
 pub(crate) mod reset;
 mod runner;

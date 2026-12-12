@@ -67,6 +67,7 @@ async function setup(
     previousVersions: [],
     newerVersion: null,
     processingFailures: [],
+    processingCancelled: [],
     codec: null,
     audioCodec: null,
     fps: null,

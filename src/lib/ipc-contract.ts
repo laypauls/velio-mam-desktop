@@ -508,6 +508,45 @@ export interface RetryFailedResult {
   reset: Partial<Record<JobKind, number>>
   /** 재시도 직후 요약 */
   summary: JobSummary
+  /** `assetIds` 지정 재시도에서 오프라인·없는 자산이라 건너뛴 수 (지정하지 않으면 없음) */
+  skipped?: number
+}
+
+/** 대기 삭제 대상 종류 (scan·index 는 invalid_input) */
+export type CancelKind = Exclude<JobKind, "scan" | "index">
+/** 실패 목록·정리 대상 종류 (scene·plugin 은 목록 없음 — D8) */
+export type FailureListKind = "meta" | "thumb" | "hash" | "ai"
+
+/** `jobs_cancel_pending` 반환 */
+export interface CancelPendingResult {
+  /** 삭제한 대기 작업 수 */
+  removed: number
+  summary: JobSummary
+}
+
+/** 실패 목록 한 행 — `code` 는 고정 코드만 (원문·경로 없음), `fileName` 은 basename 또는 위치 없음 null */
+export interface FailedJobRow {
+  assetId: number
+  fileName: string | null
+  code: string
+  failedAt: number
+  offline: boolean
+}
+
+/** `jobs_failed_list` 반환 (assetId 오름차순 keyset, 커서 = 마지막 assetId) */
+export interface FailedListPage {
+  items: FailedJobRow[]
+  nextCursor: number | null
+  /** 이 종류의 전체 실패 수 (= summary.retryable[kind]) */
+  total: number
+}
+
+/** `jobs_dismiss_failed` 반환 */
+export interface DismissFailedResult {
+  dismissed: number
+  /** 존재하지만 실패가 아니어서 건너뛴 수 */
+  skipped: number
+  summary: JobSummary
 }
 
 /** `processing_retry_asset` 반환 — 종류별로 되돌렸는가 */
@@ -737,6 +776,8 @@ export interface AssetDetail extends AssetSummary {
   newerVersion: AssetSummary | null
   /** 처리 실패 (코드만). 빈 배열 = 없음 */
   processingFailures: ProcessingFailure[]
+  /** 사용자가 처리 대기를 삭제한 종류 (D9b). 빈 배열 = 없음 */
+  processingCancelled: ProcessingKind[]
 }
 
 export interface RecentSearch {
@@ -903,7 +944,10 @@ export interface MamApi extends AiApi, LocaleApi, PlayerApi, RangesApi, RemoteAp
   resumeJobs(kind: JobKind | null): Promise<JobSummary> // resume_jobs { kind }
   listScanErrors(cursor: string | null, limit: number): Promise<Page<ScanError>> // list_scan_errors { cursor, limit }
   retryScanErrors(errorIds: number[] | null): Promise<number> // retry_scan_errors { errorIds } — null = 전체
-  jobsRetryFailed(kind: RetryKind | null): Promise<RetryFailedResult> // jobs_retry_failed { kind } — null = 재시도 대상 전부, scan 은 invalid_input
+  jobsRetryFailed(kind: RetryKind | null, assetIds?: number[] | null): Promise<RetryFailedResult> // jobs_retry_failed { kind, assetIds } — null = 재시도 대상 전부, scan 은 invalid_input. assetIds 는 meta/thumb/hash/ai 만(그 외 invalid_input), 생략·null = 종류 전체
+  jobsCancelPending(kind: CancelKind): Promise<CancelPendingResult> // jobs_cancel_pending { kind } — 대기만 삭제(실행 중 보존), scan·index 는 invalid_input, 0건은 removed 0
+  jobsFailedList(kind: FailureListKind, cursor: number | null, limit: number): Promise<FailedListPage> // jobs_failed_list { kind, cursor, limit } — limit 1~500, cursor ≤ 0 은 invalid_input
+  jobsDismissFailed(kind: FailureListKind, assetIds: number[] | null): Promise<DismissFailedResult> // jobs_dismiss_failed { kind, assetIds } — null = 종류 전체, []·0 이하·10,000 초과는 invalid_input, 없는 id 는 not_found
   processingRetryAsset(assetId: number): Promise<ProcessingRetryResult> // processing_retry_asset { assetId } — 없음·비활성·missing 은 not_found, 오프라인은 offline
   onJobsProgress(handler: (s: JobSummary) => void): Promise<() => void> // event jobs://progress
 

@@ -4,15 +4,21 @@ use rusqlite::{Connection, params};
 
 use super::JobKind;
 
+// 일괄(`?2` 가 NULL) 재시도는 "정리함(dismissed)" 자산을 건너뛴다 — 자산 지정 재시도(`?2` 있음)는 정리한 실패도 되돌린다 (D10).
+// `x` 는 `job_dismissals` PK `(kind, asset_id)` 탐색이다.
 /// 대기 쌍둥이가 있는 실패 행 삭제 (아래 설명)
 pub(crate) const DELETE_TWINS_SQL: &str = "DELETE FROM jobs
      WHERE kind = ?1 AND status = 'failed' AND (?2 IS NULL OR asset_id = ?2)
+       AND (?2 IS NOT NULL OR NOT EXISTS (SELECT 1 FROM job_dismissals x
+                   WHERE x.kind = jobs.kind AND x.asset_id = jobs.asset_id AND x.reason = 'dismissed'))
        AND EXISTS (SELECT 1 FROM jobs p
                    WHERE p.kind = jobs.kind AND p.status = 'pending'
                      AND p.asset_id IS jobs.asset_id AND p.folder_id IS jobs.folder_id)";
 pub(crate) const RESET_SQL: &str =
     "UPDATE OR IGNORE jobs SET status = 'pending', attempts = 0, not_before = 0, updated_at = ?3
      WHERE kind = ?1 AND status = 'failed' AND (?2 IS NULL OR asset_id = ?2)
+       AND (?2 IS NOT NULL OR NOT EXISTS (SELECT 1 FROM job_dismissals x
+                   WHERE x.kind = jobs.kind AND x.asset_id = jobs.asset_id AND x.reason = 'dismissed'))
      RETURNING asset_id";
 
 /// 한 종류의 `failed` 행을 `pending` 으로 되돌리고(시도 횟수·대기 시각 초기화) 되돌린 행의 `asset_id` 를 돌려준다.

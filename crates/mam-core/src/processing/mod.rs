@@ -13,6 +13,7 @@ mod edge;
 pub mod failure_code;
 mod hash_job;
 mod info;
+mod marks;
 mod merge;
 mod meta_job;
 mod retry;
@@ -31,7 +32,7 @@ use crate::error::CoreError;
 use crate::hash::ContentHasher;
 use crate::jobs::{JobError, MAX_ATTEMPTS};
 
-pub use backfill::{BackfillReport, backfill_jobs};
+pub use backfill::{BackfillReport, HASH_BACKFILL_SQL, MISSING_BATCH_SQL, backfill_jobs};
 pub(crate) use derivatives::schedule_for_outcome;
 #[cfg(test)]
 pub(crate) use derivatives::set_state;

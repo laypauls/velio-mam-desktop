@@ -17,6 +17,9 @@ import {
   addFolder,
   jobSummary,
   jobsRetryFailed,
+  jobsCancelPending,
+  jobsFailedList,
+  jobsDismissFailed,
   processingRetryAsset,
   listFolders,
   listScanErrors,
@@ -565,6 +568,35 @@ describe("ipc ingest commands (P2-2)", () => {
     const err: CommandError = { code: "invalid_input", message: "kind" }
     vi.mocked(invoke).mockRejectedValueOnce(err)
     await expect(jobsRetryFailed(null)).rejects.toEqual(err)
+  })
+
+  it("T-ui-ipc-dismiss-01 [Happy] cancel/list/dismiss use the exact command names and argument keys; retry adds assetIds only when given", async () => {
+    // Arrange
+    vi.mocked(invoke).mockResolvedValue({})
+    // Act
+    await jobsCancelPending("meta")
+    await jobsFailedList("ai", null, 100)
+    await jobsFailedList("thumb", 57, 50)
+    await jobsDismissFailed("hash", [1, 2])
+    await jobsDismissFailed("thumb", null)
+    await jobsRetryFailed("thumb", [3])
+    await jobsRetryFailed("thumb", null)
+    // Assert
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ["jobs_cancel_pending", { kind: "meta" }],
+      ["jobs_failed_list", { kind: "ai", cursor: null, limit: 100 }],
+      ["jobs_failed_list", { kind: "thumb", cursor: 57, limit: 50 }],
+      ["jobs_dismiss_failed", { kind: "hash", assetIds: [1, 2] }],
+      ["jobs_dismiss_failed", { kind: "thumb", assetIds: null }],
+      ["jobs_retry_failed", { kind: "thumb", assetIds: [3] }],
+      ["jobs_retry_failed", { kind: "thumb", assetIds: null }],
+    ])
+  })
+
+  it("T-ui-ipc-dismiss-01b [External] a rejected jobsDismissFailed surfaces the { code, message } error unchanged", async () => {
+    const err: CommandError = { code: "not_found", message: "asset" }
+    vi.mocked(invoke).mockRejectedValueOnce(err)
+    await expect(jobsDismissFailed("thumb", [9])).rejects.toEqual(err)
   })
 
   it("T-ui-ipc-16 [Happy] scan error list/retry pass cursor, limit and errorIds", async () => {

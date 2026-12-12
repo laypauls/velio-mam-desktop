@@ -399,6 +399,22 @@ impl JobQueue {
         Ok(n)
     }
 
+    /// 지정 자산의 `failed` 작업 행만 대기로 되돌린다 (자산 지정 재시도 — 정리한 실패도 되돌린다). 되돌린 행 수.
+    pub fn retry_failed_assets(&self, kind: JobKind, ids: &[i64]) -> Result<usize, JobsError> {
+        let (now, ids) = (self.clock.now_ms(), ids.to_vec());
+        let n = self.pool.write(Priority::Low, move |c| {
+            let tx = c.transaction()?;
+            let mut n = 0;
+            for id in ids {
+                n += super::reset::reset_failed(&tx, now, kind, Some(id))?.len();
+            }
+            tx.commit()?;
+            Ok(n)
+        })?;
+        self.notify();
+        Ok(n)
+    }
+
     /// 종류별 건수 (`failed` 는 수동 재시도 대상). `JobKind::ALL` 순서.
     /// 상태 표시줄용이므로 **숨김 폴더의 스캔 작업은 뺀다** (`folder_id` 없는 스캔 작업·다른 종류는 그대로).
     /// 스캔 외 종류는 기존처럼 `(kind, status)` 인덱스만 훑고, 행이 적은 스캔 종류만 숨김 여부를 본다.

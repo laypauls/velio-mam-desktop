@@ -94,6 +94,14 @@ impl RetryOps for Fake {
     fn ai(&self) -> Result<u64, CommandError> {
         self.hit("ai", 3)
     }
+    fn processing_assets(&self, kind: JobKind, ids: &[i64]) -> Result<(u64, u64), CommandError> {
+        let n = self.hit(&format!("{}_assets", kind.as_str()), 0)?;
+        Ok((ids.len() as u64 + n, 2))
+    }
+    fn ai_assets(&self, ids: &[i64]) -> Result<(u64, u64), CommandError> {
+        let n = self.hit("ai_assets", 0)?;
+        Ok((ids.len() as u64 + n, 1))
+    }
     fn scene(&self) -> Result<u64, CommandError> {
         self.hit("scene", 0)
     }
@@ -119,7 +127,7 @@ fn t_jobretry_20_each_kind_routes_to_exactly_its_domain_retry() {
         (JobKind::Plugin, "plugin"),
     ] {
         let ops = Fake::new(None);
-        let r = retry_failed(&ops, Some(kind)).unwrap();
+        let r = retry_failed(&ops, Some(kind), None).unwrap();
         assert_eq!(ops.calls(), vec![route.to_owned(), "summary".to_owned()]);
         assert_eq!(r.reset.keys().copied().collect::<Vec<_>>(), vec![kind]);
     }
@@ -131,7 +139,7 @@ fn t_jobretry_21_scan_is_invalid_input_and_unknown_kinds_do_not_deserialize() {
     let ops = Fake::new(None);
 
     // Act
-    let e = retry_failed(&ops, Some(JobKind::Scan)).unwrap_err();
+    let e = retry_failed(&ops, Some(JobKind::Scan), None).unwrap_err();
 
     // Assert: 어떤 경로도 실행되지 않는다
     assert_eq!(e.code(), ErrorCode::InvalidInput);
@@ -155,7 +163,7 @@ fn t_jobretry_22_first_error_stops_later_kinds_and_message_has_no_path_or_sql() 
     let ops = Fake::new(Some("index"));
 
     // Act
-    let e = retry_failed(&ops, None).unwrap_err();
+    let e = retry_failed(&ops, None, None).unwrap_err();
 
     // Assert: 앞 종류는 실행됐고(멱등이라 그대로 둔다) 뒤 종류·요약은 실행되지 않았다
     assert_eq!(ops.calls(), vec!["meta", "thumb", "hash", "index"]);
@@ -179,6 +187,7 @@ fn t_jobretry_23_results_serialize_to_the_shared_ipc_fixture() {
             (JobKind::Thumb, 4),
             (JobKind::Index, 27),
         ]),
+        skipped: Some(2),
         summary: summary(),
     };
     let processing = ProcessingRetryResult {
@@ -246,7 +255,7 @@ fn t_jobretry_24_null_kind_runs_in_order_and_reset_has_no_scan_key() {
     let ops = Fake::new(None);
 
     // Act
-    let r = retry_failed(&ops, None).unwrap();
+    let r = retry_failed(&ops, None, None).unwrap();
 
     // Assert
     assert_eq!(
@@ -259,4 +268,49 @@ fn t_jobretry_24_null_kind_runs_in_order_and_reset_has_no_scan_key() {
     assert!(!r.reset.contains_key(&JobKind::Scan));
     assert_eq!(r.reset[&JobKind::Scene], 0, "0 도 키로 싣는다");
     assert_eq!(r.reset[&JobKind::Plugin], 7);
+}
+
+#[test]
+fn t_jobretry_25_asset_ids_route_to_the_asset_paths_and_report_skipped() {
+    // Arrange / Act: 종류별 자산 지정 경로 (중복·순서는 정리돼 전달된다)
+    for (kind, route) in [
+        (JobKind::Meta, "meta_assets"),
+        (JobKind::Thumb, "thumb_assets"),
+        (JobKind::Hash, "hash_assets"),
+        (JobKind::Ai, "ai_assets"),
+    ] {
+        let ops = Fake::new(None);
+        let r = retry_failed(&ops, Some(kind), Some(&[7, 3, 7])).unwrap();
+
+        // Assert: 종류 일괄 경로(`meta` 등)는 부르지 않고, reset 키는 그 종류만, skipped 를 싣는다
+        assert_eq!(ops.calls(), vec![route.to_owned(), "summary".to_owned()]);
+        assert_eq!(r.reset, BTreeMap::from([(kind, 2)]));
+        assert!(r.skipped.is_some());
+    }
+}
+
+#[test]
+fn t_jobretry_26_asset_ids_with_unsupported_kind_or_bad_ids_are_invalid_input() {
+    // Arrange: kind 없음·4종 외·빈 배열·0 이하·10,001 개
+    let too_many: Vec<i64> = (1..=10_001).collect();
+    let cases: Vec<(Option<JobKind>, &[i64])> = vec![
+        (None, &[1]),
+        (Some(JobKind::Scan), &[1]),
+        (Some(JobKind::Index), &[1]),
+        (Some(JobKind::Scene), &[1]),
+        (Some(JobKind::Plugin), &[1]),
+        (Some(JobKind::Meta), &[]),
+        (Some(JobKind::Meta), &[1, 0]),
+        (Some(JobKind::Ai), &[-5]),
+        (Some(JobKind::Thumb), &too_many),
+    ];
+    for (kind, ids) in cases {
+        // Act
+        let ops = Fake::new(None);
+        let e = retry_failed(&ops, kind, Some(ids)).unwrap_err();
+
+        // Assert: 어떤 경로도 실행되지 않는다
+        assert_eq!(e.code(), ErrorCode::InvalidInput, "{kind:?}");
+        assert!(ops.calls().is_empty());
+    }
 }

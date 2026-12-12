@@ -15,6 +15,11 @@ import type {
   LocaleResource,
   PlayerVolumeSettings,
   ProcessingRetryResult,
+  CancelKind,
+  CancelPendingResult,
+  DismissFailedResult,
+  FailedListPage,
+  FailureListKind,
   RetryFailedResult,
   RetryKind,
   ScanStall,
@@ -539,8 +544,24 @@ export function retryScanErrors(errorIds: number[] | null): Promise<number> {
 }
 
 /** `kind` null = 재시도 대상 전부. 경로별 도메인 재시도로 라우팅되며 `scan` 은 invalid_input. */
-export function jobsRetryFailed(kind: RetryKind | null): Promise<RetryFailedResult> {
-  return invoke<RetryFailedResult>("jobs_retry_failed", { kind })
+export function jobsRetryFailed(kind: RetryKind | null, assetIds?: number[] | null): Promise<RetryFailedResult> {
+  // assetIds 를 생략하면 키 자체를 보내지 않는다 — 기존(종류 전체) 호출과 같은 인자 모양
+  return invoke<RetryFailedResult>("jobs_retry_failed", assetIds === undefined ? { kind } : { kind, assetIds })
+}
+
+/** 대기 중인 작업만 삭제한다(실행 중은 보존). `scan`·`index` 는 invalid_input. */
+export function jobsCancelPending(kind: CancelKind): Promise<CancelPendingResult> {
+  return invoke<CancelPendingResult>("jobs_cancel_pending", { kind })
+}
+
+/** 실패 자산 한 페이지 (assetId 오름차순 keyset). `limit` 1~500, `cursor` 는 직전 페이지의 `nextCursor`. */
+export function jobsFailedList(kind: FailureListKind, cursor: number | null, limit: number): Promise<FailedListPage> {
+  return invoke<FailedListPage>("jobs_failed_list", { kind, cursor, limit })
+}
+
+/** 실패 정보를 정리한다. `assetIds` null = 종류 전체. 없는 id 는 not_found(무변경). */
+export function jobsDismissFailed(kind: FailureListKind, assetIds: number[] | null): Promise<DismissFailedResult> {
+  return invoke<DismissFailedResult>("jobs_dismiss_failed", { kind, assetIds })
 }
 
 /** 자산의 처리 실패(메타·썸네일·해시)를 되돌린다. 없음·비활성·missing 은 not_found, 오프라인은 offline. */

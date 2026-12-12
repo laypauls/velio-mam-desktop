@@ -317,6 +317,8 @@ pub struct AssetDetail {
     pub newer_version: Option<AssetSummary>,
     /// 처리 실패 (메타·썸네일·해시) — 코드만, 원문 미노출. 빈 배열 = 없음
     pub processing_failures: Vec<super::processing_failures::ProcessingFailure>,
+    /// 사용자가 처리 대기를 지워 아직 처리되지 않은 종류 (메타 -> 썸네일 -> 해시) — 상세의 [다시 처리] 배너. 빈 배열 = 없음
+    pub processing_cancelled: Vec<super::processing_failures::ProcessingKind>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
