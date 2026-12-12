@@ -46,11 +46,12 @@ pnpm tauri build             # 설치 프로그램 빌드 (release) — updater 
 
 pnpm typecheck               # TypeScript 검사
 pnpm test                    # vitest 1회 실행 — 파일 지정: pnpm test src/lib/ipc.test.ts
-pnpm test:watch              # vitest watch
+pnpm test:watch              # vitest watch (앱 테스트 `src/**` 는 vmThreads, `scripts/`·`tests/` 는 forks — `vite.config.ts` 의 `test.projects`)
 
-cargo nextest run --workspace                  # Rust 테스트, 느린 그룹 제외 (default, 약 5분)
-cargo nextest run --workspace --profile full    # 마감 전체 1회·CI — 느린 그룹 26건 포함 (약 8.5분)
-cargo nextest run -p <crate>                    # 대상만 (모듈: -E 'test(/<모듈>::/)')
+cargo nt                                        # Rust 테스트, 느린 그룹 제외 (default, 약 5분)
+cargo nt --profile full                         # 마감 전체 1회·CI — 느린 그룹 26건 포함 (약 8.5분)
+cargo nt -p <crate>                             # 대상만 (모듈: -E 'test(/<모듈>::/)')
+# `cargo nt` = `nextest run --lib --bins --tests` (`.cargo/config.toml`) — examples(bench/eval 41개)는 빌드 제외. 필요하면 `cargo nextest run --workspace`
 cargo test -p <crate> --test it -- <모듈>::     # 같은 대상을 cargo test 로도 가능
 cargo fmt --all -- --check   # Rust 포맷 검사
 cargo clippy --workspace --all-targets -- -D warnings

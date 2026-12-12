@@ -1,0 +1,5 @@
+# `cargo nt` — 로컬 테스트용 별칭. examples(bench/eval 41개)는 테스트가 없는데도 빌드·링크돼 시간만 쓰므로 제외한다.
+# CI 의 `cargo clippy --workspace --all-targets` 가 examples 컴파일은 계속 검증한다.
+# examples 까지 빌드해야 하면 `cargo nextest run --workspace` 를 쓴다.
+[alias]
+nt = "nextest run --lib --bins --tests"

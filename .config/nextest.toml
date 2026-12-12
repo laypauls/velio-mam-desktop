@@ -1,7 +1,7 @@
 # cargo-nextest 설정 — 설치: `cargo install cargo-nextest --locked`
-#   작업 중/일반 확인 : cargo nextest run --workspace            (profile default — 느린 그룹 제외, 약 5분)
-#   마감 전체 1회·CI  : cargo nextest run --workspace --profile full  (느린 그룹 포함, 약 8.5분)
-#   대상만            : cargo nextest run -p <crate>  /  -E 'test(/<모듈>::/)'
+#   작업 중/일반 확인 : cargo nt                                 (profile default — 느린 그룹 제외, 약 5분; examples 제외 별칭)
+#   마감 전체 1회·CI  : cargo nt --profile full                        (느린 그룹 포함, 약 8.5분)
+#   대상만            : cargo nt -p <crate>  /  -E 'test(/<모듈>::/)'
 #
 # 느린 그룹 — 병렬 실행 중 10 s 이상 걸린 테스트 26건(2026-12-06 실측, Ryzen 5 3600 6C/12T).
 # default 에서 빼서 일상 실행 시간을 줄이고, full 과 CI 가 전부 실행한다(검증이 빠지는 것이 아니라 시점이 다르다).
