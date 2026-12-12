@@ -73,8 +73,11 @@ fn picked(db: &TestDb, sql: &str) -> Vec<i64> {
         .collect()
 }
 
+/// stt 단계 (state, error_code)
+type SttStage = Option<(String, Option<String>)>;
+
 /// 변경 없음 지문: (revision, outbox 행, 전사 행, 구간 행, stt 단계)
-fn snapshot(db: &TestDb, id: i64) -> (i64, i64, i64, i64, Option<(String, Option<String>)>) {
+fn snapshot(db: &TestDb, id: i64) -> (i64, i64, i64, i64, SttStage) {
     (
         revision(db, id),
         outbox_rows(db),
