@@ -131,9 +131,18 @@ pub struct EditInput {
     pub keywords: Option<Vec<String>>,
 }
 
+/// UI `DeleteSubtitleResult`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeleteSubtitleResult {
+    /// 지운 전사가 있었으면 `true` (없으면 변경 없이 `false`)
+    pub deleted: bool,
+}
+
 fn store_failure(e: AiStoreError) -> AiFailure {
     match e {
         AiStoreError::NotFound(_) => AiFailure::NotFound,
+        AiStoreError::Busy => AiFailure::Busy,
         AiStoreError::Invalid(what) => AiFailure::Invalid(what),
         AiStoreError::Db(e) => AiFailure::internal(&e),
     }
@@ -645,6 +654,24 @@ impl AiService {
         Ok(view)
     }
 
+    /// 생성 자막 삭제 — 자막 단계가 대기·실행 중이면 `Busy`(`ai_busy`), 자산이 없으면 `NotFound`. 전사가 없으면 변경 없이
+    /// `deleted = false`. 지웠으면 분석 이벤트로 UI 를 새로 고친다.
+    pub fn delete_subtitle(&self, asset_id: i64) -> Result<DeleteSubtitleResult, AiFailure> {
+        let out = self
+            .scheduler
+            .delete_subtitle(asset_id)
+            .map_err(|e| match e {
+                mam_core::ai_jobs::AiJobError::Store(s) => store_failure(s),
+                other => job_failure(other),
+            })?;
+        if out.deleted {
+            self.notifier.mark(asset_id);
+        }
+        Ok(DeleteSubtitleResult {
+            deleted: out.deleted,
+        })
+    }
+
     pub fn list_history(&self, asset_id: i64) -> Result<Vec<AnalysisRun>, AiFailure> {
         let r = self
             .pool
@@ -861,3 +888,7 @@ pub fn default_resources() -> mam_ai::resources::ResourceConfig {
 #[cfg(test)]
 #[path = "service_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "service_subdel_tests.rs"]
+mod subdel_tests;

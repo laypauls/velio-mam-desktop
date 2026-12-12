@@ -856,6 +856,7 @@ export {
   type AuthMode,
   type CliAccount,
   type CliStatus,
+  type DeleteSubtitleResult,
   type LocalModel,
   type ModelProgress,
   type ProviderCheck,
@@ -878,6 +879,7 @@ import type {
   AnalysisRun,
   AssetAiDetail,
   AuthMode,
+  DeleteSubtitleResult,
   LocalModel,
   ModelProgress,
   ProviderCheck,
@@ -978,6 +980,10 @@ export function analyzeAll(onlyUnanalyzed: boolean): Promise<QueueResult> {
 
 export function generateSubtitlesAll(): Promise<QueueResult> {
   return invoke<QueueResult>("generate_subtitles_all")
+}
+
+export function deleteSubtitle(assetId: number): Promise<DeleteSubtitleResult> {
+  return invoke<DeleteSubtitleResult>("delete_subtitle", { assetId })
 }
 
 export function retryFailedAnalysis(assetIds: number[] | null): Promise<QueueResult> {

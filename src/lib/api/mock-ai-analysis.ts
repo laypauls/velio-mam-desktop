@@ -18,7 +18,7 @@ import { decodeCursor, encodeCursor, cmdError } from "./mock-search"
 
 type AnalysisApi = Pick<
   AiApi,
-  | "analyzeAssets" | "analyzeAll" | "generateSubtitlesAll" | "retryFailedAnalysis" | "getAssetAi" | "updateAnalysis" | "listAnalysisHistory" | "findSimilar"
+  | "analyzeAssets" | "analyzeAll" | "generateSubtitlesAll" | "deleteSubtitle" | "retryFailedAnalysis" | "getAssetAi" | "updateAnalysis" | "listAnalysisHistory" | "findSimilar"
 >
 
 interface AssetAiRec {
@@ -198,6 +198,20 @@ export function createMockAnalysis(ctx: MockCtx, shared: MockAiShared): Analysis
         ids.push(a.id)
       }
       return plan(ids, ["stt"], false, false)
+    },
+    deleteSubtitle: async (assetId) => {
+      await wait()
+      rec(assetId)
+      const r = recOf(assetId)
+      const st = statusOf(r, "stt").state
+      if (st === "queued" || st === "running") throw cmdError("ai_busy", "subtitle step is queued or running")
+      const deleted = r.transcript !== null
+      r.transcript = null
+      if (deleted) {
+        setStatus(r, "stt", "skipped", "user_deleted")
+        notify(assetId)
+      }
+      return { deleted }
     },
     retryFailedAnalysis: async (assetIds) => {
       await wait()

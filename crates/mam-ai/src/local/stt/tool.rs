@@ -16,8 +16,9 @@ use std::time::{Duration, Instant};
 use super::proc_tree::ProcessTree;
 use crate::error::{AiError, Result};
 
-/// 오류 메시지에 보관하는 stderr 최대 길이.
-const STDERR_KEEP: usize = 2048;
+/// 보관하는 stderr 앞부분 최대 길이. whisper-cli 의 모델 로드 로그가 2 KiB 를 넘고 언어 감지 줄(`-dl`)이 그 뒤에
+/// 나오므로 넉넉히 둔다. 오류 메시지에는 이 중 앞 2 KiB 만 싣는다(`mod.rs` 의 `ERROR_STDERR_KEEP`).
+const STDERR_KEEP: usize = 16 * 1024;
 /// stdout 은 앞부분만 보관한다 (whisper 는 전사문을 stdout 에도 찍는다 - 결과는 JSON 파일에서 읽는다).
 const STDOUT_KEEP: usize = 64 * 1024;
 /// 프로세스 트리 종료 뒤 파이프 리더를 기다리는 최대 시간.

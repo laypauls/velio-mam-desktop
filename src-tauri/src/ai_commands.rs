@@ -9,7 +9,7 @@ use mam_core::ai_jobs::QueueResult;
 use mam_core::ai_store::{AiUsageRow, AnalysisRun, AnalysisView};
 use tauri::State;
 
-use crate::ai::service::{AssetAi, EditInput, ProviderStatus};
+use crate::ai::service::{AssetAi, DeleteSubtitleResult, EditInput, ProviderStatus};
 use crate::ai::{AiFailure, AiService, AiSettings};
 use crate::error::CommandError;
 use crate::search_service::SearchService;
@@ -201,6 +201,19 @@ pub async fn update_analysis(
 ) -> Result<AnalysisView, CommandError> {
     let out = blocking(&svc, move |s| s.edit_analysis(asset_id, &edit)).await;
     search.wake(); // 사용자 편집은 priority 0 — 색인 워커를 바로 깨운다
+    out
+}
+
+/// 생성 자막 삭제 (MAM 관리 데이터만 — 원본 미디어는 건드리지 않아 비밀번호 인증 대상이 아니다).
+/// 자막 단계가 대기·실행 중이면 `ai_busy`, 자산이 없으면 `not_found`. 구간 색인은 outbox 로 비운다.
+#[tauri::command]
+pub async fn delete_subtitle(
+    svc: Svc<'_>,
+    search: State<'_, Arc<SearchService>>,
+    asset_id: i64,
+) -> Result<DeleteSubtitleResult, CommandError> {
+    let out = blocking(&svc, move |s| s.delete_subtitle(asset_id)).await;
+    search.wake(); // 사용자 동작은 priority 0 — 색인 워커를 바로 깨운다
     out
 }
 

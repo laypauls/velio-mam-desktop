@@ -8,6 +8,7 @@ import type { AnalysisStatus, Subtitle } from "@/lib/ipc-contract-ai"
 import { useViewStore } from "@/stores"
 import { SubtitleExportMenu } from "@/components/subtitle/SubtitleExportMenu"
 import { SubtitlePanel } from "@/components/subtitle/SubtitlePanel"
+import { SubtitleDeleteButton } from "./SubtitleDeleteButton"
 import { SubtitleGenerateButton } from "./SubtitleGenerateButton"
 import { SubtitleSkipNotice } from "./SubtitleSkipNotice"
 
@@ -53,6 +54,7 @@ export function SubtitleSection({ assetId, subtitle, busy = false, status }: { a
         <div className="flex items-center gap-1">
           <SubtitleExportMenu assetId={assetId} language={subtitle.language} />
           <SubtitleGenerateButton assetId={assetId} hasSubtitle busy={busy} />
+          <SubtitleDeleteButton assetId={assetId} segmentCount={subtitle.segments.length} busy={busy} />
         </div>
       </div>
       <SubtitleSkipNotice assetId={assetId} status={status} />

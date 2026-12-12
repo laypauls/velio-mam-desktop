@@ -838,6 +838,7 @@ pub fn run() {
             ai_commands::retry_failed_analysis,
             ai_commands::get_asset_ai,
             ai_commands::update_analysis,
+            ai_commands::delete_subtitle,
             ai_commands::list_analysis_history,
             ai_commands::list_ai_usage,
             player_commands::player_available,

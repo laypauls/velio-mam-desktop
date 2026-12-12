@@ -42,6 +42,7 @@ mod ai_jobs_subtitle;
 mod ai_jobs_sweep;
 mod ai_jobs_wait_cap;
 mod ai_jobs_window_gate;
+mod ai_store_delete;
 mod ai_store_find;
 mod ai_store_save;
 mod ai_usage_auth_mode;

@@ -75,6 +75,15 @@ describe("SubtitleSection skip reason", () => {
     expect(screen.queryByRole("button", { name: "설정 열기" })).toBeNull()
   })
 
+  it("T-ui-subdel-05 [Business rule] skipped/user_deleted shows no warning but 자막 생성 stays available; other skip codes still render", () => {
+    // Arrange / Act
+    setup(stt("skipped", "user_deleted"))
+    // Assert
+    expect(screen.queryByRole("alert")).toBeNull()
+    expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull()
+    expect(screen.getByRole("button", { name: "자막 생성" })).toBeInTheDocument()
+  })
+
   it.each(["done", "queued", "running", "none", "failed"] as const)("T-ui-subtitle-skip-04 [Business rule] state %s shows no skip notice", (state) => {
     // Arrange / Act
     setup(stt(state))

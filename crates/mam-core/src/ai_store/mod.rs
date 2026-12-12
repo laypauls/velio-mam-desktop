@@ -6,6 +6,7 @@
 //!   SQLite 에서 찾는다.
 
 mod analysis;
+mod delete;
 mod history;
 mod load;
 mod save;
@@ -17,6 +18,7 @@ pub use analysis::{
     AnalysisEdit, AnalysisFields, AnalysisView, DESCRIPTION_MAX_CHARS, KEYWORD_MAX_CHARS,
     KEYWORDS_MAX, NewAnalysis, load_analysis, save_analysis, update_analysis,
 };
+pub use delete::{USER_DELETED_CODE, delete_transcript};
 pub use history::{
     AiUsageRow, AnalysisRun, MESSAGE_MAX_CHARS, RunRecord, USAGE_SQL, UsageEntry, list_runs,
     list_usage, record_run, record_usage,
@@ -39,6 +41,9 @@ pub enum AiStoreError {
     /// 입력 검증 실패 (길이 초과 등) - 아무것도 바꾸지 않았다.
     #[error("invalid input: {0}")]
     Invalid(&'static str),
+    /// 자막 단계가 대기·실행 중이라 삭제를 거부한다 - 아무것도 바꾸지 않았다.
+    #[error("subtitle generation is queued or running")]
+    Busy,
     #[error("database error: {0}")]
     Db(#[from] rusqlite::Error),
 }
@@ -67,6 +72,15 @@ pub struct TranscriptRecord {
 pub struct SaveOutcome {
     /// 저장으로 증가한 `media_assets.revision`
     pub revision: i64,
+}
+
+/// [`delete_transcript`] 결과.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeleteOutcome {
+    /// 전사가 있어 실제로 지웠으면 `true` (없으면 변경 없이 `false`)
+    pub deleted: bool,
+    /// 지웠을 때 증가한 `media_assets.revision`
+    pub revision: Option<i64>,
 }
 
 /// 조회용 전사 (UI 계약 `Transcript` + `model`).

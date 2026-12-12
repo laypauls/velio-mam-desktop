@@ -9,6 +9,8 @@ import { useProtectStore } from "@/stores"
 const KNOWN_REASONS = ["unsupported", "model_missing", "disabled", "asset_inactive"] as const
 /** 설정에서 해결하는 이유 — 설정 열기 동작을 함께 보인다 */
 const SETTINGS_REASONS: readonly string[] = ["model_missing", "disabled"]
+/** 사용자가 자막을 삭제해 건너뜀으로 표시된 상태 */
+const USER_DELETED = "user_deleted"
 
 /** 자막 단계가 `skipped` 일 때 이유와 [다시 시도](force=false) 를 보인다. 다른 상태에서는 렌더하지 않는다. */
 export function SubtitleSkipNotice({ assetId, status }: { assetId: number; status: AnalysisStatus | undefined }) {
@@ -16,6 +18,8 @@ export function SubtitleSkipNotice({ assetId, status }: { assetId: number; statu
   const { generate } = useSubtitleActions()
   const openSettings = useProtectStore((s) => s.openSettings)
   if (status?.state !== "skipped") return null
+  // 사용자가 직접 지운 상태 — 경고가 아니다 (자막 생성 버튼으로 다시 만들 수 있다)
+  if (status.errorCode === USER_DELETED) return null
   const code = status.errorCode ?? ""
   const reason = (KNOWN_REASONS as readonly string[]).includes(code) ? code : "unknown"
   return (

@@ -4,10 +4,13 @@
 //! (`work_dir`) 아래 작업별 하위 폴더에만 쓰며 성공·실패·취소와 무관하게 종료 시 삭제한다.
 //! 원본 음성을 외부 서비스로 보내지 않는다 (정책 미정 - 로컬 엔진만).
 
+mod detect;
+mod detect_run;
 pub mod job;
 mod parse;
 mod proc_tree;
 mod tool;
+mod wav;
 
 use std::ffi::OsString;
 use std::fs;
@@ -16,6 +19,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+pub use detect::{Detection, parse_detected_language, vote};
 pub use job::{TranscriptResult, transcribe_asset};
 pub use parse::{Segment, Transcript, parse_whisper_json};
 pub use tool::{
@@ -27,6 +31,8 @@ use crate::error::{AiError, Result};
 /// 16kHz mono s16le WAV 의 초당 바이트 수.
 const WAV_BYTES_PER_SEC: u64 = 16_000 * 2;
 const WAV_HEADER: u64 = 44;
+/// 도구 실패 오류 메시지에 싣는 stderr 앞부분 최대 바이트.
+const ERROR_STDERR_KEEP: usize = 2048;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Language {
@@ -47,6 +53,8 @@ pub struct SttConfig {
     pub timeout_rtf: f64,
     /// FFmpeg 변환 제한 시간.
     pub convert_timeout: Duration,
+    /// 언어 사전 감지 표본 1회의 제한 시간 (`Language::Auto` 이고 90초 초과일 때만 실행).
+    pub detect_timeout: Duration,
     /// 낮은 프로세스 우선순위로 실행 (UI 반응 우선).
     pub low_priority: bool,
 }
@@ -59,6 +67,7 @@ impl Default for SttConfig {
             timeout_floor: Duration::from_secs(120),
             timeout_rtf: 6.0,
             convert_timeout: Duration::from_secs(300),
+            detect_timeout: Duration::from_secs(60),
             low_priority: true,
         }
     }
@@ -160,8 +169,11 @@ impl SttEngine {
         }
 
         // 2) whisper-cli
+        // 자동 감지는 첫 30초만 보므로 긴 파일은 여러 구간을 먼저 감지해 투표로 정한다 (실패하면 `auto`)
         let lang = match &self.cfg.language {
-            Language::Auto => "auto".to_string(),
+            Language::Auto => self
+                .detect_language(&wav, seconds, cancel)?
+                .unwrap_or_else(|| "auto".to_string()),
             Language::Fixed(l) => l.clone(),
         };
         let args: Vec<OsString> = vec![
@@ -203,6 +215,19 @@ impl SttEngine {
         timeout: Duration,
         cancel: Option<&CancelToken>,
     ) -> Result<()> {
+        self.run_capture(tool, program, args, timeout, cancel)
+            .map(|_| ())
+    }
+
+    /// `run_ok` 와 같되 성공 시 출력을 돌려준다 (감지 줄 파싱용).
+    fn run_capture(
+        &self,
+        tool: Tool,
+        program: &Path,
+        args: &[OsString],
+        timeout: Duration,
+        cancel: Option<&CancelToken>,
+    ) -> Result<CommandOutput> {
         let opts = RunOptions {
             timeout,
             cancel: cancel.cloned(),
@@ -210,12 +235,17 @@ impl SttEngine {
         };
         let out = self.runner.run(tool, program, args, &opts)?;
         if out.code != Some(0) {
+            let stderr = out.stderr.trim();
+            let mut end = stderr.len().min(ERROR_STDERR_KEEP);
+            while !stderr.is_char_boundary(end) {
+                end -= 1;
+            }
             return Err(AiError::ToolFailed {
                 tool: tool.name(),
                 code: out.code,
-                stderr: out.stderr.trim().to_string(),
+                stderr: stderr[..end].to_string(),
             });
         }
-        Ok(())
+        Ok(out)
     }
 }

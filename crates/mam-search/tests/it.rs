@@ -30,6 +30,7 @@ mod review_fixes;
 mod search_filters;
 mod sections;
 mod segments_cap;
+mod segments_delete;
 mod segments_index;
 mod segments_recovery;
 mod segments_sync;

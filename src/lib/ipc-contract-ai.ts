@@ -247,6 +247,11 @@ export interface QueueResult {
   skipped: number
 }
 
+/** `delete_subtitle` 결과 — 지울 자막이 없었으면(멱등) `deleted=false` */
+export interface DeleteSubtitleResult {
+  deleted: boolean
+}
+
 export interface SimilarRequest {
   assetId: number
   limit: number
@@ -329,6 +334,8 @@ export interface AiApi {
   analyzeAll(onlyUnanalyzed: boolean): Promise<QueueResult> // analyze_all { onlyUnanalyzed }
   /** 자막 없는 동영상·음성 전체에 자막 생성 등록 — 자막 스위치가 꺼져 있으면 invalid_input */
   generateSubtitlesAll(): Promise<QueueResult> // generate_subtitles_all
+  /** 생성된 자막(구간·장면 색인 포함)을 지운다. 자막 단계가 대기·실행 중이면 ai_busy, 자산이 없거나 비활성이면 not_found. 원본은 건드리지 않는다 */
+  deleteSubtitle(assetId: number): Promise<DeleteSubtitleResult> // delete_subtitle { assetId }
   retryFailedAnalysis(assetIds: number[] | null): Promise<QueueResult> // retry_failed_analysis { assetIds }
   getAssetAi(assetId: number): Promise<AssetAiDetail> // get_asset_ai { assetId }
   updateAnalysis(assetId: number, edit: AnalysisEdit): Promise<AiAnalysis> // update_analysis { assetId, edit }

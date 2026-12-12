@@ -284,6 +284,8 @@ fn t_ai_09_timeout_scales_with_audio_length_and_empty_audio_skips_whisper() {
     let cfg = SttConfig {
         timeout_floor: Duration::from_secs(10),
         timeout_rtf: 6.0,
+        // 언어 고정 - 100초 파일은 자동 감지 시 사전 감지 호출이 먼저 들어간다 (stt_detect.rs)
+        language: Language::Fixed("ko".into()),
         ..Default::default()
     };
     engine(Arc::new(Spy(seen.clone())), cfg)
@@ -459,6 +461,30 @@ fn t_ai_10_process_runner_reports_exit_code_stderr_and_spawn_failure() {
         )
         .unwrap_err();
     assert!(matches!(err, AiError::Io { .. }));
+}
+
+#[cfg(windows)]
+#[test]
+fn t_stt_detect_11_process_runner_keeps_late_stderr_line_beyond_2kib() {
+    // whisper-cli 의 모델 로드 로그(약 2.3 KB) 뒤에 감지 줄이 나온다 - 2 KiB 상한이면 잘려 감지가 항상 실패했다
+    let out = ProcessRunner
+        .run(
+            Tool::WhisperCli,
+            Path::new("cmd"),
+            &[
+                "/c".into(),
+                "(for /L %i in (1,1,200) do @echo 0123456789abcdef0123456789abcdef) 1>&2 & echo auto-detected language: ja (p = 0.9) 1>&2".into(),
+            ],
+            &RunOptions {
+                timeout: Duration::from_secs(20),
+                cancel: None,
+                low_priority: false,
+            },
+        )
+        .unwrap();
+    assert!(out.stderr.len() > 2048, "{}", out.stderr.len());
+    let d = mam_ai::local::stt::parse_detected_language(&out.stderr).expect("late line kept");
+    assert_eq!(d.lang, "ja");
 }
 
 // ---------- 실제 whisper e2e (도구·모델·음성이 있을 때만) ----------

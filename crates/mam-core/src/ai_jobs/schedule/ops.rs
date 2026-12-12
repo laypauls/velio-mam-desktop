@@ -7,7 +7,10 @@ use rusqlite::{OptionalExtension, params};
 
 use super::{AiJobError, AiScheduler};
 use crate::ai_jobs::plan::{FAILED_SQL, QueueResult};
-use crate::ai_store::{AnalysisEdit, AnalysisView, SEMANTIC_ONLY_CODE, update_analysis};
+use crate::ai_store::{
+    AnalysisEdit, AnalysisView, DeleteOutcome, SEMANTIC_ONLY_CODE, delete_transcript,
+    update_analysis,
+};
 
 impl AiScheduler {
     /// 실패한 단계를 다시 대기시킨다 (수동 재시도). `ids = None` 이면 실패가 있는 모든 자산.
@@ -77,6 +80,32 @@ impl AiScheduler {
             self.enqueue_jobs(&[asset_id])?;
         }
         Ok(view)
+    }
+
+    /// 생성 자막 삭제 (`ai_store::delete_transcript`) - 고우선 쓰기. 자막 단계가 대기·실행 중이면
+    /// `AiStoreError::Busy`, 자산이 없거나 비활성이면 `NotFound`. 완료된 의미 벡터가 재대기되면 `edit_analysis` 와
+    /// 같이 자산의 AI 작업을 등록한다 (대기 작업이 있으면 중복 등록 안 함).
+    pub fn delete_subtitle(&self, asset_id: i64) -> Result<DeleteOutcome, AiJobError> {
+        let clock = Arc::clone(&self.clock);
+        let (outcome, requeued) = self.pool.write(Priority::High, move |c| {
+            Ok::<_, DbError>((|| {
+                let outcome = delete_transcript(c, &*clock, asset_id)?;
+                let requeued = outcome.deleted
+                    && c.query_row(
+                        "SELECT 1 FROM ai_task_state WHERE asset_id = ?1 AND kind = 'embedding'
+                           AND state = 'queued' AND error_code = ?2",
+                        params![asset_id, SEMANTIC_ONLY_CODE],
+                        |_| Ok(()),
+                    )
+                    .optional()?
+                    .is_some();
+                Ok::<_, AiJobError>((outcome, requeued))
+            })())
+        })??;
+        if requeued {
+            self.enqueue_jobs(&[asset_id])?;
+        }
+        Ok(outcome)
     }
 
     /// 동의 철회: 대기 중(queued)인 외부 분석 단계를 skipped(consent_required)로 바꾼다. 기존 결과는 보존하고,

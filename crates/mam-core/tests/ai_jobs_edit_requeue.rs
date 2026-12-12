@@ -5,7 +5,7 @@ use crate::ai_env;
 
 use ai_env::AiEnv;
 use mam_core::ai_jobs::{EmbedMode, StepFailure, StepKind};
-use mam_core::ai_store::{AnalysisEdit, load_analysis};
+use mam_core::ai_store::{AnalysisEdit, load_analysis, load_transcript};
 use mam_core::jobs::{JobOutcome, backoff_ms};
 
 fn edit_text(text: &str) -> AnalysisEdit {
@@ -224,4 +224,54 @@ fn t_aij_33_repeated_edits_register_one_job_and_need_no_thumbnail() {
     assert!(calls[0].text_parts.join("|").contains("second"));
     drop(calls);
     assert!(e.run_next(&|| false).is_none());
+}
+
+#[test]
+fn t_ai_del_09_scheduler_delete_requeues_semantic_only_and_registers_one_job() {
+    // Arrange: 모든 단계 완료(전사 저장됨)
+    let (e, id) = analyzed_video();
+    assert!(e.env.read(|c| load_transcript(c, id).unwrap().is_some()));
+
+    // Act
+    let out = e.sched.delete_subtitle(id).unwrap();
+    let again = e.sched.delete_subtitle(id).unwrap();
+    let state = (e.step(id, "embedding"), pending_ai_jobs(&e));
+    let run = e.run_next(&|| false).unwrap();
+
+    // Assert: 삭제 -> 의미 전용 재대기 + 작업 1건, 두 번째 호출은 no-op, 실행하면 외부·STT 호출 없이 완료
+    assert!(out.deleted && !again.deleted);
+    assert_eq!(
+        state,
+        (Some(("queued".into(), Some("semantic_only".into()))), 1)
+    );
+    assert_eq!(run, Ok(JobOutcome::Done));
+    assert!(e.env.read(|c| load_transcript(c, id).unwrap().is_none()));
+    assert_eq!(
+        e.step(id, "stt"),
+        Some(("skipped".into(), Some("user_deleted".into())))
+    );
+    assert_eq!(e.st(id, "embedding"), "done");
+    assert!(e.ext.calls.lock().unwrap().is_empty());
+    assert!(e.stt.calls.lock().unwrap().is_empty());
+}
+
+#[test]
+fn t_ai_del_09b_scheduler_delete_while_subtitle_is_queued_is_busy() {
+    // Arrange: 자막 단계 대기 중
+    let (e, id) = analyzed_video();
+    e.queue_all(id, Some(&[StepKind::Stt]), true);
+    assert_eq!(e.st(id, "stt"), "queued");
+
+    // Act
+    let err = e.sched.delete_subtitle(id).unwrap_err();
+
+    // Assert
+    assert!(
+        matches!(
+            err,
+            mam_core::ai_jobs::AiJobError::Store(mam_core::ai_store::AiStoreError::Busy)
+        ),
+        "{err}"
+    );
+    assert!(e.env.read(|c| load_transcript(c, id).unwrap().is_some()));
 }

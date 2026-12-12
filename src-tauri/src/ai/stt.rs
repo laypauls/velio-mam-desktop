@@ -106,6 +106,7 @@ impl SttRunner for LocalStt {
             timeout_rtf: 0.0,
             convert_timeout: req.timeout.min(Duration::from_secs(300)),
             low_priority: true,
+            ..SttConfig::default()
         };
         let engine = SttEngine::new(
             Arc::clone(&self.runner),

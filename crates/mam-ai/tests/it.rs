@@ -19,6 +19,7 @@ mod external_umeta;
 mod face;
 mod models;
 mod stt;
+mod stt_detect;
 mod stt_job;
 
 // 외부 AI 테스트 모듈은 헬퍼를 `crate::support` 로 가져온다 — 파일은 `external_support` 한 번만 로드한다
