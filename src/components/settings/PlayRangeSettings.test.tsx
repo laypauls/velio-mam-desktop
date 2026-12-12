@@ -6,7 +6,7 @@ import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import type { SettingsPatch } from "@/lib/ipc-contract"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -24,6 +24,7 @@ async function setup(settings: SettingsPatch = {}) {
   renderApp(api)
   const page = await openSettingsPage(user, "플레이어")
   await within(page).findByRole("region", { name: "플레이어" })
+  await expandAdvanced(user, within(page).getByRole("region", { name: "단축키" }))
   return { api, update, user, page }
 }
 

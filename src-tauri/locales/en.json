@@ -1211,17 +1211,20 @@
     "title": "Settings",
     "menuLabel": "Settings menu",
     "backToLibrary": "Back to library",
+    "group": { "app": "App", "viewPlay": "View & playback", "library": "Library", "ai": "AI & analysis", "security": "Security & data" },
+    "advanced": { "title": "Advanced settings ({{count}})", "changed": "Changed" },
     "page": {
-      "general": "Theme, window behavior, updates, and app information.",
+      "general": "Theme, display language, and window behavior.",
+      "about": "Check for updates, app information, and open-source licenses. License texts are in English.",
       "view": "List browsing, sort fields, item display, and the sidebar.",
-      "player": "Playback, subtitles, scene cuts, continuous playback, and shortcuts.",
+      "player": "Playback, subtitle display, scene-cut display, continuous playback, resume playback, and shortcuts.",
       "folders": "Managed folders where media is found, rescan interval, and scan errors.",
       "metadata": "Create and manage your own information fields to fill in for each item.",
       "protection": "Password, authentication grace period, and whether moving/deleting originals is allowed.",
       "data": "Automatic backup and restore, app data location, and reset.",
       "ai": "Consent to external AI, providers and authentication, automatic and batch analysis, and usage.",
       "people": "Configure finding faces and grouping the same person together.",
-      "ai-local": "Semantic search, subtitles, models, and similar-media criteria processed on this PC.",
+      "ai-local": "Semantic search and subtitles, scene-cut extraction, face recognition and models, and similar-media criteria processed on this PC.",
       "licenses": "Notices and licenses for the open-source components used by velio. License texts are in English.",
       "resume": "Remember the last playback position of videos and audio and resume from there.",
       "plugins": "Install plugins, review their permissions, and turn them on, off, or remove them."
@@ -1391,6 +1394,7 @@
     "errorRange": "Enter a whole number from {{min}} to {{max}}.",
     "tab": {
       "general": "General",
+      "about": "About",
       "view": "Browse & display",
       "player": "Player",
       "folders": "Managed folders",
@@ -1495,6 +1499,7 @@
     },
     "scene": {
       "title": "Scene cuts",
+      "extractTitle": "Scene-cut extraction",
       "visible": "Show scene cuts on the seek bar",
       "visibleHint": "Shows auto and user scene cuts as ticks on the player's seek bar. Same as the Scenes button on the control bar.",
       "extractButton": "Show scene extract button",
@@ -1840,7 +1845,7 @@
     },
     "resume": {
       "section": "Resume playback settings",
-      "sub": { "behavior": "Behavior", "folders": "Records by managed folder", "all": "All" },
+      "sub": { "behavior": "Resume playback", "folders": "Records by managed folder", "all": "All" },
       "enabled": "Use resume playback",
       "enabledHint": "When off, positions are neither saved nor restored. Existing records are kept.",
       "minDuration": "Minimum content length",
@@ -2235,7 +2240,7 @@
       "minHint": "Lower values also show less similar results. 0% means no limit. This model can rate unrelated images at 50–60%, so 70% or higher is recommended."
     },
     "local": {
-      "section": "Local processing",
+      "section": "Semantic search & subtitles",
       "subtitle": "Subtitles",
       "subtitleHint": "Recognizes speech on this PC to create subtitles and never sends it externally.",
       "subtitleModel": "Subtitle model",

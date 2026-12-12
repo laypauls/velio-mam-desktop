@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -63,6 +63,7 @@ describe("settings ai tab (P3)", () => {
     const user = userEvent.setup()
     renderApp(api)
     const dialog = await openAiTab(user)
+    await expandAdvanced(user, dialog)
     const edit = async (label: string, value: string) => {
       const field = await within(dialog).findByLabelText(label)
       await user.clear(field)

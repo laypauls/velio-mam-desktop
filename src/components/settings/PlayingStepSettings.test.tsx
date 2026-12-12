@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -22,6 +22,7 @@ async function setup(stored?: number) {
   const user = userEvent.setup()
   renderApp(api)
   const page = await openSettingsPage(user, "플레이어")
+  await expandAdvanced(user, await within(page).findByRole("region", { name: "재생" }))
   const select = await within(page).findByRole("combobox", { name: "재생 중 이동 폭" })
   return { api, update, user, select }
 }

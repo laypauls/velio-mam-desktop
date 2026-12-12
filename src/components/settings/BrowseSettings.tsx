@@ -1,12 +1,14 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useUpdateSettings } from "@/hooks/useSettings"
+import { useSettingsDefaults, useUpdateSettings } from "@/hooks/useSettings"
 import { errorKey } from "@/lib/errors"
 import type { GalleryPaging, IndexRailMode, Settings, SettingsPatch } from "@/lib/ipc-contract"
+import { anyChanged } from "./advancedChanged"
 import { PagingPreview, RailPreview } from "./BrowsePreviews"
 import { CardRadioGroup, type CardOption } from "./CardRadioGroup"
 import { SettingRow } from "./SettingRow"
+import { SettingsAdvanced } from "./SettingsAdvanced"
 import { SubsectionHeading } from "./SettingsSubsection"
 
 const PAGE_SIZES: Settings["galleryPageSize"][] = [50, 100, 200]
@@ -19,6 +21,7 @@ const RAIL_HINT_KEY = { auto: "settings.view.indexRailAutoHint", always: "settin
 export function BrowseSettings({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
   const update = useUpdateSettings()
+  const defaults = useSettingsDefaults().data?.app
   const [error, setError] = useState<string | null>(null)
 
   const save = (patch: SettingsPatch) => {
@@ -47,24 +50,6 @@ export function BrowseSettings({ settings }: { settings: Settings }) {
         onChange={(galleryPaging) => save({ galleryPaging })}
         columnsClassName="sm:max-w-md"
       />
-      <SettingRow label={t("settings.view.pageSize")} description={t("settings.view.pageSizeHint")}>
-        <Select
-          value={String(settings.galleryPageSize)}
-          disabled={settings.galleryPaging !== "paged"}
-          onValueChange={(v) => save({ galleryPageSize: Number(v) as Settings["galleryPageSize"] })}
-        >
-          <SelectTrigger aria-label={t("settings.view.pageSize")} className="w-52">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PAGE_SIZES.map((n) => (
-              <SelectItem key={n} value={String(n)}>
-                {t("settings.view.pageSizeOption", { n })}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </SettingRow>
       <CardRadioGroup
         title={t("settings.view.indexRail")}
         description={t("settings.view.indexRailHint")}
@@ -73,6 +58,26 @@ export function BrowseSettings({ settings }: { settings: Settings }) {
         onChange={(indexRail) => save({ indexRail })}
         columnsClassName="grid-cols-3 sm:max-w-xl"
       />
+      <SettingsAdvanced names={[t("settings.view.pageSize")]} changed={anyChanged([[settings.galleryPageSize, defaults?.galleryPageSize]])}>
+        <SettingRow label={t("settings.view.pageSize")} description={t("settings.view.pageSizeHint")}>
+          <Select
+            value={String(settings.galleryPageSize)}
+            disabled={settings.galleryPaging !== "paged"}
+            onValueChange={(v) => save({ galleryPageSize: Number(v) as Settings["galleryPageSize"] })}
+          >
+            <SelectTrigger aria-label={t("settings.view.pageSize")} className="w-52">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZES.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {t("settings.view.pageSizeOption", { n })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingRow>
+      </SettingsAdvanced>
     </div>
   )
 }

@@ -2,15 +2,17 @@ import { DatabaseBackup, ExternalLink, FolderOpen } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { useAppPaths, useBackupNow, useBackups, useUpdateSettings } from "@/hooks/useSettings"
+import { useAppPaths, useBackupNow, useBackups, useSettingsDefaults, useUpdateSettings } from "@/hooks/useSettings"
 import { useApi } from "@/lib/api"
 import { errorKey, isCommandError } from "@/lib/errors"
 import { formatBytes, formatDateTime } from "@/lib/format"
 import type { BackupInfo, Settings } from "@/lib/ipc-contract"
 import { useId, useState } from "react"
+import { anyChanged } from "./advancedChanged"
 import { NumberField } from "./NumberField"
 import { RestoreBackupDialog } from "./RestoreBackupDialog"
 import { SettingRow } from "./SettingRow"
+import { SettingsAdvanced } from "./SettingsAdvanced"
 import { SettingsSubsection, SubsectionHeading } from "./SettingsSubsection"
 
 function BackupDir({ settings }: { settings: Settings }) {
@@ -106,10 +108,11 @@ function BackupList() {
   )
 }
 
-/** 설정 > 데이터·백업 > 자동 백업: 사용·주기·보관 개수·저장 위치. */
+/** 설정 > 데이터·백업 > 자동 백업: 사용·주기·저장 위치 + 고급: 보관 개수. */
 export function BackupSettingsSection({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
   const update = useUpdateSettings()
+  const defaults = useSettingsDefaults().data?.app.backup
   const { backup } = settings
 
   return (
@@ -130,6 +133,9 @@ export function BackupSettingsSection({ settings }: { settings: Settings }) {
           max={720}
           onCommit={(intervalHours) => update.mutateAsync({ backup: { intervalHours } })}
         />
+      </div>
+      <BackupDir settings={settings} />
+      <SettingsAdvanced names={[t("settings.backup.keep")]} changed={anyChanged([[backup.keep, defaults?.keep]])}>
         <NumberField
           label={t("settings.backup.keep")}
           unit={t("settings.unit.items")}
@@ -138,8 +144,7 @@ export function BackupSettingsSection({ settings }: { settings: Settings }) {
           max={365}
           onCommit={(keep) => update.mutateAsync({ backup: { keep } })}
         />
-      </div>
-      <BackupDir settings={settings} />
+      </SettingsAdvanced>
     </SettingsSubsection>
   )
 }

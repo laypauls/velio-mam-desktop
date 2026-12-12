@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -21,6 +21,7 @@ async function setup() {
   const user = userEvent.setup()
   renderApp(api)
   const page = await openSettingsPage(user, "관리 폴더")
+  await expandAdvanced(user, await within(page).findByRole("region", { name: "스캔" }))
   const field = await within(page).findByLabelText("동시 스캔 수 (최대)")
   return { api, update, user, page, field }
 }

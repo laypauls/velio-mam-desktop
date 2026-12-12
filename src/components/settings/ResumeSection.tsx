@@ -6,19 +6,22 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { useFolders } from "@/hooks/useLibrary"
 import { useResumeStats, useSetResumeFolderEnabled } from "@/hooks/useResume"
-import { useUpdateSettings } from "@/hooks/useSettings"
+import { useSettingsDefaults, useUpdateSettings } from "@/hooks/useSettings"
 import { folderDisplayName } from "@/lib/folders"
 import { formatNumber } from "@/lib/format"
 import { RESUME_MIN_DURATION_CHOICES, type Settings } from "@/lib/ipc-contract"
+import { anyChanged } from "./advancedChanged"
 import { ResumeFolderTable } from "./ResumeFolderTable"
 import { ResumeResetDialog, type ResumeResetTarget } from "./ResumeResetDialog"
 import { SettingRow } from "./SettingRow"
+import { SettingsAdvanced } from "./SettingsAdvanced"
 import { SettingsSubsection } from "./SettingsSubsection"
 
-/** 설정 > "이어보기" 페이지 본문(제목은 페이지 헤더): 동작(사용·최소 길이) / 관리 폴더별 기록 / 전체. 초기화는 확인 Dialog 를 거친다 */
+/** 설정 > 플레이어 > 이어보기: 동작(사용 + 고급: 최소 길이) / 관리 폴더별 기록 / 전체. 초기화는 확인 Dialog 를 거친다 */
 export function ResumeSection({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
   const update = useUpdateSettings()
+  const defaults = useSettingsDefaults().data?.app
   const folders = useFolders()
   const stats = useResumeStats()
   const [target, setTarget] = useState<ResumeResetTarget | null>(null)
@@ -35,20 +38,22 @@ export function ResumeSection({ settings }: { settings: Settings }) {
         <SettingRow label={t("settings.resume.enabled")} description={t("settings.resume.enabledHint")}>
           <Switch aria-label={t("settings.resume.enabled")} checked={settings.resumeEnabled} onCheckedChange={(resumeEnabled) => update.mutate({ resumeEnabled })} />
         </SettingRow>
-        <SettingRow label={t("settings.resume.minDuration")} description={t("settings.resume.minDurationHint")}>
-          <Select value={String(settings.resumeMinDurationSec)} onValueChange={(v) => update.mutate({ resumeMinDurationSec: Number(v) })}>
-            <SelectTrigger aria-label={t("settings.resume.minDuration")} className="w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {RESUME_MIN_DURATION_CHOICES.map((sec) => (
-                <SelectItem key={sec} value={String(sec)}>
-                  {minLabel(sec)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SettingRow>
+        <SettingsAdvanced names={[t("settings.resume.minDuration")]} changed={anyChanged([[settings.resumeMinDurationSec, defaults?.resumeMinDurationSec]])}>
+          <SettingRow label={t("settings.resume.minDuration")} description={t("settings.resume.minDurationHint")}>
+            <Select value={String(settings.resumeMinDurationSec)} onValueChange={(v) => update.mutate({ resumeMinDurationSec: Number(v) })}>
+              <SelectTrigger aria-label={t("settings.resume.minDuration")} className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {RESUME_MIN_DURATION_CHOICES.map((sec) => (
+                  <SelectItem key={sec} value={String(sec)}>
+                    {minLabel(sec)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingRow>
+        </SettingsAdvanced>
       </SettingsSubsection>
       <Separator />
       <SettingsSubsection title={t("settings.resume.sub.folders")}>

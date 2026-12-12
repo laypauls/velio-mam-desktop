@@ -8,6 +8,7 @@ import {
   getAppPaths,
   getAppInfo,
   getSettings,
+  getSettingsDefaults,
   hideMainWindow,
   setTrayLabels,
   installUpdate,
@@ -270,6 +271,25 @@ describe("ipc storage commands (P2-1)", () => {
     vi.mocked(invoke).mockResolvedValue(settings)
     expect(await getSettings()).toEqual(settings)
     expect(invoke).toHaveBeenCalledWith("get_settings")
+  })
+
+  it("T-ui-ipc-defaults-01 [Happy] getSettingsDefaults invokes 'get_settings_defaults' with no args and returns the camelCase contract", async () => {
+    // Arrange
+    const { dataDir: _dataDir, ...appDefaults } = settings
+    const defaults = { app: appDefaults, ai: { schedule: { enabled: false, startHour: 0, endHour: 0 }, transfer: { imageMaxEdge: 1024, videoFrames: 5, includeMetadata: true } }, facesGroupThreshold: 0.55 }
+    vi.mocked(invoke).mockResolvedValue(defaults)
+    // Act
+    const got = await getSettingsDefaults()
+    // Assert
+    expect(invoke).toHaveBeenCalledWith("get_settings_defaults")
+    expect(got).toEqual(defaults)
+  })
+
+  it("T-ui-ipc-defaults-02 [External] a backend failure rejects with the command error", async () => {
+    // Arrange
+    vi.mocked(invoke).mockRejectedValue({ code: "internal", message: "boom" })
+    // Act + Assert
+    await expect(getSettingsDefaults()).rejects.toMatchObject({ code: "internal" })
   })
 
   it("T-ui-ipc-09 [Happy] updateSettings sends the partial patch under 'patch' (nested backup stays partial)", async () => {

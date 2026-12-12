@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { facesApi, renderWithApi, SEEDED } from "@/test/faces"
 import { stubLayout } from "@/test/layout"
+import { LocalModelsSection } from "../ai/LocalModelsSection"
 import { FacesSection } from "./FacesSection"
 
 vi.mock("sonner", () => ({ Toaster: () => null, toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
@@ -21,13 +22,20 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+/** 얼굴 인식 모델 목록은 "로컬 모델" 섹션에 있다 — 두 섹션을 함께 그린다 */
+const both = (
+  <>
+    <FacesSection />
+    <LocalModelsSection />
+  </>
+)
 const toggle = () => screen.getByRole("switch", { name: "얼굴 인식 · 인물 묶기" })
 const ready = async () => await waitFor(() => expect(toggle()).toBeEnabled())
 
 describe("faces settings section", () => {
   it("T-ui-faces-01 [Business rule] defaults to OFF with the local-only note, no model/progress rows, and a delete zone", async () => {
     // Arrange + Act
-    renderWithApi(<FacesSection />, facesApi())
+    renderWithApi(both, facesApi())
     await ready()
     // Assert
     expect(toggle()).not.toBeChecked()
@@ -43,7 +51,7 @@ describe("faces settings section", () => {
     const api = facesApi()
     const accept = vi.spyOn(api, "facesSetNoticeAccepted")
     const enable = vi.spyOn(api, "facesSetEnabled")
-    renderWithApi(<FacesSection />, api)
+    renderWithApi(both, api)
     await ready()
     // Act 1: 켜기 → 안내 → 취소
     await user.click(toggle())
@@ -204,7 +212,7 @@ describe("faces settings section", () => {
     const pause = vi.spyOn(api, "pauseJobs")
     const resume = vi.spyOn(api, "resumeJobs")
     const retry = vi.spyOn(api, "facesRetryFailed")
-    renderWithApi(<FacesSection />, api)
+    renderWithApi(both, api)
     const models = await screen.findByRole("list", { name: "얼굴 인식 모델" })
     expect(within(models).getByText("YuNet")).toBeInTheDocument()
     expect(within(models).getAllByText("없음")).toHaveLength(2)

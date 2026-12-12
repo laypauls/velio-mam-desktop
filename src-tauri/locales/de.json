@@ -1211,17 +1211,20 @@
     "title": "Einstellungen",
     "menuLabel": "Einstellungsmenü",
     "backToLibrary": "Zur Bibliothek",
+    "group": { "app": "App", "viewPlay": "Ansicht & Wiedergabe", "library": "Bibliothek", "ai": "KI & Analyse", "security": "Sicherheit & Daten" },
+    "advanced": { "title": "Erweiterte Einstellungen ({{count}})", "changed": "Geändert" },
     "page": {
-      "general": "Design, Fensterverhalten, Updates und App-Informationen.",
+      "general": "Design, Anzeigesprache und Fensterverhalten einstellen.",
+      "about": "Updates, App-Informationen und Open-Source-Lizenzen. Die Lizenztexte liegen im englischen Original vor.",
       "view": "Durchsuchen der Liste, Sortierfelder, Inhaltsanzeige und Seitenleiste einstellen.",
-      "player": "Wiedergabe, Untertitel, Szenenwechsel, fortlaufende Wiedergabe und Tastenkürzel einstellen.",
+      "player": "Wiedergabe, Untertitelanzeige, Szenenwechsel-Anzeige, fortlaufende Wiedergabe, Fortsetzen und Tastenkürzel einstellen.",
       "folders": "Medienordner, in denen nach Medien gesucht wird, Scanintervall und Scanfehler verwalten.",
       "metadata": "Eigene Informationsfelder erstellen und verwalten, die Sie direkt für Inhalte ausfüllen können.",
       "protection": "Kennwort, kennwortfreie Zeit und das Verschieben/Löschen von Originalen einstellen.",
       "data": "Automatisches Backup und Wiederherstellung, Speicherort und Zurücksetzen der App-Daten verwalten.",
       "ai": "Zustimmung zur Übertragung an externe KI, Anbieter und Anmeldung, automatische und Stapelanalyse sowie Nutzung einstellen.",
       "people": "Gesichtserkennung und das Gruppieren derselben Person einstellen.",
-      "ai-local": "Auf diesem PC verarbeitete semantische Suche, Untertitel, Modelle und Kriterien für ähnliche Medien einstellen.",
+      "ai-local": "Auf diesem PC verarbeitete semantische Suche und Untertitel, Szenenwechsel-Extraktion, Gesichtserkennung mit Modellen und Kriterien für ähnliche Medien einstellen.",
       "licenses": "Hinweise und Lizenzen der von velio. verwendeten Open-Source-Komponenten. Die Lizenztexte liegen im englischen Original vor.",
       "resume": "Merkt sich die letzte Wiedergabeposition von Videos und Audio und setzt dort fort.",
       "plugins": "Plugins installieren, ihre Berechtigungen prüfen sowie ein- und ausschalten oder entfernen."
@@ -1391,6 +1394,7 @@
     "errorRange": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
     "tab": {
       "general": "Allgemein",
+      "about": "Info",
       "view": "Ansicht",
       "player": "Player",
       "folders": "Medienordner",
@@ -1495,6 +1499,7 @@
     },
     "scene": {
       "title": "Szenenwechsel",
+      "extractTitle": "Szenenwechsel extrahieren",
       "visible": "Szenenwechsel auf der Zeitleiste anzeigen",
       "visibleHint": "Zeigt automatische und eigene Szenenwechsel als Markierungen auf der Zeitleiste des Players an. Entspricht der Szenen-Schaltfläche in der Steuerleiste.",
       "extractButton": "Schaltfläche zum Extrahieren von Szenen anzeigen",
@@ -1840,7 +1845,7 @@
     },
     "resume": {
       "section": "Einstellungen zum Fortsetzen",
-      "sub": { "behavior": "Verhalten", "folders": "Einträge je verwaltetem Ordner", "all": "Alle" },
+      "sub": { "behavior": "Wiedergabe fortsetzen", "folders": "Einträge je verwaltetem Ordner", "all": "Alle" },
       "enabled": "Fortsetzen verwenden",
       "enabledHint": "Wenn aus, werden Positionen weder gespeichert noch wiederhergestellt. Vorhandene Einträge bleiben erhalten.",
       "minDuration": "Mindestlänge des Inhalts",
@@ -2235,7 +2240,7 @@
       "minHint": "Je niedriger, desto weniger ähnliche Ergebnisse werden angezeigt. 0 % bedeutet keine Grenze. Dieses Modell kann auch unpassende Bilder mit 50–60 % bewerten, daher werden mindestens 70 % empfohlen."
     },
     "local": {
-      "section": "Lokale Verarbeitung",
+      "section": "Semantische Suche & Untertitel",
       "subtitle": "Untertitel",
       "subtitleHint": "Erkennt Sprache auf diesem PC, um Untertitel zu erstellen, und sendet sie nicht nach außen.",
       "subtitleModel": "Untertitelmodell",

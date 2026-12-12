@@ -27,18 +27,16 @@ afterEach(() => {
 
 const LABELS: Record<SettingsSection, string> = {
   general: "일반",
+  about: "정보",
   view: "탐색·표시",
   player: "플레이어",
-  resume: "이어보기",
   folders: "관리 폴더",
   metadata: "메타데이터 필드",
   ai: "외부 AI",
   "ai-local": "로컬 AI·검색",
-  people: "인물",
   protection: "보호",
   data: "데이터·백업",
   plugins: "플러그인",
-  licenses: "오픈소스 라이선스",
 }
 
 async function menu() {
@@ -56,8 +54,8 @@ describe("settings page — menu and entry points", () => {
     // Assert: 배열 순서 = 메뉴 순서, 첫 진입은 일반
     const nav = await menu()
     const names = nav.getAllByRole("button").map((b) => b.textContent)
-    expect(names).toEqual(["일반", "탐색·표시", "플레이어", "이어보기", "관리 폴더", "메타데이터 필드", "외부 AI", "로컬 AI·검색", "인물", "보호", "데이터·백업", "플러그인", "오픈소스 라이선스"])
-    expect(SETTINGS_MENU.map((m) => m.id)).toEqual(["general", "view", "player", "resume", "folders", "metadata", "ai", "ai-local", "people", "protection", "data", "plugins", "licenses"])
+    expect(names).toEqual(["일반", "정보", "탐색·표시", "플레이어", "관리 폴더", "메타데이터 필드", "플러그인", "로컬 AI·검색", "외부 AI", "보호", "데이터·백업"])
+    expect(SETTINGS_MENU.map((m) => m.id)).toEqual(["general", "about", "view", "player", "folders", "metadata", "plugins", "ai-local", "ai", "protection", "data"])
     expect(nav.getByRole("button", { name: "일반" })).toHaveAttribute("aria-current", "page")
     // 모든 메뉴: h2 제목 + 설명 1줄
     for (const item of SETTINGS_MENU) {
@@ -86,7 +84,7 @@ describe("settings page — menu and entry points", () => {
   it.each<[SettingsSection | undefined, SettingsSection]>([
     ["ai", "ai"],
     ["ai-local", "ai-local"],
-    ["people", "people"],
+    ["about", "about"],
     ["data", "data"],
     ["folders", "folders"],
     ["protection", "protection"],
@@ -128,18 +126,85 @@ describe("settings page — menu and entry points", () => {
     nav.getByRole("button", { name: "일반" }).focus()
     // Act + Assert: 아래
     await user.keyboard("{ArrowDown}")
-    expect(nav.getByRole("button", { name: "탐색·표시" })).toHaveAttribute("aria-current", "page")
-    expect(nav.getByRole("button", { name: "탐색·표시" })).toHaveFocus()
+    expect(nav.getByRole("button", { name: "정보" })).toHaveAttribute("aria-current", "page")
+    expect(nav.getByRole("button", { name: "정보" })).toHaveFocus()
     // 위로 두 번 → 처음에서 끝으로 순환
     await user.keyboard("{ArrowUp}{ArrowUp}")
-    expect(nav.getByRole("button", { name: "오픈소스 라이선스" })).toHaveAttribute("aria-current", "page")
-    expect(nav.getByRole("button", { name: "오픈소스 라이선스" })).toHaveFocus()
+    expect(nav.getByRole("button", { name: "데이터·백업" })).toHaveAttribute("aria-current", "page")
+    expect(nav.getByRole("button", { name: "데이터·백업" })).toHaveFocus()
     // 끝에서 아래 → 처음
     await user.keyboard("{ArrowDown}")
     expect(nav.getByRole("button", { name: "일반" })).toHaveAttribute("aria-current", "page")
     // 다른 키는 무시
     await user.keyboard("{ArrowRight}")
     expect(nav.getByRole("button", { name: "일반" })).toHaveAttribute("aria-current", "page")
+  })
+
+  it("T-ui-settings-01 [Happy] the menu shows 5 group headers in order, each group holding its pages", async () => {
+    // Arrange
+    stubLayout()
+    const user = userEvent.setup()
+    renderApp(createMockApi({ count: 50 }))
+    // Act
+    await openSettingsPage(user)
+    const nav = await menu()
+    // Assert: 헤더는 버튼이 아니다(클릭 대상 아님) + 그룹별 항목
+    const groups = nav.getAllByRole("group")
+    expect(groups.map((g) => g.getAttribute("aria-labelledby") && document.getElementById(g.getAttribute("aria-labelledby") ?? "")?.textContent)).toEqual(["앱", "보기·재생", "라이브러리", "AI·분석", "보안·데이터"])
+    expect(groups.map((g) => within(g).getAllByRole("button").map((b) => b.textContent))).toEqual([
+      ["일반", "정보"],
+      ["탐색·표시", "플레이어"],
+      ["관리 폴더", "메타데이터 필드", "플러그인"],
+      ["로컬 AI·검색", "외부 AI"],
+      ["보호", "데이터·백업"],
+    ])
+    for (const name of ["앱", "보기·재생", "라이브러리", "AI·분석", "보안·데이터"]) expect(nav.queryByRole("button", { name })).not.toBeInTheDocument()
+    expect(nav.getByRole("group", { name: "AI·분석" })).toBeInTheDocument()
+  })
+
+  it("T-ui-settings-02 [Boundary] Home/End jump to the first/last page and ArrowDown across a group boundary lands on a page, never a header", async () => {
+    // Arrange
+    stubLayout()
+    const user = userEvent.setup()
+    renderApp(createMockApi({ count: 50 }))
+    await openSettingsPage(user)
+    const nav = await menu()
+    nav.getByRole("button", { name: "일반" }).focus()
+    // Act + Assert: 그룹 경계(정보 → 탐색·표시)
+    await user.keyboard("{ArrowDown}{ArrowDown}")
+    expect(nav.getByRole("button", { name: "탐색·표시" })).toHaveFocus()
+    expect(nav.getByRole("button", { name: "탐색·표시" })).toHaveAttribute("aria-current", "page")
+    // End / Home
+    await user.keyboard("{End}")
+    expect(nav.getByRole("button", { name: "데이터·백업" })).toHaveFocus()
+    await user.keyboard("{Home}")
+    expect(nav.getByRole("button", { name: "일반" })).toHaveFocus()
+    expect(document.activeElement?.tagName).toBe("BUTTON")
+  })
+
+  it("T-ui-settings-03 [Business rule] 인물·이어보기·오픈소스 라이선스 are no longer menu pages and live inside 로컬 AI·검색 / 플레이어 / 정보", async () => {
+    // Arrange
+    stubLayout()
+    const user = userEvent.setup()
+    renderApp(createMockApi({ count: 50 }))
+    const main = await openSettingsPage(user)
+    const nav = await menu()
+    // Assert: 메뉴에서 사라짐
+    for (const name of ["인물", "이어보기", "오픈소스 라이선스"]) expect(nav.queryByRole("button", { name })).not.toBeInTheDocument()
+    // 정보: 업데이트 / 앱 정보(관리 데이터 위치 없음) / 라이선스
+    await user.click(nav.getByRole("button", { name: "정보" }))
+    expect(await within(main).findByRole("region", { name: "업데이트" })).toBeInTheDocument()
+    expect(within(main).getByRole("region", { name: "앱 정보" })).toBeInTheDocument()
+    expect(within(main).queryByText("관리 데이터 위치")).not.toBeInTheDocument()
+    expect(within(main).getByRole("region", { name: "오픈소스 라이선스" })).toBeInTheDocument()
+    // 플레이어: 이어보기
+    await user.click(nav.getByRole("button", { name: "플레이어" }))
+    expect(await within(main).findByRole("switch", { name: "이어보기 사용" })).toBeInTheDocument()
+    // 로컬 AI·검색: 장면전환점 추출 / 얼굴 인식 / 로컬 모델
+    await user.click(nav.getByRole("button", { name: "로컬 AI·검색" }))
+    expect(await within(main).findByRole("switch", { name: "새 동영상 장면전환점 자동 추출" })).toBeInTheDocument()
+    expect(within(main).getByRole("switch", { name: "얼굴 인식 · 인물 묶기" })).toBeInTheDocument()
+    expect(within(main).getByRole("list", { name: "로컬 모델" })).toBeInTheDocument()
   })
 
   it("T-ui-spage-06 [Business rule] the settings screen keeps the status bar and has a single main landmark; library is hidden from the a11y tree", async () => {

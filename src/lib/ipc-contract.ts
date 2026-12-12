@@ -8,7 +8,7 @@
  * - 시각은 UTC Unix ms (number). id 는 SQLite INTEGER (number — 2^53 미만).
  */
 
-import type { AiApi, AiErrorCode, SearchMode } from "./ipc-contract-ai"
+import type { AiApi, AiErrorCode, AiSettings, SearchMode } from "./ipc-contract-ai"
 import type { PlayerApi, PlayerErrorCode } from "./ipc-contract-player"
 import type { PluginErrorCode, StructNodeRef } from "./ipc-contract-plugin"
 import type { PlayRangeKeys, RangesApi } from "./ipc-contract-ranges"
@@ -334,6 +334,17 @@ export interface Settings {
   resumeEnabled: boolean
   /** 이어보기 최소 콘텐츠 길이(초, 허용 0·60·180·300·600, 기본 180) — 이보다 짧은 콘텐츠는 기억하지 않는다 */
   resumeMinDurationSec: number
+}
+
+/**
+ * `get_settings_defaults` — 「고급 설정」의 「변경됨」 표시용 기본값(읽기 전용).
+ * `app` 은 `Settings::default()`, `ai` 는 `AiSettings::default()` 의 예약 실행·전송 범위, `facesGroupThreshold` 는 얼굴 자동 묶기 기준 기본값.
+ */
+export interface SettingsDefaults {
+  /** `dataDir` 은 기본값이 없어(사용자가 고르는 위치) 응답에 없다 — `get_settings` 만 `dataDir` 를 얹어 돌려준다 */
+  app: Omit<Settings, "dataDir">
+  ai: { schedule: AiSettings["schedule"]; transfer: AiSettings["transfer"] }
+  facesGroupThreshold: number
 }
 
 export type SettingsPatch = Partial<Omit<Settings, "backup" | "playerVolume">> & {
@@ -866,6 +877,7 @@ export interface MamApi extends AiApi, LocaleApi, PlayerApi, RangesApi, RemoteAp
   // P2-1 / P2-9 설정·백업
   appPaths(): Promise<AppPaths> // app_paths
   getSettings(): Promise<Settings> // get_settings
+  getSettingsDefaults(): Promise<SettingsDefaults> // get_settings_defaults — 읽기 전용 기본값(「변경됨」 표시용)
   updateSettings(patch: SettingsPatch): Promise<Settings> // update_settings { patch }
   backupNow(): Promise<BackupInfo> // backup_now
   listBackups(): Promise<BackupInfo[]> // list_backups

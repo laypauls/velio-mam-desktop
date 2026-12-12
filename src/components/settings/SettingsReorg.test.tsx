@@ -7,7 +7,7 @@ import { createMockApi } from "@/lib/api/mock"
 import type { SettingsPatch } from "@/lib/ipc-contract"
 import { useProtectStore } from "@/stores"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 import { SETTINGS_MENU } from "./settingsMenu"
 
 afterEach(() => {
@@ -29,33 +29,31 @@ async function setup(menu: string, settings: SettingsPatch = {}) {
 }
 
 describe("settings reorg — menu and moved pages", () => {
-  it("T-ui-sreorg-01 [Happy] the menu is a flat list of exactly 13 pages, without group headers or a 백업 page", async () => {
+  it("T-ui-sreorg-01 [Happy] the menu has exactly 11 pages in 5 groups, without a 백업 page", async () => {
     // Arrange / Act
     const { page } = await setup("일반")
     const nav = within(await screen.findByRole("navigation", { name: "설정 메뉴" }))
     // Assert
     expect(nav.getAllByRole("button").map((b) => b.textContent)).toEqual([
       "일반",
+      "정보",
       "탐색·표시",
       "플레이어",
-      "이어보기",
       "관리 폴더",
       "메타데이터 필드",
-      "외부 AI",
+      "플러그인",
       "로컬 AI·검색",
-      "인물",
+      "외부 AI",
       "보호",
       "데이터·백업",
-      "플러그인",
-      "오픈소스 라이선스",
     ])
-    expect(SETTINGS_MENU).toHaveLength(13)
-    expect(nav.queryByRole("heading")).not.toBeInTheDocument()
+    expect(SETTINGS_MENU).toHaveLength(11)
+    expect(nav.getAllByRole("group")).toHaveLength(5)
     expect(nav.queryByRole("button", { name: "백업" })).not.toBeInTheDocument()
     expect(page).toBeInTheDocument()
   })
 
-  it("T-ui-sreorg-02 [Happy] openSettings('ai-local') opens the 로컬 AI·검색 page with semantic search and models, and without the consent section", async () => {
+  it("T-ui-sreorg-02 [Happy] openSettings('ai-local') opens the 로컬 AI·검색 page with semantic search, scene extraction, faces and models, and without the consent section", async () => {
     // Arrange
     stubLayout()
     renderApp(createMockApi({ count: 50 }))
@@ -65,19 +63,24 @@ describe("settings reorg — menu and moved pages", () => {
     const main = await screen.findByRole("main")
     expect(await within(main).findByRole("switch", { name: "의미 검색" })).toBeInTheDocument()
     expect(within(main).getByRole("region", { name: "유사 미디어" })).toBeInTheDocument()
+    expect(within(main).getByRole("region", { name: "장면전환점 추출" })).toBeInTheDocument()
+    expect(within(main).getByRole("region", { name: "얼굴 인식" })).toBeInTheDocument()
     expect(within(main).queryByRole("region", { name: "외부 AI 전송 동의" })).not.toBeInTheDocument()
-    expect(within(main).queryByRole("region", { name: "얼굴 인식" })).not.toBeInTheDocument()
     expect(screen.getByRole("heading", { level: 2, name: "로컬 AI·검색" })).toBeInTheDocument()
+    // 섹션 순서: 의미 검색·자막 → 장면전환점 추출 → 얼굴 인식(+삭제 영역) → 유사 미디어 → 로컬 모델
+    const titles = within(main).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
+    expect(titles).toEqual(["의미 검색·자막", "장면전환점 추출", "얼굴 인식", "위험 영역", "유사 미디어", "로컬 모델"])
   })
 
-  it("T-ui-sreorg-02b [Happy] the 인물 page shows the face section with the auto-grouping threshold and the delete zone", async () => {
+  it("T-ui-sreorg-02b [Happy] 로컬 AI·검색 holds the face section (switch, delete zone) and its grouping threshold as an advanced item", async () => {
     // Arrange / Act
-    const { page } = await setup("인물")
+    const { user, page } = await setup("로컬 AI·검색")
     // Assert
     expect(await within(page).findByRole("switch", { name: "얼굴 인식 · 인물 묶기" })).toBeInTheDocument()
-    expect(await within(page).findByRole("slider", { name: "묶기 기준" })).toBeInTheDocument()
     expect(within(page).getByRole("button", { name: "모두 삭제" })).toBeInTheDocument()
-    expect(screen.getByRole("heading", { level: 2, name: "인물" })).toBeInTheDocument()
+    expect(within(page).queryByRole("slider", { name: "묶기 기준" })).not.toBeInTheDocument()
+    await expandAdvanced(user, within(page).getByRole("region", { name: "얼굴 인식" }))
+    expect(await within(page).findByRole("slider", { name: "묶기 기준" })).toBeInTheDocument()
   })
 
   it("T-ui-sreorg-03 [Business rule] the 외부 AI page keeps consent and no longer holds the local semantic-search switch", async () => {
@@ -124,7 +127,8 @@ describe("settings reorg — menu and moved pages", () => {
 
   it("T-ui-sreorg-05 [Business rule] 데이터·백업 shows backup and data-location content together; reset sits inside the danger zone while location does not", async () => {
     // Arrange / Act
-    const { page } = await setup("데이터·백업")
+    const { user, page } = await setup("데이터·백업")
+    await expandAdvanced(user, page)
     await within(page).findByLabelText("보관 개수")
     // Assert: 백업 + 위치
     expect(within(page).getByRole("region", { name: "백업 목록" })).toBeInTheDocument()
@@ -158,25 +162,27 @@ describe("settings reorg — menu and moved pages", () => {
 describe("settings reorg — player shortcuts subsection", () => {
   it("T-ui-sreorg-06 [Happy] 단축키 holds the range preset, the hide shortcut and the scene key guide; 장면전환점 no longer shows the guide", async () => {
     // Arrange / Act
-    const { page } = await setup("플레이어")
+    const { user, page } = await setup("플레이어")
     const shortcuts = await within(page).findByRole("region", { name: "단축키" })
+    await expandAdvanced(user, shortcuts)
     // Assert
     expect(within(shortcuts).getByRole("radiogroup", { name: "재생 구간 단축키" })).toBeInTheDocument()
     expect(within(shortcuts).getByRole("button", { name: "재생 정지 후 숨기기 단축키" })).toBeInTheDocument()
     expect(within(shortcuts).getByText(/이전\/다음 장면전환점 Ctrl\+←/)).toBeInTheDocument()
     const scene = within(page).getByRole("region", { name: "장면전환점" })
     expect(within(scene).queryByText(/이전\/다음 장면전환점 Ctrl\+←/)).not.toBeInTheDocument()
-    // 소제목 순서: 재생 → 자막 → 장면전환점 → 컬렉션 연속 재생 → 단축키
+    // 소제목 순서: 재생 → 자막 → 장면전환점 → 컬렉션 연속 재생 → 이어보기(3) → 단축키
     const titles = within(page)
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent)
-    expect(titles).toEqual(["재생", "자막", "장면전환점", "컬렉션 연속 재생", "단축키"])
+    expect(titles).toEqual(["재생", "자막", "장면전환점", "컬렉션 연속 재생", "이어보기", "관리 폴더별 기록", "전체", "단축키"])
   })
 
   it("T-ui-sreorg-07 [Business rule] the key-conflict warning appears once at the top of 단축키 when the preset and hide shortcut overlap", async () => {
     // Arrange: 숨기기 키 I + Premiere 프리셋(In 키 I)
-    const { page } = await setup("플레이어", { hideShortcut: "I", playRangeKeys: "premiere" })
+    const { user, page } = await setup("플레이어", { hideShortcut: "I", playRangeKeys: "premiere" })
     const shortcuts = await within(page).findByRole("region", { name: "단축키" })
+    await expandAdvanced(user, shortcuts)
     // Assert
     const warnings = within(page).getAllByText(/숨기기 단축키와 I 키가 겹칩니다/)
     expect(warnings).toHaveLength(1)
@@ -187,8 +193,8 @@ describe("settings reorg — player shortcuts subsection", () => {
 
   it("T-ui-sreorg-08 [Boundary] no warning when the keys do not overlap (default hide key, brackets preset)", async () => {
     // Arrange / Act
-    const { page } = await setup("플레이어")
-    await within(page).findByRole("region", { name: "단축키" })
+    const { user, page } = await setup("플레이어")
+    await expandAdvanced(user, await within(page).findByRole("region", { name: "단축키" }))
     // Assert
     expect(within(page).queryByText(/키가 겹칩니다/)).not.toBeInTheDocument()
     expect(within(page).getByRole("radiogroup", { name: "재생 구간 단축키" })).not.toHaveAttribute("aria-invalid")

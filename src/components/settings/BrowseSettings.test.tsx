@@ -6,7 +6,7 @@ import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { cmdError } from "@/lib/api/mock-search"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -18,6 +18,7 @@ async function openBrowse(user: ReturnType<typeof userEvent.setup>) {
   Element.prototype.scrollIntoView ??= () => undefined
   const dialog = await openSettingsPage(user, "탐색·표시")
   const group = await within(dialog).findByRole("group", { name: "목록 탐색" })
+  await expandAdvanced(user, group)
   return { dialog, group }
 }
 

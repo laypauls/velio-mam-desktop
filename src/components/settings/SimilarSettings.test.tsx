@@ -6,7 +6,7 @@ import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { cmdError } from "@/lib/api/mock-search"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -17,7 +17,9 @@ type User = ReturnType<typeof userEvent.setup>
 
 async function openSection(user: User) {
   const main = await openSettingsPage(user, "로컬 AI·검색")
-  return within(await within(main).findByRole("region", { name: "유사 미디어" }))
+  const region = await within(main).findByRole("region", { name: "유사 미디어" })
+  await expandAdvanced(user, region)
+  return within(region)
 }
 
 describe("settings ai > similar media", () => {

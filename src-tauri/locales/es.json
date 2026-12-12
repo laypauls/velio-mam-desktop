@@ -1211,17 +1211,20 @@
     "title": "Configuración",
     "menuLabel": "Menú de configuración",
     "backToLibrary": "Volver a la biblioteca",
+    "group": { "app": "Aplicación", "viewPlay": "Vista y reproducción", "library": "Biblioteca", "ai": "IA y análisis", "security": "Seguridad y datos" },
+    "advanced": { "title": "Ajustes avanzados ({{count}})", "changed": "Modificado" },
     "page": {
-      "general": "Tema, comportamiento de la ventana, actualizaciones e información de la aplicación.",
+      "general": "Tema, idioma de la interfaz y comportamiento de la ventana.",
+      "about": "Actualizaciones, información de la aplicación y licencias de código abierto. Los textos de las licencias están en inglés.",
       "view": "Modo de exploración de la lista, criterios de orden, visualización del contenido y barra lateral.",
-      "player": "Reproducción, subtítulos, cambios de escena, reproducción continua y atajos de teclado.",
+      "player": "Reproducción, visualización de subtítulos, cambios de escena, reproducción continua, reanudar reproducción y atajos de teclado.",
       "folders": "Carpetas administradas donde se buscan medios, intervalo de reescaneo y errores de escaneo.",
       "metadata": "Cree y administre sus propios campos de información para introducir datos en el contenido.",
       "protection": "Contraseña, tiempo de exención de autenticación y uso de mover/eliminar originales.",
       "data": "Copias de seguridad automáticas, restauración, ubicación y restablecimiento de los datos de administración.",
       "ai": "Consentimiento de envío a IA externa, proveedores y autenticación, análisis automático y en bloque, y uso.",
       "people": "Configure el reconocimiento facial y la agrupación de la misma persona.",
-      "ai-local": "Búsqueda semántica, subtítulos, modelos y criterios de medios similares procesados en este equipo.",
+      "ai-local": "Búsqueda semántica y subtítulos, extracción de cambios de escena, reconocimiento facial y modelos, y criterios de medios similares procesados en este equipo.",
       "licenses": "Avisos y licencias de los componentes de código abierto que usa velio. Los textos de las licencias están en inglés.",
       "resume": "Recuerda la última posición de reproducción de vídeos y audios y continúa desde ahí.",
       "plugins": "Instale plugins, revise sus permisos, y actívelos, desactívelos o elimínelos."
@@ -1391,6 +1394,7 @@
     "errorRange": "Introduzca un número entero entre {{min}} y {{max}}.",
     "tab": {
       "general": "General",
+      "about": "Información",
       "view": "Exploración",
       "player": "Reproductor",
       "folders": "Carpetas",
@@ -1495,6 +1499,7 @@
     },
     "scene": {
       "title": "Cambios de escena",
+      "extractTitle": "Extracción de cambios de escena",
       "visible": "Mostrar cambios de escena en la barra de reproducción",
       "visibleHint": "Muestra como marcas los cambios de escena automáticos y del usuario en la barra de reproducción. Es el mismo valor que el botón de escenas de la barra de controles.",
       "extractButton": "Mostrar el botón de extracción de escenas",
@@ -1840,7 +1845,7 @@
     },
     "resume": {
       "section": "Ajustes de reanudación",
-      "sub": { "behavior": "Comportamiento", "folders": "Registros por carpeta administrada", "all": "Todo" },
+      "sub": { "behavior": "Reanudar reproducción", "folders": "Registros por carpeta administrada", "all": "Todo" },
       "enabled": "Usar reanudación",
       "enabledHint": "Si se desactiva, no se guardan ni se restauran las posiciones. Los registros existentes se conservan.",
       "minDuration": "Duración mínima del contenido",
@@ -2235,7 +2240,7 @@
       "minHint": "Cuanto más bajo, más resultados menos parecidos se muestran. 0% significa sin límite. Con este modelo, imágenes no relacionadas pueden dar 50–60%, por lo que se recomienda 70% o más."
     },
     "local": {
-      "section": "Procesamiento local",
+      "section": "Búsqueda semántica y subtítulos",
       "subtitle": "Subtítulos",
       "subtitleHint": "Reconoce la voz en este equipo para crear subtítulos y no la envía al exterior.",
       "subtitleModel": "Modelo de subtítulos",

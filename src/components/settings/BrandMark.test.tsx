@@ -34,19 +34,19 @@ describe("BrandMark", () => {
   })
 })
 
-async function openGeneral() {
+async function openAbout() {
   stubLayout()
   const user = userEvent.setup()
   renderApp(createMockApi({ count: 10 }))
-  return openSettingsPage(user, "일반")
+  return openSettingsPage(user, "정보")
 }
 
-describe("settings > general > brand card", () => {
+describe("settings > about > brand card", () => {
   it("T-ui-brand-03 [Boundary] without VITE_APP_VERSION the brand card still renders and shows the dev build label", async () => {
     // Arrange
     vi.stubEnv("VITE_APP_VERSION", undefined as unknown as string)
     // Act
-    const page = await openGeneral()
+    const page = await openAbout()
     // Assert
     const card = await within(page).findByTestId("brand-mark")
     expect(within(card).getByText("velio.")).toBeInTheDocument()
@@ -57,7 +57,7 @@ describe("settings > general > brand card", () => {
     // Arrange
     vi.stubEnv("VITE_APP_VERSION", "1.2.3")
     // Act
-    const page = await openGeneral()
+    const page = await openAbout()
     // Assert
     const card = await within(page).findByTestId("brand-mark")
     expect(card).toHaveTextContent("로컬 미디어 자산 관리 · v1.2.3")

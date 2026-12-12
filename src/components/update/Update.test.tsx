@@ -73,7 +73,7 @@ describe("update approval UI (P1-7 / PRD 2.7)", () => {
     expect(screen.queryByText("업데이트를 확인하지 못했습니다. 네트워크 연결을 확인하세요.")).toBeNull()
 
     // Act: 수동 확인
-    const settings = await openSettingsPage(user)
+    const settings = await openSettingsPage(user, "정보")
     await user.click(within(settings).getByRole("button", { name: "업데이트 확인" }))
 
     // Assert
@@ -128,7 +128,7 @@ describe("update approval UI (P1-7 / PRD 2.7)", () => {
     // Act: 나중에 -> 수동 재확인
     await user.click(within(dialog).getByRole("button", { name: "나중에" }))
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "업데이트" })).toBeNull())
-    const settings = await openSettingsPage(user)
+    const settings = await openSettingsPage(user, "정보")
     await user.click(within(settings).getByRole("button", { name: "업데이트 확인" }))
     await waitFor(() => expect(checkSpy).toHaveBeenCalledTimes(2))
     await untilChecked()

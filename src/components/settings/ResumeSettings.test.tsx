@@ -7,7 +7,7 @@ import "@/i18n"
 import type { UiApi } from "@/lib/api"
 import { createMockApi } from "@/lib/api/mock"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 vi.mock("sonner", async (importOriginal) => ({ ...(await importOriginal<typeof import("sonner")>()), toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warning: vi.fn() } }))
 
@@ -42,21 +42,24 @@ async function openResume(opts: { stats?: typeof STATS; setup?: (api: UiApi) => 
   opts.setup?.(api)
   const user = userEvent.setup()
   renderApp(api)
-  const page = await openSettingsPage(user, "이어보기")
+  const page = await openSettingsPage(user, "플레이어")
   await within(page).findByRole("region", { name: "이어보기 설정" })
   return { api, stats, setEnabled, clearFolder, clearAll, update, user, page }
 }
 
-describe("settings > 이어보기", () => {
-  it("T-ui-resume-80 [Happy] the menu item sits right after 플레이어, with an h2 title and description", async () => {
+describe("settings > 플레이어 > 이어보기", () => {
+  it("T-ui-resume-80 [Happy] 이어보기 is a section of the 플레이어 page (after 컬렉션 연속 재생, before 단축키) and has no menu page of its own", async () => {
     // Arrange + Act
     const { page } = await openResume()
     // Assert
     const nav = within(screen.getByRole("navigation", { name: "설정 메뉴" }))
-    const names = nav.getAllByRole("button").map((b) => b.textContent)
-    expect(names.indexOf("이어보기")).toBe(names.indexOf("플레이어") + 1)
-    expect(within(page).getByRole("heading", { level: 2, name: "이어보기" })).toBeInTheDocument()
-    expect(page).toHaveTextContent("동영상·음성의 마지막 재생 위치를 기억해 이어서 재생합니다.")
+    expect(nav.queryByRole("button", { name: "이어보기" })).not.toBeInTheDocument()
+    expect(within(page).getByRole("heading", { level: 2, name: "플레이어" })).toBeInTheDocument()
+    const region = within(page).getByRole("region", { name: "이어보기 설정" })
+    const order = within(page).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
+    expect(order.indexOf("컬렉션 연속 재생")).toBeLessThan(order.indexOf("이어보기"))
+    expect(order.indexOf("이어보기")).toBeLessThan(order.indexOf("단축키"))
+    expect(within(region).getByRole("switch", { name: "이어보기 사용" })).toBeInTheDocument()
   })
 
   it("T-ui-resume-81 [Happy] the 사용 switch defaults ON and saves { resumeEnabled } OFF then ON", async () => {
@@ -75,6 +78,8 @@ describe("settings > 이어보기", () => {
   it("T-ui-resume-82 [Happy] the min length Select shows 3분 by default and saves the chosen seconds (0 = 제한 없음 is a valid non-empty value)", async () => {
     // Arrange
     const { page, update, user } = await openResume()
+    expect(within(page).queryByRole("combobox", { name: "최소 콘텐츠 길이" })).not.toBeInTheDocument() // 고급 설정은 접혀 있다
+    await expandAdvanced(user, within(page).getByRole("region", { name: "이어보기 설정" }))
     const select = within(page).getByRole("combobox", { name: "최소 콘텐츠 길이" })
     expect(select).toHaveTextContent("3분")
     // Act: 10분
@@ -110,7 +115,7 @@ describe("settings > 이어보기", () => {
     const { page, user, api } = await openResume()
     await api.setFolderHidden(2, true)
     await user.click(within(screen.getByRole("navigation", { name: "설정 메뉴" })).getByRole("button", { name: "관리 폴더" }))
-    await user.click(within(screen.getByRole("navigation", { name: "설정 메뉴" })).getByRole("button", { name: "이어보기" }))
+    await user.click(within(screen.getByRole("navigation", { name: "설정 메뉴" })).getByRole("button", { name: "플레이어" }))
     // Act
     const table = await within(screen.getByRole("main")).findByRole("table", { name: "관리 폴더별 이어보기 기록" })
     // Assert

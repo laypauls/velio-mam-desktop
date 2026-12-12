@@ -158,26 +158,21 @@ describe("MarkdownDocument safety", () => {
 })
 
 describe("settings menu — licenses page", () => {
-  it("T-ui-lic-10 [Happy] 오픈소스 라이선스 is the last menu item, reachable by End key and click, with title and English-original description", async () => {
+  it("T-ui-lic-10 [Happy] 오픈소스 라이선스 is a section of the 정보 page (no menu item of its own), with the English-original description", async () => {
     // Arrange
     stubLayout()
     const user = userEvent.setup()
     renderApp(createMockApi({ count: 50 }))
     const main = await openSettingsPage(user)
     const nav = within(await screen.findByRole("navigation", { name: "설정 메뉴" }))
-    const buttons = nav.getAllByRole("button")
-    expect(buttons[buttons.length - 1]).toHaveAccessibleName("오픈소스 라이선스")
-    // Act: End 키
-    nav.getByRole("button", { name: "일반" }).focus()
-    await user.keyboard("{End}")
+    expect(nav.queryByRole("button", { name: "오픈소스 라이선스" })).not.toBeInTheDocument()
+    // Act
+    await user.click(nav.getByRole("button", { name: "정보" }))
     // Assert
-    expect(nav.getByRole("button", { name: "오픈소스 라이선스" })).toHaveAttribute("aria-current", "page")
-    expect(within(main).getByRole("heading", { level: 2, name: "오픈소스 라이선스" })).toBeInTheDocument()
+    expect(within(main).getByRole("heading", { level: 2, name: "정보" })).toBeInTheDocument()
+    expect(within(main).getByRole("heading", { level: 3, name: "오픈소스 라이선스" })).toBeInTheDocument()
     expect(within(main).getByText(/라이선스 원문은 영문입니다/)).toBeInTheDocument()
     expect(within(main).getByRole("tab", { name: "고지" })).toBeInTheDocument()
-    // Act: 클릭으로도 진입
-    await user.click(nav.getByRole("button", { name: "일반" }))
-    await user.click(nav.getByRole("button", { name: "오픈소스 라이선스" }))
     expect(within(main).getByRole("tab", { name: "전체 라이선스" })).toBeInTheDocument()
   })
 })

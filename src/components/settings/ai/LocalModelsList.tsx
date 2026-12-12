@@ -12,6 +12,7 @@ import { formatBytes } from "@/lib/format"
 import type { LocalModel } from "@/lib/ipc-contract-ai"
 import { useQueryClient } from "@tanstack/react-query"
 import { qk } from "@/hooks/keys"
+import { SubsectionHeading } from "../SettingsSubsection"
 
 function ModelRow({ model, onDownload, disabled }: { model: LocalModel; onDownload: () => void; disabled: boolean }) {
   const { t } = useTranslation()
@@ -70,7 +71,7 @@ export function LocalModelsList() {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <h3 className="text-sm font-medium">{t("ai.model.title")}</h3>
+      <SubsectionHeading title={t("ai.model.title")} />
       {error && (
         <p role="alert" className="text-xs text-destructive">
           {error}

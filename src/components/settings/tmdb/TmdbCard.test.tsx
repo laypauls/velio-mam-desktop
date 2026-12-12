@@ -12,7 +12,7 @@ import type { PluginInfo } from "@/lib/ipc-plugin"
 import * as tmdb from "@/lib/ipc-tmdb"
 import type { TmdbStatus } from "@/lib/ipc-tmdb"
 import { noConsentStatus, tmdbPlugin, tmdbPluginNotGranted, tmdbStatus } from "@/test/tmdb"
-import { GeneralTab } from "../GeneralTab"
+import { AboutTab } from "../AboutTab"
 import { PluginsTab } from "../PluginsTab"
 import { TMDB_ATTRIBUTION_TEXT } from "./TmdbAttribution"
 
@@ -424,16 +424,15 @@ describe("tmdb attribution and secrets", () => {
     void user
   })
 
-  it("T-ui-tmdb-07b [Happy] the About section of settings > general always shows the attribution", async () => {
+  it("T-ui-tmdb-07b [Happy] the About section of settings > about always shows the attribution", async () => {
     // Arrange
     const api = createMockApi({ count: 10 })
-    const settings = await api.getSettings()
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     // Act
     render(
       <QueryClientProvider client={client}>
         <ApiProvider api={api}>
-          <GeneralTab settings={settings} />
+          <AboutTab />
         </ApiProvider>
       </QueryClientProvider>,
     )

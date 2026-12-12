@@ -7,14 +7,16 @@ import { Separator } from "@/components/ui/separator"
 import { useAddFolder } from "@/hooks/useAddFolder"
 import { useChangeDetectors } from "@/hooks/useFolderDetection"
 import { useFolders } from "@/hooks/useLibrary"
-import { useUpdateSettings } from "@/hooks/useSettings"
+import { useSettingsDefaults, useUpdateSettings } from "@/hooks/useSettings"
 import type { Settings } from "@/lib/ipc-contract"
 import { cn } from "@/lib/utils"
+import { anyChanged } from "./advancedChanged"
 import { FolderRow, NARROW_HIDDEN } from "./FolderRow"
 import { FolderSettingsDialog } from "./folder-dialog/FolderSettingsDialog"
 import { KnownVolumesSection } from "./KnownVolumesSection"
 import { NumberField } from "./NumberField"
 import { ScanErrorsSection } from "./ScanErrorsSection"
+import { SettingsAdvanced } from "./SettingsAdvanced"
 import { SettingsSubsection } from "./SettingsSubsection"
 
 const FOLDERS_REFRESH_MS = 15_000
@@ -23,6 +25,7 @@ const FOLDERS_REFRESH_MS = 15_000
 export function FoldersTab({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
   const updateSettings = useUpdateSettings()
+  const defaults = useSettingsDefaults().data?.app
   // 상태 배지(신호원 상태·스캔 멈춤)가 낡지 않게 설정 화면이 열려 있는 동안만 주기적으로 다시 읽는다
   const folders = useFolders(FOLDERS_REFRESH_MS)
   // "실험" 표시는 감지기의 정적 속성이라 아무 폴더 기준 목록 하나로 충분하다
@@ -87,15 +90,17 @@ export function FoldersTab({ settings }: { settings: Settings }) {
           onCommit={(rescanIntervalHours) => updateSettings.mutateAsync({ rescanIntervalHours })}
         />
         <p className="text-xs text-muted-foreground break-keep">{t("settings.general.rescanIntervalHint")}</p>
-        <NumberField
-          label={t("settings.scan.maxConcurrent")}
-          unit={t("settings.unit.items")}
-          value={settings.maxConcurrentScans}
-          min={1}
-          max={8}
-          onCommit={(maxConcurrentScans) => updateSettings.mutateAsync({ maxConcurrentScans })}
-        />
-        <p className="text-xs text-muted-foreground break-keep">{t("settings.scan.maxConcurrentHint")}</p>
+        <SettingsAdvanced names={[t("settings.scan.maxConcurrent")]} changed={anyChanged([[settings.maxConcurrentScans, defaults?.maxConcurrentScans]])}>
+          <NumberField
+            label={t("settings.scan.maxConcurrent")}
+            unit={t("settings.unit.items")}
+            value={settings.maxConcurrentScans}
+            min={1}
+            max={8}
+            onCommit={(maxConcurrentScans) => updateSettings.mutateAsync({ maxConcurrentScans })}
+          />
+          <p className="text-xs text-muted-foreground break-keep">{t("settings.scan.maxConcurrentHint")}</p>
+        </SettingsAdvanced>
       </SettingsSubsection>
       <Separator />
       <ScanErrorsSection />

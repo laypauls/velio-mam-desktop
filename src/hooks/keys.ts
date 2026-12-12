@@ -35,6 +35,8 @@ export const qk = {
   metadataOptionUsage: (optionId: number) => ["metadataOptionUsage", optionId] as const,
   recentSearches: ["recentSearches"] as const,
   settings: ["settings"] as const,
+  /** 설정 기본값(앱 설정·외부 AI 예약/전송 범위·얼굴 묶기 기준) — 앱 실행 중 바뀌지 않는다 */
+  settingsDefaults: ["settingsDefaults"] as const,
   protection: ["protection"] as const,
   scanErrors: ["scanErrors"] as const,
   backups: ["backups"] as const,

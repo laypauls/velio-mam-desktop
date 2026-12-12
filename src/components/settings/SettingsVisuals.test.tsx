@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -64,6 +64,7 @@ describe("settings visuals > schedule timeline (외부 AI)", () => {
     renderApp(api)
     const dialog = await openSettingsPage(user, "외부 AI")
     await within(dialog).findByRole("region", { name: "외부 AI 전송 동의" })
+    await expandAdvanced(user, await within(dialog).findByRole("region", { name: "자동 분석" }))
     await user.click(within(dialog).getByRole("switch", { name: "예약 실행" }))
     const edit = async (label: string, value: string) => {
       const field = await within(dialog).findByLabelText(label)
@@ -116,7 +117,9 @@ describe("settings visuals > similarity band (로컬 AI·검색)", () => {
     const user = userEvent.setup()
     renderApp(api)
     const main = await openSettingsPage(user, "로컬 AI·검색")
-    return { user, api, section: within(await within(main).findByRole("region", { name: "유사 미디어" })) }
+    const region = await within(main).findByRole("region", { name: "유사 미디어" })
+    await expandAdvanced(user, region)
+    return { user, api, section: within(region) }
   }
 
   it("T-ui-visual-20 [Happy] the default 75% sits in the recommended zone and the band labels both zones", async () => {

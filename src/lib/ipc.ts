@@ -31,6 +31,7 @@ import type {
   SceneSensitivity,
   SearchRequest,
   SaveFileFilter,
+  SettingsDefaults,
   SortFieldsEnabled,
   StartupNotice,
   SubtitleLanguage,
@@ -265,6 +266,11 @@ export interface BackupInfo {
 
 export function getSettings(): Promise<Settings> {
   return invoke<Settings>("get_settings")
+}
+
+/** 설정 기본값(읽기 전용) — 「고급 설정」 「변경됨」 표시용 */
+export function getSettingsDefaults(): Promise<SettingsDefaults> {
+  return invoke<SettingsDefaults>("get_settings_defaults")
 }
 
 /** 범위·타입이 잘못된 값은 `invalid_input` 으로 reject 되고 아무것도 바뀌지 않는다. */

@@ -7,6 +7,8 @@ import type {
   ThumbSize,
 } from "@/lib/ipc-contract"
 import { RESUME_MIN_DURATION_CHOICES } from "@/lib/ipc-contract"
+import { AI_DEFAULTS } from "@/lib/ipc-contract-ai"
+import { GROUP_THRESHOLD_DEFAULT } from "@/lib/ipc-contract-faces"
 import { isValidShortcut } from "@/lib/shortcut"
 import type { MockCtx, MockOptions } from "./mock-ctx"
 import { createMockAi } from "./mock-ai"
@@ -101,6 +103,8 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     resumeEnabled: true,
     resumeMinDurationSec: 180,
   }
+  // 「변경됨」 표시 기준 — 초기 설정이 곧 기본값이다(Rust 쪽은 Settings::default())
+  const { dataDir: _dataDir, ...settingsDefaults } = structuredClone(settings) // dataDir 은 기본값이 없다
   const recent: RecentSearch[] = []
   const backups: BackupInfo[] = [...(opts.backups ?? [])]
 
@@ -195,6 +199,10 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       logsDir: `${settings.dataDir}\\logs`,
     }),
     getSettings: async () => (await wait(), structuredClone(settings)),
+    getSettingsDefaults: async () => (
+      await wait(),
+      { app: structuredClone(settingsDefaults), ai: structuredClone({ schedule: AI_DEFAULTS.schedule, transfer: AI_DEFAULTS.transfer }), facesGroupThreshold: GROUP_THRESHOLD_DEFAULT }
+    ),
     updateSettings: async (patch) => {
       await wait()
       const { backup, playerVolume, ...rest } = patch

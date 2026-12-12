@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import { Slider } from "@/components/ui/slider"
 import { errorKey } from "@/lib/errors"
 import { GROUP_THRESHOLD_MAX, GROUP_THRESHOLD_MIN, GROUP_THRESHOLD_STEP, type FacesStatus } from "@/lib/ipc-contract-faces"
-import { SettingsSubsection } from "../SettingsSubsection"
 import { useFacesSettings } from "./useFacesSettings"
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -27,37 +26,35 @@ export function FacesThresholdRow({ status }: { status: FacesStatus }) {
   }
 
   return (
-    <SettingsSubsection title={t("faces.settings.groupTitle")}>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-sm font-medium">{t("faces.settings.thresholdLabel")}</span>
-          <span className="text-sm font-medium tabular-nums" aria-hidden="true">
-            {value.toFixed(2)}
-          </span>
-        </div>
-        <Slider
-          aria-label={t("faces.settings.thresholdLabel")}
-          aria-describedby={setThreshold.isError ? errorId : undefined}
-          min={GROUP_THRESHOLD_MIN}
-          max={GROUP_THRESHOLD_MAX}
-          step={GROUP_THRESHOLD_STEP}
-          value={[value]}
-          disabled={!status.enabled}
-          onValueChange={([v]) => setDraft({ base: status.groupThreshold, value: round2(v) })}
-          onValueCommit={([v]) => commit(v)}
-        />
-        <div className="flex justify-between text-xs text-muted-foreground">
-          <span>{t("faces.settings.thresholdLoose")}</span>
-          <span>{t("faces.settings.thresholdStrict")}</span>
-        </div>
-        <p className="text-xs break-keep text-muted-foreground">{t("faces.settings.thresholdHint")}</p>
-        <p className="text-xs break-keep text-muted-foreground">{t("faces.settings.thresholdScope")}</p>
-        {setThreshold.isError && (
-          <p id={errorId} role="alert" className="text-xs break-keep text-destructive">
-            {t(errorKey(setThreshold.error))}
-          </p>
-        )}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-sm font-medium">{t("faces.settings.thresholdLabel")}</span>
+        <span className="text-sm font-medium tabular-nums" aria-hidden="true">
+          {value.toFixed(2)}
+        </span>
       </div>
-    </SettingsSubsection>
+      <Slider
+        aria-label={t("faces.settings.thresholdLabel")}
+        aria-describedby={setThreshold.isError ? errorId : undefined}
+        min={GROUP_THRESHOLD_MIN}
+        max={GROUP_THRESHOLD_MAX}
+        step={GROUP_THRESHOLD_STEP}
+        value={[value]}
+        disabled={!status.enabled}
+        onValueChange={([v]) => setDraft({ base: status.groupThreshold, value: round2(v) })}
+        onValueCommit={([v]) => commit(v)}
+      />
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>{t("faces.settings.thresholdLoose")}</span>
+        <span>{t("faces.settings.thresholdStrict")}</span>
+      </div>
+      <p className="text-xs break-keep text-muted-foreground">{t("faces.settings.thresholdHint")}</p>
+      <p className="text-xs break-keep text-muted-foreground">{t("faces.settings.thresholdScope")}</p>
+      {setThreshold.isError && (
+        <p id={errorId} role="alert" className="text-xs break-keep text-destructive">
+          {t(errorKey(setThreshold.error))}
+        </p>
+      )}
+    </div>
   )
 }

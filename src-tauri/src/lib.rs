@@ -55,6 +55,7 @@ mod search_service;
 mod search_struct;
 mod search_user_fields;
 mod session_end;
+mod settings_defaults;
 mod shutdown;
 mod startup;
 mod storage_commands;
@@ -692,6 +693,7 @@ pub fn run() {
             update::check_update,
             update::install_update,
             storage_commands::get_settings,
+            settings_defaults::get_settings_defaults,
             storage_commands::update_settings,
             storage_commands::backup_now,
             storage_commands::list_backups,

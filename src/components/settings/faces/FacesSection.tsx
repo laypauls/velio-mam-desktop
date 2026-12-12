@@ -1,18 +1,21 @@
 import { Pause, Play } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { useFacesStatus } from "@/hooks/useFaces"
+import { useSettingsDefaults } from "@/hooks/useSettings"
 import { errorKey } from "@/lib/errors"
 import { formatNumber } from "@/lib/format"
 import type { FacesStatus } from "@/lib/ipc-contract-faces"
+import { anyChanged } from "../advancedChanged"
 import { SettingRow } from "../SettingRow"
+import { SettingsAdvanced } from "../SettingsAdvanced"
+import { SubsectionHeading } from "../SettingsSubsection"
 import { FacesDeleteAll } from "./FacesDeleteAll"
 import { FacesDisableDialog } from "./FacesDisableDialog"
-import { FacesModels } from "./FacesModels"
 import { FacesNoticeDialog } from "./FacesNoticeDialog"
 import { FacesThresholdRow } from "./FacesThresholdRow"
 import { useFacesSettings } from "./useFacesSettings"
@@ -56,13 +59,15 @@ function FacesProgress({ status }: { status: FacesStatus }) {
 }
 
 /**
- * 설정 > 인물 > 얼굴 인식·인물 묶기(자동 묶기 기준 포함) — 기본 꺼짐. 처음 켜면 안내(D7)를 거치고, 끌 때는 "인물 데이터도 삭제" 를 고를 수 있다.
+ * 설정 > 로컬 AI·검색 > 얼굴 인식·인물 묶기 — 기본 꺼짐. 모델 상태는 "로컬 모델" 섹션(`LocalModelsSection`), 자동 묶기 기준은 고급 설정. 처음 켜면 안내(D7)를 거치고, 끌 때는 "인물 데이터도 삭제" 를 고를 수 있다.
  * 로컬에서만 처리하며 외부 AI 동의와 무관하다.
  */
 export function FacesSection() {
   const { t } = useTranslation()
   const status = useFacesStatus()
-  const { enable, disable, retry } = useFacesSettings()
+  const { enable, disable } = useFacesSettings()
+  const defaults = useSettingsDefaults().data
+  const headingId = useId()
   const [noticeOpen, setNoticeOpen] = useState(false)
   const [disableOpen, setDisableOpen] = useState(false)
   const s = status.data
@@ -74,7 +79,8 @@ export function FacesSection() {
   }
 
   return (
-    <section aria-label={t("faces.settings.section")} className="flex flex-col gap-3">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <SubsectionHeading id={headingId} title={t("faces.settings.section")} />
       <SettingRow label={t("faces.settings.title")} description={t("faces.settings.hint")}>
         <Switch
           aria-label={t("faces.settings.title")}
@@ -95,16 +101,17 @@ export function FacesSection() {
         </p>
       )}
       {s?.enabled && (
-        <>
-          <FacesModels models={[s.detector, s.embedder]} onRetry={() => retry.mutate()} retrying={retry.isPending} />
-          <FacesProgress status={s} />
-        </>
+        <FacesProgress status={s} />
       )}
       {s && !s.enabled && s.counts.faces > 0 && (
         <p className="text-xs break-keep text-muted-foreground">{t("faces.settings.keptData", { faces: formatNumber(s.counts.faces), persons: formatNumber(s.counts.persons) })}</p>
       )}
-      {s && <FacesThresholdRow status={s} />}
       <FacesDeleteAll />
+      {s && (
+        <SettingsAdvanced names={[t("faces.settings.thresholdLabel")]} changed={anyChanged([[s.groupThreshold, defaults?.facesGroupThreshold]])}>
+          <FacesThresholdRow status={s} />
+        </SettingsAdvanced>
+      )}
       <FacesNoticeDialog
         open={noticeOpen}
         modelBytes={(s?.detector.sizeBytes ?? 0) + (s?.embedder.sizeBytes ?? 0)}

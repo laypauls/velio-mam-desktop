@@ -11,3 +11,14 @@ export async function openSettingsPage(user: ReturnType<typeof userEvent.setup>,
   if (menu) await user.click(within(nav).getByRole("button", { name: menu }))
   return screen.getByRole("main")
 }
+
+/**
+ * `scope` 안의 접힌 「고급 설정」 줄을 모두 펼친다(기본 접힘이라 안의 항목은 펼치기 전에는 DOM 에 없다).
+ * `within` 으로 좁힌 요소를 주면 그 섹션만 펼친다. 이미 펼쳐진 줄은 건드리지 않는다.
+ */
+export async function expandAdvanced(user: ReturnType<typeof userEvent.setup>, scope: HTMLElement): Promise<void> {
+  const triggers = within(scope).queryAllByRole("button", { name: /^고급 설정/ })
+  for (const trigger of triggers) {
+    if (trigger.getAttribute("aria-expanded") === "false") await user.click(trigger)
+  }
+}

@@ -60,8 +60,3 @@ export function LicensesTab({ notices = NOTICES_MD, licenses = LICENSES_MD }: Li
     </Tabs>
   )
 }
-
-/** 설정 메뉴 페이지 어댑터 — 저장된 설정은 쓰지 않는다. */
-export function LicensesPage() {
-  return <LicensesTab />
-}

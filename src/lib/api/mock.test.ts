@@ -284,3 +284,22 @@ describe("mock search: hidden managed folders", () => {
     expect((await api.searchIndex({ query: "", filters: DEFAULT_FILTERS, sort: base.sort })).total).toBe(all)
   })
 })
+
+describe("mock getSettingsDefaults", () => {
+  it("T-ui-ipc-defaults-03 [Happy] returns the app/ai/faces defaults, unaffected by later settings changes, as an isolated copy", async () => {
+    // Arrange
+    const api = createMockApi({ count: 5 })
+    const { dataDir: _dataDir, ...initial } = await api.getSettings() // dataDir 은 기본값이 없다
+    // Act
+    await api.updateSettings({ maxConcurrentScans: 7, backup: { keep: 2 } })
+    await api.updateAiSettings({ schedule: { enabled: true, startHour: 1, endHour: 2 } })
+    const defaults = await api.getSettingsDefaults()
+    defaults.app.maxConcurrentScans = 99 // 호출자가 바꿔도 다음 조회에 영향이 없다
+    // Assert
+    expect((await api.getSettingsDefaults()).app).toEqual(initial)
+    expect(defaults.app).not.toHaveProperty("dataDir")
+    expect(defaults.ai.schedule).toEqual({ enabled: false, startHour: 0, endHour: 0 })
+    expect(defaults.ai.transfer).toEqual({ imageMaxEdge: 1024, videoFrames: 5, includeMetadata: true })
+    expect(defaults.facesGroupThreshold).toBe(0.55)
+  })
+})

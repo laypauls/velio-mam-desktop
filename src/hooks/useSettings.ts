@@ -10,6 +10,15 @@ export function useSettings() {
   return useQuery({ queryKey: qk.settings, queryFn: () => api.getSettings() })
 }
 
+/**
+ * 설정 기본값 — 「고급 설정」의 「변경됨」 표시용. 앱 실행 중 바뀌지 않아 한 번만 읽는다.
+ * 조회에 실패하면 `data` 가 없을 뿐 오류 UI 는 없다(배지만 숨김) — 재시도하지 않는다.
+ */
+export function useSettingsDefaults() {
+  const api = useApi()
+  return useQuery({ queryKey: qk.settingsDefaults, queryFn: () => api.getSettingsDefaults(), staleTime: Infinity, retry: false })
+}
+
 export function useAppPaths() {
   const api = useApi()
   return useQuery({ queryKey: qk.appPaths, queryFn: () => api.appPaths() })

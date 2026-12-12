@@ -2,10 +2,13 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 import { presetConflict } from "@/components/viewer/playRangeKeys"
 import type { Settings } from "@/lib/ipc-contract"
+import { useSettingsDefaults } from "@/hooks/useSettings"
 import { formatShortcut } from "@/lib/shortcut"
+import { anyChanged } from "./advancedChanged"
 import { CloseViewerShortcutRow } from "./CloseViewerShortcutRow"
 import { HideShortcutRow } from "./HideShortcutRow"
 import { PlayRangeKeysRow } from "./PlayRangeKeysRow"
+import { SettingsAdvanced } from "./SettingsAdvanced"
 import { SettingsSubsection } from "./SettingsSubsection"
 
 /**
@@ -15,6 +18,7 @@ import { SettingsSubsection } from "./SettingsSubsection"
 export function PlayerShortcutsSection({ settings }: { settings: Settings }) {
   const { t } = useTranslation()
   const warnId = useId()
+  const defaults = useSettingsDefaults().data?.app
   const hideConflict = presetConflict(settings.playRangeKeys, settings.hideShortcut)
   const closeConflict = presetConflict(settings.playRangeKeys, settings.closeViewerShortcut)
   const conflicted = hideConflict !== null || closeConflict !== null
@@ -30,10 +34,12 @@ export function PlayerShortcutsSection({ settings }: { settings: Settings }) {
             .join(" ")}
         </p>
       )}
-      <PlayRangeKeysRow value={settings.playRangeKeys} conflicted={conflicted} warnId={warnId} />
       <CloseViewerShortcutRow value={settings.closeViewerShortcut} hideValue={settings.hideShortcut} rangeKeys={settings.playRangeKeys} />
       <HideShortcutRow value={settings.hideShortcut} closeValue={settings.closeViewerShortcut} rangeKeys={settings.playRangeKeys} />
       <p className="text-xs text-muted-foreground break-keep">{t("settings.scene.keys")}</p>
+      <SettingsAdvanced names={[t("settings.view.rangeKeys")]} changed={anyChanged([[settings.playRangeKeys, defaults?.playRangeKeys]])}>
+        <PlayRangeKeysRow value={settings.playRangeKeys} conflicted={conflicted} warnId={warnId} />
+      </SettingsAdvanced>
     </SettingsSubsection>
   )
 }

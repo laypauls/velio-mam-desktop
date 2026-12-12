@@ -1211,17 +1211,20 @@
     "title": "Paramètres",
     "menuLabel": "Menu des paramètres",
     "backToLibrary": "Bibliothèque",
+    "group": { "app": "Application", "viewPlay": "Affichage et lecture", "library": "Bibliothèque", "ai": "IA et analyse", "security": "Sécurité et données" },
+    "advanced": { "title": "Paramètres avancés ({{count}})", "changed": "Modifié" },
     "page": {
-      "general": "Thème, comportement de la fenêtre, mises à jour et informations sur l'application.",
+      "general": "Thème, langue d'affichage et comportement de la fenêtre.",
+      "about": "Mises à jour, informations sur l'application et licences open source. Les textes des licences sont en anglais.",
       "view": "Mode de navigation dans la liste, critères de tri, affichage du contenu et barre latérale.",
-      "player": "Lecture, sous-titres, changements de scène, lecture continue et raccourcis.",
+      "player": "Lecture, affichage des sous-titres, changements de scène, lecture continue, reprise de lecture et raccourcis.",
       "folders": "Dossiers gérés où rechercher les médias, intervalle de rescan et erreurs de scan.",
       "metadata": "Créez et gérez vos propres champs d'informations à renseigner pour chaque contenu.",
       "protection": "Mot de passe, durée de dispense d'authentification et activation du déplacement/suppression des originaux.",
       "data": "Sauvegarde automatique et restauration, emplacement et réinitialisation des données de gestion.",
       "ai": "Consentement à l'envoi vers une IA externe, fournisseurs et authentification, analyse automatique/groupée et utilisation.",
       "people": "Configurer la reconnaissance faciale et le regroupement d'une même personne.",
-      "ai-local": "Recherche sémantique, sous-titres, modèles et critères des médias similaires, traités sur ce PC.",
+      "ai-local": "Recherche sémantique et sous-titres, extraction des changements de scène, reconnaissance faciale et modèles, et critères des médias similaires, traités sur ce PC.",
       "licenses": "Mentions et licences des composants open source utilisés par velio. Les textes des licences sont en anglais.",
       "resume": "Mémorise la dernière position de lecture des vidéos et des fichiers audio et reprend à cet endroit.",
       "plugins": "Installez des plugins, vérifiez leurs autorisations, puis activez-les, désactivez-les ou supprimez-les."
@@ -1391,6 +1394,7 @@
     "errorRange": "Saisissez un entier compris entre {{min}} et {{max}}.",
     "tab": {
       "general": "Général",
+      "about": "À propos",
       "view": "Navigation et affichage",
       "player": "Lecteur",
       "folders": "Dossiers gérés",
@@ -1495,6 +1499,7 @@
     },
     "scene": {
       "title": "Changements de scène",
+      "extractTitle": "Extraction des changements de scène",
       "visible": "Afficher les changements de scène sur la barre de lecture",
       "visibleHint": "Affiche les changements de scène automatiques et manuels sous forme de repères sur la barre de lecture. Même réglage que le bouton Scènes de la barre de commandes.",
       "extractButton": "Afficher le bouton d'extraction des scènes",
@@ -1840,7 +1845,7 @@
     },
     "resume": {
       "section": "Réglages de reprise de lecture",
-      "sub": { "behavior": "Comportement", "folders": "Enregistrements par dossier géré", "all": "Tout" },
+      "sub": { "behavior": "Reprise de lecture", "folders": "Enregistrements par dossier géré", "all": "Tout" },
       "enabled": "Utiliser la reprise de lecture",
       "enabledHint": "Désactivée, les positions ne sont ni enregistrées ni restaurées. Les enregistrements existants sont conservés.",
       "minDuration": "Durée minimale du contenu",
@@ -2235,7 +2240,7 @@
       "minHint": "Plus la valeur est basse, plus les résultats moins similaires sont affichés. 0 % signifie aucune limite. Avec ce modèle, des images sans rapport peuvent atteindre 50 à 60 % ; 70 % ou plus est recommandé."
     },
     "local": {
-      "section": "Traitement local",
+      "section": "Recherche sémantique et sous-titres",
       "subtitle": "Sous-titres",
       "subtitleHint": "Reconnaît la voix sur ce PC pour créer des sous-titres et ne l'envoie jamais à l'extérieur.",
       "subtitleModel": "Modèle de sous-titres",

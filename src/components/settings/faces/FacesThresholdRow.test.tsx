@@ -19,7 +19,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const slider = async () => await screen.findByRole("slider", { name: "묶기 기준" })
+/** 묶기 기준은 「고급 설정」 안 — 접힌 줄을 펼친 뒤 슬라이더를 돌려준다 */
+const slider = async () => {
+  const trigger = await screen.findByRole("button", { name: /^고급 설정/ })
+  if (trigger.getAttribute("aria-expanded") === "false") await userEvent.setup().click(trigger)
+  return await screen.findByRole("slider", { name: "묶기 기준" })
+}
 
 describe("faces auto-grouping threshold", () => {
   it("T-ui-fthr-01 [Happy] shows the default 0.55 as a number, the end labels and the apply-from-now-on hint", async () => {

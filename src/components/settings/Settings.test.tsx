@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/i18n"
 import { createMockApi } from "@/lib/api/mock"
 import { renderApp, stubLayout } from "@/test/layout"
-import { openSettingsPage } from "@/test/settings"
+import { expandAdvanced, openSettingsPage } from "@/test/settings"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -28,6 +28,7 @@ describe("settings page (P2-9)", () => {
     const user = userEvent.setup()
     renderApp(api)
     const dialog = await openTab(user, "데이터·백업")
+    await expandAdvanced(user, dialog)
     const keep = await within(dialog).findByLabelText("보관 개수")
     // Act 1: 범위 밖 값
     await user.clear(keep)
