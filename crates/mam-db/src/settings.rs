@@ -102,6 +102,8 @@ pub struct Settings {
     pub subtitle_default_language: Option<String>,
     /// 탐색 바에 장면전환점 표시
     pub scene_cuts_visible: bool,
+    /// 플레이어 컨트롤 바에 장면 추출 칩 표시
+    pub scene_extract_button: bool,
     /// 새로 색인되는 동영상의 장면전환점 자동 추출
     pub scene_detect_auto: bool,
     /// 장면전환점 검출 민감도
@@ -411,6 +413,12 @@ const DEFS: &[Def] = &[
         valid: Value::is_boolean,
     },
     Def {
+        key: "scene_extract_button",
+        field: "sceneExtractButton",
+        default: || json!(true),
+        valid: Value::is_boolean,
+    },
+    Def {
         key: "scene_detect_auto",
         field: "sceneDetectAuto",
         default: || json!(false),
@@ -571,6 +579,10 @@ impl Settings {
                 .map(str::to_owned),
             scene_cuts_visible: values
                 .get("sceneCutsVisible")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
+            scene_extract_button: values
+                .get("sceneExtractButton")
                 .and_then(Value::as_bool)
                 .unwrap_or(true),
             scene_detect_auto: flag("sceneDetectAuto"),

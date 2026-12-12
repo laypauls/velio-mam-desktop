@@ -237,6 +237,34 @@ describe("scene control bar button states", () => {
     expect(within(bar).queryByTestId("scene-cut-layer")).toBeNull()
   })
 
+  it("T-ui-scene-06e [Business rule] sceneExtractButton=false hides the extract, extracting and retry chips", async () => {
+    const off = { settings: { sceneExtractButton: false } }
+    // none → 추출 칩 없음
+    const none = await mount([], off)
+    expect(btn("장면 추출")).toBeNull()
+    none.view.unmount()
+    // pending → 추출 중 칩 없음
+    const pending = await mount([], { ...off, scene: sceneCuts(1, [], { state: "pending" }) })
+    expect(btn(/추출 중/)).toBeNull()
+    pending.view.unmount()
+    // failed → 다시 시도 칩 없음
+    await mount([], { ...off, scene: sceneCuts(1, [], { state: "failed", error: "timeout" }) })
+    expect(btn("장면 다시 시도")).toBeNull()
+  })
+
+  it("T-ui-scene-06f [Regression] sceneExtractButton=false keeps the cut ticks and the scene nav (‹ ›)", async () => {
+    const { bar } = await mount(CUTS, { settings: { sceneExtractButton: false } })
+    expect(btn("장면 추출")).toBeNull()
+    expect(screen.getByRole("group", { name: /현재 장면/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "다음 장면" })).toBeInTheDocument()
+    expect(bar).toHaveAttribute("data-cut-style")
+  })
+
+  it("T-ui-scene-06g [Happy] default (setting on) still shows the extract chip", async () => {
+    await mount([])
+    expect(await screen.findByRole("button", { name: "장면 추출" })).toBeInTheDocument()
+  })
+
   it("T-ui-scene-06d [Business rule] user-only row (done, sensitivity null) shows the toggle AND still offers 장면 추출, which requests with redetect (server skips done rows otherwise)", async () => {
     // Arrange
     const { scene } = await mount([user(5000)], { scene: sceneCuts(1, [user(5000)], { state: "done", sensitivity: null }) })

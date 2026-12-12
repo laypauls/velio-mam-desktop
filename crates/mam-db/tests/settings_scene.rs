@@ -108,7 +108,7 @@ fn t_scene_15_invalid_updates_are_rejected_and_nothing_is_stored() {
             "{bad}"
         );
     }
-    for field in ["sceneDetectAuto", "sceneCutsVisible"] {
+    for field in ["sceneDetectAuto", "sceneCutsVisible", "sceneExtractButton"] {
         for bad in [json!("true"), json!(1), json!(0), Value::Null, json!("on")] {
             let err =
                 settings::update(&mut db.conn, &patch(json!({field: bad.clone()}))).unwrap_err();
@@ -131,6 +131,69 @@ fn t_scene_15_invalid_updates_are_rejected_and_nothing_is_stored() {
         .unwrap();
     assert_eq!(rows_after, rows_before);
     assert!(!load_scene_detect_auto(&db.conn).unwrap());
+}
+
+#[test]
+fn t_scene_16_extract_button_defaults_true_and_round_trips() {
+    // Arrange
+    let mut db = migrated_db();
+
+    // Act / Assert: 기본값 true + 계약 이름
+    let (s, warnings) = settings::load(&db.conn).unwrap();
+    assert!(s.scene_extract_button);
+    assert!(warnings.is_empty());
+    assert_eq!(
+        serde_json::to_value(&s).unwrap()["sceneExtractButton"],
+        json!(true)
+    );
+    // false 저장 후 다시 읽기
+    let off = settings::update(&mut db.conn, &patch(json!({"sceneExtractButton": false}))).unwrap();
+    assert!(!off.scene_extract_button);
+    assert!(!settings::load(&db.conn).unwrap().0.scene_extract_button);
+    // 다시 true
+    let on = settings::update(&mut db.conn, &patch(json!({"sceneExtractButton": true}))).unwrap();
+    assert!(on.scene_extract_button);
+}
+
+#[test]
+fn t_scene_16_extract_button_invalid_type_is_rejected_and_value_unchanged() {
+    // Arrange
+    let mut db = migrated_db();
+    settings::update(&mut db.conn, &patch(json!({"sceneExtractButton": false}))).unwrap();
+
+    // Act / Assert
+    for bad in [
+        json!("false"),
+        json!(0),
+        json!(1),
+        Value::Null,
+        json!([true]),
+    ] {
+        let err = settings::update(
+            &mut db.conn,
+            &patch(json!({"sceneExtractButton": bad.clone()})),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(&err, SettingsError::Invalid(f) if f == "sceneExtractButton"),
+            "{bad}"
+        );
+        assert!(!settings::load(&db.conn).unwrap().0.scene_extract_button);
+    }
+}
+
+#[test]
+fn t_scene_16_extract_button_corrupt_stored_value_falls_back_to_true() {
+    // Arrange
+    let db = migrated_db();
+    put_raw(&db.conn, "scene_extract_button", "\"no\"");
+
+    // Act
+    let (s, warnings) = settings::load(&db.conn).unwrap();
+
+    // Assert
+    assert!(s.scene_extract_button);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
 }
 
 #[test]

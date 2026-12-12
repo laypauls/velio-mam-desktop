@@ -223,6 +223,8 @@ export interface Settings {
   subtitleDefaultLanguage: SubtitleLanguage | null
   /** 기본 true */
   sceneCutsVisible: boolean
+  /** 플레이어 컨트롤 바에 장면 추출 버튼(추출·추출 중·다시 시도 칩) 표시 (기본 true) */
+  sceneExtractButton: boolean
   /** 기본 false */
   sceneDetectAuto: boolean
   /** 기본 "medium" */

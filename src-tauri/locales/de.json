@@ -1471,6 +1471,8 @@
       "title": "Szenenwechsel",
       "visible": "Szenenwechsel auf der Zeitleiste anzeigen",
       "visibleHint": "Zeigt automatische und eigene Szenenwechsel als Markierungen auf der Zeitleiste des Players an. Entspricht der Szenen-Schaltfläche in der Steuerleiste.",
+      "extractButton": "Schaltfläche zum Extrahieren von Szenen anzeigen",
+      "extractButtonHint": "Zeigt die Schaltfläche zum Extrahieren von Szenen in der Player-Steuerung an. Auch ausgeschaltet bleiben automatische Extraktion, Szenenmarkierungen und Szenennavigation unverändert.",
       "auto": "Szenenwechsel neuer Videos automatisch erkennen",
       "autoHint": "Hohe CPU-Last. Wird nach Miniaturen und Metadaten im Hintergrund verarbeitet. Auch wenn deaktiviert, können Sie die Erkennung für einzelne Videos manuell starten.",
       "sensitivityHint": "Je höher, desto mehr Szenenwechsel werden gefunden. Bereits erkannte Videos werden nicht automatisch neu erkannt.",

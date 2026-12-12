@@ -314,6 +314,8 @@ export interface Settings {
   subtitleDefaultLanguage: SubtitleLanguage | null
   /** 탐색 바에 장면전환점 표시 (기본 true) */
   sceneCutsVisible: boolean
+  /** 플레이어 컨트롤 바에 장면 추출 버튼(추출·추출 중·다시 시도 칩) 표시 (기본 true) */
+  sceneExtractButton: boolean
   /** 새로 색인되는 동영상의 장면전환점 자동 추출 (기본 false — CPU 를 많이 쓴다) */
   sceneDetectAuto: boolean
   /** 장면 검출 민감도 (기본 "medium") */

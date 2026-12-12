@@ -90,6 +90,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
     sceneRecentSearches: [],
     subtitleDefaultLanguage: "ko",
     sceneCutsVisible: true,
+    sceneExtractButton: true,
     sceneDetectAuto: false,
     sceneDetectSensitivity: "medium",
     playerPlayingStepSec: 5,
@@ -246,7 +247,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       if (rest.sceneDetectSensitivity !== undefined && !SCENE_SENSITIVITIES.includes(rest.sceneDetectSensitivity)) {
         throw cmdError("invalid_input", "sceneDetectSensitivity must be low|medium|high")
       }
-      for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "generatedSubtitleVisible", "sceneCutsVisible", "sceneDetectAuto", "resumeEnabled", "playerControlsOverlay"] as const) {
+      for (const k of ["mediaOpenAutoplay", "playRangesOnly", "collectionPlayRangesOnly", "subtitleVisible", "generatedSubtitleVisible", "sceneCutsVisible", "sceneExtractButton", "sceneDetectAuto", "resumeEnabled", "playerControlsOverlay"] as const) {
         if (rest[k] !== undefined && typeof rest[k] !== "boolean") throw cmdError("invalid_input", k + " must be a boolean")
       }
       if (rest.sceneRecentSearches !== undefined) {

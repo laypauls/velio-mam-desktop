@@ -94,6 +94,7 @@ fn t_store_08b_serializes_to_the_frontend_contract_shape() {
             "generatedSubtitleVisible": true,
             "subtitleDefaultLanguage": "ko",
             "sceneCutsVisible": true,
+            "sceneExtractButton": true,
             "sceneDetectAuto": false,
             "sceneDetectSensitivity": "medium",
             "sceneRecentSearches": [],

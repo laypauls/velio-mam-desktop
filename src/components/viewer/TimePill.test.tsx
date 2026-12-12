@@ -15,6 +15,7 @@ function sceneUi(list: readonly SceneCut[], over: Partial<SceneUi> = {}): SceneU
     error: null,
     durationMs: 100_000,
     visible: true,
+    extractButton: true,
     defaultSensitivity: "medium",
     canExtract: false,
     toggleVisible: vi.fn(),

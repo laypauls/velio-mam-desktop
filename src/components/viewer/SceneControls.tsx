@@ -34,7 +34,7 @@ export function SceneNav({ ui, currentMs }: { ui: SceneUi; currentMs: number }) 
 export function SceneControls({ ui }: { ui: SceneUi }) {
   const { t } = useTranslation()
   const label = (text: string) => <span className="@max-lg:sr-only">{text}</span>
-  if (ui.state !== "pending" && !ui.canExtract && ui.state !== "failed") return null
+  if (!ui.extractButton || (ui.state !== "pending" && !ui.canExtract && ui.state !== "failed")) return null
   return (
     <div className="flex items-center gap-1">
       {ui.state === "pending" && (

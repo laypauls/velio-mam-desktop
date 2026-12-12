@@ -1471,6 +1471,8 @@
       "title": "Cambios de escena",
       "visible": "Mostrar cambios de escena en la barra de reproducción",
       "visibleHint": "Muestra como marcas los cambios de escena automáticos y del usuario en la barra de reproducción. Es el mismo valor que el botón de escenas de la barra de controles.",
+      "extractButton": "Mostrar el botón de extracción de escenas",
+      "extractButtonHint": "Muestra el botón de extracción de escenas en los controles del reproductor. Si se desactiva, la extracción automática, las marcas de escena y la navegación entre escenas no cambian.",
       "auto": "Detectar automáticamente escenas en videos nuevos",
       "autoHint": "Usa mucha CPU. Se procesa en segundo plano después de las miniaturas y los metadatos. Aunque esté desactivado, puede detectarlas manualmente en cada video.",
       "sensitivityHint": "Cuanto más alta, más cambios de escena se detectan. Los videos ya procesados no se vuelven a procesar automáticamente.",

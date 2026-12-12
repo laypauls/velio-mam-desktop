@@ -252,6 +252,7 @@ describe("ipc storage commands (P2-1)", () => {
     sceneRecentSearches: [],
     subtitleDefaultLanguage: "ko",
     sceneCutsVisible: true,
+    sceneExtractButton: true,
     sceneDetectAuto: false,
     sceneDetectSensitivity: "medium",
     playerPlayingStepSec: 5,

@@ -242,4 +242,14 @@ describe("mock scene server rules", () => {
     // 거부된 patch 는 값을 바꾸지 않는다
     await expect(api.getSettings()).resolves.toMatchObject({ sceneCutsVisible: false, sceneDetectAuto: true, sceneDetectSensitivity: "high" })
   })
+
+  it("T-ui-scene-01i [Validation] settings: sceneExtractButton defaults on, saves, and rejects a non-boolean without changing", async () => {
+    // Arrange
+    const { api } = mockApi()
+    // Act + Assert
+    await expect(api.getSettings()).resolves.toMatchObject({ sceneExtractButton: true })
+    await expect(api.updateSettings({ sceneExtractButton: false })).resolves.toMatchObject({ sceneExtractButton: false })
+    await expect(api.updateSettings({ sceneExtractButton: "no" as never })).rejects.toMatchObject({ code: "invalid_input" })
+    await expect(api.getSettings()).resolves.toMatchObject({ sceneExtractButton: false })
+  })
 })

@@ -58,6 +58,19 @@ describe("settings > player > scene cuts", () => {
     await waitFor(() => expect(update).toHaveBeenLastCalledWith({ sceneDetectSensitivity: "high" }))
   })
 
+  it("T-ui-scene-08e [Happy] the extract-button row is first, defaults on, and its switch saves sceneExtractButton", async () => {
+    // Arrange
+    const { update, user, section } = await setup()
+    const extract = within(section).getByRole("switch", { name: "장면 추출 버튼 표시" })
+    // Assert: 기본 켜짐, 맨 위 행
+    expect(extract).toBeChecked()
+    expect(within(section).getAllByRole("switch")[0]).toBe(extract)
+    // Act
+    await user.click(extract)
+    // Assert
+    await waitFor(() => expect(update).toHaveBeenLastCalledWith({ sceneExtractButton: false }))
+  })
+
   it("T-ui-scene-08b [Happy] 모두 추출 (영상 n개) asks in an AlertDialog with the count; cancel does nothing, confirm enqueues once, toasts the queued count and refreshes the count", async () => {
     // Arrange
     const { backfill, user, section } = await setup(1234)

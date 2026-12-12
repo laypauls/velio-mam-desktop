@@ -33,6 +33,9 @@ export function SceneCutsSection({ settings }: { settings: Settings }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   return (
     <SettingsSubsection title={t("settings.scene.title")}>
+      <SettingRow label={t("settings.scene.extractButton")} description={t("settings.scene.extractButtonHint")}>
+        <Switch aria-label={t("settings.scene.extractButton")} checked={settings.sceneExtractButton} onCheckedChange={(sceneExtractButton) => update.mutate({ sceneExtractButton })} />
+      </SettingRow>
       <SettingRow label={t("settings.scene.visible")} description={t("settings.scene.visibleHint")}>
         <Switch aria-label={t("settings.scene.visible")} checked={settings.sceneCutsVisible} onCheckedChange={(sceneCutsVisible) => update.mutate({ sceneCutsVisible })} />
       </SettingRow>

@@ -22,6 +22,8 @@ export interface SceneUi {
   durationMs: number
   /** 설정 `sceneCutsVisible` — 끄면 눈금과 hover 만 사라지고 추출·메뉴는 그대로 */
   visible: boolean
+  /** 설정 `sceneExtractButton` — 끄면 컨트롤 바의 추출·추출 중·다시 시도 칩 그룹이 숨겨진다(눈금·장면 이동·자동 추출은 그대로) */
+  extractButton: boolean
   defaultSensitivity: SceneSensitivity
   /** "추출" 버튼을 보일 상태 — 행 없음, 또는 사용자 컷만 있는 행(done + 민감도 null) */
   canExtract: boolean
@@ -103,6 +105,7 @@ export function useSceneController(asset: AssetDetail, controls: ControlsBinding
     error: data?.error ?? null,
     durationMs,
     visible: settings?.sceneCutsVisible ?? true,
+    extractButton: settings?.sceneExtractButton ?? true,
     defaultSensitivity: settings?.sceneDetectSensitivity ?? "medium",
     canExtract: query.isSuccess && (sceneState === "none" || (sceneState === "done" && sensitivity === null)),
     toggleVisible: () => updateSettings.mutate({ sceneCutsVisible: !(settings?.sceneCutsVisible ?? true) }),

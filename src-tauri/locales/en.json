@@ -1471,6 +1471,8 @@
       "title": "Scene cuts",
       "visible": "Show scene cuts on the seek bar",
       "visibleHint": "Shows auto and user scene cuts as ticks on the player's seek bar. Same as the Scenes button on the control bar.",
+      "extractButton": "Show scene extract button",
+      "extractButtonHint": "Shows the scene extract button on the player controls. Turning it off keeps auto extraction, scene ticks, and scene navigation unchanged.",
       "auto": "Auto-extract scene cuts for new videos",
       "autoHint": "Uses a lot of CPU. Runs in the background after thumbnails and metadata. Even when off, you can extract each video manually.",
       "sensitivityHint": "Higher finds more scene cuts. Videos already extracted are not re-extracted automatically.",

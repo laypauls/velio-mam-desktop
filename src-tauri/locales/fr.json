@@ -1471,6 +1471,8 @@
       "title": "Changements de scène",
       "visible": "Afficher les changements de scène sur la barre de lecture",
       "visibleHint": "Affiche les changements de scène automatiques et manuels sous forme de repères sur la barre de lecture. Même réglage que le bouton Scènes de la barre de commandes.",
+      "extractButton": "Afficher le bouton d'extraction des scènes",
+      "extractButtonHint": "Affiche le bouton d'extraction des scènes dans les commandes du lecteur. Désactivé, l'extraction automatique, les repères de scène et la navigation entre scènes restent inchangés.",
       "auto": "Extraire automatiquement les scènes des nouvelles vidéos",
       "autoHint": "Utilise beaucoup le processeur. Traité en arrière-plan après les miniatures et les métadonnées. Même désactivé, vous pouvez lancer l'extraction vidéo par vidéo.",
       "sensitivityHint": "Plus la valeur est élevée, plus il y a de changements de scène détectés. Les vidéos déjà traitées ne sont pas réextraites automatiquement.",
