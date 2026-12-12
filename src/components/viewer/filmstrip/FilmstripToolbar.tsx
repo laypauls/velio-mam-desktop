@@ -9,6 +9,7 @@ import { useStartPlayback } from "@/hooks/usePlayQueue"
 import type { AssetDetail } from "@/lib/ipc-contract"
 import { cn } from "@/lib/utils"
 import { usePlaybackStore, useSearchStore, type GalleryStepper } from "@/stores"
+import { AssetMarkButtons } from "../AssetMarkButtons"
 import { FullscreenButton } from "../FullscreenButton"
 import { TYPE_COLOR, viewerMeta } from "../ViewerHeader"
 
@@ -25,7 +26,7 @@ interface Props {
 
 /**
  * 필름스트립 보기 툴바 — 왼쪽 유형 배지·이름, 가운데 이전/다음·연속 재생·이미지 도구(슬롯), 오른쪽 스트립 토글·전체화면·닫기.
- * 즐겨찾기·별점·태그 버튼은 상세 패널과 중복이라 두지 않는다.
+ * 오른쪽 그룹 앞에 별점·즐겨찾기·컬렉션 버튼(`AssetMarkButtons`)을 둔다 — 태그 버튼은 상세 패널과 중복이라 두지 않는다.
  */
 export function FilmstripToolbar({ asset, assetId, stepper, stripVisible, onToggleStrip, onClose, setToolsSlot }: Props) {
   const { t } = useTranslation()
@@ -65,6 +66,7 @@ export function FilmstripToolbar({ asset, assetId, stepper, stripVisible, onTogg
       )}
       <div ref={setToolsSlot} className="ml-2 flex items-center" />
       <div className="absolute right-1 flex items-center gap-0.5">
+        <AssetMarkButtons asset={asset} />
         <Button size="icon-sm" variant={stripVisible ? "secondary" : "ghost"} aria-label={stripLabel} title={stripLabel} aria-pressed={stripVisible} onClick={onToggleStrip}>
           <GalleryHorizontalEnd aria-hidden="true" />
         </Button>

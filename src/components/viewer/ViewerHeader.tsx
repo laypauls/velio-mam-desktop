@@ -8,6 +8,7 @@ import { useDisplayName } from "@/hooks/useDisplayName"
 import { formatDuration } from "@/lib/format"
 import type { AssetDetail, MediaType } from "@/lib/ipc-contract"
 import { cn } from "@/lib/utils"
+import { AssetMarkButtons } from "./AssetMarkButtons"
 
 export const TYPE_COLOR: Record<MediaType, string> = {
   image: "text-media-image",
@@ -43,6 +44,7 @@ export function ViewerHeader({ asset, onClose }: { asset: AssetDetail | undefine
         <h2 className="min-w-0 flex-1 truncate text-sm font-medium" title={asset ? tooltipOf(asset) : undefined}>
           {asset ? nameOf(asset) : ""}
         </h2>
+        <AssetMarkButtons asset={asset} />
         <Button size="icon-sm" variant="ghost" aria-label={t("viewer.close")} onClick={onClose}>
           <X aria-hidden="true" />
         </Button>
