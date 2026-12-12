@@ -5,6 +5,7 @@ mod api;
 mod detection;
 mod device;
 mod eject;
+mod failures;
 mod known;
 mod newvol;
 pub(crate) mod pending;
@@ -13,6 +14,7 @@ mod relocate;
 mod remote_api;
 mod removal;
 pub mod rescan_policy;
+mod retry;
 mod stall;
 mod stop;
 mod summary;
@@ -42,6 +44,7 @@ use crate::watch::{DdpAudit, DetectorRegistry, FanotifyFeed, WatchManager, Watch
 use mam_db::DbPool;
 
 pub use eject::{EjectHook, EjectPrepared, EjectScope};
+pub use failures::failure_queries;
 pub use known::KnownVolume;
 pub use newvol::{PENDING_CHANGED_EVENT, PendingChangedPayload, PendingListener, PendingVolume};
 pub use pending::{
@@ -131,6 +134,8 @@ pub struct Ingest {
     threads: Mutex<Vec<JoinHandle<()>>>,
     stop: Arc<StopFlag>,
     totals: Mutex<Option<(std::time::Instant, u64, i64)>>,
+    /// 실패 집계 캐시 (failures.rs)
+    failures: Mutex<Option<(i64, failures::FailureCounts)>>,
     watch_failed: Mutex<std::collections::HashSet<i64>>,
     /// 감시 시작·교체를 직렬화한다 (폴더 이전 중 점검 스레드가 옛 경로 감시를 되살리지 못하게)
     watch_ctl: Mutex<()>,
@@ -217,6 +222,7 @@ impl Ingest {
             threads: Mutex::new(Vec::new()),
             stop: Arc::default(),
             totals: Mutex::new(None),
+            failures: Mutex::new(None),
             watch_failed: Mutex::default(),
             watch_ctl: Mutex::default(),
             backfilled: std::sync::atomic::AtomicBool::new(false),

@@ -19,6 +19,7 @@ mod walk;
 mod work;
 
 pub use error_types::IngestError;
+pub(crate) use errors::OPEN_COUNT_SQL;
 pub use errors::{ScanErrorView, list_errors, record_error, resolve_stale, retry_targets};
 pub use folder_relocate::{RelocateTarget, relocate_folder_tx};
 pub use folder_settings::{DetectionView, set_rescan_policy, set_watch_mode};

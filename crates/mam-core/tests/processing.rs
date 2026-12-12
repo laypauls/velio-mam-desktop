@@ -676,12 +676,16 @@ fn t_proc_13_hash_failure_is_retried_then_recorded_as_failed_and_can_be_retried_
 
     // Act 2: 수동 재시도는 failed 를 pending 으로 되돌리고 작업을 다시 등록한다
     let c2 = Arc::clone(&env.clock);
-    let reset =
-        mam_core::processing::retry_failed(&env.pool, move || mam_db::Clock::now_ms(&*c2), None)
-            .unwrap();
+    let reset = mam_core::processing::retry_failed(
+        &env.pool,
+        move || mam_db::Clock::now_ms(&*c2),
+        None,
+        None,
+    )
+    .unwrap();
 
     // Assert 2
-    assert_eq!(reset, 1);
+    assert_eq!(reset.hash, 1);
     assert_eq!(
         env.count("SELECT COUNT(*) FROM media_assets WHERE hash_state = 'pending'"),
         1

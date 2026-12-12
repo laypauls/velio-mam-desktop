@@ -66,6 +66,7 @@ async function setup(
     duplicates: [],
     previousVersions: [],
     newerVersion: null,
+    processingFailures: [],
     codec: null,
     audioCodec: null,
     fps: null,

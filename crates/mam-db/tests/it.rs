@@ -33,6 +33,7 @@ mod faces_migration;
 mod folder_change_detection_migration;
 mod folder_hidden_migration;
 mod folder_resume_enabled_migration;
+mod hash_failed_index_migration;
 mod ignored_volumes;
 mod ingest_schema;
 mod job_pause;

@@ -16,14 +16,20 @@ afterEach(() => vi.clearAllMocks())
 
 const ZERO: JobCounts = { pending: 0, running: 0, failed: 0 }
 
-function summary(counts: Partial<Record<JobKind, Partial<JobCounts>>> = {}, pausedKinds: JobKind[] = []): JobSummary {
+function summary(counts: Partial<Record<JobKind, Partial<JobCounts>>> = {}, pausedKinds: JobKind[] = [], scanErrors = 0): JobSummary {
   const kinds: JobKind[] = ["scan", "meta", "thumb", "hash", "index", "ai", "scene", "plugin"]
+  // 팝오버 "실패" 열은 retryable 기준 — 시험 편의상 jobs 실패 수를 그대로 재시도 대상으로 둔다 (scan·index 제외)
+  const retryable = Object.fromEntries(
+    kinds.filter((k) => k !== "scan" && k !== "index" && (counts[k]?.failed ?? 0) > 0).map((k) => [k, counts[k]?.failed]),
+  )
   return {
     paused: false,
     pausedKinds,
     counts: Object.fromEntries(kinds.map((k) => [k, { ...ZERO, ...counts[k] }])) as Record<JobKind, JobCounts>,
     scan: null,
     totalAssets: 0,
+    scanErrors,
+    retryable,
   }
 }
 
@@ -156,5 +162,19 @@ describe("StatusBar always-visible queue trigger", () => {
     // Assert
     expect(screen.queryByRole("button", { name: "백그라운드 작업" })).toBeNull()
     expect(screen.queryByText("대기 중인 작업이 없습니다.")).toBeNull()
+  })
+
+  it("T-ui-jobretry-07 [Business rule] the error chip follows scanErrors, not counts.scan.failed", async () => {
+    // Arrange: jobs 표의 scan 실패 5건이지만 미해결 scan_errors 는 0
+    setup(summary({ scan: { failed: 5 } }, [], 0))
+    // Assert
+    await screen.findByRole("button", { name: "작업 일시정지" })
+    expect(screen.queryByText(/스캔 오류/)).toBeNull()
+  })
+
+  it("T-ui-jobretry-07b [Happy] scanErrors=2 shows \"스캔 오류 2\" with the view button", async () => {
+    setup(summary({}, [], 2))
+    expect(await screen.findByText("스캔 오류 2")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "보기" })).toBeTruthy()
   })
 })

@@ -17,6 +17,7 @@
 //! 생기는 단계(P2-7, P3)에서 [`load`] 에 추가한다.
 
 pub mod load;
+mod maintenance;
 mod outbox;
 mod rebuild;
 mod segment_batch;
@@ -25,6 +26,11 @@ mod segment_sync;
 pub mod user_values;
 mod worker;
 
+pub use maintenance::{
+    DONE_KEEP_MS, FOLD_APPLIED_SQL, HAS_FAILED_SQL, PURGE_EVERY_MS, PURGE_SQL, PURGE_WINDOW,
+    PurgeState, PurgeStep, REVIVE_EVERY_MS, REVIVE_SQL, ReviveReport, Schedule, purge_done,
+    purge_window, revive_failed, revive_failed_report,
+};
 pub use outbox::SELECT_PENDING_SQL;
 pub use rebuild::{
     RebuildProgress, RebuildReason, RebuildReport, WriteProgress, rebuild_request_path,

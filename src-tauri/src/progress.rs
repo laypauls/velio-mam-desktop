@@ -120,6 +120,8 @@ mod tests {
                 counts,
                 scan,
                 total_assets: 0,
+                scan_errors: 0,
+                retryable: BTreeMap::new(),
             })
         }
     }

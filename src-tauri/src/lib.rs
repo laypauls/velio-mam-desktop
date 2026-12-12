@@ -12,6 +12,8 @@ mod faces;
 mod faces_commands;
 mod folder_detection_commands;
 mod ingest_commands;
+mod job_retry;
+mod job_retry_commands;
 mod library_group_commands;
 #[cfg(test)]
 mod load_soak;
@@ -47,6 +49,7 @@ mod scene_commands;
 mod search_collection_order;
 mod search_commands;
 mod search_hybrid;
+mod search_maintenance;
 mod search_moments;
 mod search_service;
 mod search_struct;
@@ -478,11 +481,17 @@ pub fn run() {
         Arc::clone(&storage.pool),
         Arc::new(SystemClock),
     ));
-    let search = SearchService::start(
+    // 색인 실패 수가 바뀌면(배치 실패·부활) 작업 요약을 다시 만들게 대기열 상태 번호를 올린다 — 검색 색인은 `jobs` 행이 없다
+    let outbox_ingest = Arc::clone(&ingest);
+    let search = SearchService::start_with_hook(
         Arc::clone(&storage.pool),
         Arc::new(SystemClock),
         paths.tantivy(),
         Arc::clone(&query),
+        Arc::new(move || {
+            outbox_ingest.invalidate_failure_counts();
+            outbox_ingest.jobs().notify();
+        }),
     );
     // 8b-2. 플러그인 구성 보기: 집계 서비스 1개를 command(`struct_commands`)와 갤러리 검색 분기(`search_struct`)가 공유한다.
     //       manifest 값은 플러그인 런타임에서 — 활성·Ok·구성 provider 가 아니면 None(= not_found)
@@ -715,6 +724,8 @@ pub fn run() {
             ingest_commands::job_summary,
             ingest_commands::pause_jobs,
             ingest_commands::resume_jobs,
+            job_retry_commands::jobs_retry_failed,
+            job_retry_commands::processing_retry_asset,
             ingest_commands::list_scan_errors,
             ingest_commands::retry_scan_errors,
             ingest_commands::pick_directory,

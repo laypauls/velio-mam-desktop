@@ -15,6 +15,8 @@ import {
   onUpdateState,
   addFolder,
   jobSummary,
+  jobsRetryFailed,
+  processingRetryAsset,
   listFolders,
   listScanErrors,
   listSubfolders,
@@ -387,6 +389,8 @@ describe("ipc ingest commands (P2-2)", () => {
     counts: { scan: zero, meta: zero, thumb: zero, hash: zero, index: zero, ai: zero, scene: zero, plugin: zero },
     scan: null,
     totalAssets: 12,
+    scanErrors: 0,
+    retryable: {},
   }
 
   beforeEach(() => {
@@ -517,6 +521,30 @@ describe("ipc ingest commands (P2-2)", () => {
     ])
     expect(a.paused).toBe(true)
     expect(s.counts.scan).toEqual(zero)
+  })
+
+  it("T-ui-ipc-jobretry-01 [Happy] jobsRetryFailed / processingRetryAsset use the exact command names and argument keys", async () => {
+    // Arrange
+    const result = { reset: { thumb: 2 }, summary }
+    vi.mocked(invoke).mockResolvedValueOnce(result).mockResolvedValueOnce(result).mockResolvedValueOnce({ meta: false, thumb: true, hash: false })
+    // Act
+    const a = await jobsRetryFailed("thumb")
+    await jobsRetryFailed(null)
+    const b = await processingRetryAsset(7)
+    // Assert
+    expect(vi.mocked(invoke).mock.calls).toEqual([
+      ["jobs_retry_failed", { kind: "thumb" }],
+      ["jobs_retry_failed", { kind: null }],
+      ["processing_retry_asset", { assetId: 7 }],
+    ])
+    expect(a.reset.thumb).toBe(2)
+    expect(b).toEqual({ meta: false, thumb: true, hash: false })
+  })
+
+  it("T-ui-ipc-jobretry-02 [External] a rejected jobsRetryFailed surfaces the { code, message } error unchanged", async () => {
+    const err: CommandError = { code: "invalid_input", message: "kind" }
+    vi.mocked(invoke).mockRejectedValueOnce(err)
+    await expect(jobsRetryFailed(null)).rejects.toEqual(err)
   })
 
   it("T-ui-ipc-16 [Happy] scan error list/retry pass cursor, limit and errorIds", async () => {

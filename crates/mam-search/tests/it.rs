@@ -19,6 +19,7 @@ mod coordinator_group;
 mod coordinator_hidden;
 mod coordinator_sync;
 mod index_ops;
+mod outbox_maintenance;
 mod paging;
 mod person_filter;
 mod rating;

@@ -175,3 +175,27 @@ pub fn parse_granted(raw: &str) -> BTreeSet<String> {
 pub fn granted_to_raw(granted: &BTreeSet<String>) -> String {
     serde_json::Value::from_iter(granted.iter().cloned()).to_string()
 }
+
+/// 변경 피드 커서 전체(활성·비활성 플러그인 모두)의 하한 — `search_outbox` 정리가 지워도 되는 상한 판단에 쓴다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FeedFloor {
+    /// 커서 행이 하나도 없다 — 읽을 플러그인이 없다
+    NoCursor,
+    /// 가장 뒤처진 커서의 `event_id`
+    At(i64),
+    /// 숫자가 아니거나 음수인 커서가 있다 — 피드가 어디서 다시 읽을지 알 수 없으니 정리하지 않는다
+    Corrupt,
+}
+
+/// 모든 `plugin_feed_cursor:<id>` 행의 최솟값 (키 범위 탐색 — `settings` PK).
+pub fn min_feed_cursor(conn: &Connection) -> rusqlite::Result<FeedFloor> {
+    let rows = load_prefixed(conn, FEED_CURSOR)?;
+    let mut floor: Option<i64> = None;
+    for raw in rows.values() {
+        match raw.trim().parse::<i64>() {
+            Ok(c) if c >= 0 => floor = Some(floor.map_or(c, |f| f.min(c))),
+            _ => return Ok(FeedFloor::Corrupt),
+        }
+    }
+    Ok(floor.map_or(FeedFloor::NoCursor, FeedFloor::At))
+}

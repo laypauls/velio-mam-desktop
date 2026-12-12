@@ -137,7 +137,20 @@ fn t_ipc_14_responses_have_exactly_the_contract_shapes() {
     assert_eq!(nodes[0]["relPath"], "sub");
     assert_eq!(
         keys(&summary),
-        ["counts", "paused", "pausedKinds", "scan", "totalAssets"]
+        [
+            "counts",
+            "paused",
+            "pausedKinds",
+            "retryable",
+            "scan",
+            "scanErrors",
+            "totalAssets"
+        ]
+    );
+    // 재시도 대상 수 — `scan` 키는 없고 나머지 일곱 종류는 0 이어도 싣는다
+    assert_eq!(
+        keys(&summary["retryable"]),
+        ["ai", "hash", "index", "meta", "plugin", "scene", "thumb"]
     );
     assert_eq!(
         keys(&summary["counts"]),
@@ -152,6 +165,9 @@ fn t_ipc_14_responses_have_exactly_the_contract_shapes() {
     assert_eq!(summary["counts"]["scan"]["pending"], 1);
     assert!(summary["scan"].is_null());
     assert_eq!(keys(&page), ["items", "nextCursor", "total"]);
+    // 상태 표시줄 오류 수 = 스캔 오류 목록의 total (같은 표·같은 기준)
+    assert!(summary["scanErrors"].is_i64());
+    assert_eq!(summary["scanErrors"], page["total"]);
     assert_eq!(
         keys(&page["items"][0]),
         [

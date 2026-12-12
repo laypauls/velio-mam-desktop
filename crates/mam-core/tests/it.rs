@@ -80,6 +80,8 @@ mod io_guard;
 mod job_cancel;
 mod job_finish_twin;
 mod job_pause;
+mod job_retry;
+mod job_retry_summary;
 mod jobs;
 mod known_volumes;
 mod legacy_cleanup;

@@ -525,6 +525,16 @@
     "relatedPrevious": "Vorversionen: {{count}}",
     "collectionsEmpty": "In keiner Sammlung",
     "collectionsEdit": "Bearbeiten",
+    "processingFailure": {
+      "title": {
+        "meta": "Metadaten konnten nicht gelesen werden",
+        "thumb": "Miniatur konnte nicht erstellt werden",
+        "hash": "Duplikatprüfung fehlgeschlagen"
+      },
+      "reason": "Grund: {{reason}}",
+      "retry": "Erneut versuchen",
+      "retried": "Zur erneuten Verarbeitung eingereiht."
+    },
     "banner": {
       "offlineTitle": "Laufwerk nicht verbunden",
       "offlineBodyNamed": "Verbinden Sie „{{volume}}“, um die Datei zu öffnen oder abzuspielen. Tags, Notizen und Miniaturen bleiben erhalten.",
@@ -1014,6 +1024,16 @@
     "finished": "Export abgeschlossen. Erfolgreich: {{done}}, übersprungen: {{skipped}}",
     "finishedWithFailures": "Export abgeschlossen, aber nicht exportiert: {{failed}}."
   },
+  "processingError": {
+    "tool_missing": "FFmpeg-Komponenten wurden nicht gefunden",
+    "timeout": "Zeitüberschreitung bei der Verarbeitung",
+    "unreadable": "Die Datei konnte nicht gelesen werden",
+    "corrupt": "Die Datei ist beschädigt oder hat ein nicht unterstütztes Format",
+    "too_large": "Die Datei ist zu groß für die Verarbeitung",
+    "unsupported": "Dieses Format kann nicht verarbeitet werden",
+    "encode_failed": "Die Miniatur konnte nicht gespeichert werden",
+    "other": "Verarbeitung aus unbekanntem Grund fehlgeschlagen"
+  },
   "status": {
     "label": "Aufgabenstatus",
     "scan": "Scan {{path}} {{percent}} %",
@@ -1026,7 +1046,8 @@
       "hash": "Duplikatprüfung",
       "ai": "KI-Analyse & Untertitel",
       "scene": "Szenenerkennung",
-      "plugin": "Plugin"
+      "plugin": "Plugin",
+      "index": "Suchindex"
     },
     "detail": {
       "title": "Hintergrundaufgaben",
@@ -1034,12 +1055,17 @@
       "pending": "Wartend",
       "running": "Aktiv",
       "failed": "Fehler",
-      "action": "Anhalten/Fortsetzen",
+      "action": "Aktionen",
       "empty": "Keine ausstehenden Aufgaben.",
       "pauseKind": "{{name}} anhalten",
-      "resumeKind": "{{name}} fortsetzen"
+      "resumeKind": "{{name}} fortsetzen",
+      "retryKind": "Fehlgeschlagene Aufgaben erneut versuchen: {{name}}",
+      "retryAll": "Alle Fehlgeschlagenen wiederholen ({{count}})",
+      "retried": "{{count}} fehlgeschlagene Aufgaben wurden erneut eingereiht.",
+      "retriedNone": "Es gibt keine fehlgeschlagenen Aufgaben zum Wiederholen.",
+      "retriedPaused": "Die Aufgaben sind angehalten. Sie laufen nach dem Fortsetzen."
     },
-    "errors": "Fehler: {{count}}",
+    "errors": "Scanfehler: {{count}}",
     "showErrors": "Anzeigen",
     "paused": "Angehalten",
     "pause": "Aufgaben anhalten",

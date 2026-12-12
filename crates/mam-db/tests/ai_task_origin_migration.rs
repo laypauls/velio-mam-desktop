@@ -106,7 +106,7 @@ fn t_aioff_09b_v29_marks_legacy_queued_and_running_rows_background_and_leaves_ot
     // Assert
     assert_eq!(
         report.applied,
-        vec![29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
+        vec![29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40]
     );
     assert_eq!(origin(&db, "describe").as_deref(), Some("background"));
     assert_eq!(origin(&db, "keywords").as_deref(), Some("background"));

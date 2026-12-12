@@ -139,6 +139,7 @@ export function createMockApi(opts: MockOptions = {}): UiApi {
       duplicates: (d.dupGroups.get(r.dup) ?? []).filter((x) => x !== id && alive(x)).map((x) => toSummary(d.recs[x - 1])),
       previousVersions: (d.olderOf.get(id) ?? []).filter(alive).map((x) => toSummary(d.recs[x - 1])),
       newerVersion: r.supersededBy && alive(r.supersededBy) ? toSummary(d.recs[r.supersededBy - 1]) : null,
+      processingFailures: r.thumb === "failed" ? [{ kind: "thumb", code: "corrupt" }] : [],
     }
   }
 

@@ -115,8 +115,8 @@ fn t_libgrp_01_v37_upgrades_a_v36_db_keeping_rows_and_creates_strict_tables() {
     let report = migrate(&mut db.conn, &db.backup_dir, &FixedClock(T0 + 1)).unwrap();
 
     // Assert: V37·V38 적용, 기존 행 불변, STRICT·WITHOUT ROWID, FK 위반 0
-    assert_eq!(report.applied, vec![37, 38, 39]);
-    assert_eq!(latest_version(), 39);
+    assert_eq!(report.applied, vec![37, 38, 39, 40]);
+    assert_eq!(latest_version(), 40);
     assert_eq!(
         (
             dump(&db.conn, "managed_folders"),

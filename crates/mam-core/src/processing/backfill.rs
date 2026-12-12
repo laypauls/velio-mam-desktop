@@ -2,7 +2,7 @@
 //!
 //! - 앱을 처리 기능 없이 쓰던 기존 DB, 오프라인이라 건너뛴 자산(볼륨이 돌아온 뒤), 비정상 종료로 사라진 작업을 메운다
 //! - 기준은 `asset_derivatives` 행 없음(= pending)과 `media_assets` 의 해시 상태다. `failed` 는 건드리지 않는다
-//!   (수동 재시도는 [`retry_failed`])
+//!   (수동 재시도는 [`super::retry_failed`])
 //! - `hash` 는 앞뒤 4K 체크섬(`edge_sig`)이 없는 자산, 또는 전체 해시가 없는데 같은 크기·같은 sig 상대가 있는 자산만 등록한다.
 //!   sig 가 있고 상대가 없는 `pending` 자산은 "전체 해시 불필요" 라 다시 등록하지 않는다
 //! - 멱등: 같은 (kind, asset) 대기 작업은 중복 등록되지 않는다
@@ -108,49 +108,4 @@ pub fn backfill_jobs(pool: &DbPool, now_ms: impl Fn() -> i64) -> Result<Backfill
         })())
     })??;
     Ok(report)
-}
-
-/// 실패한 처리를 대기로 되돌리고 작업을 다시 등록한다 (수동 재시도). `kind = None` 은 전부.
-/// 프레임 스트립 실패는 부가 기능이라 대상이 아니다 (썸네일을 다시 만들 때 함께 다시 시도된다). 되돌린 건수를 돌려준다.
-pub fn retry_failed(
-    pool: &DbPool,
-    now_ms: impl Fn() -> i64,
-    kind: Option<JobKind>,
-) -> Result<usize, ProcError> {
-    let (meta, thumb, hash) = match kind {
-        None => (true, true, true),
-        Some(JobKind::Meta) => (true, false, false),
-        Some(JobKind::Thumb) => (false, true, false),
-        Some(JobKind::Hash) => (false, false, true),
-        Some(_) => return Ok(0),
-    };
-    let now = now_ms();
-    let reset = pool.write(Priority::Low, move |c| {
-        Ok((|| -> Result<usize, ProcError> {
-            let tx = c.transaction()?;
-            let mut n = 0;
-            if meta {
-                n += tx.execute(
-                    "DELETE FROM asset_derivatives WHERE kind = 'meta' AND state = 'failed'",
-                    [],
-                )?;
-            }
-            if thumb {
-                n += tx.execute(
-                    "DELETE FROM asset_derivatives WHERE kind = 'thumb' AND state = 'failed'",
-                    [],
-                )?;
-            }
-            if hash {
-                n += tx.execute(
-                    "UPDATE media_assets SET hash_state = 'pending', updated_at = ?1 WHERE hash_state = 'failed'",
-                    [now],
-                )?;
-            }
-            tx.commit()?;
-            Ok(n)
-        })())
-    })??;
-    backfill_jobs(pool, now_ms)?;
-    Ok(reset)
 }

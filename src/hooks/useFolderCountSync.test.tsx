@@ -58,6 +58,8 @@ const summary = (totalAssets: number, scanning: boolean, processed = 0): JobSumm
   counts: COUNTS,
   scan: scanning ? { folderId: 1, folderPath: "D:\\Photos", processed, total: null } : null,
   totalAssets,
+  scanErrors: 0,
+  retryable: {},
 })
 
 beforeEach(() => vi.useRealTimers())

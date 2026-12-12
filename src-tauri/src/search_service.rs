@@ -34,6 +34,7 @@ use mam_search::{
 
 use crate::error::{CommandError, ErrorCode};
 use crate::search_hybrid::VectorSlots;
+use crate::search_maintenance::{Flow, Maintenance, OutboxHook, revive_now};
 
 /// 유휴 시 Outbox 를 확인하는 간격
 const IDLE_POLL: Duration = Duration::from_secs(1);
@@ -136,12 +137,24 @@ pub struct SearchService {
 }
 
 impl SearchService {
-    /// 서비스를 만들고 색인 워커 스레드를 시작한다. 인덱스 디렉터리는 `MAMData/indexes/tantivy`.
+    /// 서비스를 만들고 색인 워커 스레드를 시작한다 (알림 없음 — 시험용. 제품은 `start_with_hook`). 인덱스 디렉터리는 `MAMData/indexes/tantivy`.
+    #[cfg(test)]
     pub fn start(
         pool: Arc<DbPool>,
         clock: SharedClock,
         index_dir: PathBuf,
         query: Arc<QueryService>,
+    ) -> Arc<Self> {
+        Self::start_with_hook(pool, clock, index_dir, query, Arc::new(|| {}))
+    }
+
+    /// 서비스를 시작하며 색인 실패 수가 바뀔 때(배치 실패·부활) 부르는 알림을 더한다 — 작업 요약의 `retryable.index` 를 다시 만들게 한다.
+    pub fn start_with_hook(
+        pool: Arc<DbPool>,
+        clock: SharedClock,
+        index_dir: PathBuf,
+        query: Arc<QueryService>,
+        on_outbox_change: OutboxHook,
     ) -> Arc<Self> {
         let handle = SearchHandle::new();
         let segments = SegmentHandle::new();
@@ -158,7 +171,12 @@ impl SearchService {
             std::thread::Builder::new()
                 .name("mam-search-sync".into())
                 .spawn(move || {
-                    run_worker(&pool, &clock, &index_dir, handle, segments, &wake, &stop)
+                    let ctl = WorkerCtl {
+                        wake: &wake,
+                        stop: &stop,
+                        on_outbox_change: &on_outbox_change,
+                    };
+                    run_worker(&pool, &clock, &index_dir, handle, segments, &ctl)
                 })
                 .map_err(|e| tracing::error!(%e, "cannot start search sync thread"))
                 .ok()
@@ -174,6 +192,15 @@ impl SearchService {
             stop,
             thread: Mutex::new(thread),
         })
+    }
+
+    /// 실패한 색인 이벤트를 대기로 되돌리고 워커를 깨운다 (수동 재시도). 대기로 바뀐 이벤트 수.
+    pub fn revive_failed(&self) -> Result<u64, CommandError> {
+        let n = revive_now(&self.pool)?;
+        if n > 0 {
+            self.wake();
+        }
+        Ok(n)
     }
 
     /// 사용자 편집 직후 호출 — 워커가 priority 0 이벤트를 바로 처리하게 한다.
@@ -476,6 +503,13 @@ impl SearchService {
     }
 }
 
+/// 워커 스레드가 쥐는 제어 핸들 (깨우기·종료 신호·색인 실패 수 변경 알림)
+struct WorkerCtl<'a> {
+    wake: &'a Wake,
+    stop: &'a AtomicBool,
+    on_outbox_change: &'a OutboxHook,
+}
+
 /// 워커 스레드 본체: 열기(필요 시 재구축) -> Outbox 처리 루프.
 fn run_worker(
     pool: &Arc<DbPool>,
@@ -483,9 +517,13 @@ fn run_worker(
     dir: &std::path::Path,
     handle: SearchHandle,
     segments: SegmentHandle,
-    wake: &Wake,
-    stop: &AtomicBool,
+    ctl: &WorkerCtl<'_>,
 ) {
+    let WorkerCtl {
+        wake,
+        stop,
+        on_outbox_change,
+    } = *ctl;
     let opened = pool.read(|conn| {
         Ok(SyncWorker::open_with_handle(
             conn,
@@ -540,7 +578,12 @@ fn run_worker(
         }
     };
 
+    // 실패 이벤트 부활(시작 직후 1회·1시간마다)·done 정리(첫 유휴 1회·24시간마다) — `search_maintenance`
+    let mut maint = Maintenance::default();
     while !stop.load(Ordering::Relaxed) {
+        if maint.revive_if_due(pool, clock, on_outbox_change) == Flow::Stop {
+            return;
+        }
         let pending = pool.read(|c| {
             Ok(c.query_row(
                 "SELECT EXISTS (SELECT 1 FROM search_outbox WHERE status = 'pending')",
@@ -551,6 +594,9 @@ fn run_worker(
         match pending {
             Ok(true) => {}
             Ok(false) => {
+                if maint.purge_if_due(pool, clock, stop) == Flow::Stop {
+                    return;
+                }
                 // 유휴 점검 - 구간 색인 쓰기가 실패해 dirty 면 SQLite 에서 재구축한다 (실패하면 잠시 쉬었다 다시)
                 let wait = if worker.segments().is_some_and(|s| s.is_dirty()) {
                     match pool.read(|c| Ok(worker.maintain_segments(c))) {
@@ -587,6 +633,9 @@ fn run_worker(
             Ok(Ok(report)) => {
                 if let Some(msg) = &report.error {
                     tracing::warn!(error = %msg, retry = report.events_retry, failed = report.events_failed, "search index batch failed");
+                    if report.events_failed > 0 {
+                        on_outbox_change();
+                    }
                     wake.wait(ERROR_BACKOFF);
                 } else if let Some(due) = report.deferred_until_ms {
                     // 저우선 이벤트를 모으는 중 — 사용자 편집(wake)이 오면 바로 깨어난다

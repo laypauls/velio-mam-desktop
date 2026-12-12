@@ -4,18 +4,49 @@ import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
 import { useDisplayName } from "@/hooks/useDisplayName"
 import { useRescanFolder } from "@/hooks/useFolderAdmin"
-import type { AssetDetail } from "@/lib/ipc-contract"
+import { useProcessingRetry } from "@/hooks/useJobRetry"
+import type { AssetDetail, ProcessingFailureCode } from "@/lib/ipc-contract"
 import { useSelectionStore } from "@/stores"
+
+const BANNER_CLASS = "flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm"
+const FAILURE_CODES: readonly ProcessingFailureCode[] = ["tool_missing", "timeout", "unreadable", "corrupt", "too_large", "unsupported", "encode_failed", "other"]
 
 function Banner({ role, icon: Icon, title, body, children }: { role: "status" | "note"; icon: LucideIcon; title: string; body: string; children?: ReactNode }) {
   return (
-    <div role={role} className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+    <div role={role} className={BANNER_CLASS}>
       <p className="flex items-start gap-2 font-medium break-keep">
         <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {title}
       </p>
       <p className="text-xs break-keep text-muted-foreground">{body}</p>
       {children}
+    </div>
+  )
+}
+
+/** 처리(메타·썸네일·해시) 실패 — 코드만 받아 번역된 사유를 보이고, 되돌릴 수 있을 때만 [다시 시도] 를 둔다. */
+function ProcessingFailureBanner({ detail }: { detail: AssetDetail }) {
+  const { t } = useTranslation()
+  const retry = useProcessingRetry(detail.assetId)
+  const retryable = detail.availability === "online" && detail.status === "active"
+  return (
+    <div role="status" className={BANNER_CLASS}>
+      {detail.processingFailures.map((f) => (
+        <div key={f.kind} className="flex flex-col gap-0.5">
+          <p className="flex items-start gap-2 font-medium break-keep">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {t(`detail.processingFailure.title.${f.kind}`)}
+          </p>
+          <p className="pl-6 text-xs break-keep text-muted-foreground">
+            {t("detail.processingFailure.reason", { reason: t(`processingError.${FAILURE_CODES.includes(f.code) ? f.code : "other"}`) })}
+          </p>
+        </div>
+      ))}
+      {retryable && (
+        <Button size="xs" variant="outline" className="self-end" disabled={retry.isPending} onClick={() => retry.mutate()}>
+          {t("detail.processingFailure.retry")}
+        </Button>
+      )}
     </div>
   )
 }
@@ -58,6 +89,7 @@ export function StatusBanner({ detail }: { detail: AssetDetail }) {
           )}
         </Banner>
       )}
+      {detail.processingFailures.length > 0 && <ProcessingFailureBanner detail={detail} />}
     </>
   )
 }

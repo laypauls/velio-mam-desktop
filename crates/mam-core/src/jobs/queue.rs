@@ -385,13 +385,15 @@ impl JobQueue {
     /// `failed` 작업을 대기로 되돌린다 (수동 재시도). 되돌린 개수를 반환.
     pub fn retry_failed(&self, kind: Option<JobKind>) -> Result<usize, JobsError> {
         let now = self.clock.now_ms();
-        let kind = kind.map(JobKind::as_str);
+        let kinds: Vec<JobKind> = kind.map_or_else(|| JobKind::ALL.to_vec(), |k| vec![k]);
         let n = self.pool.write(Priority::Low, move |c| {
-            Ok(c.execute(
-                "UPDATE OR IGNORE jobs SET status = 'pending', attempts = 0, not_before = 0, updated_at = ?2
-                 WHERE status = 'failed' AND (?1 IS NULL OR kind = ?1)",
-                params![kind, now],
-            )?)
+            let tx = c.transaction()?;
+            let mut n = 0;
+            for k in kinds {
+                n += super::reset::reset_failed(&tx, now, k, None)?.len();
+            }
+            tx.commit()?;
+            Ok(n)
         })?;
         self.notify();
         Ok(n)

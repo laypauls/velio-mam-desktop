@@ -9,6 +9,10 @@ use super::IngestError;
 use super::folders::{load_all, path_text};
 use crate::CoreError;
 
+/// 미해결 스캔 오류 수 — `list_scan_errors` 의 total 과 작업 요약의 `scanErrors` 가 같은 문장을 쓴다 (`idx_scan_errors_open`)
+pub(crate) const OPEN_COUNT_SQL: &str =
+    "SELECT COUNT(*) FROM scan_errors WHERE resolved_at IS NULL";
+
 /// `list_scan_errors` 항목 (프론트 계약 `ScanError`).
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -85,11 +89,7 @@ pub fn list_errors(
         .into_iter()
         .map(|f| (f.folder_id, path_text(&f.root_path())))
         .collect();
-    let total: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM scan_errors WHERE resolved_at IS NULL",
-        [],
-        |r| r.get(0),
-    )?;
+    let total: i64 = conn.query_row(OPEN_COUNT_SQL, [], |r| r.get(0))?;
     let mut stmt = conn.prepare(
         "SELECT error_id, folder_id, rel_path, error_code, message, attempts, last_at
          FROM scan_errors WHERE resolved_at IS NULL AND error_id < ?1

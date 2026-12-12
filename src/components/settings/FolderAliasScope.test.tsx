@@ -45,6 +45,8 @@ function scanSummary(): JobSummary {
     counts: { scan: zero, meta: zero, thumb: zero, hash: zero, index: zero, ai: zero, scene: zero, plugin: zero },
     scan: { folderId: 1, folderPath: PATH, processed: 42, total: 100 },
     totalAssets: 0,
+    scanErrors: 0,
+    retryable: {},
   }
 }
 

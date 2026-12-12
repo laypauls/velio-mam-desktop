@@ -482,6 +482,38 @@ export interface JobSummary {
   scan: ScanProgress | null
   /** 전체 활성 자산 수 */
   totalAssets: number
+  /** 미해결 스캔 오류 수 (list_scan_errors total 과 같음) */
+  scanErrors: number
+  /** 종류별 재시도 대상 수 (scan 키 없음). 팝오버 "실패" 열·재시도 버튼 기준 */
+  retryable: Partial<Record<JobKind, number>>
+}
+
+/** 수동 재시도 대상 종류 (scan 은 설정 > 폴더의 스캔 오류 재시도를 쓴다) */
+export type RetryKind = Exclude<JobKind, "scan">
+
+/** `jobs_retry_failed` 반환 */
+export interface RetryFailedResult {
+  /** 종류별 되돌린 건수 (요청한 종류는 0 이어도 키가 있다) */
+  reset: Partial<Record<JobKind, number>>
+  /** 재시도 직후 요약 */
+  summary: JobSummary
+}
+
+/** `processing_retry_asset` 반환 — 종류별로 되돌렸는가 */
+export interface ProcessingRetryResult {
+  meta: boolean
+  thumb: boolean
+  hash: boolean
+}
+
+export type ProcessingKind = "meta" | "thumb" | "hash"
+export type ProcessingFailureCode =
+  | "tool_missing" | "timeout" | "unreadable" | "corrupt" | "too_large" | "unsupported" | "encode_failed" | "other"
+
+/** 자산의 처리 실패 (코드만 — 원문은 경로가 섞여 노출하지 않는다) */
+export interface ProcessingFailure {
+  kind: ProcessingKind
+  code: ProcessingFailureCode
 }
 
 export const JOBS_PROGRESS_EVENT = "jobs://progress"
@@ -692,6 +724,8 @@ export interface AssetDetail extends AssetSummary {
   previousVersions: AssetSummary[]
   /** 이 자산을 대체한 신자산 (이 자산이 superseded 일 때) */
   newerVersion: AssetSummary | null
+  /** 처리 실패 (코드만). 빈 배열 = 없음 */
+  processingFailures: ProcessingFailure[]
 }
 
 export interface RecentSearch {
@@ -857,6 +891,8 @@ export interface MamApi extends AiApi, LocaleApi, PlayerApi, RangesApi, RemoteAp
   resumeJobs(kind: JobKind | null): Promise<JobSummary> // resume_jobs { kind }
   listScanErrors(cursor: string | null, limit: number): Promise<Page<ScanError>> // list_scan_errors { cursor, limit }
   retryScanErrors(errorIds: number[] | null): Promise<number> // retry_scan_errors { errorIds } — null = 전체
+  jobsRetryFailed(kind: RetryKind | null): Promise<RetryFailedResult> // jobs_retry_failed { kind } — null = 재시도 대상 전부, scan 은 invalid_input
+  processingRetryAsset(assetId: number): Promise<ProcessingRetryResult> // processing_retry_asset { assetId } — 없음·비활성·missing 은 not_found, 오프라인은 offline
   onJobsProgress(handler: (s: JobSummary) => void): Promise<() => void> // event jobs://progress
 
   // P2-5 검색

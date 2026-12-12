@@ -315,6 +315,8 @@ pub struct AssetDetail {
     pub duplicates: Vec<AssetSummary>,
     pub previous_versions: Vec<AssetSummary>,
     pub newer_version: Option<AssetSummary>,
+    /// 처리 실패 (메타·썸네일·해시) — 코드만, 원문 미노출. 빈 배열 = 없음
+    pub processing_failures: Vec<super::processing_failures::ProcessingFailure>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]

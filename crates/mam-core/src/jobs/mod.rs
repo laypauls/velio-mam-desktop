@@ -10,6 +10,7 @@
 //! 막고, 실행 중인 작업에는 [`JobContext::should_stop`] 로 알린다 (체크포인트에서 `Yielded` 반환).
 
 mod queue;
+pub(crate) mod reset;
 mod runner;
 
 use serde::{Deserialize, Serialize};

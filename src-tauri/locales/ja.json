@@ -525,6 +525,16 @@
     "relatedPrevious": "旧バージョン {{count}}",
     "collectionsEmpty": "どのコレクションにも含まれていません",
     "collectionsEdit": "編集",
+    "processingFailure": {
+      "title": {
+        "meta": "メタデータを読み取れませんでした",
+        "thumb": "サムネイルを作成できませんでした",
+        "hash": "重複チェックができませんでした"
+      },
+      "reason": "理由: {{reason}}",
+      "retry": "再試行",
+      "retried": "再処理のため待機列に追加しました。"
+    },
     "banner": {
       "offlineTitle": "ストレージが接続されていません",
       "offlineBodyNamed": "「{{volume}}」を接続すると、開く・再生ができます。タグ・メモ・サムネイルは保持されます。",
@@ -1014,6 +1024,16 @@
     "finished": "エクスポートが完了しました。成功 {{done}} 件、スキップ {{skipped}} 件",
     "finishedWithFailures": "エクスポートが完了しましたが、{{failed}} 件をエクスポートできませんでした。"
   },
+  "processingError": {
+    "tool_missing": "FFmpeg コンポーネントが見つかりません",
+    "timeout": "処理がタイムアウトしました",
+    "unreadable": "ファイルを読み取れません",
+    "corrupt": "ファイルが破損しているか、非対応の形式です",
+    "too_large": "ファイルが大きすぎて処理できません",
+    "unsupported": "この形式は処理できません",
+    "encode_failed": "サムネイルを保存できませんでした",
+    "other": "不明なエラーで処理できませんでした"
+  },
   "status": {
     "label": "処理状況",
     "scan": "スキャン {{path}} {{percent}}%",
@@ -1026,7 +1046,8 @@
       "hash": "重複チェック",
       "ai": "AI 分析・字幕",
       "scene": "シーン検出",
-      "plugin": "プラグイン"
+      "plugin": "プラグイン",
+      "index": "検索インデックス"
     },
     "detail": {
       "title": "バックグラウンド処理",
@@ -1034,12 +1055,17 @@
       "pending": "待機",
       "running": "実行中",
       "failed": "失敗",
-      "action": "一時停止/再開",
+      "action": "操作",
       "empty": "待機中の作業はありません。",
       "pauseKind": "{{name}} を一時停止",
-      "resumeKind": "{{name}} を再開"
+      "resumeKind": "{{name}} を再開",
+      "retryKind": "{{name}} の失敗を再試行",
+      "retryAll": "失敗をすべて再試行 {{count}}",
+      "retried": "失敗した作業 {{count}} 件を再び待機列に追加しました。",
+      "retriedNone": "再試行できる失敗した作業はありません。",
+      "retriedPaused": "作業が一時停止中です。再開すると処理されます。"
     },
-    "errors": "エラー {{count}}",
+    "errors": "スキャンエラー {{count}}",
     "showErrors": "表示",
     "paused": "一時停止中",
     "pause": "処理を一時停止",

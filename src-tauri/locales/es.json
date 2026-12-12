@@ -525,6 +525,16 @@
     "relatedPrevious": "Versiones anteriores: {{count}}",
     "collectionsEmpty": "No pertenece a ninguna colección",
     "collectionsEdit": "Editar",
+    "processingFailure": {
+      "title": {
+        "meta": "No se pudieron leer los metadatos",
+        "thumb": "No se pudo crear la miniatura",
+        "hash": "No se pudo comprobar si hay duplicados"
+      },
+      "reason": "Motivo: {{reason}}",
+      "retry": "Reintentar",
+      "retried": "Se puso en cola para procesarse de nuevo."
+    },
     "banner": {
       "offlineTitle": "El dispositivo de almacenamiento no está conectado",
       "offlineBodyNamed": "Conecte «{{volume}}» para poder abrir y reproducir. Las etiquetas, notas y miniaturas se conservan.",
@@ -1014,6 +1024,16 @@
     "finished": "Exportación terminada. Correctos: {{done}}, omitidos: {{skipped}}",
     "finishedWithFailures": "Exportación terminada, pero algunos no se pudieron exportar: {{failed}}."
   },
+  "processingError": {
+    "tool_missing": "No se encontraron los componentes de FFmpeg",
+    "timeout": "Se agotó el tiempo de procesamiento",
+    "unreadable": "No se pudo leer el archivo",
+    "corrupt": "El archivo está dañado o tiene un formato no compatible",
+    "too_large": "El archivo es demasiado grande para procesarlo",
+    "unsupported": "Este formato no se puede procesar",
+    "encode_failed": "No se pudo guardar la miniatura",
+    "other": "El procesamiento falló por un motivo desconocido"
+  },
   "status": {
     "label": "Estado de las tareas",
     "scan": "Escaneando {{path}} {{percent}}%",
@@ -1026,7 +1046,8 @@
       "hash": "Duplicados",
       "ai": "Análisis de IA y subtítulos",
       "scene": "Escenas",
-      "plugin": "Plugin"
+      "plugin": "Plugin",
+      "index": "Índice de búsqueda"
     },
     "detail": {
       "title": "Tareas en segundo plano",
@@ -1034,12 +1055,17 @@
       "pending": "Pendientes",
       "running": "En curso",
       "failed": "Con error",
-      "action": "Pausar/reanudar",
+      "action": "Acciones",
       "empty": "No hay tareas pendientes.",
       "pauseKind": "Pausar {{name}}",
-      "resumeKind": "Reanudar {{name}}"
+      "resumeKind": "Reanudar {{name}}",
+      "retryKind": "Reintentar fallos de {{name}}",
+      "retryAll": "Reintentar todos los fallos ({{count}})",
+      "retried": "Se volvieron a poner en cola {{count}} tareas fallidas.",
+      "retriedNone": "No hay tareas fallidas que reintentar.",
+      "retriedPaused": "Las tareas están en pausa. Se ejecutarán al reanudar."
     },
-    "errors": "Errores: {{count}}",
+    "errors": "Errores de escaneo: {{count}}",
     "showErrors": "Ver",
     "paused": "En pausa",
     "pause": "Pausar tareas",

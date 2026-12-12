@@ -6,6 +6,7 @@
 mod collection_order;
 mod hydrate;
 mod moment_types;
+mod processing_failures;
 mod types;
 mod user_field_filter;
 
@@ -19,6 +20,7 @@ pub use hydrate::{
 };
 pub(crate) use hydrate::{availability_of, file_name_of, media_kind_of};
 pub use moment_types::*;
+pub use processing_failures::{ProcessingFailure, ProcessingKind};
 pub use types::*;
 pub use user_field_filter::{MAX_USER_FIELD_FILTERS, UserFieldFilter, validate_user_field_filters};
 

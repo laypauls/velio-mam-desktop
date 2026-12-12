@@ -89,7 +89,7 @@ fn t_scene_01_v15_upgrade_from_v14_adds_table_check_and_partial_index() {
         report.applied,
         vec![
             15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-            37, 38, 39
+            37, 38, 39, 40
         ]
     );
     assert!(report.backup.is_some_and(|b| b.is_file()));
@@ -209,7 +209,7 @@ fn t_scene_02_v16_preserves_every_job_row_column_and_index() {
         report.applied,
         vec![
             15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36,
-            37, 38, 39
+            37, 38, 39, 40
         ]
     );
     assert_eq!(jobs_dump(&db.conn), before_rows);

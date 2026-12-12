@@ -10,10 +10,12 @@
 mod backfill;
 mod derivatives;
 mod edge;
+pub mod failure_code;
 mod hash_job;
 mod info;
 mod merge;
 mod meta_job;
+mod retry;
 mod source;
 mod thumb_job;
 
@@ -29,7 +31,7 @@ use crate::error::CoreError;
 use crate::hash::ContentHasher;
 use crate::jobs::{JobError, MAX_ATTEMPTS};
 
-pub use backfill::{BackfillReport, backfill_jobs, retry_failed};
+pub use backfill::{BackfillReport, backfill_jobs};
 pub(crate) use derivatives::schedule_for_outcome;
 #[cfg(test)]
 pub(crate) use derivatives::set_state;
@@ -38,6 +40,7 @@ pub use hash_job::HashExecutor;
 pub use info::{MediaInfo, media_info};
 pub use merge::{MergeReport, has_user_data, merge_after_hash};
 pub use meta_job::MetaExecutor;
+pub use retry::{RetryReport, retry_failed};
 pub(crate) use source::{AssetSnapshot, Source, file_is_current, load_source};
 pub use thumb_job::ThumbExecutor;
 
@@ -49,6 +52,12 @@ pub enum ProcError {
     Sql(#[from] rusqlite::Error),
     #[error(transparent)]
     Core(#[from] CoreError),
+    /// 자산 지정 재시도 — 없음·비활성·파일 없음
+    #[error("asset not found")]
+    NotFound,
+    /// 자산 지정 재시도 — 볼륨 오프라인
+    #[error("volume is offline")]
+    Offline,
 }
 
 impl From<ProcError> for JobError {

@@ -4,6 +4,7 @@ import type {
   JobSummary,
   ManagedFolder,
   MediaTypeSet,
+  RetryKind,
   ScanError,
 } from "@/lib/ipc-contract"
 import type { MockCtx } from "./mock-ctx"
@@ -21,7 +22,7 @@ const JOB_KINDS: JobKind[] = ["scan", "meta", "thumb", "hash", "index", "ai", "s
 type OpsApi = Pick<
   UiApi,
   | "listFolders" | "addFolder" | "relocateFolder" | "removeFolder" | "rescanFolder" | "setFolderHidden" | "setFolderAlias" | "setFolderMediaTypes" | "countFolderAssetsByType" | "listSubfolders" | "jobSummary"
-  | "pauseJobs" | "resumeJobs" | "listScanErrors" | "retryScanErrors" | "onJobsProgress"
+  | "pauseJobs" | "resumeJobs" | "listScanErrors" | "retryScanErrors" | "jobsRetryFailed" | "processingRetryAsset" | "onJobsProgress"
 >
 
 /** P2-2 관리 폴더·작업 요약 mock. */
@@ -75,6 +76,8 @@ export function createMockOps({ db, wait, opts, count, settings, now }: MockCtx)
         ? { folderId: 1, folderPath: d.folders[0].path, processed: Math.round(count * 0.42), total: count }
         : null,
       totalAssets: d.recs.reduce((n, r) => n + (r.status === "active" ? 1 : 0), 0),
+      scanErrors: scanErrors.length,
+      retryable: failed > 0 ? { thumb: failed } : {},
     }
   }
   const emitJobs = () => {
@@ -214,6 +217,30 @@ export function createMockOps({ db, wait, opts, count, settings, now }: MockCtx)
       return { items, total: scanErrors.length, nextCursor: start + limit < scanErrors.length ? String(start + limit) : null }
     },
     retryScanErrors: async (ids) => (ids === null ? scanErrors.length : ids.length),
+    jobsRetryFailed: async (kind: RetryKind | null) => {
+      await wait()
+      // mock 은 썸네일 실패만 모델링한다 — 되돌리면 대기로 돌아간다
+      let reset = 0
+      if (kind === null || kind === "thumb") {
+        for (const r of db().recs) {
+          if (r.status === "active" && r.thumb === "failed") {
+            r.thumb = "pending"
+            reset++
+          }
+        }
+      }
+      emitJobs()
+      return { reset: { [kind ?? "thumb"]: reset }, summary: jobSummary() }
+    },
+    processingRetryAsset: async (assetId) => {
+      await wait()
+      const r = db().recs[assetId - 1]
+      if (assetId <= 0 || !r || r.status !== "active") throw cmdError("not_found", "asset not found")
+      const thumb = r.thumb === "failed"
+      if (thumb) r.thumb = "pending"
+      if (thumb) emitJobs()
+      return { meta: false, thumb, hash: false }
+    },
     onJobsProgress: async (h) => {
       jobHandlers.add(h)
       return () => void jobHandlers.delete(h)

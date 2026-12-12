@@ -39,7 +39,7 @@ export function StatusBar({ onShowErrors }: { onShowErrors?: () => void }) {
   const removal = useFolderRemovalProgress()
   const removalPercent = removal && removal.total > 0 ? Math.min(100, Math.round((removal.done / removal.total) * 100)) : null
 
-  const errors = data?.counts.scan.failed ?? 0
+  const errors = data?.scanErrors ?? 0
   const scan = data?.scan ?? null
   const scanFolder = scan ? folders?.find((f) => f.folderId === scan.folderId) : undefined
   const alias = scanFolder?.alias ?? null

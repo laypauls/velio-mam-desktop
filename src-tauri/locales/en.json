@@ -525,6 +525,16 @@
     "relatedPrevious": "Previous versions {{count}}",
     "collectionsEmpty": "Not in any collection",
     "collectionsEdit": "Edit",
+    "processingFailure": {
+      "title": {
+        "meta": "Could not read metadata",
+        "thumb": "Could not create a thumbnail",
+        "hash": "Could not check for duplicates"
+      },
+      "reason": "Reason: {{reason}}",
+      "retry": "Try again",
+      "retried": "Queued for processing again."
+    },
     "banner": {
       "offlineTitle": "The storage device is not connected",
       "offlineBodyNamed": "Connect '{{volume}}' to open or play this. Tags, notes, and thumbnails are kept.",
@@ -1014,6 +1024,16 @@
     "finished": "Export finished. Succeeded: {{done}}, skipped: {{skipped}}",
     "finishedWithFailures": "Export finished, but some files couldn't be exported: {{failed}}."
   },
+  "processingError": {
+    "tool_missing": "FFmpeg components were not found",
+    "timeout": "Processing timed out",
+    "unreadable": "The file could not be read",
+    "corrupt": "The file is damaged or in an unsupported format",
+    "too_large": "The file is too large to process",
+    "unsupported": "This format cannot be processed",
+    "encode_failed": "The thumbnail could not be saved",
+    "other": "Processing failed for an unknown reason"
+  },
   "status": {
     "label": "Task status",
     "scan": "Scanning {{path}} {{percent}}%",
@@ -1026,7 +1046,8 @@
       "hash": "Duplicate check",
       "ai": "AI analysis & subtitles",
       "scene": "Scene detection",
-      "plugin": "Plugin"
+      "plugin": "Plugin",
+      "index": "Search index"
     },
     "detail": {
       "title": "Background tasks",
@@ -1034,12 +1055,17 @@
       "pending": "Pending",
       "running": "Running",
       "failed": "Failed",
-      "action": "Pause/resume",
+      "action": "Actions",
       "empty": "No pending tasks.",
       "pauseKind": "Pause {{name}}",
-      "resumeKind": "Resume {{name}}"
+      "resumeKind": "Resume {{name}}",
+      "retryKind": "Retry failed {{name}}",
+      "retryAll": "Retry all failed {{count}}",
+      "retried": "Re-queued {{count}} failed items.",
+      "retriedNone": "There are no failed items to retry.",
+      "retriedPaused": "Jobs are paused. They will run when resumed."
     },
-    "errors": "Errors {{count}}",
+    "errors": "Scan errors {{count}}",
     "showErrors": "View",
     "paused": "Paused",
     "pause": "Pause tasks",

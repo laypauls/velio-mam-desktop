@@ -240,6 +240,8 @@ pub fn asset_detail(conn: &Connection, asset_id: i64) -> Result<AssetDetail, Ing
     let previous_ids = relation_ids(conn, PREVIOUS_SQL, asset_id)?;
     let newer_ids = relation_ids(conn, NEWER_SQL, asset_id)?;
 
+    let processing_failures =
+        super::processing_failures::processing_failures(conn, asset_id, &hash_state)?;
     let path = match (&mount, &rel_path) {
         (Some(m), Some(rel)) => format!(
             "{}\\{}",
@@ -269,6 +271,7 @@ pub fn asset_detail(conn: &Connection, asset_id: i64) -> Result<AssetDetail, Ing
         duplicates: hydrate_page(conn, &duplicate_ids)?,
         previous_versions: related(conn, &previous_ids)?,
         newer_version: related(conn, &newer_ids)?.into_iter().next(),
+        processing_failures,
     })
 }
 

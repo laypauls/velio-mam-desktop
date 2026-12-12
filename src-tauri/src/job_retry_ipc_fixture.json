@@ -1,0 +1,23 @@
+{
+  "retryFailedResult": {
+    "reset": { "meta": 0, "thumb": 4, "index": 27 },
+    "summary": {
+      "paused": false,
+      "pausedKinds": ["thumb"],
+      "counts": {
+        "meta": { "pending": 80, "running": 2, "failed": 0 },
+        "thumb": { "pending": 120, "running": 2, "failed": 0 }
+      },
+      "scan": null,
+      "totalAssets": 1200,
+      "scanErrors": 2,
+      "retryable": { "meta": 1, "thumb": 4, "hash": 0, "index": 27, "ai": 3, "scene": 0, "plugin": 0 }
+    }
+  },
+  "processingRetryResult": { "meta": false, "thumb": true, "hash": false },
+  "processingFailures": [
+    { "kind": "meta", "code": "tool_missing" },
+    { "kind": "thumb", "code": "corrupt" },
+    { "kind": "hash", "code": "unreadable" }
+  ]
+}

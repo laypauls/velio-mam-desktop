@@ -525,6 +525,16 @@
     "relatedPrevious": "Versions précédentes : {{count}}",
     "collectionsEmpty": "Dans aucune collection",
     "collectionsEdit": "Modifier",
+    "processingFailure": {
+      "title": {
+        "meta": "Impossible de lire les métadonnées",
+        "thumb": "Impossible de créer la miniature",
+        "hash": "Impossible de vérifier les doublons"
+      },
+      "reason": "Motif : {{reason}}",
+      "retry": "Réessayer",
+      "retried": "Remis en file d'attente pour un nouveau traitement."
+    },
     "banner": {
       "offlineTitle": "Le périphérique de stockage n'est pas connecté",
       "offlineBodyNamed": "Connectez « {{volume}} » pour ouvrir ou lire ce fichier. Les tags, notes et miniatures sont conservés.",
@@ -1014,6 +1024,16 @@
     "finished": "Exportation terminée. Réussis : {{done}}, ignorés : {{skipped}}",
     "finishedWithFailures": "Exportation terminée, mais certains fichiers n'ont pas pu être exportés : {{failed}}."
   },
+  "processingError": {
+    "tool_missing": "Les composants FFmpeg sont introuvables",
+    "timeout": "Le délai de traitement a été dépassé",
+    "unreadable": "Le fichier n'a pas pu être lu",
+    "corrupt": "Le fichier est endommagé ou son format n'est pas pris en charge",
+    "too_large": "Le fichier est trop volumineux pour être traité",
+    "unsupported": "Ce format ne peut pas être traité",
+    "encode_failed": "La miniature n'a pas pu être enregistrée",
+    "other": "Le traitement a échoué pour une raison inconnue"
+  },
   "status": {
     "label": "État des tâches",
     "scan": "Scan {{path}} {{percent}} %",
@@ -1026,7 +1046,8 @@
       "hash": "Détection des doublons",
       "ai": "Analyse IA et sous-titres",
       "scene": "Détection des scènes",
-      "plugin": "Plugin"
+      "plugin": "Plugin",
+      "index": "Index de recherche"
     },
     "detail": {
       "title": "Tâches en arrière-plan",
@@ -1034,12 +1055,17 @@
       "pending": "En attente",
       "running": "En cours",
       "failed": "Échecs",
-      "action": "Pause/reprise",
+      "action": "Actions",
       "empty": "Aucune tâche en attente.",
       "pauseKind": "Suspendre {{name}}",
-      "resumeKind": "Reprendre {{name}}"
+      "resumeKind": "Reprendre {{name}}",
+      "retryKind": "Réessayer les échecs : {{name}}",
+      "retryAll": "Réessayer tous les échecs ({{count}})",
+      "retried": "{{count}} tâches en échec ont été remises en file d'attente.",
+      "retriedNone": "Aucune tâche en échec à réessayer.",
+      "retriedPaused": "Les tâches sont en pause. Elles s'exécuteront à la reprise."
     },
-    "errors": "Erreurs : {{count}}",
+    "errors": "Erreurs de scan : {{count}}",
     "showErrors": "Afficher",
     "paused": "En pause",
     "pause": "Suspendre les tâches",

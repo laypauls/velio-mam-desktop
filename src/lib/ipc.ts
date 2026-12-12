@@ -14,6 +14,9 @@ import type {
   LocaleList,
   LocaleResource,
   PlayerVolumeSettings,
+  ProcessingRetryResult,
+  RetryFailedResult,
+  RetryKind,
   ScanStall,
   SourceHealth,
   StoredRescanPolicy,
@@ -432,6 +435,10 @@ export interface JobSummary {
   scan: ScanProgress | null
   /** 전체 활성 자산 수 */
   totalAssets: number
+  /** 미해결 스캔 오류 수 (list_scan_errors total 과 같음) */
+  scanErrors: number
+  /** 종류별 재시도 대상 수 (scan 키 없음) */
+  retryable: Partial<Record<JobKind, number>>
 }
 
 export const JOBS_PROGRESS_EVENT = "jobs://progress"
@@ -523,6 +530,16 @@ export function listScanErrors(cursor: string | null, limit: number): Promise<Pa
 /** `errorIds` null = 전체. 재스캔을 예약한 오류 수를 돌려준다. */
 export function retryScanErrors(errorIds: number[] | null): Promise<number> {
   return invoke<number>("retry_scan_errors", { errorIds })
+}
+
+/** `kind` null = 재시도 대상 전부. 경로별 도메인 재시도로 라우팅되며 `scan` 은 invalid_input. */
+export function jobsRetryFailed(kind: RetryKind | null): Promise<RetryFailedResult> {
+  return invoke<RetryFailedResult>("jobs_retry_failed", { kind })
+}
+
+/** 자산의 처리 실패(메타·썸네일·해시)를 되돌린다. 없음·비활성·missing 은 not_found, 오프라인은 offline. */
+export function processingRetryAsset(assetId: number): Promise<ProcessingRetryResult> {
+  return invoke<ProcessingRetryResult>("processing_retry_asset", { assetId })
 }
 
 /** `jobs://progress` 구독 (최대 4Hz). 반환 함수로 해제한다. */

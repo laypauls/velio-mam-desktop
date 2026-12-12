@@ -31,11 +31,27 @@ pub struct JobSummary {
     pub counts: BTreeMap<JobKind, JobCounts>,
     pub scan: Option<ScanProgressView>,
     pub total_assets: i64,
+    /// 미해결 스캔 오류 수 — `list_scan_errors` 의 total 과 같은 기준 (상태 표시줄)
+    pub scan_errors: i64,
+    /// 종류별 수동 재시도 대상 수 = `jobs_retry_failed(kind)` 가 되돌릴 자산 수 (scan 키 없음, 0 도 키로 싣는다).
+    /// `counts[kind].failed`(`jobs` 표)와 다르다 — 처리 실패는 `jobs` 가 아니라 도메인 상태에 남는다
+    pub retryable: BTreeMap<JobKind, u64>,
 }
 
 impl Ingest {
     pub fn summary(&self) -> Result<JobSummary, IngestError> {
-        let counts = self.jobs.counts()?.into_iter().collect();
+        let counts: BTreeMap<JobKind, JobCounts> = self.jobs.counts()?.into_iter().collect();
+        let f = self.failure_counts()?;
+        let failed_jobs = |k: JobKind| counts.get(&k).map_or(0, |c| c.failed);
+        let retryable = BTreeMap::from([
+            (JobKind::Meta, f.meta),
+            (JobKind::Thumb, f.thumb),
+            (JobKind::Hash, f.hash),
+            (JobKind::Index, f.index),
+            (JobKind::Ai, f.ai),
+            (JobKind::Scene, failed_jobs(JobKind::Scene)),
+            (JobKind::Plugin, failed_jobs(JobKind::Plugin)),
+        ]);
         let scan = self.visible_scan()?;
         Ok(JobSummary {
             paused: self.jobs.paused_all(),
@@ -43,6 +59,8 @@ impl Ingest {
             counts,
             scan,
             total_assets: self.total_assets()?,
+            scan_errors: f.scan_errors,
+            retryable,
         })
     }
 
