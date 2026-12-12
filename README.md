@@ -2,8 +2,11 @@
 
 # velio.
 
-**A local media asset management (MAM) desktop app for finding and reusing the images, videos and audio on your PC**
+**A free, open-source local media asset management (MAM) desktop app for Windows — find and reuse the images, videos and audio on your PC, USB drives and NAS**
 
+[Website](https://laypauls.github.io/) · [Download](https://github.com/laypauls/velio-mam-desktop/releases/latest) · [FAQ](#faq)
+
+![Release](https://img.shields.io/github/v/release/laypauls/velio-mam-desktop)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB)
 ![Rust](https://img.shields.io/badge/Rust-stable-000000)
@@ -19,7 +22,7 @@
 
 ## About
 
-velio. is a **single-user local MAM (Media Asset Management)** application installed on Windows 10/11.
+velio. is a free, open-source **media asset management (MAM)** desktop application for a single user on Windows 10/11.
 It automatically registers, organizes and indexes the images, videos and audio files you own, scattered across local drives,
 external USB drives and NAS shares, and helps you reuse your media library through fast search, previews, copying and export.
 
@@ -28,7 +31,24 @@ external USB drives and NAS shares, and helps you reuse your media library throu
 - **Built for large libraries**: designed to show the first page of search results within 3 seconds for a library of 1 million media files.
 
 > [!NOTE]
-> This project is **under active development (0.1.0)** and has not been released yet. The installer is not code-signed (expect a SmartScreen warning), and features and data formats may change.
+> velio. is in **early development (0.x)**. The installer is not code-signed (expect a SmartScreen warning), and features and data formats may change.
+
+## Download
+
+1. Download `velio_<version>_x64-setup.exe` from the [latest release](https://github.com/laypauls/velio-mam-desktop/releases/latest).
+2. Run it. It installs for the current user, no administrator rights needed.
+3. Windows SmartScreen may warn about an unrecognized app because the installer is not code-signed. Choose **More info → Run anyway**.
+
+- **Requirements**: Windows 10 or 11 (x64), WebView2 Runtime (included in Windows 11)
+- **Updates**: the app checks for new versions and installs one only after you approve it. A failed update rolls back to the previous version automatically.
+- **Your data**: the database, indexes and thumbnails are stored in `%LOCALAPPDATA%\MAMDesktop\MAMData` (see [Data location](#data-location)).
+
+## Use cases
+
+- **Video editors and creators**: find footage, B-roll and audio across project drives by file name, tag, scene description or spoken words.
+- **Photographers**: search years of RAW and JPEG archives by date, camera metadata, keywords or a natural-language description.
+- **NAS media libraries**: index photos and videos on a NAS share and keep browsing thumbnails and search results while it is offline.
+- **Personal archives**: tag, rate and collect family videos, voice memos and screenshots without moving files out of their folders.
 
 ## Features
 
@@ -115,7 +135,7 @@ velio-mam-desktop/
 └─ scripts/                sidecar download, worker builds, license generation, performance measurement
 ```
 
-## Getting started
+## Building from source
 
 ### Prerequisites
 
@@ -171,6 +191,35 @@ It can only use the permissions it declares and the user grants (read metadata, 
 - Sample: [`examples/plugins/exif-summary/`](examples/plugins/exif-summary/)
 - Type definitions: [`examples/plugins/plugin-api.d.ts`](examples/plugins/plugin-api.d.ts)
 - Install: in the app, **Settings > Plugins > Install from folder…**
+
+## FAQ
+
+**Is velio. free?**
+Yes. velio. is open-source software under the GPL-3.0-only license, with no paid tier. If you choose to use an external AI service (OpenAI, Gemini or Claude), that provider bills you for your own API key or subscription.
+
+**Does velio. modify, move or copy my files?**
+No. velio. indexes files where they are and never copies them into its own library. It writes thumbnails, indexes and backups only to its own data folder. Originals are deleted or moved only when you explicitly ask for it and confirm with your password.
+
+**Does it work offline?**
+Yes. Browsing, full-text search, semantic search, local speech-to-text and organizing all work without an internet connection. The network is used only for external AI analysis (if you enable it), the first download of local AI models and update checks.
+
+**Does it upload my media to the cloud?**
+Not unless you turn on external AI analysis and give consent. Even then, only downscaled images, representative video frames and metadata or text are sent. Original files and original audio are never uploaded; speech-to-text runs locally.
+
+**What happens when an external drive or NAS is disconnected?**
+Its assets are marked `offline` rather than deleted. Thumbnails, tags, search data and AI results are kept, and the assets come back when the drive is reconnected.
+
+**Can I search with natural language?**
+Yes. Local embedding models (CLIP and multilingual-e5) let you search images and video frames by a description such as "a red car on a beach at sunset", and find visually similar images and videos.
+
+**How large a library can it handle?**
+velio. is designed for libraries of up to 1 million media files, with a target of showing the first page of search results within 3 seconds.
+
+**Does it run on macOS or Linux?**
+Not at the moment. velio. supports Windows 10 and 11 (x64) only.
+
+**What is the difference between MAM and DAM?**
+Both manage digital media. Media asset management (MAM) usually refers to time-based media such as video and audio, while digital asset management (DAM) usually focuses on images and documents. velio. manages images, video and audio, but not documents.
 
 ## License
 
